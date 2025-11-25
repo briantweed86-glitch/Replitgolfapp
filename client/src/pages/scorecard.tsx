@@ -302,8 +302,7 @@ export default function Scorecard() {
                     {player.avatar}
                   </div>
                   <div className="flex-1 min-w-0 mr-4">
-                    <div className="flex justify-between items-center mb-1">
-                      <h3 className="font-bold text-foreground truncate">{player.name}</h3>
+                    <div className="flex items-center mb-1">
                       <div className="flex gap-3 text-xs">
                         <span className="font-bold text-primary whitespace-nowrap">
                           Score: <span className="text-foreground">E</span>
