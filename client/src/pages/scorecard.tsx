@@ -19,14 +19,14 @@ import { useData } from '@/lib/dataContext';
 
 export default function Scorecard() {
   const { isAdmin, currentUser } = useUser();
-  const { rounds } = useData();
+  const { rounds, scores, updateScore: updateGlobalScore } = useData();
 
   // Default to Round 3 and Love Course
   const [currentRoundId, setCurrentRoundId] = useState('r3');
   const [selectedCourseId, setSelectedCourseId] = useState('love');
   const [currentHoleIndex, setCurrentHoleIndex] = useState(0);
   const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
-  const [scores, setScores] = useState<Record<string, number>>({});
+  // Removed local scores state
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentRound = rounds.find(r => r.id === currentRoundId) || rounds[0];
@@ -66,7 +66,7 @@ export default function Scorecard() {
     const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
     const currentScore = scores[key] || currentHole.par;
     const newScore = Math.max(1, currentScore + delta);
-    setScores(prev => ({ ...prev, [key]: newScore }));
+    updateGlobalScore(key, newScore);
   };
 
   const tees: TeeColor[] = ['Platinum', 'Black', 'White', 'Green', 'Gold'];
@@ -296,12 +296,7 @@ export default function Scorecard() {
           })}
         </div>
 
-        {/* Save Button */}
-        <div className="p-4 bg-white/80 backdrop-blur-sm border-t border-border">
-          <Button className="w-full h-12 text-lg font-bold shadow-lg shadow-primary/20">
-            <Save className="mr-2" size={20} /> Save Hole {currentHole.number}
-          </Button>
-        </div>
+        {/* Save Button Removed - Auto Save */}
       </div>
     </Layout>
   );
