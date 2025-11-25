@@ -211,7 +211,7 @@ export default function Scorecard() {
 
         {/* Scoring List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {MOCK_PLAYERS.slice(0, 4).map(player => {
+          {MOCK_PLAYERS.map(player => {
             const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const score = scores[scoreKey] || currentHole.par;
             const scoreDiff = score - currentHole.par;
