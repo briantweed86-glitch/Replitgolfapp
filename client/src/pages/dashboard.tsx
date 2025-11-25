@@ -3,12 +3,22 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin } from 'lucide-react';
-import { MOCK_PLAYERS, MOCK_COURSE } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES } from '@/lib/mockData';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link } from 'wouter';
 
 export default function Dashboard() {
   const currentPlayer = MOCK_PLAYERS[0]; // Simulating logged in user
+
+  // Calculate Leaderboard Stats
+  const playerStats = MOCK_PLAYERS.map(player => {
+    const totalStrokes = MOCK_SCORES
+      .filter(s => s.playerId === player.id)
+      .reduce((sum, s) => sum + s.strokes, 0);
+    return { ...player, totalStrokes };
+  }).sort((a, b) => a.totalStrokes - b.totalStrokes);
+
+  const leaderScore = playerStats[0]?.totalStrokes || 0;
 
   return (
     <Layout>
@@ -61,6 +71,42 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+        </div>
+
+        {/* Live Leaderboard Preview */}
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-serif font-semibold">Leaderboard</h2>
+            <Link href="/leaderboard">
+              <a className="text-xs text-primary font-medium hover:underline">View Full</a>
+            </Link>
+          </div>
+          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+            <CardContent className="p-0 divide-y divide-border">
+              {playerStats.slice(0, 3).map((player, index) => {
+                const strokesBehind = player.totalStrokes - leaderScore;
+                return (
+                  <div key={player.id} className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
+                          {player.avatar}
+                        </div>
+                        <span className="text-sm font-medium text-foreground">{player.name}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 text-sm">
+                      <span className="font-bold text-foreground">{player.totalStrokes}</span>
+                      <span className="text-muted-foreground text-xs w-8 text-right">
+                        {index === 0 ? '(-)' : `(+${strokesBehind})`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
         </div>
 
         {/* Active Game Preview */}
