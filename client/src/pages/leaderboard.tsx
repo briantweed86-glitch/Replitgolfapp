@@ -1,0 +1,126 @@
+import React, { useState } from 'react';
+import Layout from '@/components/layout';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { MOCK_PLAYERS, MOCK_ROUNDS, MOCK_SCORES, MOCK_COURSE } from '@/lib/mockData';
+import { Badge } from '@/components/ui/badge';
+import { ChevronDown, ChevronUp, Minus } from 'lucide-react';
+
+// Helper to calculate total score and score to par
+const getPlayerStats = (playerId: string, roundId?: string) => {
+  // In a real app, we'd filter by roundId here. For now, we just sum everything or simulate rounds.
+  // Simulating round data by splitting mock scores.
+  
+  // Just taking all mock scores for total for now
+  const playerScores = MOCK_SCORES.filter(s => s.playerId === playerId);
+  const totalStrokes = playerScores.reduce((acc, curr) => acc + curr.strokes, 0);
+  
+  const totalPar = MOCK_COURSE.holes.reduce((acc, curr) => acc + curr.par, 0);
+  // Adjust total par based on how many holes were actually played in the mock data
+  // Mock data has 18 holes per player.
+  
+  const scoreToPar = totalStrokes - totalPar;
+
+  return { totalStrokes, scoreToPar };
+};
+
+export default function Leaderboard() {
+  const [activeTab, setActiveTab] = useState("overall");
+
+  const sortedPlayers = [...MOCK_PLAYERS].map(player => {
+    const stats = getPlayerStats(player.id);
+    return { ...player, ...stats };
+  }).sort((a, b) => a.scoreToPar - b.scoreToPar);
+
+  return (
+    <Layout>
+      <div className="p-6 pt-8">
+        <div className="flex justify-between items-end mb-6">
+          <div>
+            <h1 className="text-3xl font-serif font-bold text-primary">Leaderboard</h1>
+            <p className="text-muted-foreground text-sm">Tournament Standings</p>
+          </div>
+          <Badge variant="outline" className="bg-white border-primary text-primary">Live Updates</Badge>
+        </div>
+
+        <Tabs defaultValue="overall" className="w-full" onValueChange={setActiveTab}>
+          <TabsList className="w-full grid grid-cols-3 bg-secondary/50 p-1 mb-6 rounded-xl">
+            <TabsTrigger 
+              value="overall" 
+              className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
+            >
+              Overall
+            </TabsTrigger>
+            {MOCK_ROUNDS.map((round) => (
+              <TabsTrigger 
+                key={round.id} 
+                value={round.id}
+                className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
+              >
+                {round.name}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+
+          <TabsContent value="overall" className="space-y-3 mt-0">
+            {/* Table Header */}
+            <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="col-span-1 text-center">#</div>
+              <div className="col-span-7">Player</div>
+              <div className="col-span-2 text-center">Tot</div>
+              <div className="col-span-2 text-right">Par</div>
+            </div>
+
+            {sortedPlayers.map((player, index) => (
+              <div 
+                key={player.id} 
+                className={`
+                  grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
+                  transform transition-all hover:scale-[1.01] hover:shadow-md
+                  ${index === 0 ? 'border-accent border-2' : ''}
+                `}
+              >
+                <div className="col-span-1 text-center font-bold text-muted-foreground">
+                  {index + 1}
+                </div>
+                <div className="col-span-7 flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white">
+                    {player.avatar}
+                  </div>
+                  <div>
+                    <p className="font-bold text-foreground text-sm">{player.name}</p>
+                    <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
+                  </div>
+                </div>
+                <div className="col-span-2 text-center font-medium text-foreground">
+                  {player.totalStrokes}
+                </div>
+                <div className={`col-span-2 text-right font-bold ${player.scoreToPar < 0 ? 'text-red-500' : player.scoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                  {player.scoreToPar === 0 ? 'E' : player.scoreToPar > 0 ? `+${player.scoreToPar}` : player.scoreToPar}
+                </div>
+              </div>
+            ))}
+          </TabsContent>
+
+          {/* Placeholder for Round Tabs - would normally filter data */}
+          {MOCK_ROUNDS.map(round => (
+            <TabsContent key={round.id} value={round.id} className="space-y-3 mt-0">
+               <div className="text-center py-12 bg-white/50 rounded-xl border border-dashed border-border">
+                 <p className="text-muted-foreground">Scorecard data for {round.name}...</p>
+                 {/* Reusing the same list for visual demo, but in real app would be filtered */}
+                 <div className="mt-4 space-y-3 px-0 opacity-50 grayscale hover:grayscale-0 transition-all">
+                    {sortedPlayers.slice(0,3).map((player, index) => (
+                       <div key={player.id} className="grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border">
+                          <div className="col-span-1 text-center font-bold">{index + 1}</div>
+                          <div className="col-span-7 font-medium">{player.name}</div>
+                          <div className="col-span-4 text-right text-muted-foreground">Pending...</div>
+                       </div>
+                    ))}
+                 </div>
+               </div>
+            </TabsContent>
+          ))}
+        </Tabs>
+      </div>
+    </Layout>
+  );
+}
