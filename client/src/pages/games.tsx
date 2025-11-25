@@ -73,7 +73,7 @@ export default function Games() {
                <div className="bg-secondary/30 p-3 rounded-lg text-sm text-muted-foreground flex gap-2 items-start">
                   <Trophy size={16} className="mt-0.5 text-primary shrink-0" />
                   {round.gameType === 'Two Ball' && "Best score of the pair counts for the team score on each hole."}
-                  {round.gameType === '2v2' && "Match play format where two players compete against another pair."}
+                  {round.gameType === '2v2' && "Both scores for the team will be added together for each hole. The lowest team total for the round will win."}
                   {round.gameType === 'Captains Choice' && "Scramble format: both players hit, pick the best shot, and play from there."}
                </div>
              </div>

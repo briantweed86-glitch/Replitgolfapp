@@ -70,8 +70,8 @@ export default function Leaderboard() {
         const p2Score = scores[p2Key] || par;
 
         if (round.gameType === '2v2') {
-            // Low score of the team
-            totalScore += Math.min(p1Score, p2Score);
+            // Both scores for the team added together
+            totalScore += (p1Score + p2Score);
         } else if (round.gameType === 'Captains Choice') {
              // Scramble - usually best shot
             totalScore += Math.min(p1Score, p2Score);

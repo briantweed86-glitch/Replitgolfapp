@@ -158,8 +158,8 @@ export default function Dashboard() {
         const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
 
         if (round.gameType === '2v2') {
-            // Low score of the team
-            totalScore += Math.min(p1Score, p2Score);
+            // Both scores for the team added together
+            totalScore += (p1Score + p2Score);
         } else if (round.gameType === 'Captains Choice') {
              // Scramble - usually best shot, effectively best score for scorecard purposes in mock
              // (In real scramble you'd have one score, here we simulate it as best of the two mock scores)
