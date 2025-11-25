@@ -26,7 +26,8 @@ export default function Scorecard() {
   const [selectedCourseId, setSelectedCourseId] = useState('love');
   const [currentHoleIndex, setCurrentHoleIndex] = useState(0);
   const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
-  // Removed local scores state
+  // Track expanded player for scorecard details
+  const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentRound = rounds.find(r => r.id === currentRoundId) || rounds[0];
@@ -270,10 +271,14 @@ export default function Scorecard() {
             // Helper to show which hole they are on
             const playerHoleIndex = playerHoles[player.id] || 0;
             const playerHoleNumber = currentHoles[playerHoleIndex]?.number || 1;
+            const isExpanded = expandedPlayerId === player.id;
 
             return (
-              <Card key={player.id} className="shadow-sm border-border overflow-hidden">
-                <div className="flex items-center p-2 pr-4">
+              <Card key={player.id} className="shadow-sm border-border overflow-hidden transition-all duration-200">
+                <div 
+                  className="flex items-center p-2 pr-4 cursor-pointer hover:bg-secondary/10 transition-colors"
+                  onClick={() => setExpandedPlayerId(isExpanded ? null : player.id)}
+                >
                   <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0">
                     {player.avatar}
                   </div>
@@ -292,10 +297,13 @@ export default function Scorecard() {
                         </span>
                       </div>
                     </div>
-                    <p className="text-xs text-muted-foreground">Net: {score - Math.floor(player.handicap / 18)}</p>
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs text-muted-foreground">Net: {score - Math.floor(player.handicap / 18)}</p>
+                      {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
+                    </div>
                   </div>
                   
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <button 
                       onClick={() => isCurrentUser && updateScore(player.id, -1)}
                       disabled={!isCurrentUser}
@@ -323,6 +331,42 @@ export default function Scorecard() {
                     </button>
                   </div>
                 </div>
+
+                {/* Expanded Hole-by-Hole Scores */}
+                {isExpanded && (
+                  <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
+                     <div className="flex gap-2 min-w-max">
+                        {currentHoles.map((h, idx) => {
+                           const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
+                           const hScore = scores[hScoreKey];
+                           const isCurrent = idx === currentHoleIndex;
+                           
+                           let bgClass = "bg-white";
+                           let textClass = "text-muted-foreground";
+                           
+                           if (hScore) {
+                             const diff = hScore - h.par;
+                             if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                             else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                             else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                           } else {
+                             bgClass = "bg-white/50 border-transparent";
+                           }
+
+                           return (
+                             <div key={h.number} className={cn(
+                               "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs",
+                               bgClass,
+                               isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
+                             )}>
+                               <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                               <span className={textClass}>{hScore || '-'}</span>
+                             </div>
+                           );
+                        })}
+                     </div>
+                  </div>
+                )}
               </Card>
             );
           })}
