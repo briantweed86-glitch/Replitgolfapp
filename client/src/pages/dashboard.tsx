@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -19,7 +19,9 @@ export default function Dashboard() {
     { id: 3, senderId: '1', text: 'Sounds good to me!', timestamp: '7:35 AM' },
   ]);
   const [newMessage, setNewMessage] = useState('');
+  const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -27,21 +29,50 @@ export default function Dashboard() {
 
   useEffect(() => {
     scrollToBottom();
-  }, [messages]);
+  }, [messages, editingMessageId]); // Scroll when messages change or edit mode toggles
 
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newMessage.trim()) return;
     
-    const now = new Date();
-    const timeString = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    if (editingMessageId) {
+      setMessages(messages.map(msg => 
+        msg.id === editingMessageId ? { ...msg, text: newMessage } : msg
+      ));
+      setEditingMessageId(null);
+    } else {
+      const now = new Date();
+      const timeString = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      
+      setMessages([...messages, { 
+        id: Date.now(), 
+        senderId: currentUser.id, 
+        text: newMessage, 
+        timestamp: timeString 
+      }]);
+    }
+    setNewMessage('');
+  };
+
+  const handleStartLongPress = (msg: typeof messages[0]) => {
+    if (msg.senderId !== currentUser.id) return;
     
-    setMessages([...messages, { 
-      id: Date.now(), 
-      senderId: currentUser.id, 
-      text: newMessage, 
-      timestamp: timeString 
-    }]);
+    longPressTimer.current = setTimeout(() => {
+      setEditingMessageId(msg.id);
+      setNewMessage(msg.text);
+      if (navigator.vibrate) navigator.vibrate(50);
+    }, 500);
+  };
+
+  const handleEndLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
+  const cancelEdit = () => {
+    setEditingMessageId(null);
     setNewMessage('');
   };
 
@@ -308,18 +339,39 @@ export default function Dashboard() {
                  {messages.map(msg => {
                     const sender = MOCK_PLAYERS.find(p => p.id === msg.senderId);
                     const isMe = msg.senderId === currentUser.id;
+                    const isEditing = editingMessageId === msg.id;
+                    
                     return (
-                      <div key={msg.id} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
+                      <div 
+                        key={msg.id} 
+                        className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}
+                      >
                         {!isMe && (
                           <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 mt-1">
                              {sender?.avatar}
                           </div>
                         )}
                         <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                           <div className={`px-3 py-2 rounded-2xl text-sm max-w-[240px] ${isMe ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-secondary/50 text-foreground rounded-tl-none'}`}>
+                           <div 
+                              className={`
+                                px-3 py-2 rounded-2xl text-sm max-w-[240px] select-none transition-all
+                                ${isMe ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-secondary/50 text-foreground rounded-tl-none'}
+                                ${isEditing ? 'ring-2 ring-accent ring-offset-2' : ''}
+                                ${isMe ? 'cursor-pointer active:scale-95' : ''}
+                              `}
+                              onTouchStart={() => handleStartLongPress(msg)}
+                              onTouchEnd={handleEndLongPress}
+                              onMouseDown={() => handleStartLongPress(msg)}
+                              onMouseUp={handleEndLongPress}
+                              onMouseLeave={handleEndLongPress}
+                              title={isMe ? "Hold to edit" : ""}
+                           >
                              {msg.text}
                            </div>
-                           <span className="text-[10px] text-muted-foreground mt-1 px-1">{sender?.name.split(' ')[0]} • {msg.timestamp}</span>
+                           <span className="text-[10px] text-muted-foreground mt-1 px-1 flex gap-1 items-center">
+                              {isEditing && <Pencil size={8} className="text-accent animate-pulse" />}
+                              {sender?.name.split(' ')[0]} • {msg.timestamp}
+                           </span>
                         </div>
                       </div>
                     );
@@ -327,6 +379,16 @@ export default function Dashboard() {
                  <div ref={messagesEndRef} />
               </div>
               <div className="p-3 border-t border-border bg-muted/20">
+                {editingMessageId && (
+                  <div className="flex justify-between items-center px-2 mb-2 text-xs text-muted-foreground">
+                    <span className="flex items-center gap-1 text-accent font-medium">
+                      <Pencil size={10} /> Editing message...
+                    </span>
+                    <button onClick={cancelEdit} className="hover:text-foreground">
+                      Cancel
+                    </button>
+                  </div>
+                )}
                 <form 
                   className="flex gap-2"
                   onSubmit={handleSendMessage}
@@ -334,11 +396,11 @@ export default function Dashboard() {
                   <Input 
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder="Message the group..." 
-                    className="bg-white border-border/50 focus-visible:ring-primary"
+                    placeholder={editingMessageId ? "Update message..." : "Message the group..."}
+                    className={`bg-white border-border/50 focus-visible:ring-primary ${editingMessageId ? 'border-accent/50' : ''}`}
                   />
-                  <Button type="submit" size="icon" className="shrink-0">
-                    <Send size={16} />
+                  <Button type="submit" size="icon" className={`shrink-0 ${editingMessageId ? 'bg-accent hover:bg-accent/90' : ''}`}>
+                    {editingMessageId ? <Pencil size={16} /> : <Send size={16} />}
                   </Button>
                 </form>
               </div>
