@@ -266,6 +266,10 @@ export default function Scorecard() {
             if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
             const isCurrentUser = player.id === currentUser.id;
+            
+            // Helper to show which hole they are on
+            const playerHoleIndex = playerHoles[player.id] || 0;
+            const playerHoleNumber = currentHoles[playerHoleIndex]?.number || 1;
 
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-hidden">
@@ -279,6 +283,9 @@ export default function Scorecard() {
                       <div className="flex gap-3 text-xs">
                         <span className="font-bold text-primary whitespace-nowrap">
                           Score: <span className="text-foreground">{player.id === '1' ? '+2' : '+4'}</span>
+                        </span>
+                        <span className="font-bold text-muted-foreground whitespace-nowrap">
+                          Hole: <span className="text-foreground">{playerHoleNumber}</span>
                         </span>
                         <span className="font-bold text-accent-foreground whitespace-nowrap">
                           Proj: <span className="text-foreground">{player.id === '1' ? '74' : '76'}</span>
