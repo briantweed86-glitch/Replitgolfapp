@@ -13,6 +13,10 @@ interface DataContextType {
   updateScore: (key: string, value: number) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
   setTeamsLocked: (locked: boolean) => void;
+  activeRoundId: string;
+  setActiveRoundId: (id: string) => void;
+  activeCourseId: string;
+  setActiveCourseId: (id: string) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -23,6 +27,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
   const [isTeamsLocked, setTeamsLocked] = useState(true);
+  const [activeRoundId, setActiveRoundId] = useState('r3');
+  const [activeCourseId, setActiveCourseId] = useState('love');
 
   const updateRoundGameType = (roundId: string, gameType: string) => {
     setRounds(prev => prev.map(r => 
@@ -56,7 +62,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setTeams,
       updateScore,
       updatePlayerHole,
-      setTeamsLocked
+      setTeamsLocked,
+      activeRoundId,
+      setActiveRoundId,
+      activeCourseId,
+      setActiveCourseId
     }}>
       {children}
     </DataContext.Provider>

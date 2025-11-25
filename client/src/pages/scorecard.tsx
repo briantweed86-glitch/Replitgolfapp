@@ -19,19 +19,31 @@ import { useData } from '@/lib/dataContext';
 
 export default function Scorecard() {
   const { isAdmin, currentUser } = useUser();
-  const { rounds, scores, updateScore: updateGlobalScore, playerHoles, updatePlayerHole } = useData();
+  const { 
+    rounds, 
+    scores, 
+    updateScore: updateGlobalScore, 
+    playerHoles, 
+    updatePlayerHole,
+    activeRoundId,
+    setActiveRoundId,
+    activeCourseId,
+    setActiveCourseId
+  } = useData();
 
-  // Default to Round 3 and Love Course
-  const [currentRoundId, setCurrentRoundId] = useState('r3');
-  const [selectedCourseId, setSelectedCourseId] = useState('love');
-  const [currentHoleIndex, setCurrentHoleIndex] = useState(0);
+  // Use global active round/course
+  const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+  const currentCourse = MOCK_COURSES.find(c => c.id === activeCourseId) || MOCK_COURSES[0];
+
+  // Initialize hole index from user's saved progress or default to 0
+  const [currentHoleIndex, setCurrentHoleIndex] = useState(() => {
+    return playerHoles[currentUser.id] || 0;
+  });
+  
   const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
   // Track expanded player for scorecard details
   const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-
-  const currentRound = rounds.find(r => r.id === currentRoundId) || rounds[0];
-  const currentCourse = MOCK_COURSES.find(c => c.id === selectedCourseId) || MOCK_COURSES[0];
   
   // Get holes for the selected tee
   const currentHoles = currentCourse.tees[currentTee];
@@ -42,10 +54,17 @@ export default function Scorecard() {
     updatePlayerHole(currentUser.id, currentHoleIndex);
   }, [currentHoleIndex, currentUser.id]);
 
-  // Reset hole index when changing rounds
+  // Reset hole index when changing rounds ONLY if the user hasn't played this round yet
+  // Or simplistically, just reset to 0 if we switch rounds to avoid out-of-bounds
+  // But since we init from playerHoles, we should just respect that.
+  // However, if activeRoundId changes, we might want to look up if we have a saved hole for *that* round?
+  // The current playerHoles map is just { playerId: holeIndex }, it doesn't distinguish rounds.
+  // For this mock, let's assume playerHoles tracks the "current active hole" regardless of round, 
+  // OR we should reset to 0 if the round changes. 
+  // Let's reset to 0 on round change to be safe, unless we want complex per-round tracking.
   useEffect(() => {
-    setCurrentHoleIndex(0);
-  }, [currentRoundId]);
+     setCurrentHoleIndex(0);
+  }, [activeRoundId]);
 
   // Auto-scroll to current hole in the banner
   useEffect(() => {
@@ -109,7 +128,7 @@ export default function Scorecard() {
                     {rounds.map((round) => (
                        <DropdownMenuItem 
                          key={round.id} 
-                         onClick={() => setCurrentRoundId(round.id)}
+                         onClick={() => setActiveRoundId(round.id)}
                          className="cursor-pointer"
                        >
                          <span className="font-medium">{round.name}</span>
@@ -136,7 +155,7 @@ export default function Scorecard() {
                     {MOCK_COURSES.map((course) => (
                        <DropdownMenuItem 
                          key={course.id} 
-                         onClick={() => setSelectedCourseId(course.id)}
+                         onClick={() => setActiveCourseId(course.id)}
                          className="cursor-pointer"
                        >
                          <span className="font-medium">{course.name}</span>
