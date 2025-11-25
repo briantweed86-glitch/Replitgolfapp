@@ -30,6 +30,15 @@ export default function Leaderboard() {
        .map(r => r.courseId);
     
     const validRoundsCount = validCourses.length;
+    // If no scores recorded for this player, treat as not started (0 strokes, 0 par)
+    // Or if we want "E" (Even), we can leave scoreToPar as 0.
+    // But if totalStrokes is 0 and validRoundsCount > 0, math gives negative.
+    // We should check if the player has ANY scores.
+    
+    if (totalStrokes === 0 && playerScores.length === 0) {
+        return { totalStrokes: 0, scoreToPar: 0, pars: 0, birdies: 0 };
+    }
+
     const totalPar = validRoundsCount * 72; // Approximation for mock
 
     const scoreToPar = totalStrokes - totalPar;

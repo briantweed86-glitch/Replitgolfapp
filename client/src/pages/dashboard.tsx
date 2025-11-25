@@ -57,8 +57,14 @@ export default function Dashboard() {
     const totalStrokes = MOCK_SCORES
       .filter(s => s.playerId === player.id && !captainsChoiceCourseIds.includes(s.courseId || ''))
       .reduce((sum, s) => sum + s.strokes, 0);
+      
+    // If no scores, ensure we handle sort correctly (everyone tied at 0)
     return { ...player, totalStrokes };
-  }).sort((a, b) => a.totalStrokes - b.totalStrokes);
+  }).sort((a, b) => {
+      // Sort by total strokes, but if both are 0 (no play), keep original order or name sort
+      if (a.totalStrokes === 0 && b.totalStrokes === 0) return 0;
+      return a.totalStrokes - b.totalStrokes;
+  });
 
   const leaderScore = playerStats[0]?.totalStrokes || 0;
 

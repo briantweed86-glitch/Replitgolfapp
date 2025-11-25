@@ -282,13 +282,13 @@ export default function Scorecard() {
                       <h3 className="font-bold text-foreground truncate">{player.name}</h3>
                       <div className="flex gap-3 text-xs">
                         <span className="font-bold text-primary whitespace-nowrap">
-                          Score: <span className="text-foreground">{player.id === '1' ? '+2' : '+4'}</span>
+                          Score: <span className="text-foreground">E</span>
                         </span>
                         <span className="font-bold text-muted-foreground whitespace-nowrap">
                           Hole: <span className="text-foreground">{playerHoleNumber}</span>
                         </span>
                         <span className="font-bold text-accent-foreground whitespace-nowrap">
-                          Proj: <span className="text-foreground">{player.id === '1' ? '74' : '76'}</span>
+                          Proj: <span className="text-foreground">-</span>
                         </span>
                       </div>
                     </div>
