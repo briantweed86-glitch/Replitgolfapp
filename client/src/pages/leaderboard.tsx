@@ -29,13 +29,14 @@ export default function Leaderboard() {
         // Iterate through holes for this round/course
         course.holes.forEach(hole => {
             const scoreKey = `${round.id}-${playerId}-${hole.number}`;
-            // Use score from context or default to Par (Even)
-            const score = scores[scoreKey] || hole.par;
+            const score = scores[scoreKey];
             
-            totalStrokes += score;
-            
-            if (score === hole.par) pars++;
-            if (score < hole.par) birdies++;
+            if (score !== undefined) {
+                totalStrokes += score;
+                
+                if (score === hole.par) pars++;
+                if (score < hole.par) birdies++;
+            }
         });
     });
 
