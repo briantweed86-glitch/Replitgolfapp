@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_PLAYERS, MOCK_TEAMS, Player, Team } from '@/lib/mockData';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Shuffle, GripVertical, User as UserIcon, Lock } from 'lucide-react';
+import { Shuffle, GripVertical, User as UserIcon, Lock, Unlock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -108,7 +108,7 @@ function DroppableContainer({ id, items, title, children, className, disabled }:
 
 export default function Teams() {
   const { isAdmin } = useUser();
-  const { teams, setTeams, updateTeamName } = useData();
+  const { teams, setTeams, updateTeamName, isTeamsLocked, setTeamsLocked } = useData();
   
   // Initial State Setup
   // We need to track which container each player is in.
@@ -134,10 +134,6 @@ export default function Teams() {
     ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
   }));
 
-  // Sync items when teams change (e.g. from other tabs? or initial load)
-  // Actually, local dnd state `items` drives the UI. 
-  // We should sync `teams` context on DragEnd.
-  
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -155,13 +151,13 @@ export default function Teams() {
   };
 
   const handleDragStart = (event: DragStartEvent) => {
-    if (!isAdmin) return;
+    if (!isAdmin || isTeamsLocked) return;
     const { active } = event;
     setActiveId(active.id as string);
   };
 
   const handleDragOver = (event: DragOverEvent) => {
-    if (!isAdmin) return;
+    if (!isAdmin || isTeamsLocked) return;
     const { active, over } = event;
     const overId = over?.id;
 
@@ -214,7 +210,7 @@ export default function Teams() {
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    if (!isAdmin) return;
+    if (!isAdmin || isTeamsLocked) return;
     const { active, over } = event;
     const activeContainer = findContainer(active.id as string);
     const overContainer = over ? findContainer(over.id as string) : null;
@@ -236,43 +232,11 @@ export default function Teams() {
         };
         setItems(newItems);
       }
-    } else {
-        // DragOver handles the cross-container movement logic mostly, 
-        // but setItems in handleDragOver updates state.
-        // We just need to make sure we capture the final state here.
-        // Actually, setItems is async.
-        // We should rely on `items` state being updated by DragOver?
-        // No, DragOver updates the visual state.
-        // We need to persist the final structure to the `teams` context.
     }
     
     setActiveId(null);
     
     // Sync back to teams context
-    // We map the `items` back to the `teams` structure
-    // Exclude 'pool'
-    
-    // Wait, since setItems in dragOver is async, we might not have the latest `items` here instantly if we just set it?
-    // Actually, dnd-kit examples show using `items` directly.
-    
-    // Let's update the global teams context based on the *current* items state
-    // But `items` might be stale if we just set it?
-    // No, react batching.
-    
-    // For simplicity in this mock, let's assume the `items` state is our source of truth for the UI
-    // and we just push it to context for other tabs to see.
-    // We need to do this carefully.
-    
-    // Let's trigger the update in a useEffect or just use the newItems we calculated if we did arrayMove.
-    // If we didn't do arrayMove (cross container), `items` is already updated by handleDragOver?
-    // Yes, handleDragOver calls setItems.
-    
-    // So we just need to broadcast the new state.
-    // But we can't do it inside render or synchronously if state is pending.
-    // Let's use a useEffect to sync `items` -> `setTeams`? 
-    // That might cause loops if setTeams updates `teams` which updates `items`.
-    
-    // Better: Just construct the new teams array here.
     const updatedTeams = teams.map(t => ({
       ...t,
       playerIds: items[t.id] || []
@@ -298,11 +262,35 @@ export default function Teams() {
               <h1 className="text-3xl font-serif font-bold text-primary mb-2">Teams</h1>
               <p className="text-muted-foreground">Drag and drop players to organize teams.</p>
             </div>
-            {!isAdmin && (
-                <Badge variant="outline" className="gap-1 text-muted-foreground">
-                  <Lock size={10} /> Read Only
-                </Badge>
-            )}
+            <div className="flex items-center gap-2">
+                {isAdmin ? (
+                    <Button 
+                        variant={isTeamsLocked ? "outline" : "secondary"}
+                        size="sm"
+                        onClick={() => setTeamsLocked(!isTeamsLocked)}
+                        className={cn(
+                            "gap-2 transition-all",
+                            isTeamsLocked ? "bg-background hover:bg-accent" : "bg-green-100 text-green-800 hover:bg-green-200 border-green-200"
+                        )}
+                    >
+                        {isTeamsLocked ? (
+                            <>
+                                <Lock size={14} /> 
+                                <span>Locked</span>
+                            </>
+                        ) : (
+                            <>
+                                <Unlock size={14} />
+                                <span>Unlocked</span>
+                            </>
+                        )}
+                    </Button>
+                ) : (
+                    <Badge variant="outline" className="gap-1 text-muted-foreground">
+                        <Lock size={10} /> Read Only
+                    </Badge>
+                )}
+            </div>
           </div>
 
           {/* Teams Grid */}
@@ -312,17 +300,22 @@ export default function Teams() {
                 key={team.id}
                 id={team.id}
                 items={items[team.id]}
-                disabled={!isAdmin}
+                disabled={!isAdmin || isTeamsLocked}
                 className="h-full"
               >
-                <Card className="border-border shadow-sm hover:shadow-md transition-all h-full flex flex-col">
+                <Card className={cn(
+                    "border-border shadow-sm transition-all h-full flex flex-col",
+                    (!isAdmin || isTeamsLocked) ? "opacity-90" : "hover:shadow-md"
+                )}>
                   <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                     <Input 
                       value={team.name} 
                       onChange={(e) => updateTeamName(team.id, e.target.value)}
                       placeholder="Team Name"
+                      disabled={!isAdmin || isTeamsLocked}
                       className={cn(
-                        "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
+                        "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full",
+                        (!isAdmin || isTeamsLocked) && "cursor-not-allowed"
                       )}
                     />
                     <Badge variant="secondary" className="bg-secondary text-primary">
@@ -339,9 +332,9 @@ export default function Teams() {
                         {items[team.id].map(playerId => {
                           const player = getPlayer(playerId);
                           if (!player) return null;
-                          return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={!isAdmin} />;
+                          return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={!isAdmin || isTeamsLocked} />;
                         })}
-                        {items[team.id].length === 0 && (
+                        {items[team.id].length === 0 && !isTeamsLocked && (
                            <div className="h-full border-2 border-dashed border-border/50 rounded-lg flex items-center justify-center text-xs text-muted-foreground/50 min-h-[80px]">
                              Drop Player Here
                            </div>
@@ -365,8 +358,11 @@ export default function Teams() {
             <DroppableContainer 
               id="pool" 
               items={items.pool} 
-              disabled={!isAdmin}
-              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px]"
+              disabled={!isAdmin || isTeamsLocked}
+              className={cn(
+                  "bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px]",
+                  (!isAdmin || isTeamsLocked) && "opacity-70"
+              )}
             >
               <SortableContext 
                  id="pool" 
@@ -377,7 +373,7 @@ export default function Teams() {
                   {items.pool.map(playerId => {
                     const player = getPlayer(playerId);
                     if (!player) return null;
-                    return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={!isAdmin} />;
+                    return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={!isAdmin || isTeamsLocked} />;
                   })}
                   {items.pool.length === 0 && (
                     <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">

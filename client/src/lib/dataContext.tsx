@@ -9,8 +9,10 @@ interface DataContextType {
   setTeams: (teams: Team[]) => void;
   scores: Record<string, number>;
   playerHoles: Record<string, number>;
+  isTeamsLocked: boolean;
   updateScore: (key: string, value: number) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
+  setTeamsLocked: (locked: boolean) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -20,6 +22,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
+  const [isTeamsLocked, setTeamsLocked] = useState(true);
 
   const updateRoundGameType = (roundId: string, gameType: string) => {
     setRounds(prev => prev.map(r => 
@@ -47,11 +50,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       teams, 
       scores,
       playerHoles,
+      isTeamsLocked,
       updateRoundGameType, 
       updateTeamName,
       setTeams,
       updateScore,
-      updatePlayerHole
+      updatePlayerHole,
+      setTeamsLocked
     }}>
       {children}
     </DataContext.Provider>
