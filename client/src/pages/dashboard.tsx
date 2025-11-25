@@ -106,7 +106,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <div className="px-6 -mt-8 relative z-30 space-y-6">
+      <div className="px-6 mt-4 relative z-30 space-y-6">
         {/* Weather Widget (Mock) */}
         <div className="space-y-2">
           <div className="flex items-center gap-1 px-1">
