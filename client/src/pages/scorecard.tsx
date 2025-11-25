@@ -1,30 +1,49 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_COURSES, MOCK_PLAYERS, MOCK_ROUNDS } from '@/lib/mockData';
+import { MOCK_COURSES, MOCK_PLAYERS, MOCK_ROUNDS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Save, ChevronDown } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
+import { cn } from '@/lib/utils';
 
 export default function Scorecard() {
-  // Default to Round 3 (Love Course) as it was the active one in dashboard
+  // Default to Round 3 (Love Course)
   const [currentRoundId, setCurrentRoundId] = useState('r3');
   const [currentHoleIndex, setCurrentHoleIndex] = useState(0);
+  const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
   const [scores, setScores] = useState<Record<string, number>>({});
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentRound = MOCK_ROUNDS.find(r => r.id === currentRoundId) || MOCK_ROUNDS[0];
   const currentCourse = MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES[0];
-  const currentHole = currentCourse.holes[currentHoleIndex];
+  
+  // Get holes for the selected tee
+  const currentHoles = currentCourse.tees[currentTee];
+  const currentHole = currentHoles[currentHoleIndex];
 
   // Reset hole index when changing rounds
   useEffect(() => {
     setCurrentHoleIndex(0);
   }, [currentRoundId]);
+
+  // Auto-scroll to current hole in the banner
+  useEffect(() => {
+    if (scrollRef.current) {
+      const button = scrollRef.current.querySelector(`[data-hole="${currentHoleIndex}"]`);
+      if (button) {
+        button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+      }
+    }
+  }, [currentHoleIndex]);
 
   const handleNextHole = () => {
     if (currentHoleIndex < 17) setCurrentHoleIndex(prev => prev + 1);
@@ -41,71 +60,106 @@ export default function Scorecard() {
     setScores(prev => ({ ...prev, [key]: newScore }));
   };
 
+  const tees: TeeColor[] = ['Platinum', 'Black', 'White', 'Green', 'Gold'];
+  const teeColors = {
+    'Platinum': 'bg-slate-400',
+    'Black': 'bg-black',
+    'White': 'bg-white border border-gray-300',
+    'Green': 'bg-green-600',
+    'Gold': 'bg-yellow-500'
+  };
+
   return (
     <Layout>
       <div className="flex flex-col h-[calc(100vh-80px)]">
-        {/* Header */}
-        <div className="bg-primary text-primary-foreground p-6 pt-8 pb-12 rounded-b-[2rem] shadow-lg relative z-10">
+        {/* Header Area */}
+        <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-lg relative z-10">
           
-          {/* Round Selector */}
-          <div className="flex justify-center mb-4">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-2">
-                  {currentRound.name}: {currentCourse.name} <ChevronDown size={16} />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="center" className="w-56 bg-card border-border">
-                {MOCK_ROUNDS.map((round) => {
-                   const course = MOCK_COURSES.find(c => c.id === round.courseId);
-                   return (
-                     <DropdownMenuItem 
-                       key={round.id} 
-                       onClick={() => setCurrentRoundId(round.id)}
-                       className="cursor-pointer font-medium"
-                     >
-                       <span className="w-20 text-muted-foreground text-xs uppercase">{round.name}</span>
-                       <span>{course?.name}</span>
-                     </DropdownMenuItem>
-                   );
-                })}
-              </DropdownMenuContent>
-            </DropdownMenu>
+          {/* Top Controls: Round & Tee */}
+          <div className="p-6 pb-2 pt-8">
+            <div className="flex justify-between items-center mb-4">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-2 px-2">
+                    {currentRound.name} <span className="opacity-70 font-sans text-sm font-normal">| {currentCourse.name}</span> <ChevronDown size={16} />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-64 bg-card border-border">
+                  <DropdownMenuLabel>Select Round</DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  {MOCK_ROUNDS.map((round) => {
+                     const course = MOCK_COURSES.find(c => c.id === round.courseId);
+                     return (
+                       <DropdownMenuItem 
+                         key={round.id} 
+                         onClick={() => setCurrentRoundId(round.id)}
+                         className="cursor-pointer flex justify-between"
+                       >
+                         <span className="font-medium">{round.name}</span>
+                         <span className="text-muted-foreground text-xs">{course?.name}</span>
+                       </DropdownMenuItem>
+                     );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2">
+                    <div className={`w-2 h-2 rounded-full ${teeColors[currentTee]}`}></div>
+                    {currentTee} Tees
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="bg-card border-border">
+                  {tees.map(tee => (
+                    <DropdownMenuItem key={tee} onClick={() => setCurrentTee(tee)} className="cursor-pointer gap-2">
+                       <div className={`w-3 h-3 rounded-full ${teeColors[tee]}`}></div>
+                       {tee}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            {/* Hole Summary Strip Banner */}
+            <ScrollArea className="w-full whitespace-nowrap pb-4">
+              <div className="flex space-x-2 px-1" ref={scrollRef}>
+                {currentHoles.map((h, idx) => (
+                  <button
+                    key={h.number}
+                    data-hole={idx}
+                    onClick={() => setCurrentHoleIndex(idx)}
+                    className={cn(
+                      "flex flex-col items-center justify-center w-12 h-16 rounded-xl transition-all duration-200 border border-white/10",
+                      idx === currentHoleIndex 
+                        ? "bg-white text-primary scale-105 shadow-md font-bold" 
+                        : "bg-white/5 text-white/70 hover:bg-white/10"
+                    )}
+                  >
+                    <span className="text-[10px] uppercase tracking-tighter mb-0.5">Hole</span>
+                    <span className="text-lg leading-none mb-0.5">{h.number}</span>
+                    <span className="text-[9px] opacity-80">{h.par}/{h.yardage}</span>
+                  </button>
+                ))}
+              </div>
+              <ScrollBar orientation="horizontal" className="bg-white/20" />
+            </ScrollArea>
           </div>
 
-          <div className="flex justify-between items-center mb-6">
-            <div className="text-sm font-medium bg-white/10 px-3 py-1 rounded-full mx-auto">Hole {currentHole.number}</div>
-          </div>
-          
-          <div className="flex justify-between items-end mb-6">
-            <div>
-              <div className="text-4xl font-bold mb-1">{currentHole.par}</div>
-              <div className="text-xs uppercase tracking-wider opacity-70">Par</div>
-            </div>
-            <div className="flex flex-col items-center">
-              <div className="text-4xl font-bold mb-1">{currentHole.yardage}</div>
-              <div className="text-xs uppercase tracking-wider opacity-70">Yards</div>
-            </div>
-            <div className="flex flex-col items-end">
-              <div className="text-4xl font-bold mb-1">{currentHole.handicap}</div>
-              <div className="text-xs uppercase tracking-wider opacity-70">HCP</div>
-            </div>
-          </div>
-
-          {/* Current Round Stats Summary */}
-          <div className="bg-white/10 rounded-xl p-3 flex justify-between items-center backdrop-blur-sm">
-            <div className="text-center flex-1 border-r border-white/20">
-              <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Current</p>
-              <p className="text-xl font-bold">+2</p>
-            </div>
-            <div className="text-center flex-1 border-r border-white/20">
-              <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Thru</p>
-              <p className="text-xl font-bold">{currentHoleIndex + 1}</p>
-            </div>
-            <div className="text-center flex-1">
-              <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Proj</p>
-              <p className="text-xl font-bold text-accent">74</p>
-            </div>
+          {/* Current Hole Detail (Expanded) */}
+          <div className="px-6 pb-8 pt-2 flex justify-between items-end">
+             <div>
+                <div className="text-5xl font-bold leading-none mb-1">{currentHole.par}</div>
+                <div className="text-xs uppercase tracking-wider opacity-70 font-medium">Par</div>
+             </div>
+             <div className="flex flex-col items-center pb-1">
+                <div className="text-3xl font-bold leading-none mb-1">{currentHole.yardage}</div>
+                <div className="text-xs uppercase tracking-wider opacity-70 font-medium">Yards</div>
+             </div>
+             <div className="flex flex-col items-end pb-1">
+                <div className="text-3xl font-bold leading-none mb-1">{currentHole.handicap}</div>
+                <div className="text-xs uppercase tracking-wider opacity-70 font-medium">HCP</div>
+             </div>
           </div>
         </div>
 
@@ -119,7 +173,7 @@ export default function Scorecard() {
            >
              <ChevronLeft className="mr-1" size={20} /> Prev
            </Button>
-           <span className="font-bold text-foreground">Hole {currentHole.number} of 18</span>
+           <span className="font-bold text-foreground">Hole {currentHole.number}</span>
            <Button 
             variant="ghost" 
             onClick={handleNextHole}

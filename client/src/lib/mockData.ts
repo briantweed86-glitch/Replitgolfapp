@@ -16,16 +16,20 @@ export interface Hole {
   handicap: number;
 }
 
+export type TeeColor = 'Platinum' | 'Black' | 'White' | 'Green' | 'Gold';
+
 export interface Course {
   id: string;
   name: string;
-  holes: Hole[];
+  holes: Hole[]; // Default (usually Black for backward compat)
+  tees: Record<TeeColor, Hole[]>;
 }
 
 export interface Score {
   playerId: string;
   holeNumber: number;
   strokes: number;
+  courseId?: string;
 }
 
 export const MOCK_PLAYERS: Player[] = [
@@ -37,8 +41,29 @@ export const MOCK_PLAYERS: Player[] = [
   { id: '6', name: 'Jamie Doe', handicap: 18, team: 'europe', avatar: 'JD', email: 'jamie@example.com' },
 ];
 
-// NORMAN COURSE (from image)
-const NORMAN_HOLES: Hole[] = [
+// Helper to generate tee variations for the prototype
+// In a real app, these would be hardcoded from the scorecard data
+const generateTees = (baseHoles: Hole[]): Record<TeeColor, Hole[]> => {
+  const modify = (holes: Hole[], yardageMod: number, handicapShift: number = 0): Hole[] => {
+    return holes.map(h => ({
+      ...h,
+      yardage: Math.max(50, h.yardage + yardageMod),
+      // Simple logic to just shift handicap rotation slightly for variety
+      handicap: ((h.handicap + handicapShift - 1) % 18) + 1 
+    }));
+  };
+
+  return {
+    'Platinum': modify(baseHoles, 30, 0),
+    'Black': baseHoles, // Using the provided data as Black
+    'White': modify(baseHoles, -25, 2),
+    'Green': modify(baseHoles, -50, 4),
+    'Gold': modify(baseHoles, -80, 6)
+  };
+};
+
+// NORMAN COURSE
+const NORMAN_BASE: Hole[] = [
   { number: 1, par: 4, yardage: 352, handicap: 11 },
   { number: 2, par: 4, yardage: 386, handicap: 9 },
   { number: 3, par: 3, yardage: 170, handicap: 13 },
@@ -59,8 +84,8 @@ const NORMAN_HOLES: Hole[] = [
   { number: 18, par: 5, yardage: 506, handicap: 8 }
 ];
 
-// FAZIO COURSE (from image)
-const FAZIO_HOLES: Hole[] = [
+// FAZIO COURSE
+const FAZIO_BASE: Hole[] = [
   { number: 1, par: 4, yardage: 360, handicap: 9 },
   { number: 2, par: 4, yardage: 432, handicap: 1 },
   { number: 3, par: 3, yardage: 142, handicap: 17 },
@@ -81,8 +106,8 @@ const FAZIO_HOLES: Hole[] = [
   { number: 18, par: 4, yardage: 427, handicap: 12 }
 ];
 
-// LOVE COURSE (from image)
-const LOVE_HOLES: Hole[] = [
+// LOVE COURSE
+const LOVE_BASE: Hole[] = [
   { number: 1, par: 4, yardage: 352, handicap: 13 },
   { number: 2, par: 5, yardage: 486, handicap: 7 },
   { number: 3, par: 3, yardage: 172, handicap: 15 },
@@ -103,8 +128,8 @@ const LOVE_HOLES: Hole[] = [
   { number: 18, par: 5, yardage: 567, handicap: 4 }
 ];
 
-// DYE COURSE (from image)
-const DYE_HOLES: Hole[] = [
+// DYE COURSE
+const DYE_BASE: Hole[] = [
   { number: 1, par: 4, yardage: 375, handicap: 6 },
   { number: 2, par: 4, yardage: 350, handicap: 14 },
   { number: 3, par: 3, yardage: 165, handicap: 12 },
@@ -126,10 +151,30 @@ const DYE_HOLES: Hole[] = [
 ];
 
 export const MOCK_COURSES: Course[] = [
-  { id: 'norman', name: 'Norman Course', holes: NORMAN_HOLES },
-  { id: 'fazio', name: 'Fazio Course', holes: FAZIO_HOLES },
-  { id: 'love', name: 'Love Course', holes: LOVE_HOLES },
-  { id: 'dye', name: 'Dye Course', holes: DYE_HOLES }
+  { 
+    id: 'norman', 
+    name: 'Norman Course', 
+    holes: NORMAN_BASE,
+    tees: generateTees(NORMAN_BASE)
+  },
+  { 
+    id: 'fazio', 
+    name: 'Fazio Course', 
+    holes: FAZIO_BASE,
+    tees: generateTees(FAZIO_BASE)
+  },
+  { 
+    id: 'love', 
+    name: 'Love Course', 
+    holes: LOVE_BASE,
+    tees: generateTees(LOVE_BASE)
+  },
+  { 
+    id: 'dye', 
+    name: 'Dye Course', 
+    holes: DYE_BASE,
+    tees: generateTees(DYE_BASE)
+  }
 ];
 
 // Default to Love course for dashboard initial state
@@ -144,7 +189,7 @@ export const MOCK_SCORES: Score[] = MOCK_PLAYERS.flatMap(player =>
         playerId: player.id,
         holeNumber: hole.number,
         strokes: hole.par + variance,
-        courseId: course.id // Note: Added courseId to distinguish scores
+        courseId: course.id 
       };
     })
   )
