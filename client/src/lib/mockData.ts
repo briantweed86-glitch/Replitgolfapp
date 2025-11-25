@@ -1,9 +1,17 @@
 
+export type GameType = 'Two Ball' | '2v2' | 'Captains Choice';
+
+export interface Team {
+  id: string;
+  name: string;
+  playerIds: string[];
+}
+
 export interface Player {
   id: string;
   name: string;
   handicap: number;
-  team?: 'usa' | 'europe'; // For Ryder Cup
+  team?: 'usa' | 'europe'; // For Ryder Cup (Deprecated for new mode but kept for type safety)
   avatar: string;
   image?: string; // URL for profile picture
   email?: string;
@@ -41,6 +49,14 @@ export const MOCK_PLAYERS: Player[] = [
   { id: '6', name: 'Stuart Tweed', handicap: 9, team: 'europe', avatar: 'ST', email: 'stuart@example.com' },
   { id: '7', name: 'Jay Macklin', handicap: 18, team: 'usa', avatar: 'JM', email: 'jay@example.com' },
   { id: '8', name: 'Steve Barth', handicap: 14, team: 'europe', avatar: 'SB', email: 'steve@example.com' },
+];
+
+// Global Teams (4 teams of 2)
+export const MOCK_TEAMS: Team[] = [
+  { id: 't1', name: 'Team 1', playerIds: ['1', '2'] },
+  { id: 't2', name: 'Team 2', playerIds: ['3', '4'] },
+  { id: 't3', name: 'Team 3', playerIds: ['5', '6'] },
+  { id: 't4', name: 'Team 4', playerIds: ['7', '8'] },
 ];
 
 // Helper to generate tee variations for the prototype
@@ -198,8 +214,8 @@ export const MOCK_SCORES: Score[] = MOCK_PLAYERS.flatMap(player =>
 );
 
 export const MOCK_ROUNDS = [
-  { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12' },
-  { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13' },
-  { id: 'r3', name: 'Round 3', courseId: 'love', date: '2025-05-14' },
-  { id: 'r4', name: 'Round 4', courseId: 'dye', date: '2025-05-15' },
+  { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12', gameType: 'Two Ball' },
+  { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13', gameType: '2v2' },
+  { id: 'r3', name: 'Round 3', courseId: 'love', date: '2025-05-14', gameType: 'Captains Choice' },
+  { id: 'r4', name: 'Round 4', courseId: 'dye', date: '2025-05-15', gameType: 'Two Ball' },
 ];

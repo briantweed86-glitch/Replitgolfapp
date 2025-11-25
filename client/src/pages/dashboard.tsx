@@ -2,15 +2,15 @@ import React from 'react';
 import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin } from 'lucide-react';
-import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES } from '@/lib/mockData';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users } from 'lucide-react';
+import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS } from '@/lib/mockData';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link } from 'wouter';
 
 export default function Dashboard() {
   const currentPlayer = MOCK_PLAYERS[0]; // Simulating logged in user
 
-  // Calculate Leaderboard Stats
+  // Calculate Leaderboard Stats (Overall Score Leader)
   const playerStats = MOCK_PLAYERS.map(player => {
     const totalStrokes = MOCK_SCORES
       .filter(s => s.playerId === player.id)
@@ -19,6 +19,19 @@ export default function Dashboard() {
   }).sort((a, b) => a.totalStrokes - b.totalStrokes);
 
   const leaderScore = playerStats[0]?.totalStrokes || 0;
+
+  // Calculate Team Leaderboard Stats
+  // Mock Logic: Summing total strokes of players in the team for demo purposes
+  // In real app, this would depend on the GameType logic (Best Ball, etc.)
+  const teamStats = MOCK_TEAMS.map(team => {
+    const teamTotal = team.playerIds.reduce((sum, playerId) => {
+      const playerStat = playerStats.find(p => p.id === playerId);
+      return sum + (playerStat?.totalStrokes || 0);
+    }, 0);
+    return { ...team, totalScore: teamTotal };
+  }).sort((a, b) => a.totalScore - b.totalScore);
+
+  const teamLeaderScore = teamStats[0]?.totalScore || 0;
 
   return (
     <Layout>
@@ -73,10 +86,13 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Live Leaderboard Preview */}
+        {/* Overall Score Leader */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-serif font-semibold">Leaderboard</h2>
+            <div className="flex items-center gap-2">
+               <Crown size={18} className="text-accent-foreground" />
+               <h2 className="text-lg font-serif font-semibold">Overall Score Leader</h2>
+            </div>
             <Link href="/leaderboard">
               <a className="text-xs text-primary font-medium hover:underline">View Full</a>
             </Link>
@@ -109,55 +125,80 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Active Game Preview */}
+        {/* Team Leaderboard */}
         <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+               <Users size={18} className="text-accent-foreground" />
+               <h2 className="text-lg font-serif font-semibold">Team Leaderboard</h2>
+            </div>
+          </div>
+          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+            <CardContent className="p-0 divide-y divide-border">
+              {teamStats.map((team, index) => {
+                const strokesBehind = team.totalScore - teamLeaderScore;
+                return (
+                  <div key={team.id} className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                      <div>
+                        <span className="text-sm font-bold text-foreground block">{team.name}</span>
+                        <div className="flex -space-x-1 mt-1">
+                           {team.playerIds.map(pid => {
+                              const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                              return p ? (
+                                <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
+                                   {p.avatar}
+                                </div>
+                              ) : null;
+                           })}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 text-sm">
+                      <span className="font-bold text-foreground">{team.totalScore}</span>
+                      <span className="text-muted-foreground text-xs w-8 text-right">
+                        {index === 0 ? '(-)' : `(+${strokesBehind})`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Active Game Preview */}
+        <div className="space-y-2 pb-8">
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-serif font-semibold">Active Game</h2>
             <Link href="/games">
-              <a className="text-xs text-primary font-medium hover:underline">View All</a>
+              <a className="text-xs text-primary font-medium hover:underline">Manage</a>
             </Link>
           </div>
           <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
             <CardContent className="p-0">
               <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
                 <div>
-                  <h3 className="font-bold text-lg">Ryder Cup Match</h3>
-                  <p className="text-xs opacity-80">Team USA vs Team Europe</p>
+                  <h3 className="font-bold text-lg">Captains Choice</h3>
+                  <p className="text-xs opacity-80">Round 3 - Love Course</p>
                 </div>
                 <Trophy size={24} className="text-accent" />
               </div>
-              <div className="p-4 bg-card flex justify-between items-center">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold text-lg text-blue-700">USA</span>
-                  <span className="text-muted-foreground text-sm">vs</span>
-                  <span className="font-bold text-lg text-yellow-600">EUR</span>
-                </div>
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <span className="text-green-600">USA UP 2</span>
-                  <ChevronRight size={16} className="text-muted-foreground" />
-                </div>
+              <div className="p-4 bg-card flex flex-col gap-2">
+                 <div className="flex justify-between items-center text-sm font-medium">
+                    <span>Team 1 vs Team 2</span>
+                    <span className="text-green-600">Team 1 UP 1</span>
+                 </div>
+                 <div className="flex justify-between items-center text-sm font-medium">
+                    <span>Team 3 vs Team 4</span>
+                    <span className="text-muted-foreground">AS</span>
+                 </div>
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Recent Activity / Friends */}
-        <div className="space-y-2 pb-8">
-          <h2 className="text-lg font-serif font-semibold">Playing Partners</h2>
-          <div className="grid grid-cols-2 gap-3">
-            {MOCK_PLAYERS.slice(1, 5).map((player) => (
-              <div key={player.id} className="flex items-center gap-3 p-3 bg-white rounded-xl border border-border shadow-sm">
-                <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-primary font-bold text-sm">
-                  {player.avatar}
-                </div>
-                <div>
-                  <p className="font-medium text-sm text-foreground truncate">{player.name}</p>
-                  <p className="text-xs text-muted-foreground">{player.handicap} HCP</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
     </Layout>
   );
