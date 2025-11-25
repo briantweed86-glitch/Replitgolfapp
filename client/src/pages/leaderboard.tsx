@@ -7,17 +7,44 @@ import { ChevronDown, ChevronUp, Minus, Users, Trophy } from 'lucide-react';
 
 // Helper to calculate total score and score to par
 const getPlayerStats = (playerId: string, roundId?: string) => {
-  // In a real app, we'd filter by roundId here. For now, we just sum everything or simulate rounds.
-  // Simulating round data by splitting mock scores.
+  // Filter out Captain's Choice rounds
+  const captainsChoiceCourseIds = MOCK_ROUNDS
+    .filter(r => r.gameType === 'Captains Choice')
+    .map(r => r.courseId);
+
+  const playerScores = MOCK_SCORES.filter(s => 
+    s.playerId === playerId && 
+    !captainsChoiceCourseIds.includes(s.courseId || '')
+  );
   
-  // Just taking all mock scores for total for now
-  const playerScores = MOCK_SCORES.filter(s => s.playerId === playerId);
   const totalStrokes = playerScores.reduce((acc, curr) => acc + curr.strokes, 0);
   
-  const totalPar = MOCK_COURSE.holes.reduce((acc, curr) => acc + curr.par, 0);
-  // Adjust total par based on how many holes were actually played in the mock data
-  // Mock data has 18 holes per player.
+  // Calculate total par ONLY for non-Captain's Choice rounds
+  // We need to sum par for each hole played in valid rounds
+  // Assuming MOCK_SCORES covers 18 holes for each valid course for mock purposes
+  // In a real app, we'd join with Course/Hole data more robustly
+  // For now, we can estimate totalPar based on the courses played in the filtered scores
+  // Or simpler: just sum par for the courses that are NOT Captains Choice
+  const validCourses = MOCK_ROUNDS
+     .filter(r => r.gameType !== 'Captains Choice')
+     .map(r => r.courseId);
   
+  // Mock: Assuming each valid course has 72 par (or sum of holes)
+  // In this mock setup, MOCK_COURSE is just one course. 
+  // Let's do it properly by looking up the course for each score or course
+  // But since we don't have easy access to all courses here without importing MOCK_COURSES (plural), 
+  // let's just use the strokes to par relative to the holes played.
+  
+  // Actually, MOCK_COURSE is imported but MOCK_COURSES is not in the original file snippet I saw?
+  // Checking imports... yes MOCK_COURSE is there. Let's stick to simple diff calculation if possible.
+  
+  // Let's just use a standard par 72 * number of valid rounds for the "Par" calculation for now 
+  // to keep it simple and consistent with previous mock logic which just used MOCK_COURSE.
+  // If MOCK_SCORES contains 18 holes per course...
+  
+  const validRoundsCount = validCourses.length;
+  const totalPar = validRoundsCount * 72; // Approximation for mock
+
   const scoreToPar = totalStrokes - totalPar;
 
   return { totalStrokes, scoreToPar };

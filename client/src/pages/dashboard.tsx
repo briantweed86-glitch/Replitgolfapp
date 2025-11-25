@@ -12,10 +12,15 @@ export default function Dashboard() {
 
   // --- Leaderboard Logic ---
   
-  // 1. Overall Score Leader (Individual Stroke Play - just summation of all strokes for demo)
+  // 1. Overall Score Leader (Individual Stroke Play)
+  // FILTER: Exclude strokes from 'Captains Choice' rounds
+  const captainsChoiceCourseIds = MOCK_ROUNDS
+    .filter(r => r.gameType === 'Captains Choice')
+    .map(r => r.courseId);
+
   const playerStats = MOCK_PLAYERS.map(player => {
     const totalStrokes = MOCK_SCORES
-      .filter(s => s.playerId === player.id)
+      .filter(s => s.playerId === player.id && !captainsChoiceCourseIds.includes(s.courseId || ''))
       .reduce((sum, s) => sum + s.strokes, 0);
     return { ...player, totalStrokes };
   }).sort((a, b) => a.totalStrokes - b.totalStrokes);
