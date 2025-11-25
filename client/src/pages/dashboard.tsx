@@ -49,15 +49,10 @@ export default function Dashboard() {
             totalScore += (p1Score + p2Score);
         } else if (activeRound.gameType === 'Captains Choice') {
             totalScore += Math.min(p1Score, p2Score);
+        } else if (activeRound.gameType === 'Two Ball') {
+             totalScore += Math.min(p1Score, p2Score);
         } else {
-            // Two Ball or default
-             totalScore += Math.min(p1Score, p2Score); // Wait, Two Ball is usually best ball? Let's check previous logic
-             // Previous logic for Two Ball was: totalScore += (p1Score + p2Score);
-             // Let's stick to previous definitions for consistency unless specified otherwise.
-             // Actually, Two Ball usually means Best Ball in some contexts or total strokes.
-             // In previous turn for Leaderboard:
-             // Two Ball: totalScore += (p1Score + p2Score);
-             // Let's keep it consistent with Leaderboard logic.
+             totalScore += (p1Score + p2Score);
         }
     }
     return totalScore;
@@ -85,7 +80,7 @@ export default function Dashboard() {
         } else if (round.gameType === 'Captains Choice') {
             totalScore += Math.min(p1Score, p2Score);
         } else if (round.gameType === 'Two Ball') {
-             totalScore += (p1Score + p2Score);
+             totalScore += Math.min(p1Score, p2Score);
         } else {
              totalScore += (p1Score + p2Score);
         }

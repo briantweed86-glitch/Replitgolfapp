@@ -76,8 +76,8 @@ export default function Leaderboard() {
              // Scramble - best score by the team is the taken score. Running score.
             totalScore += Math.min(p1Score, p2Score);
         } else if (round.gameType === 'Two Ball') {
-             // "Total number of strokes on each hole for each team"
-             totalScore += (p1Score + p2Score);
+             // Best score of the team per hole (Best Ball)
+             totalScore += Math.min(p1Score, p2Score);
         } else {
              // Default fallback
              totalScore += (p1Score + p2Score);
