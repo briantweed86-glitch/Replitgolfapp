@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
