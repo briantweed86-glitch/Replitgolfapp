@@ -202,6 +202,7 @@ export const MOCK_COURSE = MOCK_COURSES[2];
 export const MOCK_SCORES: Score[] = MOCK_PLAYERS.flatMap(player => 
   MOCK_COURSES.flatMap(course => 
     course.holes.map(hole => {
+      // Mock Data: Scores generally around par/bogey
       const variance = Math.floor(Math.random() * 3) - 1 + (player.handicap > 10 ? 1 : 0);
       return {
         playerId: player.id,

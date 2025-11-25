@@ -2,15 +2,17 @@ import React from 'react';
 import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users } from 'lucide-react';
-import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS } from '@/lib/mockData';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award } from 'lucide-react';
+import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link } from 'wouter';
 
 export default function Dashboard() {
   const currentPlayer = MOCK_PLAYERS[0]; // Simulating logged in user
 
-  // Calculate Leaderboard Stats (Overall Score Leader)
+  // --- Leaderboard Logic ---
+  
+  // 1. Overall Score Leader (Individual Stroke Play - just summation of all strokes for demo)
   const playerStats = MOCK_PLAYERS.map(player => {
     const totalStrokes = MOCK_SCORES
       .filter(s => s.playerId === player.id)
@@ -20,18 +22,64 @@ export default function Dashboard() {
 
   const leaderScore = playerStats[0]?.totalStrokes || 0;
 
-  // Calculate Team Leaderboard Stats
-  // Mock Logic: Summing total strokes of players in the team for demo purposes
-  // In real app, this would depend on the GameType logic (Best Ball, etc.)
-  const teamStats = MOCK_TEAMS.map(team => {
-    const teamTotal = team.playerIds.reduce((sum, playerId) => {
-      const playerStat = playerStats.find(p => p.id === playerId);
-      return sum + (playerStat?.totalStrokes || 0);
-    }, 0);
-    return { ...team, totalScore: teamTotal };
-  }).sort((a, b) => a.totalScore - b.totalScore);
+  // 2. Team Leaderboard Calculation (Points System)
+  // Rules:
+  // - 2v2: Low score of the team per hole.
+  // - Captains Choice: Score from each hole for each team (essentially Scramble - single score per hole).
+  // - Two Ball: Total strokes on each hole for each team.
+  // - Points: 1st=7, 2nd=5, 3rd=3, 4th=1 per Game (Round)
+  
+  // Helper to calculate team score for a specific round
+  const calculateTeamRoundScore = (team: typeof MOCK_TEAMS[0], round: typeof MOCK_ROUNDS[0]) => {
+    const courseId = round.courseId;
+    const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
+    
+    let totalScore = 0;
+    
+    // We iterate 18 holes
+    for (let i = 1; i <= 18; i++) {
+        const p1Score = roundScores.find(s => s.playerId === team.playerIds[0] && s.holeNumber === i)?.strokes || 0;
+        const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
 
-  const teamLeaderScore = teamStats[0]?.totalScore || 0;
+        if (round.gameType === '2v2') {
+            // Low score of the team
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Captains Choice') {
+             // Scramble - usually best shot, effectively best score for scorecard purposes in mock
+             // (In real scramble you'd have one score, here we simulate it as best of the two mock scores)
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Two Ball') {
+             // "Total number of strokes on each hole for each team"
+             totalScore += (p1Score + p2Score);
+        } else {
+             // Default fallback
+             totalScore += (p1Score + p2Score);
+        }
+    }
+    return totalScore;
+  };
+
+  // Calculate points for each team across all rounds
+  const teamPoints = MOCK_TEAMS.map(team => ({ ...team, points: 0 }));
+
+  MOCK_ROUNDS.forEach(round => {
+      // Calculate score for this round for all teams
+      const roundResults = MOCK_TEAMS.map(team => ({
+          id: team.id,
+          score: calculateTeamRoundScore(team, round)
+      })).sort((a, b) => a.score - b.score); // Lower score is better in golf
+
+      // Award points: 7, 5, 3, 1
+      // Handling ties would be complex, simplifying for mock: strict ordering
+      if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
+      if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
+      if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
+      if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
+  });
+
+  // Sort teams by points (Higher is better)
+  const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
+  const leaderPoints = sortedTeams[0]?.points || 0;
 
   return (
     <Layout>
@@ -86,6 +134,52 @@ export default function Dashboard() {
           </div>
         </div>
 
+        {/* Team Leaderboard (Points) */}
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+               <Users size={18} className="text-accent-foreground" />
+               <h2 className="text-lg font-serif font-semibold">Team Standings</h2>
+            </div>
+          </div>
+          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+            <CardContent className="p-0 divide-y divide-border">
+              {sortedTeams.map((team, index) => {
+                const pointsBehind = leaderPoints - team.points;
+                return (
+                  <div key={team.id} className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                      <div>
+                        <span className="text-sm font-bold text-foreground block">{team.name}</span>
+                        <div className="flex -space-x-1 mt-1">
+                           {team.playerIds.map(pid => {
+                              const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                              return p ? (
+                                <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
+                                   {p.avatar}
+                                </div>
+                              ) : null;
+                           })}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 text-sm">
+                      <span className="font-bold text-foreground">{team.points}</span>
+                      <span className="text-muted-foreground text-xs w-8 text-right">
+                         {index === 0 ? 'pts' : `(-${pointsBehind})`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+          <p className="text-[10px] text-muted-foreground text-right px-2">
+            Points per round: 1st(7), 2nd(5), 3rd(3), 4th(1)
+          </p>
+        </div>
+
         {/* Overall Score Leader */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
@@ -114,49 +208,6 @@ export default function Dashboard() {
                     </div>
                     <div className="flex items-center gap-1 text-sm">
                       <span className="font-bold text-foreground">{player.totalStrokes}</span>
-                      <span className="text-muted-foreground text-xs w-8 text-right">
-                        {index === 0 ? '(-)' : `(+${strokesBehind})`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Team Leaderboard */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-               <Users size={18} className="text-accent-foreground" />
-               <h2 className="text-lg font-serif font-semibold">Team Leaderboard</h2>
-            </div>
-          </div>
-          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-0 divide-y divide-border">
-              {teamStats.map((team, index) => {
-                const strokesBehind = team.totalScore - teamLeaderScore;
-                return (
-                  <div key={team.id} className="flex items-center justify-between p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
-                      <div>
-                        <span className="text-sm font-bold text-foreground block">{team.name}</span>
-                        <div className="flex -space-x-1 mt-1">
-                           {team.playerIds.map(pid => {
-                              const p = MOCK_PLAYERS.find(pl => pl.id === pid);
-                              return p ? (
-                                <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
-                                   {p.avatar}
-                                </div>
-                              ) : null;
-                           })}
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm">
-                      <span className="font-bold text-foreground">{team.totalScore}</span>
                       <span className="text-muted-foreground text-xs w-8 text-right">
                         {index === 0 ? '(-)' : `(+${strokesBehind})`}
                       </span>
