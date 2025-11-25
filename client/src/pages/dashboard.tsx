@@ -1,14 +1,49 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
+import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link } from 'wouter';
 
 export default function Dashboard() {
-  const currentPlayer = MOCK_PLAYERS[0]; // Simulating logged in user
+  const { currentUser } = useUser();
+  
+  // Chat State
+  const [messages, setMessages] = useState([
+    { id: 1, senderId: '2', text: 'Anyone want to grab breakfast before the round?', timestamp: '7:30 AM' },
+    { id: 2, senderId: '3', text: 'I is down. Meet at the clubhouse?', timestamp: '7:32 AM' },
+    { id: 3, senderId: '1', text: 'Sounds good to me!', timestamp: '7:35 AM' },
+  ]);
+  const [newMessage, setNewMessage] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim()) return;
+    
+    const now = new Date();
+    const timeString = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    
+    setMessages([...messages, { 
+      id: Date.now(), 
+      senderId: currentUser.id, 
+      text: newMessage, 
+      timestamp: timeString 
+    }]);
+    setNewMessage('');
+  };
 
   // --- Leaderboard Logic ---
   
@@ -225,7 +260,7 @@ export default function Dashboard() {
         </div>
 
         {/* Active Game Preview */}
-        <div className="space-y-2 pb-8">
+        <div className="space-y-2">
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-serif font-semibold">Active Game</h2>
             <Link href="/games">
@@ -250,6 +285,56 @@ export default function Dashboard() {
                     <span>Team 3 vs Team 4</span>
                     <span className="text-muted-foreground">AS</span>
                  </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Community Chat */}
+        <div className="space-y-2 pb-24">
+          <div className="flex items-center gap-2">
+             <MessageCircle size={18} className="text-accent-foreground" />
+             <h2 className="text-lg font-serif font-semibold">Group Chat</h2>
+          </div>
+          <Card className="border-border shadow-sm bg-white/95 backdrop-blur-sm overflow-hidden flex flex-col h-[350px]">
+            <CardContent className="p-0 flex flex-col h-full">
+              <div className="flex-1 overflow-y-auto p-4 space-y-4">
+                 {messages.map(msg => {
+                    const sender = MOCK_PLAYERS.find(p => p.id === msg.senderId);
+                    const isMe = msg.senderId === currentUser.id;
+                    return (
+                      <div key={msg.id} className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}>
+                        {!isMe && (
+                          <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 mt-1">
+                             {sender?.avatar}
+                          </div>
+                        )}
+                        <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
+                           <div className={`px-3 py-2 rounded-2xl text-sm max-w-[240px] ${isMe ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-secondary/50 text-foreground rounded-tl-none'}`}>
+                             {msg.text}
+                           </div>
+                           <span className="text-[10px] text-muted-foreground mt-1 px-1">{sender?.name.split(' ')[0]} • {msg.timestamp}</span>
+                        </div>
+                      </div>
+                    );
+                 })}
+                 <div ref={messagesEndRef} />
+              </div>
+              <div className="p-3 border-t border-border bg-muted/20">
+                <form 
+                  className="flex gap-2"
+                  onSubmit={handleSendMessage}
+                >
+                  <Input 
+                    value={newMessage}
+                    onChange={(e) => setNewMessage(e.target.value)}
+                    placeholder="Message the group..." 
+                    className="bg-white border-border/50 focus-visible:ring-primary"
+                  />
+                  <Button type="submit" size="icon" className="shrink-0">
+                    <Send size={16} />
+                  </Button>
+                </form>
               </div>
             </CardContent>
           </Card>
