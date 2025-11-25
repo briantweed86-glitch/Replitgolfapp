@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MOCK_PLAYERS, MOCK_ROUNDS, MOCK_SCORES, MOCK_COURSE } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_ROUNDS, MOCK_SCORES, MOCK_COURSE, MOCK_TEAMS } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy } from 'lucide-react';
 
 // Helper to calculate total score and score to par
 const getPlayerStats = (playerId: string, roundId?: string) => {
@@ -31,6 +31,56 @@ export default function Leaderboard() {
     return { ...player, ...stats };
   }).sort((a, b) => a.scoreToPar - b.scoreToPar);
 
+  // --- Team Leaderboard Logic ---
+  const calculateTeamRoundScore = (team: typeof MOCK_TEAMS[0], round: typeof MOCK_ROUNDS[0]) => {
+    const courseId = round.courseId;
+    const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
+    
+    let totalScore = 0;
+    
+    // We iterate 18 holes
+    for (let i = 1; i <= 18; i++) {
+        const p1Score = roundScores.find(s => s.playerId === team.playerIds[0] && s.holeNumber === i)?.strokes || 0;
+        const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
+
+        if (round.gameType === '2v2') {
+            // Low score of the team
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Captains Choice') {
+             // Scramble - usually best shot, effectively best score for scorecard purposes in mock
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Two Ball') {
+             // "Total number of strokes on each hole for each team"
+             totalScore += (p1Score + p2Score);
+        } else {
+             // Default fallback
+             totalScore += (p1Score + p2Score);
+        }
+    }
+    return totalScore;
+  };
+
+  // Calculate points for each team across all rounds
+  const teamPoints = MOCK_TEAMS.map(team => ({ ...team, points: 0 }));
+
+  MOCK_ROUNDS.forEach(round => {
+      // Calculate score for this round for all teams
+      const roundResults = MOCK_TEAMS.map(team => ({
+          id: team.id,
+          score: calculateTeamRoundScore(team, round)
+      })).sort((a, b) => a.score - b.score); // Lower score is better in golf
+
+      // Award points: 7, 5, 3, 1
+      if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
+      if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
+      if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
+      if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
+  });
+
+  // Sort teams by points (Higher is better)
+  const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
+  const leaderPoints = sortedTeams[0]?.points || 0;
+
   return (
     <Layout>
       <div className="p-6 pt-8">
@@ -43,18 +93,24 @@ export default function Leaderboard() {
         </div>
 
         <Tabs defaultValue="overall" className="w-full" onValueChange={setActiveTab}>
-          <TabsList className="w-full grid grid-cols-3 bg-secondary/50 p-1 mb-6 rounded-xl">
+          <TabsList className="w-full flex overflow-x-auto bg-secondary/50 p-1 mb-6 rounded-xl no-scrollbar">
             <TabsTrigger 
               value="overall" 
-              className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
+              className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
             >
               Overall
+            </TabsTrigger>
+            <TabsTrigger 
+              value="team" 
+              className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
+            >
+              Team
             </TabsTrigger>
             {MOCK_ROUNDS.map((round) => (
               <TabsTrigger 
                 key={round.id} 
                 value={round.id}
-                className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
+                className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium whitespace-nowrap"
               >
                 {round.name}
               </TabsTrigger>
@@ -99,6 +155,63 @@ export default function Leaderboard() {
                 </div>
               </div>
             ))}
+          </TabsContent>
+
+          {/* Team Leaderboard Tab Content */}
+          <TabsContent value="team" className="space-y-3 mt-0">
+             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+               <div className="col-span-2 text-center">Rank</div>
+               <div className="col-span-6">Team</div>
+               <div className="col-span-4 text-right">Points</div>
+             </div>
+
+             {sortedTeams.map((team, index) => {
+                const pointsBehind = leaderPoints - team.points;
+                return (
+                  <div 
+                    key={team.id} 
+                    className={`
+                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
+                      transform transition-all hover:scale-[1.01] hover:shadow-md
+                      ${index === 0 ? 'border-accent border-2' : ''}
+                    `}
+                  >
+                    <div className="col-span-2 flex justify-center">
+                       {index === 0 ? (
+                          <Trophy size={20} className="text-yellow-500" />
+                       ) : (
+                          <span className="font-bold text-muted-foreground">{index + 1}</span>
+                       )}
+                    </div>
+                    <div className="col-span-6">
+                       <p className="font-bold text-foreground text-sm">{team.name}</p>
+                       <div className="flex -space-x-1 mt-1">
+                          {team.playerIds.map(pid => {
+                             const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                             return p ? (
+                               <div key={pid} className="h-5 w-5 rounded-full bg-secondary border border-white flex items-center justify-center text-[9px] font-bold text-primary" title={p.name}>
+                                  {p.avatar}
+                               </div>
+                             ) : null;
+                          })}
+                       </div>
+                    </div>
+                    <div className="col-span-4 text-right">
+                       <span className="text-lg font-bold text-foreground">{team.points}</span>
+                       <span className="text-xs text-muted-foreground ml-1">pts</span>
+                       {index > 0 && (
+                         <div className="text-[10px] text-muted-foreground">-{pointsBehind}</div>
+                       )}
+                    </div>
+                  </div>
+                );
+             })}
+             
+             <div className="mt-4 p-3 bg-secondary/30 rounded-lg border border-secondary">
+                <p className="text-xs text-muted-foreground text-center">
+                   Points awarded per round: 1st (7), 2nd (5), 3rd (3), 4th (1)
+                </p>
+             </div>
           </TabsContent>
 
           {/* Placeholder for Round Tabs - would normally filter data */}
