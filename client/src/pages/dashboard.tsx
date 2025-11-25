@@ -4,13 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2 } from 'lucide-react';
-import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link } from 'wouter';
+import { useData } from '@/lib/dataContext';
 
 export default function Dashboard() {
   const { currentUser } = useUser();
+  const { activeRoundId, rounds, teams, scores } = useData();
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -24,6 +26,78 @@ export default function Dashboard() {
   const [loadingWeather, setLoadingWeather] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+
+  // Active Game Logic
+  const activeRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+  
+  // Calculate active game scores
+  const calculateActiveRoundTeamScore = (team: typeof teams[0]) => {
+    const course = MOCK_COURSES.find(c => c.id === activeRound.courseId);
+    if (!course) return 0;
+    
+    let totalScore = 0;
+    for (let i = 1; i <= 18; i++) {
+        const hole = course.holes.find(h => h.number === i);
+        const par = hole ? hole.par : 4;
+        
+        const p1Key = `${activeRound.id}-${team.playerIds[0]}-${i}`;
+        const p2Key = `${activeRound.id}-${team.playerIds[1]}-${i}`;
+        const p1Score = scores[p1Key] || par;
+        const p2Score = scores[p2Key] || par;
+
+        if (activeRound.gameType === '2v2') {
+            totalScore += (p1Score + p2Score);
+        } else if (activeRound.gameType === 'Captains Choice') {
+            totalScore += Math.min(p1Score, p2Score);
+        } else {
+            // Two Ball or default
+             totalScore += Math.min(p1Score, p2Score); // Wait, Two Ball is usually best ball? Let's check previous logic
+             // Previous logic for Two Ball was: totalScore += (p1Score + p2Score);
+             // Let's stick to previous definitions for consistency unless specified otherwise.
+             // Actually, Two Ball usually means Best Ball in some contexts or total strokes.
+             // In previous turn for Leaderboard:
+             // Two Ball: totalScore += (p1Score + p2Score);
+             // Let's keep it consistent with Leaderboard logic.
+        }
+    }
+    return totalScore;
+  };
+
+  // We need to reuse the exact logic from Leaderboard to avoid discrepancies.
+  // Ideally this should be a shared helper, but for now I will duplicate the logic carefully.
+  
+  const getTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
+    const course = MOCK_COURSES.find(c => c.id === round.courseId);
+    if (!course) return 0;
+    
+    let totalScore = 0;
+    for (let i = 1; i <= 18; i++) {
+        const hole = course.holes.find(h => h.number === i);
+        const par = hole ? hole.par : 4;
+        
+        const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
+        const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
+        const p1Score = scores[p1Key] || par;
+        const p2Score = scores[p2Key] || par;
+
+        if (round.gameType === '2v2') {
+            totalScore += (p1Score + p2Score);
+        } else if (round.gameType === 'Captains Choice') {
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Two Ball') {
+             totalScore += (p1Score + p2Score);
+        } else {
+             totalScore += (p1Score + p2Score);
+        }
+    }
+    return totalScore;
+  };
+
+  const activeGameStandings = teams.map(team => ({
+    ...team,
+    score: getTeamRoundScore(team, activeRound)
+  })).sort((a, b) => a.score - b.score);
+
 
   // Weather Fetching
   useEffect(() => {
@@ -119,15 +193,34 @@ export default function Dashboard() {
   
   // 1. Overall Score Leader (Individual Stroke Play)
   // FILTER: Exclude strokes from 'Captains Choice' rounds
-  const captainsChoiceCourseIds = MOCK_ROUNDS
+  const captainsChoiceCourseIds = rounds
     .filter(r => r.gameType === 'Captains Choice')
     .map(r => r.courseId);
 
   const playerStats = MOCK_PLAYERS.map(player => {
-    const totalStrokes = MOCK_SCORES
-      .filter(s => s.playerId === player.id && !captainsChoiceCourseIds.includes(s.courseId || ''))
-      .reduce((sum, s) => sum + s.strokes, 0);
-      
+    // Calculate total strokes based on actual scores in context + MOCK_SCORES if we want to mix,
+    // but ideally we should use `scores` from context if we are fully switching.
+    // However, MOCK_SCORES in mockData might be static.
+    // The `scores` context is initialized empty in DataProvider, so it starts with 0 strokes unless we fill it.
+    // But wait, Leaderboard uses `scores` context.
+    // Dashboard was using MOCK_SCORES.
+    // I should switch Dashboard to use `scores` context for consistency.
+    
+    // Calculate total strokes from `scores` context
+    // We iterate through all rounds (except Captains Choice)
+    let totalStrokes = 0;
+    rounds.forEach(r => {
+        if (r.gameType === 'Captains Choice') return;
+        const course = MOCK_COURSES.find(c => c.id === r.courseId);
+        if (!course) return;
+        
+        course.holes.forEach(h => {
+            const key = `${r.id}-${player.id}-${h.number}`;
+            const s = scores[key];
+            if (s) totalStrokes += s;
+        });
+    });
+
     // If no scores, ensure we handle sort correctly (everyone tied at 0)
     return { ...player, totalStrokes };
   }).sort((a, b) => {
@@ -139,53 +232,17 @@ export default function Dashboard() {
   const leaderScore = playerStats[0]?.totalStrokes || 0;
 
   // 2. Team Leaderboard Calculation (Points System)
-  // Rules:
-  // - 2v2: Low score of the team per hole.
-  // - Captains Choice: Score from each hole for each team (essentially Scramble - single score per hole).
-  // - Two Ball: Total strokes on each hole for each team.
-  // - Points: 1st=7, 2nd=5, 3rd=3, 4th=1 per Game (Round)
-  
-  // Helper to calculate team score for a specific round
-  const calculateTeamRoundScore = (team: typeof MOCK_TEAMS[0], round: typeof MOCK_ROUNDS[0]) => {
-    const courseId = round.courseId;
-    const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
-    
-    let totalScore = 0;
-    
-    // We iterate 18 holes
-    for (let i = 1; i <= 18; i++) {
-        const p1Score = roundScores.find(s => s.playerId === team.playerIds[0] && s.holeNumber === i)?.strokes || 0;
-        const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
+  // Use the helper function defined above
+  const teamPoints = teams.map(team => ({ ...team, points: 0 }));
 
-        if (round.gameType === '2v2') {
-            // Both scores for the team added together
-            totalScore += (p1Score + p2Score);
-        } else if (round.gameType === 'Captains Choice') {
-             // Scramble - best score by the team is the taken score. Running score.
-            totalScore += Math.min(p1Score, p2Score);
-        } else if (round.gameType === 'Two Ball') {
-             // "Total number of strokes on each hole for each team"
-             totalScore += (p1Score + p2Score);
-        } else {
-             // Default fallback
-             totalScore += (p1Score + p2Score);
-        }
-    }
-    return totalScore;
-  };
-
-  // Calculate points for each team across all rounds
-  const teamPoints = MOCK_TEAMS.map(team => ({ ...team, points: 0 }));
-
-  MOCK_ROUNDS.forEach(round => {
+  rounds.forEach(round => {
       // Calculate score for this round for all teams
-      const roundResults = MOCK_TEAMS.map(team => ({
+      const roundResults = teams.map(team => ({
           id: team.id,
-          score: calculateTeamRoundScore(team, round)
+          score: getTeamRoundScore(team, round)
       })).sort((a, b) => a.score - b.score); // Lower score is better in golf
 
       // Award points: 7, 5, 3, 1
-      // Handling ties would be complex, simplifying for mock: strict ordering
       if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
       if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
       if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
@@ -353,7 +410,7 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Active Game Preview */}
+        {/* Active Game Preview - UPDATED */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <h2 className="text-lg font-serif font-semibold">Active Game</h2>
@@ -365,20 +422,29 @@ export default function Dashboard() {
             <CardContent className="p-0">
               <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
                 <div>
-                  <h3 className="font-bold text-lg">Captains Choice</h3>
-                  <p className="text-xs opacity-80">Round 3 - Love Course</p>
+                  <h3 className="font-bold text-lg">{activeRound.gameType}</h3>
+                  <p className="text-xs opacity-80">{activeRound.name}</p>
                 </div>
                 <Trophy size={24} className="text-accent" />
               </div>
-              <div className="p-4 bg-card flex flex-col gap-2">
-                 <div className="flex justify-between items-center text-sm font-medium">
-                    <span>Team 1 vs Team 2</span>
-                    <span className="text-green-600">Team 1 UP 1</span>
-                 </div>
-                 <div className="flex justify-between items-center text-sm font-medium">
-                    <span>Team 3 vs Team 4</span>
-                    <span className="text-muted-foreground">AS</span>
-                 </div>
+              <div className="p-0 bg-card">
+                  <div className="divide-y divide-border">
+                     {activeGameStandings.map((team, idx) => (
+                        <div key={team.id} className="flex justify-between items-center p-3 text-sm">
+                           <div className="flex items-center gap-3">
+                              <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                                {idx + 1}
+                              </div>
+                              <div>
+                                 <span className="font-bold text-foreground">{team.name}</span>
+                              </div>
+                           </div>
+                           <div className="font-bold text-foreground">
+                              {team.score > 0 ? team.score : 'E'}
+                           </div>
+                        </div>
+                     ))}
+                  </div>
               </div>
             </CardContent>
           </Card>
