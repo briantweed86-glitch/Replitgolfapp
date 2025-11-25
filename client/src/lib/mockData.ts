@@ -5,6 +5,8 @@ export interface Player {
   handicap: number;
   team?: 'usa' | 'europe'; // For Ryder Cup
   avatar: string;
+  image?: string; // URL for profile picture
+  email?: string;
 }
 
 export interface Hole {
@@ -27,12 +29,12 @@ export interface Score {
 }
 
 export const MOCK_PLAYERS: Player[] = [
-  { id: '1', name: 'Alex Morgan', handicap: 4, team: 'usa', avatar: 'AM' },
-  { id: '2', name: 'Sam Chen', handicap: 8, team: 'europe', avatar: 'SC' },
-  { id: '3', name: 'Jordan Lee', handicap: 12, team: 'usa', avatar: 'JL' },
-  { id: '4', name: 'Casey Smith', handicap: 15, team: 'europe', avatar: 'CS' },
-  { id: '5', name: 'Taylor Reed', handicap: 6, team: 'usa', avatar: 'TR' },
-  { id: '6', name: 'Jamie Doe', handicap: 18, team: 'europe', avatar: 'JD' },
+  { id: '1', name: 'Alex Morgan', handicap: 4, team: 'usa', avatar: 'AM', email: 'alex@example.com' },
+  { id: '2', name: 'Sam Chen', handicap: 8, team: 'europe', avatar: 'SC', email: 'sam@example.com' },
+  { id: '3', name: 'Jordan Lee', handicap: 12, team: 'usa', avatar: 'JL', email: 'jordan@example.com' },
+  { id: '4', name: 'Casey Smith', handicap: 15, team: 'europe', avatar: 'CS', email: 'casey@example.com' },
+  { id: '5', name: 'Taylor Reed', handicap: 6, team: 'usa', avatar: 'TR', email: 'taylor@example.com' },
+  { id: '6', name: 'Jamie Doe', handicap: 18, team: 'europe', avatar: 'JD', email: 'jamie@example.com' },
 ];
 
 export const MOCK_COURSE: Course = {

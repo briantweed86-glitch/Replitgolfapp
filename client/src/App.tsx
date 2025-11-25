@@ -8,6 +8,7 @@ import Dashboard from "@/pages/dashboard";
 import Leaderboard from "@/pages/leaderboard";
 import Scorecard from "@/pages/scorecard";
 import Games from "@/pages/games";
+import Profile from "@/pages/profile";
 
 function Router() {
   return (
@@ -16,6 +17,7 @@ function Router() {
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/scorecard" component={Scorecard} />
       <Route path="/games" component={Games} />
+      <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>
   );
