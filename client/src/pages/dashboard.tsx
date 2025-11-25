@@ -161,8 +161,7 @@ export default function Dashboard() {
             // Both scores for the team added together
             totalScore += (p1Score + p2Score);
         } else if (round.gameType === 'Captains Choice') {
-             // Scramble - usually best shot, effectively best score for scorecard purposes in mock
-             // (In real scramble you'd have one score, here we simulate it as best of the two mock scores)
+             // Scramble - best score by the team is the taken score. Running score.
             totalScore += Math.min(p1Score, p2Score);
         } else if (round.gameType === 'Two Ball') {
              // "Total number of strokes on each hole for each team"
