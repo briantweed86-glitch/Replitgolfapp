@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import Layout from '@/components/layout';
-import { MOCK_ROUNDS, GameType } from '@/lib/mockData';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { GameType } from '@/lib/mockData';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,20 +14,16 @@ import {
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
+import { Link } from 'wouter';
 
 export default function Games() {
   const { isAdmin } = useUser();
   const { rounds, updateRoundGameType } = useData();
 
-  // State for rounds
-  const [selectedRoundId, setSelectedRoundId] = useState(rounds[0].id);
-
-  const selectedRound = rounds.find(r => r.id === selectedRoundId) || rounds[0];
-
   // Update game type for selected round
-  const handleUpdateGameType = (gameType: string) => {
+  const handleUpdateGameType = (roundId: string, gameType: string) => {
     if (!isAdmin) return;
-    updateRoundGameType(selectedRoundId, gameType);
+    updateRoundGameType(roundId, gameType);
   };
 
   const gameOptions: GameType[] = ['Two Ball', '2v2', 'Captains Choice'];
@@ -47,63 +43,48 @@ export default function Games() {
           )}
         </div>
 
-        {/* Round Selector */}
-        <div className="flex overflow-x-auto gap-2 pb-4 mb-4 no-scrollbar">
+        {/* Rounds List */}
+        <div className="space-y-4 mb-8">
           {rounds.map(round => (
-            <button
-              key={round.id}
-              onClick={() => setSelectedRoundId(round.id)}
-              className={cn(
-                "flex flex-col items-center min-w-[100px] p-3 rounded-xl border transition-all",
-                selectedRoundId === round.id 
-                  ? "bg-primary text-primary-foreground border-primary shadow-md" 
-                  : "bg-card border-border text-muted-foreground hover:bg-accent/50"
-              )}
-            >
-              <span className="text-xs uppercase tracking-wider font-medium mb-1">{round.name}</span>
-              <span className="text-sm font-bold whitespace-nowrap">{round.gameType}</span>
-            </button>
+             <div key={round.id} className="bg-card p-4 rounded-xl border border-border shadow-sm">
+               <div className="flex justify-between items-center mb-3">
+                  <div>
+                     <h2 className="font-bold text-lg">{round.name}</h2>
+                     <p className="text-xs text-muted-foreground">{round.gameType}</p>
+                  </div>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                      <Button variant="outline" className="gap-2" disabled={!isAdmin}>
+                        {round.gameType || 'Select Game'} 
+                        {isAdmin ? <ChevronDown size={14} /> : <Lock size={12} className="opacity-50" />}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {gameOptions.map(opt => (
+                        <DropdownMenuItem key={opt} onClick={() => handleUpdateGameType(round.id, opt)}>
+                          {opt}
+                        </DropdownMenuItem>
+                      ))}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+               </div>
+               
+               {/* Game Description Mock */}
+               <div className="bg-secondary/30 p-3 rounded-lg text-sm text-muted-foreground flex gap-2 items-start">
+                  <Trophy size={16} className="mt-0.5 text-primary shrink-0" />
+                  {round.gameType === 'Two Ball' && "Best score of the pair counts for the team score on each hole."}
+                  {round.gameType === '2v2' && "Match play format where two players compete against another pair."}
+                  {round.gameType === 'Captains Choice' && "Scramble format: both players hit, pick the best shot, and play from there."}
+               </div>
+             </div>
           ))}
-        </div>
-
-        {/* Game Type Selector */}
-        <div className="mb-8 bg-card p-4 rounded-xl border border-border shadow-sm">
-           <div className="flex justify-between items-center mb-4">
-              <div>
-                 <h2 className="font-bold text-lg">{selectedRound.name} Settings</h2>
-                 <p className="text-xs text-muted-foreground">Select the format for this round</p>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild disabled={!isAdmin}>
-                  <Button variant="outline" className="gap-2" disabled={!isAdmin}>
-                    {selectedRound.gameType || 'Select Game'} 
-                    {isAdmin ? <Calendar size={14} /> : <Lock size={12} className="opacity-50" />}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {gameOptions.map(opt => (
-                    <DropdownMenuItem key={opt} onClick={() => handleUpdateGameType(opt)}>
-                      {opt}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-           </div>
-           
-           {/* Game Description Mock */}
-           <div className="bg-secondary/30 p-3 rounded-lg text-sm text-muted-foreground flex gap-2 items-start">
-              <Trophy size={16} className="mt-0.5 text-primary shrink-0" />
-              {selectedRound.gameType === 'Two Ball' && "Best score of the pair counts for the team score on each hole."}
-              {selectedRound.gameType === '2v2' && "Match play format where two players compete against another pair."}
-              {selectedRound.gameType === 'Captains Choice' && "Scramble format: both players hit, pick the best shot, and play from there."}
-           </div>
         </div>
 
         {/* Info Card about Teams */}
         <Card className="border-dashed border-border bg-transparent shadow-none">
            <CardContent className="p-6 flex flex-col items-center text-center text-muted-foreground">
               <Info size={32} className="mb-2 opacity-50" />
-              <p className="text-sm">To manage team rosters and names, please visit the <a href="/teams" className="text-primary font-bold hover:underline">Teams</a> tab.</p>
+              <p className="text-sm">To manage team rosters and names, please visit the <Link href="/teams"><a className="text-primary font-bold hover:underline">Teams</a></Link> tab.</p>
            </CardContent>
         </Card>
 
