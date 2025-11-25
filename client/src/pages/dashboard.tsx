@@ -2,9 +2,9 @@ import React from 'react';
 import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE } from '@/lib/mockData';
-import heroImage from '@assets/generated_images/scenic_golf_course_landscape_at_golden_hour.png';
+import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link } from 'wouter';
 
 export default function Dashboard() {
@@ -17,12 +17,12 @@ export default function Dashboard() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent z-10" />
         <img 
           src={heroImage} 
-          alt="Golf Course" 
+          alt="Love Course at Barefoot Resort" 
           className="w-full h-full object-cover"
         />
         <div className="absolute bottom-0 left-0 right-0 p-6 z-20 text-white">
           <p className="text-sm font-medium uppercase tracking-widest opacity-90 mb-1">Current Round</p>
-          <h1 className="text-3xl font-serif font-bold mb-2">{MOCK_COURSE.name}</h1>
+          <h1 className="text-3xl font-serif font-bold mb-2">Love Course - Barefoot Resort</h1>
           <div className="flex items-center gap-4 text-sm opacity-90">
             <span className="flex items-center gap-1"><Calendar size={14} /> May 25, 2025</span>
             <span className="flex items-center gap-1"><Flag size={14} /> 18 Holes</span>
@@ -52,29 +52,35 @@ export default function Dashboard() {
         </Card>
 
         {/* Weather Widget (Mock) */}
-        <div className="flex gap-4">
-          <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-            <CardContent className="p-3 flex items-center gap-3">
-              <div className="bg-white/50 p-2 rounded-full text-orange-500">
-                <Sun size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Temp</p>
-                <p className="font-bold text-foreground">72°F</p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-            <CardContent className="p-3 flex items-center gap-3">
-              <div className="bg-white/50 p-2 rounded-full text-blue-500">
-                <Wind size={20} />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground font-medium">Wind</p>
-                <p className="font-bold text-foreground">8mph NW</p>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="space-y-2">
+          <div className="flex items-center gap-1 px-1">
+            <MapPin size={12} className="text-muted-foreground" />
+            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Myrtle Beach, SC</span>
+          </div>
+          <div className="flex gap-4">
+            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-3 flex items-center gap-3">
+                <div className="bg-white/50 p-2 rounded-full text-orange-500">
+                  <Sun size={20} />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">Temp</p>
+                  <p className="font-bold text-foreground">82°F</p>
+                </div>
+              </CardContent>
+            </Card>
+            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-3 flex items-center gap-3">
+                <div className="bg-white/50 p-2 rounded-full text-blue-500">
+                  <Wind size={20} />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground font-medium">Wind</p>
+                  <p className="font-bold text-foreground">12mph SE</p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
 
         {/* Active Game Preview */}
