@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'wouter';
-import { LayoutDashboard, Trophy, ClipboardList, Users, User } from 'lucide-react';
+import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar } from 'lucide-react';
 import bgPattern from '@assets/generated_images/subtle_topographic_map_pattern.png';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
@@ -10,7 +10,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
-    { icon: Users, label: 'Games', path: '/games' },
+    { icon: Users, label: 'Teams', path: '/teams' },
+    { icon: Calendar, label: 'Games', path: '/games' },
     { icon: User, label: 'Profile', path: '/profile' },
   ];
 
