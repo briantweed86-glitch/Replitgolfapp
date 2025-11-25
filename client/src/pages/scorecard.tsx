@@ -36,7 +36,7 @@ export default function Scorecard() {
             <div className="text-sm font-medium bg-white/10 px-3 py-1 rounded-full">Hole {currentHole.number}</div>
           </div>
           
-          <div className="flex justify-between items-end">
+          <div className="flex justify-between items-end mb-6">
             <div>
               <div className="text-4xl font-bold mb-1">{currentHole.par}</div>
               <div className="text-xs uppercase tracking-wider opacity-70">Par</div>
@@ -48,6 +48,22 @@ export default function Scorecard() {
             <div className="flex flex-col items-end">
               <div className="text-4xl font-bold mb-1">{currentHole.handicap}</div>
               <div className="text-xs uppercase tracking-wider opacity-70">HCP</div>
+            </div>
+          </div>
+
+          {/* Current Round Stats Summary */}
+          <div className="bg-white/10 rounded-xl p-3 flex justify-between items-center backdrop-blur-sm">
+            <div className="text-center flex-1 border-r border-white/20">
+              <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Current</p>
+              <p className="text-xl font-bold">+2</p>
+            </div>
+            <div className="text-center flex-1 border-r border-white/20">
+              <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Thru</p>
+              <p className="text-xl font-bold">7</p>
+            </div>
+            <div className="text-center flex-1">
+              <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Proj</p>
+              <p className="text-xl font-bold text-accent">74</p>
             </div>
           </div>
         </div>
@@ -91,12 +107,22 @@ export default function Scorecard() {
                   <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0">
                     {player.avatar}
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-bold text-foreground">{player.name}</h3>
+                  <div className="flex-1 min-w-0 mr-4">
+                    <div className="flex justify-between items-center mb-1">
+                      <h3 className="font-bold text-foreground truncate">{player.name}</h3>
+                      <div className="flex gap-3 text-xs">
+                        <span className="font-bold text-primary whitespace-nowrap">
+                          Score: <span className="text-foreground">{player.id === '1' ? '+2' : '+4'}</span>
+                        </span>
+                        <span className="font-bold text-accent-foreground whitespace-nowrap">
+                          Proj: <span className="text-foreground">{player.id === '1' ? '74' : '76'}</span>
+                        </span>
+                      </div>
+                    </div>
                     <p className="text-xs text-muted-foreground">Net: {score - Math.floor(player.handicap / 18)}</p>
                   </div>
                   
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     <button 
                       onClick={() => updateScore(player.id, -1)}
                       className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors text-xl font-medium"

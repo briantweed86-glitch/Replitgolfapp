@@ -31,26 +31,6 @@ export default function Dashboard() {
       </div>
 
       <div className="px-6 -mt-8 relative z-30 space-y-6">
-        {/* Quick Stats Card */}
-        <Card className="bg-card/90 backdrop-blur-sm shadow-lg border-border/50">
-          <CardContent className="p-4 flex justify-between items-center">
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Current Score</p>
-              <p className="text-3xl font-bold text-primary">+2</p>
-            </div>
-            <div className="h-10 w-px bg-border" />
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Thru Hole</p>
-              <p className="text-3xl font-bold text-foreground">7</p>
-            </div>
-            <div className="h-10 w-px bg-border" />
-            <div className="text-center">
-              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Projected</p>
-              <p className="text-3xl font-bold text-accent-foreground">74</p>
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Weather Widget (Mock) */}
         <div className="space-y-2">
           <div className="flex items-center gap-1 px-1">
