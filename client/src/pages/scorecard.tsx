@@ -16,15 +16,16 @@ import {
 import { cn } from '@/lib/utils';
 
 export default function Scorecard() {
-  // Default to Round 3 (Love Course)
+  // Default to Round 3 and Love Course
   const [currentRoundId, setCurrentRoundId] = useState('r3');
+  const [selectedCourseId, setSelectedCourseId] = useState('love');
   const [currentHoleIndex, setCurrentHoleIndex] = useState(0);
   const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
   const [scores, setScores] = useState<Record<string, number>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const currentRound = MOCK_ROUNDS.find(r => r.id === currentRoundId) || MOCK_ROUNDS[0];
-  const currentCourse = MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES[0];
+  const currentCourse = MOCK_COURSES.find(c => c.id === selectedCourseId) || MOCK_COURSES[0];
   
   // Get holes for the selected tee
   const currentHoles = currentCourse.tees[currentTee];
@@ -33,6 +34,9 @@ export default function Scorecard() {
   // Reset hole index when changing rounds
   useEffect(() => {
     setCurrentHoleIndex(0);
+    // Optionally sync course to round if desired, but user asked for separate selection
+    // const roundCourse = MOCK_COURSES.find(c => c.id === currentRound.courseId);
+    // if (roundCourse) setSelectedCourseId(roundCourse.id);
   }, [currentRoundId]);
 
   // Auto-scroll to current hole in the banner
@@ -77,37 +81,58 @@ export default function Scorecard() {
           
           {/* Top Controls: Round & Tee */}
           <div className="p-6 pb-2 pt-8">
-            <div className="flex justify-between items-center mb-4">
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-2 px-2">
-                    {currentRound.name} <span className="opacity-70 font-sans text-sm font-normal">| {currentCourse.name}</span> <ChevronDown size={16} />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="w-64 bg-card border-border">
-                  <DropdownMenuLabel>Select Round</DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  {MOCK_ROUNDS.map((round) => {
-                     const course = MOCK_COURSES.find(c => c.id === round.courseId);
-                     return (
+            <div className="flex justify-between items-center mb-4 gap-2">
+              <div className="flex gap-2">
+                {/* Round Selector */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-1 px-2">
+                      {currentRound.name} <ChevronDown size={16} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-40 bg-card border-border">
+                    <DropdownMenuLabel>Select Round</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {MOCK_ROUNDS.map((round) => (
                        <DropdownMenuItem 
                          key={round.id} 
                          onClick={() => setCurrentRoundId(round.id)}
-                         className="cursor-pointer flex justify-between"
+                         className="cursor-pointer"
                        >
                          <span className="font-medium">{round.name}</span>
-                         <span className="text-muted-foreground text-xs">{course?.name}</span>
                        </DropdownMenuItem>
-                     );
-                  })}
-                </DropdownMenuContent>
-              </DropdownMenu>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                {/* Course Selector */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" className="text-primary-foreground/80 hover:bg-white/10 text-sm font-normal flex items-center gap-1 px-2">
+                      {currentCourse.name} <ChevronDown size={14} />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-48 bg-card border-border">
+                    <DropdownMenuLabel>Select Course</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    {MOCK_COURSES.map((course) => (
+                       <DropdownMenuItem 
+                         key={course.id} 
+                         onClick={() => setSelectedCourseId(course.id)}
+                         className="cursor-pointer"
+                       >
+                         <span className="font-medium">{course.name}</span>
+                       </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2">
+                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2 shrink-0">
                     <div className={`w-2 h-2 rounded-full ${teeColors[currentTee]}`}></div>
-                    {currentTee} Tees
+                    {currentTee}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-card border-border">
