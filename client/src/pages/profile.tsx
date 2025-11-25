@@ -6,11 +6,17 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Profile() {
-  // Simulate logged in user as the first mock player
+  // Simulate logged in user as the first mock player, but allow switching for demo
   const [user, setUser] = useState<Player>(MOCK_PLAYERS[0]);
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
@@ -22,6 +28,18 @@ export default function Profile() {
     email: user.email || '',
     image: user.image
   });
+
+  // Update form data when user switches
+  const handleUserSwitch = (newUser: Player) => {
+    setUser(newUser);
+    setFormData({
+      name: newUser.name,
+      handicap: newUser.handicap,
+      email: newUser.email || '',
+      image: newUser.image
+    });
+    setIsEditing(false);
+  };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -61,7 +79,26 @@ export default function Profile() {
     <Layout>
       <div className="p-6 pt-8">
         <div className="mb-8 flex justify-between items-center">
-           <h1 className="text-3xl font-serif font-bold text-primary">My Profile</h1>
+           <div>
+             <h1 className="text-3xl font-serif font-bold text-primary mb-1">My Profile</h1>
+             
+             {/* User Switcher for Demo Purposes */}
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
+                      Viewing: {user.name} <ChevronDown size={12} className="ml-1" />
+                   </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                   {MOCK_PLAYERS.map(p => (
+                      <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
+                         {p.name}
+                      </DropdownMenuItem>
+                   ))}
+                </DropdownMenuContent>
+             </DropdownMenu>
+           </div>
+
            <Button variant="outline" onClick={() => setIsEditing(!isEditing)}>
              {isEditing ? 'Cancel' : 'Edit Profile'}
            </Button>
