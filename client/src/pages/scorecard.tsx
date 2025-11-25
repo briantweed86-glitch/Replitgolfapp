@@ -1,15 +1,30 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_COURSE, MOCK_PLAYERS } from '@/lib/mockData';
+import { MOCK_COURSES, MOCK_PLAYERS, MOCK_ROUNDS } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Save } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown } from 'lucide-react';
 import { Card } from '@/components/ui/card';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function Scorecard() {
+  // Default to Round 3 (Love Course) as it was the active one in dashboard
+  const [currentRoundId, setCurrentRoundId] = useState('r3');
   const [currentHoleIndex, setCurrentHoleIndex] = useState(0);
   const [scores, setScores] = useState<Record<string, number>>({});
 
-  const currentHole = MOCK_COURSE.holes[currentHoleIndex];
+  const currentRound = MOCK_ROUNDS.find(r => r.id === currentRoundId) || MOCK_ROUNDS[0];
+  const currentCourse = MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES[0];
+  const currentHole = currentCourse.holes[currentHoleIndex];
+
+  // Reset hole index when changing rounds
+  useEffect(() => {
+    setCurrentHoleIndex(0);
+  }, [currentRoundId]);
 
   const handleNextHole = () => {
     if (currentHoleIndex < 17) setCurrentHoleIndex(prev => prev + 1);
@@ -20,7 +35,7 @@ export default function Scorecard() {
   };
 
   const updateScore = (playerId: string, delta: number) => {
-    const key = `${playerId}-${currentHole.number}`;
+    const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
     const currentScore = scores[key] || currentHole.par;
     const newScore = Math.max(1, currentScore + delta);
     setScores(prev => ({ ...prev, [key]: newScore }));
@@ -31,9 +46,35 @@ export default function Scorecard() {
       <div className="flex flex-col h-[calc(100vh-80px)]">
         {/* Header */}
         <div className="bg-primary text-primary-foreground p-6 pt-8 pb-12 rounded-b-[2rem] shadow-lg relative z-10">
+          
+          {/* Round Selector */}
+          <div className="flex justify-center mb-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-2">
+                  {currentRound.name}: {currentCourse.name} <ChevronDown size={16} />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="center" className="w-56 bg-card border-border">
+                {MOCK_ROUNDS.map((round) => {
+                   const course = MOCK_COURSES.find(c => c.id === round.courseId);
+                   return (
+                     <DropdownMenuItem 
+                       key={round.id} 
+                       onClick={() => setCurrentRoundId(round.id)}
+                       className="cursor-pointer font-medium"
+                     >
+                       <span className="w-20 text-muted-foreground text-xs uppercase">{round.name}</span>
+                       <span>{course?.name}</span>
+                     </DropdownMenuItem>
+                   );
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+
           <div className="flex justify-between items-center mb-6">
-            <h1 className="text-xl font-serif font-bold">{MOCK_COURSE.name}</h1>
-            <div className="text-sm font-medium bg-white/10 px-3 py-1 rounded-full">Hole {currentHole.number}</div>
+            <div className="text-sm font-medium bg-white/10 px-3 py-1 rounded-full mx-auto">Hole {currentHole.number}</div>
           </div>
           
           <div className="flex justify-between items-end mb-6">
@@ -59,7 +100,7 @@ export default function Scorecard() {
             </div>
             <div className="text-center flex-1 border-r border-white/20">
               <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Thru</p>
-              <p className="text-xl font-bold">7</p>
+              <p className="text-xl font-bold">{currentHoleIndex + 1}</p>
             </div>
             <div className="text-center flex-1">
               <p className="text-[10px] uppercase tracking-wider opacity-70 mb-0.5">Proj</p>
@@ -92,7 +133,7 @@ export default function Scorecard() {
         {/* Scoring List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {MOCK_PLAYERS.slice(0, 4).map(player => {
-            const scoreKey = `${player.id}-${currentHole.number}`;
+            const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const score = scores[scoreKey] || currentHole.par;
             const scoreDiff = score - currentHole.par;
             

@@ -37,31 +37,122 @@ export const MOCK_PLAYERS: Player[] = [
   { id: '6', name: 'Jamie Doe', handicap: 18, team: 'europe', avatar: 'JD', email: 'jamie@example.com' },
 ];
 
-export const MOCK_COURSE: Course = {
-  id: 'pebble-mock',
-  name: 'Cypress Point Mock',
-  holes: Array.from({ length: 18 }, (_, i) => ({
-    number: i + 1,
-    par: [3, 4, 5, 4, 3, 5, 4, 4, 4, 4, 5, 3, 4, 4, 3, 5, 4, 4][i],
-    yardage: [160, 380, 520, 410, 185, 550, 390, 420, 400, 415, 510, 170, 395, 405, 190, 530, 425, 440][i],
-    handicap: [17, 9, 1, 5, 13, 3, 11, 7, 15, 12, 2, 18, 6, 10, 14, 4, 8, 16][i]
-  }))
-};
+// NORMAN COURSE (from image)
+const NORMAN_HOLES: Hole[] = [
+  { number: 1, par: 4, yardage: 352, handicap: 11 },
+  { number: 2, par: 4, yardage: 386, handicap: 9 },
+  { number: 3, par: 3, yardage: 170, handicap: 13 },
+  { number: 4, par: 4, yardage: 393, handicap: 5 },
+  { number: 5, par: 5, yardage: 559, handicap: 7 },
+  { number: 6, par: 4, yardage: 433, handicap: 1 },
+  { number: 7, par: 3, yardage: 148, handicap: 15 },
+  { number: 8, par: 4, yardage: 321, handicap: 17 },
+  { number: 9, par: 5, yardage: 522, handicap: 3 },
+  { number: 10, par: 3, yardage: 182, handicap: 14 },
+  { number: 11, par: 4, yardage: 385, handicap: 6 },
+  { number: 12, par: 4, yardage: 419, handicap: 2 },
+  { number: 13, par: 4, yardage: 396, handicap: 4 },
+  { number: 14, par: 4, yardage: 354, handicap: 18 },
+  { number: 15, par: 5, yardage: 475, handicap: 10 },
+  { number: 16, par: 3, yardage: 160, handicap: 16 },
+  { number: 17, par: 4, yardage: 359, handicap: 12 },
+  { number: 18, par: 5, yardage: 506, handicap: 8 }
+];
 
-// Generate some mock scores
+// FAZIO COURSE (from image)
+const FAZIO_HOLES: Hole[] = [
+  { number: 1, par: 4, yardage: 360, handicap: 9 },
+  { number: 2, par: 4, yardage: 432, handicap: 1 },
+  { number: 3, par: 3, yardage: 142, handicap: 17 },
+  { number: 4, par: 5, yardage: 529, handicap: 7 },
+  { number: 5, par: 4, yardage: 441, handicap: 3 },
+  { number: 6, par: 3, yardage: 142, handicap: 13 },
+  { number: 7, par: 5, yardage: 503, handicap: 5 },
+  { number: 8, par: 3, yardage: 150, handicap: 15 },
+  { number: 9, par: 4, yardage: 364, handicap: 11 },
+  { number: 10, par: 5, yardage: 521, handicap: 4 },
+  { number: 11, par: 3, yardage: 154, handicap: 16 },
+  { number: 12, par: 5, yardage: 511, handicap: 6 },
+  { number: 13, par: 4, yardage: 357, handicap: 2 },
+  { number: 14, par: 4, yardage: 353, handicap: 10 },
+  { number: 15, par: 4, yardage: 312, handicap: 14 },
+  { number: 16, par: 3, yardage: 172, handicap: 18 },
+  { number: 17, par: 4, yardage: 367, handicap: 8 },
+  { number: 18, par: 4, yardage: 427, handicap: 12 }
+];
+
+// LOVE COURSE (from image)
+const LOVE_HOLES: Hole[] = [
+  { number: 1, par: 4, yardage: 352, handicap: 13 },
+  { number: 2, par: 5, yardage: 486, handicap: 7 },
+  { number: 3, par: 3, yardage: 172, handicap: 15 },
+  { number: 4, par: 4, yardage: 291, handicap: 17 },
+  { number: 5, par: 4, yardage: 443, handicap: 1 },
+  { number: 6, par: 4, yardage: 367, handicap: 9 },
+  { number: 7, par: 4, yardage: 415, handicap: 5 },
+  { number: 8, par: 5, yardage: 515, handicap: 3 },
+  { number: 9, par: 3, yardage: 210, handicap: 11 },
+  { number: 10, par: 4, yardage: 347, handicap: 16 },
+  { number: 11, par: 3, yardage: 126, handicap: 18 },
+  { number: 12, par: 4, yardage: 421, handicap: 2 },
+  { number: 13, par: 5, yardage: 468, handicap: 8 },
+  { number: 14, par: 4, yardage: 402, handicap: 10 },
+  { number: 15, par: 3, yardage: 172, handicap: 14 },
+  { number: 16, par: 4, yardage: 361, handicap: 12 },
+  { number: 17, par: 4, yardage: 420, handicap: 6 },
+  { number: 18, par: 5, yardage: 567, handicap: 4 }
+];
+
+// DYE COURSE (from image)
+const DYE_HOLES: Hole[] = [
+  { number: 1, par: 4, yardage: 375, handicap: 6 },
+  { number: 2, par: 4, yardage: 350, handicap: 14 },
+  { number: 3, par: 3, yardage: 165, handicap: 12 },
+  { number: 4, par: 4, yardage: 360, handicap: 18 },
+  { number: 5, par: 5, yardage: 564, handicap: 10 },
+  { number: 6, par: 3, yardage: 175, handicap: 8 },
+  { number: 7, par: 4, yardage: 435, handicap: 2 },
+  { number: 8, par: 5, yardage: 486, handicap: 16 },
+  { number: 9, par: 4, yardage: 410, handicap: 4 },
+  { number: 10, par: 4, yardage: 315, handicap: 13 },
+  { number: 11, par: 4, yardage: 402, handicap: 1 },
+  { number: 12, par: 5, yardage: 494, handicap: 15 },
+  { number: 13, par: 4, yardage: 354, handicap: 17 },
+  { number: 14, par: 4, yardage: 429, handicap: 3 },
+  { number: 15, par: 3, yardage: 204, handicap: 7 },
+  { number: 16, par: 5, yardage: 526, handicap: 11 },
+  { number: 17, par: 3, yardage: 175, handicap: 9 },
+  { number: 18, par: 4, yardage: 415, handicap: 5 }
+];
+
+export const MOCK_COURSES: Course[] = [
+  { id: 'norman', name: 'Norman Course', holes: NORMAN_HOLES },
+  { id: 'fazio', name: 'Fazio Course', holes: FAZIO_HOLES },
+  { id: 'love', name: 'Love Course', holes: LOVE_HOLES },
+  { id: 'dye', name: 'Dye Course', holes: DYE_HOLES }
+];
+
+// Default to Love course for dashboard initial state
+export const MOCK_COURSE = MOCK_COURSES[2]; 
+
+// Generate some mock scores for ALL courses
 export const MOCK_SCORES: Score[] = MOCK_PLAYERS.flatMap(player => 
-  MOCK_COURSE.holes.map(hole => {
-    // Random score based on par and handicap variance
-    const variance = Math.floor(Math.random() * 3) - 1 + (player.handicap > 10 ? 1 : 0);
-    return {
-      playerId: player.id,
-      holeNumber: hole.number,
-      strokes: hole.par + variance
-    };
-  })
+  MOCK_COURSES.flatMap(course => 
+    course.holes.map(hole => {
+      const variance = Math.floor(Math.random() * 3) - 1 + (player.handicap > 10 ? 1 : 0);
+      return {
+        playerId: player.id,
+        holeNumber: hole.number,
+        strokes: hole.par + variance,
+        courseId: course.id // Note: Added courseId to distinguish scores
+      };
+    })
+  )
 );
 
 export const MOCK_ROUNDS = [
-  { id: 'r1', name: 'Round 1', date: '2025-05-12' },
-  { id: 'r2', name: 'Round 2', date: '2025-05-13' },
+  { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12' },
+  { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13' },
+  { id: 'r3', name: 'Round 3', courseId: 'love', date: '2025-05-14' },
+  { id: 'r4', name: 'Round 4', courseId: 'dye', date: '2025-05-15' },
 ];
