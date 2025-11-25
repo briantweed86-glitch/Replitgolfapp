@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_PLAYERS, Player } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_SCORES, Player } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,9 +15,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useUser } from '@/lib/userContext';
+import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
+  const { teams, rounds } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
 
@@ -82,6 +84,49 @@ export default function Profile() {
       description: "Your profile details have been saved successfully.",
     });
   };
+
+  // --- Team Score Calculation ---
+  const myTeam = teams.find(t => t.playerIds.includes(currentUser.id));
+  
+  const calculateTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
+    const courseId = round.courseId;
+    const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
+    
+    let totalScore = 0;
+    
+    for (let i = 1; i <= 18; i++) {
+        const p1Score = roundScores.find(s => s.playerId === team.playerIds[0] && s.holeNumber === i)?.strokes || 0;
+        const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
+
+        if (round.gameType === '2v2') {
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Captains Choice') {
+            totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Two Ball') {
+             totalScore += (p1Score + p2Score);
+        } else {
+             totalScore += (p1Score + p2Score);
+        }
+    }
+    return totalScore;
+  };
+
+  // Calculate points for all teams to determine rank
+  const teamPoints = teams.map(team => ({ ...team, points: 0 }));
+
+  rounds.forEach(round => {
+      const roundResults = teams.map(team => ({
+          id: team.id,
+          score: calculateTeamRoundScore(team, round)
+      })).sort((a, b) => a.score - b.score);
+
+      if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
+      if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
+      if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
+      if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
+  });
+
+  const myTeamPoints = myTeam ? teamPoints.find(t => t.id === myTeam.id)?.points || 0 : 0;
 
   return (
     <Layout>
@@ -191,7 +236,7 @@ export default function Profile() {
                   <span className="text-xs uppercase tracking-wider opacity-80">Handicap Index</span>
                 </div>
                 <p className="text-sm opacity-70 flex items-center gap-1">
-                   Member since 2024
+                   {myTeam ? myTeam.name : 'No Team Assigned'}
                 </p>
               </>
             )}
@@ -205,8 +250,8 @@ export default function Profile() {
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Award size={20} />
                 </div>
-                <p className="text-2xl font-bold text-foreground">3</p>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">Wins</p>
+                <p className="text-2xl font-bold text-foreground">{myTeamPoints}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Team Pts</p>
              </CardContent>
            </Card>
            <Card className="bg-card border-border shadow-sm">
@@ -214,7 +259,7 @@ export default function Profile() {
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Calendar size={20} />
                 </div>
-                <p className="text-2xl font-bold text-foreground">12</p>
+                <p className="text-2xl font-bold text-foreground">{rounds.length}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Rounds</p>
              </CardContent>
            </Card>
@@ -236,29 +281,6 @@ export default function Profile() {
            </Card>
         </div>
         
-        {/* Contact Info (Read Only for now unless extended) */}
-        {!isEditing && (
-           <div className="space-y-2">
-             <h3 className="text-lg font-serif font-bold text-foreground">Account Details</h3>
-             <Card className="border-border shadow-sm">
-               <CardContent className="p-4 space-y-3">
-                  <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground text-sm">Email</span>
-                    <span className="font-medium text-sm">{currentUser.email || 'Not set'}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-border/50">
-                    <span className="text-muted-foreground text-sm">Home Club</span>
-                    <span className="font-medium text-sm">Cypress Point Mock</span>
-                  </div>
-                  <div className="flex justify-between py-2">
-                    <span className="text-muted-foreground text-sm">Team</span>
-                    <span className="font-medium text-sm uppercase">{currentUser.team}</span>
-                  </div>
-               </CardContent>
-             </Card>
-           </div>
-        )}
-
       </div>
     </Layout>
   );
