@@ -92,11 +92,11 @@ export default function Dashboard() {
           className="w-full h-full object-cover"
         />
         <div className="absolute bottom-0 left-0 right-0 p-6 z-20 text-white">
-          <p className="text-sm font-medium uppercase tracking-widest opacity-90 mb-1">Current Round</p>
-          <h1 className="text-3xl font-serif font-bold mb-2">Love Course - Barefoot Resort</h1>
+          <p className="text-sm font-medium uppercase tracking-widest opacity-90 mb-1">Myrtle Beach, SC</p>
+          <h1 className="text-3xl font-serif font-bold mb-2">Barefoot Resort</h1>
           <div className="flex items-center gap-4 text-sm opacity-90">
-            <span className="flex items-center gap-1"><Calendar size={14} /> May 25, 2025</span>
-            <span className="flex items-center gap-1"><Flag size={14} /> 18 Holes</span>
+            <span className="flex items-center gap-1"><Calendar size={14} /> March 4th-7th, 2026</span>
+            <span className="flex items-center gap-1"><Flag size={14} /> 72 Holes</span>
           </div>
         </div>
       </div>
