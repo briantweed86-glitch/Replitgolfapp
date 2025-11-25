@@ -5,13 +5,137 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Shuffle, ArrowRightLeft, Lock } from 'lucide-react';
+import { Shuffle, GripVertical, User as UserIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
+import {
+  DndContext,
+  DragOverlay,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragStartEvent,
+  DragOverEvent,
+  DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+  horizontalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+// --- Draggable Player Component ---
+interface DraggablePlayerProps {
+  player: Player;
+  id: string;
+  disabled?: boolean;
+}
+
+function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: id, disabled });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={cn(
+        "flex items-center justify-between p-2 rounded-lg border bg-card group touch-none",
+        disabled ? "cursor-default opacity-80" : "cursor-grab active:cursor-grabbing hover:border-primary/50"
+      )}
+    >
+      <div className="flex items-center gap-3">
+        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-primary font-bold text-xs border border-border">
+          {player.avatar}
+        </div>
+        <div>
+          <p className="font-bold text-sm leading-tight">{player.name}</p>
+          <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
+        </div>
+      </div>
+      {!disabled && <GripVertical size={16} className="text-muted-foreground/50 group-hover:text-primary/50" />}
+    </div>
+  );
+}
+
+// --- Droppable Container Component ---
+interface DroppableContainerProps {
+  id: string;
+  items: string[];
+  title?: string;
+  children: React.ReactNode;
+  className?: string;
+  disabled?: boolean;
+}
+
+function DroppableContainer({ id, items, title, children, className, disabled }: DroppableContainerProps) {
+  const { setNodeRef } = useSortable({
+    id,
+    data: {
+      type: 'container',
+    },
+    disabled
+  });
+
+  return (
+    <div ref={setNodeRef} className={className}>
+      {children}
+    </div>
+  );
+}
+
 
 export default function Teams() {
   const { isAdmin } = useUser();
+  
+  // Initial State Setup
+  // We need to track which container each player is in.
+  // Containers: 'pool' (unassigned) and 't1', 't2', 't3', 't4' (teams)
+  
+  // Initialize with all players in teams based on MOCK_TEAMS
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
+  
+  // Calculate unassigned players (initially empty if all in teams)
+  // But for this demo, let's assume we might want to move them out?
+  // Or just move between teams.
+  // The request said "list the players below".
+  // Let's create a "pool" state.
+  const [pool, setPool] = useState<string[]>([]); // Array of player IDs
+  
+  // We need a map of items for dnd-kit
+  const [items, setItems] = useState<{ [key: string]: string[] }>({
+    pool: [],
+    ...MOCK_TEAMS.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
+  });
+
+  const [activeId, setActiveId] = useState<string | null>(null);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
 
   // Update team name
   const updateTeamName = (teamId: string, newName: string) => {
@@ -20,106 +144,237 @@ export default function Teams() {
     ));
   };
 
-  // Swap a player between teams
-  const movePlayer = (playerId: string, currentTeamId: string) => {
-    // Only admins can move players, but anyone can rename teams
-    if (!isAdmin) return;
-    
-    const currentTeamIndex = teams.findIndex(t => t.id === currentTeamId);
-    const nextTeamIndex = (currentTeamIndex + 1) % teams.length;
-    const nextTeamId = teams[nextTeamIndex].id;
-
-    setTeams(prev => {
-      const newTeams = [...prev];
-      // Remove from current
-      newTeams[currentTeamIndex] = {
-        ...newTeams[currentTeamIndex],
-        playerIds: newTeams[currentTeamIndex].playerIds.filter(id => id !== playerId)
-      };
-      // Add to next
-      newTeams[nextTeamIndex] = {
-        ...newTeams[nextTeamIndex],
-        playerIds: [...newTeams[nextTeamIndex].playerIds, playerId]
-      };
-      return newTeams;
-    });
+  const findContainer = (id: string) => {
+    if (id in items) {
+      return id;
+    }
+    return Object.keys(items).find((key) => items[key].includes(id));
   };
+
+  const handleDragStart = (event: DragStartEvent) => {
+    if (!isAdmin) return;
+    const { active } = event;
+    setActiveId(active.id as string);
+  };
+
+  const handleDragOver = (event: DragOverEvent) => {
+    if (!isAdmin) return;
+    const { active, over } = event;
+    const overId = over?.id;
+
+    if (overId == null || active.id in items) {
+      return;
+    }
+
+    const overContainer = findContainer(overId as string);
+    const activeContainer = findContainer(active.id as string);
+
+    if (!overContainer || !activeContainer) {
+      return;
+    }
+
+    if (activeContainer !== overContainer) {
+      setItems((prev) => {
+        const activeItems = prev[activeContainer];
+        const overItems = prev[overContainer];
+        const overIndex = overItems.indexOf(overId as string);
+        const activeIndex = activeItems.indexOf(active.id as string);
+
+        let newIndex;
+        if (overId in prev) {
+          newIndex = overItems.length + 1;
+        } else {
+          const isBelowOverItem =
+            over &&
+            active.rect.current.translated &&
+            active.rect.current.translated.top >
+              over.rect.top + over.rect.height;
+
+          const modifier = isBelowOverItem ? 1 : 0;
+
+          newIndex = overIndex >= 0 ? overIndex + modifier : overItems.length + 1;
+        }
+
+        return {
+          ...prev,
+          [activeContainer]: [
+            ...prev[activeContainer].filter((item) => item !== active.id),
+          ],
+          [overContainer]: [
+            ...prev[overContainer].slice(0, newIndex),
+            items[activeContainer][activeIndex],
+            ...prev[overContainer].slice(newIndex, prev[overContainer].length),
+          ],
+        };
+      });
+    }
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    if (!isAdmin) return;
+    const { active, over } = event;
+    const activeContainer = findContainer(active.id as string);
+    const overContainer = over ? findContainer(over.id as string) : null;
+
+    if (
+      activeContainer &&
+      overContainer &&
+      activeContainer === overContainer
+    ) {
+      const activeIndex = items[activeContainer].indexOf(active.id as string);
+      const overIndex = items[overContainer].indexOf(over?.id as string);
+
+      if (activeIndex !== overIndex) {
+        setItems((prev) => ({
+          ...prev,
+          [activeContainer]: arrayMove(prev[activeContainer], activeIndex, overIndex),
+        }));
+      }
+    }
+
+    setActiveId(null);
+    
+    // Sync back to teams state
+    // Ideally we would do this in a useEffect or just derive teams from items for rendering
+    // But since we have separate team metadata (names), we need to sync carefully
+    // Note: This simplistic approach works because we are only moving IDs.
+  };
+  
+  // Helper to get player object
+  const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
   return (
     <Layout>
-      <div className="p-6 pt-8 min-h-screen bg-muted/30">
-        <div className="mb-8 flex justify-between items-center">
-          <div>
-            <h1 className="text-3xl font-serif font-bold text-primary mb-2">Teams</h1>
-            <p className="text-muted-foreground">Manage team rosters and names.</p>
-          </div>
-        </div>
-
-        {/* Teams Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {teams.map((team, index) => (
-            <Card key={team.id} className="border-border shadow-sm hover:shadow-md transition-all">
-              <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                <Input 
-                  value={team.name} 
-                  onChange={(e) => updateTeamName(team.id, e.target.value)}
-                  className={cn(
-                    "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
-                  )}
-                />
-                <Badge variant="secondary" className="bg-secondary text-primary">
-                  Team {index + 1}
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="p-6 pt-8 min-h-screen bg-muted/30 pb-32">
+          <div className="mb-8 flex justify-between items-center">
+            <div>
+              <h1 className="text-3xl font-serif font-bold text-primary mb-2">Teams</h1>
+              <p className="text-muted-foreground">Drag and drop players to organize teams.</p>
+            </div>
+            {!isAdmin && (
+                <Badge variant="outline" className="gap-1 text-muted-foreground">
+                  <Lock size={10} /> Read Only
                 </Badge>
-              </CardHeader>
-              <CardContent className="pt-2">
-                <div className="space-y-2">
-                  {team.playerIds.map(playerId => {
-                    const player = MOCK_PLAYERS.find(p => p.id === playerId);
-                    if (!player) return null;
-                    return (
-                      <div key={playerId} className="flex items-center justify-between bg-muted/30 p-2 rounded-lg group">
-                        <div className="flex items-center gap-3">
-                          <div className="h-8 w-8 rounded-full bg-white border border-border flex items-center justify-center text-primary font-bold text-xs">
-                            {player.avatar}
-                          </div>
-                          <div>
-                            <p className="font-bold text-sm">{player.name}</p>
-                            <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
-                          </div>
-                        </div>
-                        {isAdmin && (
-                          <Button 
-                            size="icon" 
-                            variant="ghost" 
-                            className="h-6 w-6 text-muted-foreground hover:text-primary"
-                            onClick={() => movePlayer(playerId, team.id)}
-                            title="Move to next team"
-                          >
-                            <ArrowRightLeft size={14} />
-                          </Button>
+            )}
+          </div>
+
+          {/* Teams Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+            {teams.map((team, index) => (
+              <DroppableContainer
+                key={team.id}
+                id={team.id}
+                items={items[team.id]}
+                disabled={!isAdmin}
+                className="h-full"
+              >
+                <Card className="border-border shadow-sm hover:shadow-md transition-all h-full flex flex-col">
+                  <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+                    <Input 
+                      value={team.name} 
+                      onChange={(e) => updateTeamName(team.id, e.target.value)}
+                      placeholder="Team Name"
+                      className={cn(
+                        "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
+                      )}
+                    />
+                    <Badge variant="secondary" className="bg-secondary text-primary">
+                      {items[team.id]?.length}/2
+                    </Badge>
+                  </CardHeader>
+                  <CardContent className="pt-2 flex-1 min-h-[120px]">
+                    <SortableContext 
+                      id={team.id}
+                      items={items[team.id]} 
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-2 h-full">
+                        {items[team.id].map(playerId => {
+                          const player = getPlayer(playerId);
+                          if (!player) return null;
+                          return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={!isAdmin} />;
+                        })}
+                        {items[team.id].length === 0 && (
+                           <div className="h-full border-2 border-dashed border-border/50 rounded-lg flex items-center justify-center text-xs text-muted-foreground/50 min-h-[80px]">
+                             Drop Player Here
+                           </div>
                         )}
                       </div>
-                    );
+                    </SortableContext>
+                  </CardContent>
+                </Card>
+              </DroppableContainer>
+            ))}
+          </div>
+
+          {/* Unassigned / Bench Area */}
+          <div className="mt-8">
+            <div className="flex items-center gap-2 mb-4">
+               <UserIcon size={18} className="text-muted-foreground" />
+               <h2 className="font-bold text-lg text-muted-foreground">Player Pool</h2>
+               <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{items.pool.length} Players</span>
+            </div>
+            
+            <DroppableContainer 
+              id="pool" 
+              items={items.pool} 
+              disabled={!isAdmin}
+              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px]"
+            >
+              <SortableContext 
+                 id="pool" 
+                 items={items.pool} 
+                 strategy={horizontalListSortingStrategy}
+              >
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {items.pool.map(playerId => {
+                    const player = getPlayer(playerId);
+                    if (!player) return null;
+                    return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={!isAdmin} />;
                   })}
-                  {team.playerIds.length === 0 && (
-                    <div className="h-12 border-2 border-dashed border-border rounded-lg flex items-center justify-center text-xs text-muted-foreground">
-                      No Players
+                  {items.pool.length === 0 && (
+                    <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
+                      All players assigned to teams
                     </div>
                   )}
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+              </SortableContext>
+            </DroppableContainer>
+          </div>
+
         </div>
 
-        {isAdmin && (
-          <div className="mt-8 flex justify-center">
-            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 shadow-xl shadow-primary/20">
-              <Shuffle className="mr-2" size={20} /> Randomize Teams
-            </Button>
-          </div>
-        )}
-      </div>
+        {/* Drag Overlay */}
+        <DragOverlay>
+          {activeId ? (
+             <div className="opacity-90 rotate-2 scale-105 cursor-grabbing">
+                {(() => {
+                  const player = getPlayer(activeId);
+                  if (!player) return null;
+                  return (
+                    <div className="flex items-center gap-3 p-2 rounded-lg border bg-card shadow-xl">
+                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-primary font-bold text-xs border border-border">
+                        {player.avatar}
+                      </div>
+                      <div>
+                        <p className="font-bold text-sm leading-tight">{player.name}</p>
+                        <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
+                      </div>
+                    </div>
+                  );
+                })()}
+             </div>
+          ) : null}
+        </DragOverlay>
+
+      </DndContext>
     </Layout>
   );
 }
