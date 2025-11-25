@@ -479,6 +479,7 @@ export default function Dashboard() {
                               `}
                               onTouchStart={() => handleStartLongPress(msg)}
                               onTouchEnd={handleEndLongPress}
+                              onTouchMove={handleEndLongPress}
                               onMouseDown={() => handleStartLongPress(msg)}
                               onMouseUp={handleEndLongPress}
                               onMouseLeave={handleEndLongPress}
