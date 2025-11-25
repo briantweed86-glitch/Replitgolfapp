@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2 } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -20,8 +20,47 @@ export default function Dashboard() {
   ]);
   const [newMessage, setNewMessage] = useState('');
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
+  const [weather, setWeather] = useState<any>(null);
+  const [loadingWeather, setLoadingWeather] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+
+  // Weather Fetching
+  useEffect(() => {
+    const fetchWeather = async () => {
+      try {
+        const res = await fetch(
+          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
+        );
+        const data = await res.json();
+        setWeather(data);
+      } catch (error) {
+        console.error("Failed to fetch weather", error);
+      } finally {
+        setLoadingWeather(false);
+      }
+    };
+    
+    fetchWeather();
+    // Refresh every 15 minutes
+    const interval = setInterval(fetchWeather, 15 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const getWeatherIcon = (code: number) => {
+    if (code === 0 || code === 1) return <Sun size={20} />;
+    if (code === 2 || code === 3) return <Cloud size={20} />;
+    if ([45, 48].includes(code)) return <CloudFog size={20} />;
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return <CloudRain size={20} />;
+    if ([71, 73, 75, 77, 85, 86].includes(code)) return <CloudSnow size={20} />;
+    if ([95, 96, 99].includes(code)) return <CloudLightning size={20} />;
+    return <Sun size={20} />;
+  };
+
+  const getWindDirection = (degrees: number) => {
+    const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    return directions[Math.round(degrees / 45) % 8];
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -179,33 +218,52 @@ export default function Dashboard() {
       </div>
 
       <div className="px-6 mt-4 relative z-30 space-y-6">
-        {/* Weather Widget (Mock) */}
+        {/* Weather Widget (Real-time) */}
         <div className="space-y-2">
-          <div className="flex items-center gap-1 px-1">
-            <MapPin size={12} className="text-muted-foreground" />
-            <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Myrtle Beach, SC</span>
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-1">
+              <MapPin size={12} className="text-muted-foreground" />
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Myrtle Beach, SC</span>
+            </div>
+            {!loadingWeather && (
+              <span className="text-[10px] text-muted-foreground animate-pulse">● Live</span>
+            )}
           </div>
           <div className="flex gap-4">
             <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-3 flex items-center gap-3">
-                <div className="bg-white/50 p-2 rounded-full text-orange-500">
-                  <Sun size={20} />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-medium">Temp</p>
-                  <p className="font-bold text-foreground">82°F</p>
-                </div>
+              <CardContent className="p-3 flex items-center gap-3 min-h-[72px]">
+                {loadingWeather ? (
+                  <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                ) : (
+                  <>
+                    <div className="bg-white/50 p-2 rounded-full text-orange-500">
+                      {getWeatherIcon(weather?.current?.weather_code || 0)}
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">Temp</p>
+                      <p className="font-bold text-foreground">{Math.round(weather?.current?.temperature_2m || 0)}°F</p>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
             <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-3 flex items-center gap-3">
-                <div className="bg-white/50 p-2 rounded-full text-blue-500">
-                  <Wind size={20} />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground font-medium">Wind</p>
-                  <p className="font-bold text-foreground">12mph SE</p>
-                </div>
+              <CardContent className="p-3 flex items-center gap-3 min-h-[72px]">
+                {loadingWeather ? (
+                   <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                ) : (
+                  <>
+                    <div className="bg-white/50 p-2 rounded-full text-blue-500">
+                      <Wind size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">Wind</p>
+                      <p className="font-bold text-foreground">
+                        {Math.round(weather?.current?.wind_speed_10m || 0)}mph {getWindDirection(weather?.current?.wind_direction_10m || 0)}
+                      </p>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
           </div>
