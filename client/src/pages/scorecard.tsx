@@ -308,9 +308,6 @@ export default function Scorecard() {
                         <span className="font-bold text-primary whitespace-nowrap">
                           Score: <span className="text-foreground">E</span>
                         </span>
-                        <span className="font-bold text-muted-foreground whitespace-nowrap">
-                          Hole: <span className="text-foreground">{playerHoleNumber}</span>
-                        </span>
                         <span className="font-bold text-accent-foreground whitespace-nowrap">
                           Proj: <span className="text-foreground">-</span>
                         </span>
