@@ -334,7 +334,7 @@ export default function Scorecard() {
                       -
                     </button>
                     
-                    <div className={`h-12 w-12 rounded-xl flex items-center justify-center text-xl font-bold border ${scoreColor}`}>
+                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border ${scoreColor}`}>
                       {score}
                     </div>
 
