@@ -128,6 +128,15 @@ export default function Profile() {
 
   const myTeamPoints = myTeam ? teamPoints.find(t => t.id === myTeam.id)?.points || 0 : 0;
 
+  // --- Individual Score Calculation ---
+  const captainsChoiceCourseIds = rounds
+    .filter(r => r.gameType === 'Captains Choice')
+    .map(r => r.courseId);
+
+  const individualTotalStrokes = MOCK_SCORES
+    .filter(s => s.playerId === currentUser.id && !captainsChoiceCourseIds.includes(s.courseId || ''))
+    .reduce((sum, s) => sum + s.strokes, 0);
+
   return (
     <Layout>
       <div className="p-6 pt-8">
@@ -255,6 +264,15 @@ export default function Profile() {
              </CardContent>
            </Card>
            <Card className="bg-card border-border shadow-sm">
+             <CardContent className="p-4 flex flex-col items-center text-center">
+                <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
+                   <TrendingDown size={20} />
+                </div>
+                <p className="text-2xl font-bold text-foreground">{individualTotalStrokes}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Ind. Score</p>
+             </CardContent>
+           </Card>
+           <Card className="bg-card border-border shadow-sm col-span-2">
              <CardContent className="p-4 flex flex-col items-center text-center">
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Calendar size={20} />
