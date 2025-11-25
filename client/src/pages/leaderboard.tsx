@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronUp, Minus, Users, Trophy } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
@@ -34,7 +34,22 @@ export default function Leaderboard() {
 
     const scoreToPar = totalStrokes - totalPar;
 
-    return { totalStrokes, scoreToPar };
+    // Calculate Pars and Birdies
+    let pars = 0;
+    let birdies = 0;
+
+    playerScores.forEach(score => {
+        const course = MOCK_COURSES.find(c => c.id === score.courseId);
+        if (course) {
+            const hole = course.holes.find(h => h.number === score.holeNumber);
+            if (hole) {
+                if (score.strokes === hole.par) pars++;
+                if (score.strokes < hole.par) birdies++;
+            }
+        }
+    });
+
+    return { totalStrokes, scoreToPar, pars, birdies };
   };
 
   const sortedPlayers = [...MOCK_PLAYERS].map(player => {
@@ -155,7 +170,13 @@ export default function Leaderboard() {
                   </div>
                   <div>
                     <p className="font-bold text-foreground text-sm">{player.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
+                    <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                      <span>{player.handicap} HCP</span>
+                      <span>•</span>
+                      <span className="text-green-600 font-medium">{player.birdies} Birdies</span>
+                      <span>•</span>
+                      <span className="text-blue-600 font-medium">{player.pars} Pars</span>
+                    </div>
                   </div>
                 </div>
                 <div className="col-span-2 text-center font-medium text-foreground">
