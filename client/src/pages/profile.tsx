@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -14,30 +14,34 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useUser } from '@/lib/userContext';
 
 export default function Profile() {
-  // Simulate logged in user as the first mock player, but allow switching for demo
-  const [user, setUser] = useState<Player>(MOCK_PLAYERS[0]);
+  const { currentUser, setCurrentUser, isAdmin } = useUser();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
 
   // Local state for form editing
   const [formData, setFormData] = useState({
-    name: user.name,
-    handicap: user.handicap,
-    email: user.email || '',
-    image: user.image
+    name: currentUser.name,
+    handicap: currentUser.handicap,
+    email: currentUser.email || '',
+    image: currentUser.image
   });
 
-  // Update form data when user switches
+  // Sync form data when currentUser changes
+  useEffect(() => {
+     setFormData({
+      name: currentUser.name,
+      handicap: currentUser.handicap,
+      email: currentUser.email || '',
+      image: currentUser.image
+     });
+  }, [currentUser]);
+
+  // Update form data when user switches (via context)
   const handleUserSwitch = (newUser: Player) => {
-    setUser(newUser);
-    setFormData({
-      name: newUser.name,
-      handicap: newUser.handicap,
-      email: newUser.email || '',
-      image: newUser.image
-    });
+    setCurrentUser(newUser);
     setIsEditing(false);
   };
 
@@ -61,13 +65,17 @@ export default function Profile() {
   };
 
   const handleSave = () => {
-    setUser(prev => ({
-      ...prev,
+    // In a real app, we'd call an API update here.
+    // For now, we just update the local context state.
+    // Note: This won't persist across refreshes since MOCK_PLAYERS is static,
+    // but it works for the session.
+    setCurrentUser({
+      ...currentUser,
       name: formData.name,
       handicap: formData.handicap,
       email: formData.email,
       image: formData.image
-    }));
+    });
     setIsEditing(false);
     toast({
       title: "Profile Updated",
@@ -86,13 +94,13 @@ export default function Profile() {
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                    <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
-                      Viewing: {user.name} <ChevronDown size={12} className="ml-1" />
+                      Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
                    </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start">
                    {MOCK_PLAYERS.map(p => (
                       <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
-                         {p.name}
+                         {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
                       </DropdownMenuItem>
                    ))}
                 </DropdownMenuContent>
@@ -108,12 +116,19 @@ export default function Profile() {
         <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground mb-8">
           <CardContent className="p-6 flex flex-col items-center text-center pt-10 relative">
             
+            {/* Admin Badge */}
+            {isAdmin && (
+               <div className="absolute top-4 right-4 bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                 <ShieldCheck size={10} /> Admin
+               </div>
+            )}
+
             {/* Avatar Upload */}
             <div className="relative group mb-4">
               <Avatar className="h-28 w-28 border-4 border-white/20 shadow-xl">
-                <AvatarImage src={isEditing ? formData.image : user.image} className="object-cover" />
+                <AvatarImage src={isEditing ? formData.image : currentUser.image} className="object-cover" />
                 <AvatarFallback className="bg-secondary text-primary text-3xl font-bold">
-                  {user.avatar}
+                  {currentUser.avatar}
                 </AvatarFallback>
               </Avatar>
               
@@ -170,9 +185,9 @@ export default function Profile() {
               </div>
             ) : (
               <>
-                <h2 className="text-2xl font-bold mb-1">{user.name}</h2>
+                <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
                 <div className="flex items-center gap-2 bg-white/20 px-4 py-1 rounded-full backdrop-blur-sm mb-4">
-                  <span className="font-bold text-2xl">{user.handicap}</span>
+                  <span className="font-bold text-2xl">{currentUser.handicap}</span>
                   <span className="text-xs uppercase tracking-wider opacity-80">Handicap Index</span>
                 </div>
                 <p className="text-sm opacity-70 flex items-center gap-1">
@@ -229,7 +244,7 @@ export default function Profile() {
                <CardContent className="p-4 space-y-3">
                   <div className="flex justify-between py-2 border-b border-border/50">
                     <span className="text-muted-foreground text-sm">Email</span>
-                    <span className="font-medium text-sm">{user.email || 'Not set'}</span>
+                    <span className="font-medium text-sm">{currentUser.email || 'Not set'}</span>
                   </div>
                   <div className="flex justify-between py-2 border-b border-border/50">
                     <span className="text-muted-foreground text-sm">Home Club</span>
@@ -237,7 +252,7 @@ export default function Profile() {
                   </div>
                   <div className="flex justify-between py-2">
                     <span className="text-muted-foreground text-sm">Team</span>
-                    <span className="font-medium text-sm uppercase">{user.team}</span>
+                    <span className="font-medium text-sm uppercase">{currentUser.team}</span>
                   </div>
                </CardContent>
              </Card>

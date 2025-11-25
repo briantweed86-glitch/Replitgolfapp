@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Shuffle, Trophy, Users, Crown, ArrowRightLeft, Calendar } from 'lucide-react';
+import { Shuffle, Trophy, Users, Crown, ArrowRightLeft, Calendar, Lock } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,8 +13,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
+import { useUser } from '@/lib/userContext';
 
 export default function Games() {
+  const { isAdmin } = useUser();
+
   // State for rounds and teams
   const [selectedRoundId, setSelectedRoundId] = useState(MOCK_ROUNDS[0].id);
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
@@ -24,6 +27,7 @@ export default function Games() {
 
   // Update game type for selected round
   const updateGameType = (gameType: string) => {
+    if (!isAdmin) return;
     setRounds(prev => prev.map(r => 
       r.id === selectedRoundId ? { ...r, gameType } : r
     ));
@@ -31,14 +35,15 @@ export default function Games() {
 
   // Update team name
   const updateTeamName = (teamId: string, newName: string) => {
+    if (!isAdmin) return;
     setTeams(prev => prev.map(t => 
       t.id === teamId ? { ...t, name: newName } : t
     ));
   };
 
-  // Swap a player between teams (simplified logic: swap with next available slot or circular)
-  // In a real app, drag and drop would be better. Here we will just have a "Move" button that cycles players through teams.
+  // Swap a player between teams
   const movePlayer = (playerId: string, currentTeamId: string) => {
+    if (!isAdmin) return;
     const currentTeamIndex = teams.findIndex(t => t.id === currentTeamId);
     const nextTeamIndex = (currentTeamIndex + 1) % teams.length;
     const nextTeamId = teams[nextTeamIndex].id;
@@ -64,9 +69,16 @@ export default function Games() {
   return (
     <Layout>
       <div className="p-6 pt-8 min-h-screen bg-muted/30">
-        <div className="mb-8">
-          <h1 className="text-3xl font-serif font-bold text-primary mb-2">Game Setup</h1>
-          <p className="text-muted-foreground">Configure teams and formats for each round.</p>
+        <div className="mb-8 flex justify-between items-center">
+          <div>
+            <h1 className="text-3xl font-serif font-bold text-primary mb-2">Game Setup</h1>
+            <p className="text-muted-foreground">Configure teams and formats for each round.</p>
+          </div>
+          {!isAdmin && (
+             <Badge variant="outline" className="gap-1 text-muted-foreground">
+                <Lock size={10} /> Read Only
+             </Badge>
+          )}
         </div>
 
         {/* Round Selector */}
@@ -96,9 +108,10 @@ export default function Games() {
                  <p className="text-xs text-muted-foreground">Select the format for this round</p>
               </div>
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="gap-2">
-                    {selectedRound.gameType || 'Select Game'} <Calendar size={14} />
+                <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                  <Button variant="outline" className="gap-2" disabled={!isAdmin}>
+                    {selectedRound.gameType || 'Select Game'} 
+                    {isAdmin ? <Calendar size={14} /> : <Lock size={12} className="opacity-50" />}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
@@ -127,8 +140,12 @@ export default function Games() {
               <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                 <Input 
                   value={team.name} 
+                  readOnly={!isAdmin}
                   onChange={(e) => updateTeamName(team.id, e.target.value)}
-                  className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
+                  className={cn(
+                    "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full",
+                    !isAdmin && "cursor-default"
+                  )}
                 />
                 <Badge variant="secondary" className="bg-secondary text-primary">
                   Team {index + 1}
@@ -150,15 +167,17 @@ export default function Games() {
                             <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
                           </div>
                         </div>
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className="h-6 w-6 text-muted-foreground hover:text-primary"
-                          onClick={() => movePlayer(playerId, team.id)}
-                          title="Move to next team"
-                        >
-                          <ArrowRightLeft size={14} />
-                        </Button>
+                        {isAdmin && (
+                          <Button 
+                            size="icon" 
+                            variant="ghost" 
+                            className="h-6 w-6 text-muted-foreground hover:text-primary"
+                            onClick={() => movePlayer(playerId, team.id)}
+                            title="Move to next team"
+                          >
+                            <ArrowRightLeft size={14} />
+                          </Button>
+                        )}
                       </div>
                     );
                   })}
@@ -173,11 +192,13 @@ export default function Games() {
           ))}
         </div>
 
-        <div className="mt-8 flex justify-center">
-          <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 shadow-xl shadow-primary/20">
-            <Shuffle className="mr-2" size={20} /> Randomize Teams
-          </Button>
-        </div>
+        {isAdmin && (
+          <div className="mt-8 flex justify-center">
+            <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold px-8 shadow-xl shadow-primary/20">
+              <Shuffle className="mr-2" size={20} /> Randomize Teams
+            </Button>
+          </div>
+        )}
       </div>
     </Layout>
   );

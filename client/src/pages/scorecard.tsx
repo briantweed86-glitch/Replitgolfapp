@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, MOCK_ROUNDS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Save, ChevronDown } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -14,8 +14,11 @@ import {
   DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
+import { useUser } from '@/lib/userContext';
 
 export default function Scorecard() {
+  const { isAdmin } = useUser();
+
   // Default to Round 3 and Love Course
   const [currentRoundId, setCurrentRoundId] = useState('r3');
   const [selectedCourseId, setSelectedCourseId] = useState('love');
@@ -85,9 +88,14 @@ export default function Scorecard() {
               <div className="flex gap-2">
                 {/* Round Selector */}
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-1 px-2">
-                      {currentRound.name} <ChevronDown size={16} />
+                  <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                    <Button 
+                      variant="ghost" 
+                      disabled={!isAdmin}
+                      className="text-primary-foreground hover:bg-white/10 text-lg font-serif font-bold flex items-center gap-1 px-2 disabled:opacity-100"
+                    >
+                      {currentRound.name} 
+                      {isAdmin ? <ChevronDown size={16} /> : <Lock size={12} className="opacity-50 ml-1" />}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-40 bg-card border-border">
@@ -107,9 +115,14 @@ export default function Scorecard() {
 
                 {/* Course Selector */}
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="text-primary-foreground/80 hover:bg-white/10 text-sm font-normal flex items-center gap-1 px-2">
-                      {currentCourse.name} <ChevronDown size={14} />
+                  <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                    <Button 
+                      variant="ghost" 
+                      disabled={!isAdmin}
+                      className="text-primary-foreground/80 hover:bg-white/10 text-sm font-normal flex items-center gap-1 px-2 disabled:opacity-80"
+                    >
+                      {currentCourse.name} 
+                      {isAdmin ? <ChevronDown size={14} /> : null}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start" className="w-48 bg-card border-border">
@@ -129,10 +142,16 @@ export default function Scorecard() {
               </div>
 
               <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2 shrink-0">
+                <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    disabled={!isAdmin}
+                    className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2 shrink-0 disabled:opacity-100"
+                  >
                     <div className={`w-2 h-2 rounded-full ${teeColors[currentTee]}`}></div>
                     {currentTee}
+                    {!isAdmin && <Lock size={10} className="opacity-50" />}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-card border-border">
