@@ -7,56 +7,40 @@ import { ChevronDown, ChevronUp, Minus, Users, Trophy } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 
 export default function Leaderboard() {
-  const { rounds, teams } = useData();
+  const { rounds, teams, scores } = useData();
   const [activeTab, setActiveTab] = useState("overall");
 
   // Helper to calculate total score and score to par
-  const getPlayerStats = (playerId: string, roundId?: string) => {
-    // Filter out Captain's Choice rounds
-    const captainsChoiceCourseIds = rounds
-      .filter(r => r.gameType === 'Captains Choice')
-      .map(r => r.courseId);
-
-    const playerScores = MOCK_SCORES.filter(s => 
-      s.playerId === playerId && 
-      !captainsChoiceCourseIds.includes(s.courseId || '')
-    );
-    
-    const totalStrokes = playerScores.reduce((acc, curr) => acc + curr.strokes, 0);
-    
-    // Calculate total par ONLY for non-Captain's Choice rounds
-    const validCourses = rounds
-       .filter(r => r.gameType !== 'Captains Choice')
-       .map(r => r.courseId);
-    
-    const validRoundsCount = validCourses.length;
-    // If no scores recorded for this player, treat as not started (0 strokes, 0 par)
-    // Or if we want "E" (Even), we can leave scoreToPar as 0.
-    // But if totalStrokes is 0 and validRoundsCount > 0, math gives negative.
-    // We should check if the player has ANY scores.
-    
-    if (totalStrokes === 0 && playerScores.length === 0) {
-        return { totalStrokes: 0, scoreToPar: 0, pars: 0, birdies: 0 };
-    }
-
-    const totalPar = validRoundsCount * 72; // Approximation for mock
-
-    const scoreToPar = totalStrokes - totalPar;
-
-    // Calculate Pars and Birdies
+  const getPlayerStats = (playerId: string) => {
+    let totalStrokes = 0;
     let pars = 0;
     let birdies = 0;
+    let validRoundsCount = 0;
 
-    playerScores.forEach(score => {
-        const course = MOCK_COURSES.find(c => c.id === score.courseId);
-        if (course) {
-            const hole = course.holes.find(h => h.number === score.holeNumber);
-            if (hole) {
-                if (score.strokes === hole.par) pars++;
-                if (score.strokes < hole.par) birdies++;
-            }
-        }
+    rounds.forEach(round => {
+        // Filter out Captain's Choice rounds
+        if (round.gameType === 'Captains Choice') return;
+        
+        const course = MOCK_COURSES.find(c => c.id === round.courseId);
+        if (!course) return;
+
+        validRoundsCount++;
+
+        // Iterate through holes for this round/course
+        course.holes.forEach(hole => {
+            const scoreKey = `${round.id}-${playerId}-${hole.number}`;
+            // Use score from context or default to Par (Even)
+            const score = scores[scoreKey] || hole.par;
+            
+            totalStrokes += score;
+            
+            if (score === hole.par) pars++;
+            if (score < hole.par) birdies++;
+        });
     });
+
+    const totalPar = validRoundsCount * 72; // Approximation: 18 * 4 (assuming par 72)
+    const scoreToPar = totalStrokes - totalPar;
 
     return { totalStrokes, scoreToPar, pars, birdies };
   };
@@ -68,21 +52,27 @@ export default function Leaderboard() {
 
   // --- Team Leaderboard Logic ---
   const calculateTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
-    const courseId = round.courseId;
-    const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
+    const course = MOCK_COURSES.find(c => c.id === round.courseId);
+    if (!course) return 0;
     
     let totalScore = 0;
     
     // We iterate 18 holes
     for (let i = 1; i <= 18; i++) {
-        const p1Score = roundScores.find(s => s.playerId === team.playerIds[0] && s.holeNumber === i)?.strokes || 0;
-        const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
+        const hole = course.holes.find(h => h.number === i);
+        const par = hole ? hole.par : 4;
+        
+        const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
+        const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
+
+        const p1Score = scores[p1Key] || par;
+        const p2Score = scores[p2Key] || par;
 
         if (round.gameType === '2v2') {
             // Low score of the team
             totalScore += Math.min(p1Score, p2Score);
         } else if (round.gameType === 'Captains Choice') {
-             // Scramble - usually best shot, effectively best score for scorecard purposes in mock
+             // Scramble - usually best shot
             totalScore += Math.min(p1Score, p2Score);
         } else if (round.gameType === 'Two Ball') {
              // "Total number of strokes on each hole for each team"
