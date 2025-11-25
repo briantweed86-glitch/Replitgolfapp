@@ -35,7 +35,6 @@ export default function Games() {
 
   // Update team name
   const updateTeamName = (teamId: string, newName: string) => {
-    if (!isAdmin) return;
     setTeams(prev => prev.map(t => 
       t.id === teamId ? { ...t, name: newName } : t
     ));
@@ -140,11 +139,9 @@ export default function Games() {
               <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                 <Input 
                   value={team.name} 
-                  readOnly={!isAdmin}
                   onChange={(e) => updateTeamName(team.id, e.target.value)}
                   className={cn(
-                    "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full",
-                    !isAdmin && "cursor-default"
+                    "font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
                   )}
                 />
                 <Badge variant="secondary" className="bg-secondary text-primary">
