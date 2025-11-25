@@ -11,6 +11,7 @@ import Games from "@/pages/games";
 import Teams from "@/pages/teams";
 import Profile from "@/pages/profile";
 import { UserProvider } from "@/lib/userContext";
+import { DataProvider } from "@/lib/dataContext";
 
 function Router() {
   return (
@@ -29,12 +30,14 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <UserProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-        </TooltipProvider>
-      </UserProvider>
+      <DataProvider>
+        <UserProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+          </TooltipProvider>
+        </UserProvider>
+      </DataProvider>
     </QueryClientProvider>
   );
 }

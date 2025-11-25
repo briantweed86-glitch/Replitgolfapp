@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_COURSES, MOCK_PLAYERS, MOCK_ROUNDS, TeeColor } from '@/lib/mockData';
+import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock } from 'lucide-react';
 import { Card } from '@/components/ui/card';
@@ -15,9 +15,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
+import { useData } from '@/lib/dataContext';
 
 export default function Scorecard() {
   const { isAdmin, currentUser } = useUser();
+  const { rounds } = useData();
 
   // Default to Round 3 and Love Course
   const [currentRoundId, setCurrentRoundId] = useState('r3');
@@ -27,7 +29,7 @@ export default function Scorecard() {
   const [scores, setScores] = useState<Record<string, number>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const currentRound = MOCK_ROUNDS.find(r => r.id === currentRoundId) || MOCK_ROUNDS[0];
+  const currentRound = rounds.find(r => r.id === currentRoundId) || rounds[0];
   const currentCourse = MOCK_COURSES.find(c => c.id === selectedCourseId) || MOCK_COURSES[0];
   
   // Get holes for the selected tee
@@ -101,7 +103,7 @@ export default function Scorecard() {
                   <DropdownMenuContent align="start" className="w-40 bg-card border-border">
                     <DropdownMenuLabel>Select Round</DropdownMenuLabel>
                     <DropdownMenuSeparator />
-                    {MOCK_ROUNDS.map((round) => (
+                    {rounds.map((round) => (
                        <DropdownMenuItem 
                          key={round.id} 
                          onClick={() => setCurrentRoundId(round.id)}

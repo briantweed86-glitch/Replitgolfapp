@@ -5,8 +5,9 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { Shuffle, GripVertical, User as UserIcon } from 'lucide-react';
+import { Shuffle, GripVertical, User as UserIcon, Lock } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import {
   DndContext,
@@ -107,13 +108,14 @@ function DroppableContainer({ id, items, title, children, className, disabled }:
 
 export default function Teams() {
   const { isAdmin } = useUser();
+  const { teams, setTeams, updateTeamName } = useData();
   
   // Initial State Setup
   // We need to track which container each player is in.
   // Containers: 'pool' (unassigned) and 't1', 't2', 't3', 't4' (teams)
   
   // Initialize with all players in teams based on MOCK_TEAMS
-  const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
+  // const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   
   // Calculate unassigned players (initially empty if all in teams)
   // But for this demo, let's assume we might want to move them out?
@@ -123,11 +125,19 @@ export default function Teams() {
   const [pool, setPool] = useState<string[]>([]); // Array of player IDs
   
   // We need a map of items for dnd-kit
-  const [items, setItems] = useState<{ [key: string]: string[] }>({
+  // NOTE: This needs to be in sync with `teams` from context.
+  // We initialize it from context, but we also need to update it when DND happens.
+  // AND update the context when DND ends.
+  
+  const [items, setItems] = useState<{ [key: string]: string[] }>(() => ({
     pool: [],
-    ...MOCK_TEAMS.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
-  });
+    ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
+  }));
 
+  // Sync items when teams change (e.g. from other tabs? or initial load)
+  // Actually, local dnd state `items` drives the UI. 
+  // We should sync `teams` context on DragEnd.
+  
   const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
@@ -136,13 +146,6 @@ export default function Teams() {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
-
-  // Update team name
-  const updateTeamName = (teamId: string, newName: string) => {
-    setTeams(prev => prev.map(t => 
-      t.id === teamId ? { ...t, name: newName } : t
-    ));
-  };
 
   const findContainer = (id: string) => {
     if (id in items) {
@@ -216,6 +219,8 @@ export default function Teams() {
     const activeContainer = findContainer(active.id as string);
     const overContainer = over ? findContainer(over.id as string) : null;
 
+    let newItems = { ...items };
+
     if (
       activeContainer &&
       overContainer &&
@@ -225,19 +230,54 @@ export default function Teams() {
       const overIndex = items[overContainer].indexOf(over?.id as string);
 
       if (activeIndex !== overIndex) {
-        setItems((prev) => ({
-          ...prev,
-          [activeContainer]: arrayMove(prev[activeContainer], activeIndex, overIndex),
-        }));
+        newItems = {
+          ...items,
+          [activeContainer]: arrayMove(items[activeContainer], activeIndex, overIndex),
+        };
+        setItems(newItems);
       }
+    } else {
+        // DragOver handles the cross-container movement logic mostly, 
+        // but setItems in handleDragOver updates state.
+        // We just need to make sure we capture the final state here.
+        // Actually, setItems is async.
+        // We should rely on `items` state being updated by DragOver?
+        // No, DragOver updates the visual state.
+        // We need to persist the final structure to the `teams` context.
     }
-
+    
     setActiveId(null);
     
-    // Sync back to teams state
-    // Ideally we would do this in a useEffect or just derive teams from items for rendering
-    // But since we have separate team metadata (names), we need to sync carefully
-    // Note: This simplistic approach works because we are only moving IDs.
+    // Sync back to teams context
+    // We map the `items` back to the `teams` structure
+    // Exclude 'pool'
+    
+    // Wait, since setItems in dragOver is async, we might not have the latest `items` here instantly if we just set it?
+    // Actually, dnd-kit examples show using `items` directly.
+    
+    // Let's update the global teams context based on the *current* items state
+    // But `items` might be stale if we just set it?
+    // No, react batching.
+    
+    // For simplicity in this mock, let's assume the `items` state is our source of truth for the UI
+    // and we just push it to context for other tabs to see.
+    // We need to do this carefully.
+    
+    // Let's trigger the update in a useEffect or just use the newItems we calculated if we did arrayMove.
+    // If we didn't do arrayMove (cross container), `items` is already updated by handleDragOver?
+    // Yes, handleDragOver calls setItems.
+    
+    // So we just need to broadcast the new state.
+    // But we can't do it inside render or synchronously if state is pending.
+    // Let's use a useEffect to sync `items` -> `setTeams`? 
+    // That might cause loops if setTeams updates `teams` which updates `items`.
+    
+    // Better: Just construct the new teams array here.
+    const updatedTeams = teams.map(t => ({
+      ...t,
+      playerIds: items[t.id] || []
+    }));
+    setTeams(updatedTeams);
   };
   
   // Helper to get player object

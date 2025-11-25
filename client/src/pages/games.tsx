@@ -13,22 +13,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
+import { useData } from '@/lib/dataContext';
 
 export default function Games() {
   const { isAdmin } = useUser();
+  const { rounds, updateRoundGameType } = useData();
 
   // State for rounds
-  const [selectedRoundId, setSelectedRoundId] = useState(MOCK_ROUNDS[0].id);
-  const [rounds, setRounds] = useState(MOCK_ROUNDS);
+  const [selectedRoundId, setSelectedRoundId] = useState(rounds[0].id);
 
   const selectedRound = rounds.find(r => r.id === selectedRoundId) || rounds[0];
 
   // Update game type for selected round
-  const updateGameType = (gameType: string) => {
+  const handleUpdateGameType = (gameType: string) => {
     if (!isAdmin) return;
-    setRounds(prev => prev.map(r => 
-      r.id === selectedRoundId ? { ...r, gameType } : r
-    ));
+    updateRoundGameType(selectedRoundId, gameType);
   };
 
   const gameOptions: GameType[] = ['Two Ball', '2v2', 'Captains Choice'];
@@ -83,7 +82,7 @@ export default function Games() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   {gameOptions.map(opt => (
-                    <DropdownMenuItem key={opt} onClick={() => updateGameType(opt)}>
+                    <DropdownMenuItem key={opt} onClick={() => handleUpdateGameType(opt)}>
                       {opt}
                     </DropdownMenuItem>
                   ))}

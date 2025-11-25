@@ -1,57 +1,41 @@
 import React, { useState } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MOCK_PLAYERS, MOCK_ROUNDS, MOCK_SCORES, MOCK_COURSE, MOCK_TEAMS } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronUp, Minus, Users, Trophy } from 'lucide-react';
-
-// Helper to calculate total score and score to par
-const getPlayerStats = (playerId: string, roundId?: string) => {
-  // Filter out Captain's Choice rounds
-  const captainsChoiceCourseIds = MOCK_ROUNDS
-    .filter(r => r.gameType === 'Captains Choice')
-    .map(r => r.courseId);
-
-  const playerScores = MOCK_SCORES.filter(s => 
-    s.playerId === playerId && 
-    !captainsChoiceCourseIds.includes(s.courseId || '')
-  );
-  
-  const totalStrokes = playerScores.reduce((acc, curr) => acc + curr.strokes, 0);
-  
-  // Calculate total par ONLY for non-Captain's Choice rounds
-  // We need to sum par for each hole played in valid rounds
-  // Assuming MOCK_SCORES covers 18 holes for each valid course for mock purposes
-  // In a real app, we'd join with Course/Hole data more robustly
-  // For now, we can estimate totalPar based on the courses played in the filtered scores
-  // Or simpler: just sum par for the courses that are NOT Captains Choice
-  const validCourses = MOCK_ROUNDS
-     .filter(r => r.gameType !== 'Captains Choice')
-     .map(r => r.courseId);
-  
-  // Mock: Assuming each valid course has 72 par (or sum of holes)
-  // In this mock setup, MOCK_COURSE is just one course. 
-  // Let's do it properly by looking up the course for each score or course
-  // But since we don't have easy access to all courses here without importing MOCK_COURSES (plural), 
-  // let's just use the strokes to par relative to the holes played.
-  
-  // Actually, MOCK_COURSE is imported but MOCK_COURSES is not in the original file snippet I saw?
-  // Checking imports... yes MOCK_COURSE is there. Let's stick to simple diff calculation if possible.
-  
-  // Let's just use a standard par 72 * number of valid rounds for the "Par" calculation for now 
-  // to keep it simple and consistent with previous mock logic which just used MOCK_COURSE.
-  // If MOCK_SCORES contains 18 holes per course...
-  
-  const validRoundsCount = validCourses.length;
-  const totalPar = validRoundsCount * 72; // Approximation for mock
-
-  const scoreToPar = totalStrokes - totalPar;
-
-  return { totalStrokes, scoreToPar };
-};
+import { useData } from '@/lib/dataContext';
 
 export default function Leaderboard() {
+  const { rounds, teams } = useData();
   const [activeTab, setActiveTab] = useState("overall");
+
+  // Helper to calculate total score and score to par
+  const getPlayerStats = (playerId: string, roundId?: string) => {
+    // Filter out Captain's Choice rounds
+    const captainsChoiceCourseIds = rounds
+      .filter(r => r.gameType === 'Captains Choice')
+      .map(r => r.courseId);
+
+    const playerScores = MOCK_SCORES.filter(s => 
+      s.playerId === playerId && 
+      !captainsChoiceCourseIds.includes(s.courseId || '')
+    );
+    
+    const totalStrokes = playerScores.reduce((acc, curr) => acc + curr.strokes, 0);
+    
+    // Calculate total par ONLY for non-Captain's Choice rounds
+    const validCourses = rounds
+       .filter(r => r.gameType !== 'Captains Choice')
+       .map(r => r.courseId);
+    
+    const validRoundsCount = validCourses.length;
+    const totalPar = validRoundsCount * 72; // Approximation for mock
+
+    const scoreToPar = totalStrokes - totalPar;
+
+    return { totalStrokes, scoreToPar };
+  };
 
   const sortedPlayers = [...MOCK_PLAYERS].map(player => {
     const stats = getPlayerStats(player.id);
@@ -59,7 +43,7 @@ export default function Leaderboard() {
   }).sort((a, b) => a.scoreToPar - b.scoreToPar);
 
   // --- Team Leaderboard Logic ---
-  const calculateTeamRoundScore = (team: typeof MOCK_TEAMS[0], round: typeof MOCK_ROUNDS[0]) => {
+  const calculateTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
     const courseId = round.courseId;
     const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
     
@@ -88,11 +72,11 @@ export default function Leaderboard() {
   };
 
   // Calculate points for each team across all rounds
-  const teamPoints = MOCK_TEAMS.map(team => ({ ...team, points: 0 }));
+  const teamPoints = teams.map(team => ({ ...team, points: 0 }));
 
-  MOCK_ROUNDS.forEach(round => {
+  rounds.forEach(round => {
       // Calculate score for this round for all teams
-      const roundResults = MOCK_TEAMS.map(team => ({
+      const roundResults = teams.map(team => ({
           id: team.id,
           score: calculateTeamRoundScore(team, round)
       })).sort((a, b) => a.score - b.score); // Lower score is better in golf
@@ -133,7 +117,7 @@ export default function Leaderboard() {
             >
               Team
             </TabsTrigger>
-            {MOCK_ROUNDS.map((round) => (
+            {rounds.map((round) => (
               <TabsTrigger 
                 key={round.id} 
                 value={round.id}
@@ -242,7 +226,7 @@ export default function Leaderboard() {
           </TabsContent>
 
           {/* Placeholder for Round Tabs - would normally filter data */}
-          {MOCK_ROUNDS.map(round => (
+          {rounds.map(round => (
             <TabsContent key={round.id} value={round.id} className="space-y-3 mt-0">
                <div className="text-center py-12 bg-white/50 rounded-xl border border-dashed border-border">
                  <p className="text-muted-foreground">Scorecard data for {round.name}...</p>

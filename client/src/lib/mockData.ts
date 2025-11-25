@@ -214,7 +214,15 @@ export const MOCK_SCORES: Score[] = MOCK_PLAYERS.flatMap(player =>
   )
 );
 
-export const MOCK_ROUNDS = [
+export interface Round {
+  id: string;
+  name: string;
+  courseId: string;
+  date: string;
+  gameType: string;
+}
+
+export const MOCK_ROUNDS: Round[] = [
   { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12', gameType: 'Two Ball' },
   { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13', gameType: '2v2' },
   { id: 'r3', name: 'Round 3', courseId: 'love', date: '2025-05-14', gameType: 'Captains Choice' },
