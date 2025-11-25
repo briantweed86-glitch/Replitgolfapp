@@ -10,7 +10,7 @@ interface DataContextType {
   scores: Record<string, number>;
   playerHoles: Record<string, number>;
   isTeamsLocked: boolean;
-  updateScore: (key: string, value: number) => void;
+  updateScore: (key: string, value: number | undefined) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
   setTeamsLocked: (locked: boolean) => void;
   activeRoundId: string;
@@ -42,8 +42,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ));
   };
 
-  const updateScore = (key: string, value: number) => {
-    setScores(prev => ({ ...prev, [key]: value }));
+  const updateScore = (key: string, value: number | undefined) => {
+    setScores(prev => {
+        const newScores = { ...prev };
+        if (value === undefined) {
+            delete newScores[key];
+            return newScores;
+        }
+        return { ...prev, [key]: value };
+    });
   };
 
   const updatePlayerHole = (playerId: string, holeIndex: number) => {

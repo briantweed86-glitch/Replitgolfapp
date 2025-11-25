@@ -87,7 +87,18 @@ export default function Scorecard() {
   const updateScore = (playerId: string, delta: number) => {
     const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
     const currentScore = scores[key] || currentHole.par;
-    const newScore = Math.max(1, currentScore + delta);
+    // If undefined, start from par + delta (e.g. Par + 1 for +, Par - 1 for -)
+    // If defined, just add delta
+    let newScore = currentScore + delta;
+    
+    // If it was undefined, adjust logic:
+    if (scores[key] === undefined) {
+       // If clicking +, make it Bogey (Par + 1)
+       // If clicking -, make it Birdie (Par - 1)
+       // currentScore defaults to Par above, so delta works perfectly.
+    }
+    
+    newScore = Math.max(1, newScore);
     updateGlobalScore(key, newScore);
   };
 
@@ -277,13 +288,14 @@ export default function Scorecard() {
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {MOCK_PLAYERS.map(player => {
             const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
-            const score = scores[scoreKey] || currentHole.par;
-            const scoreDiff = score - currentHole.par;
+            const score = scores[scoreKey];
+            const scoreDiff = score ? score - currentHole.par : 0;
             
             let scoreColor = "bg-secondary text-primary"; // Par
-            if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; // Birdie+
-            if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
-            if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
+            if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
+            else if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; // Birdie+
+            else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
+            else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
             const isCurrentUser = player.id === currentUser.id;
             
@@ -293,7 +305,21 @@ export default function Scorecard() {
             const isExpanded = expandedPlayerId === player.id;
 
             return (
-              <Card key={player.id} className="shadow-sm border-border overflow-hidden transition-all duration-200">
+              <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
+                {/* Clear Button - Absolute positioned outside/edge */}
+                {isCurrentUser && score !== undefined && (
+                   <button
+                      onClick={(e) => {
+                          e.stopPropagation();
+                          updateGlobalScore(scoreKey, undefined);
+                      }}
+                      className="absolute top-1 right-1 text-muted-foreground hover:text-destructive p-1 rounded-full z-20"
+                      title="Clear Score"
+                   >
+                      <X size={14} />
+                   </button>
+                )}
+
                 <div 
                   className="flex items-center p-2 pr-4 cursor-pointer hover:bg-secondary/10 transition-colors"
                   onClick={() => setExpandedPlayerId(isExpanded ? null : player.id)}
@@ -313,7 +339,7 @@ export default function Scorecard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">Net: {score - Math.floor(player.handicap / 18)}</p>
+                      <p className="text-xs text-muted-foreground">Net: {score ? score - Math.floor(player.handicap / 18) : '-'}</p>
                       {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
                     </div>
                   </div>
@@ -330,8 +356,16 @@ export default function Scorecard() {
                       -
                     </button>
                     
-                    <div className={`h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border ${scoreColor}`}>
-                      {score}
+                    <div 
+                        className={`h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer ${scoreColor}`}
+                        onClick={(e) => {
+                           if (!isCurrentUser) return;
+                           e.stopPropagation();
+                           // If empty, set to Par. If clicked again, do nothing (or maybe toggle clear? User asked to select par)
+                           if (score === undefined) updateGlobalScore(scoreKey, currentHole.par);
+                        }}
+                    >
+                      {score !== undefined ? score : '-'}
                     </div>
 
                     <button 
