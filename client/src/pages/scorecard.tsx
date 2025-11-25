@@ -19,7 +19,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Scorecard() {
   const { isAdmin, currentUser } = useUser();
-  const { rounds, scores, updateScore: updateGlobalScore } = useData();
+  const { rounds, scores, updateScore: updateGlobalScore, playerHoles, updatePlayerHole } = useData();
 
   // Default to Round 3 and Love Course
   const [currentRoundId, setCurrentRoundId] = useState('r3');
@@ -36,12 +36,14 @@ export default function Scorecard() {
   const currentHoles = currentCourse.tees[currentTee];
   const currentHole = currentHoles[currentHoleIndex];
 
+  // Update global player hole tracking
+  useEffect(() => {
+    updatePlayerHole(currentUser.id, currentHoleIndex);
+  }, [currentHoleIndex, currentUser.id]);
+
   // Reset hole index when changing rounds
   useEffect(() => {
     setCurrentHoleIndex(0);
-    // Optionally sync course to round if desired, but user asked for separate selection
-    // const roundCourse = MOCK_COURSES.find(c => c.id === currentRound.courseId);
-    // if (roundCourse) setSelectedCourseId(roundCourse.id);
   }, [currentRoundId]);
 
   // Auto-scroll to current hole in the banner
@@ -168,23 +170,46 @@ export default function Scorecard() {
             {/* Hole Summary Strip Banner */}
             <ScrollArea className="w-full whitespace-nowrap pb-4">
               <div className="flex space-x-2 px-1" ref={scrollRef}>
-                {currentHoles.map((h, idx) => (
-                  <button
-                    key={h.number}
-                    data-hole={idx}
-                    onClick={() => setCurrentHoleIndex(idx)}
-                    className={cn(
-                      "flex flex-col items-center justify-center w-12 h-16 rounded-xl transition-all duration-200 border border-white/10",
-                      idx === currentHoleIndex 
-                        ? "bg-white text-primary scale-105 shadow-md font-bold" 
-                        : "bg-white/5 text-white/70 hover:bg-white/10"
-                    )}
-                  >
-                    <span className="text-[10px] uppercase tracking-tighter mb-0.5">Hole</span>
-                    <span className="text-lg leading-none mb-0.5">{h.number}</span>
-                    <span className="text-[9px] opacity-80">{h.par}/{h.yardage}</span>
-                  </button>
-                ))}
+                {currentHoles.map((h, idx) => {
+                  // Find players on this hole
+                  const playersOnHole = MOCK_PLAYERS.filter(p => 
+                    playerHoles[p.id] === idx && p.id !== currentUser.id
+                  );
+                  
+                  return (
+                    <button
+                      key={h.number}
+                      data-hole={idx}
+                      onClick={() => setCurrentHoleIndex(idx)}
+                      className={cn(
+                        "flex flex-col items-center justify-center w-12 h-16 rounded-xl transition-all duration-200 border relative overflow-visible",
+                        idx === currentHoleIndex 
+                          ? "bg-white text-primary scale-105 shadow-md font-bold border-white/10" 
+                          : "bg-white/5 text-white/70 hover:bg-white/10 border-white/10"
+                      )}
+                    >
+                      {/* Player Indicators */}
+                      {playersOnHole.length > 0 && (
+                        <div className="absolute -top-2 right-0 flex -space-x-1.5">
+                          {playersOnHole.slice(0, 3).map(p => (
+                            <div key={p.id} className="w-4 h-4 rounded-full bg-accent border border-white flex items-center justify-center text-[8px] text-accent-foreground font-bold z-10 shadow-sm">
+                              {p.avatar.substring(0, 1)}
+                            </div>
+                          ))}
+                          {playersOnHole.length > 3 && (
+                             <div className="w-4 h-4 rounded-full bg-muted border border-white flex items-center justify-center text-[8px] text-muted-foreground font-bold z-0">
+                               +{playersOnHole.length - 3}
+                             </div>
+                          )}
+                        </div>
+                      )}
+
+                      <span className="text-[10px] uppercase tracking-tighter mb-0.5">Hole</span>
+                      <span className="text-lg leading-none mb-0.5">{h.number}</span>
+                      <span className="text-[9px] opacity-80">{h.par}/{h.yardage}</span>
+                    </button>
+                  );
+                })}
               </div>
               <ScrollBar orientation="horizontal" className="bg-white/20" />
             </ScrollArea>
