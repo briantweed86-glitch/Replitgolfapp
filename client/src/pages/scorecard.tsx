@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
 
 export default function Scorecard() {
-  const { isAdmin } = useUser();
+  const { isAdmin, currentUser } = useUser();
 
   // Default to Round 3 and Love Course
   const [currentRoundId, setCurrentRoundId] = useState('r3');
@@ -240,6 +240,8 @@ export default function Scorecard() {
             if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
             if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
+            const isCurrentUser = player.id === currentUser.id;
+
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-hidden">
                 <div className="flex items-center p-2 pr-4">
@@ -263,8 +265,12 @@ export default function Scorecard() {
                   
                   <div className="flex items-center gap-3 shrink-0">
                     <button 
-                      onClick={() => updateScore(player.id, -1)}
-                      className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors text-xl font-medium"
+                      onClick={() => isCurrentUser && updateScore(player.id, -1)}
+                      disabled={!isCurrentUser}
+                      className={cn(
+                        "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
+                        isCurrentUser ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                      )}
                     >
                       -
                     </button>
@@ -274,8 +280,12 @@ export default function Scorecard() {
                     </div>
 
                     <button 
-                      onClick={() => updateScore(player.id, 1)}
-                      className="h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors text-xl font-medium"
+                      onClick={() => isCurrentUser && updateScore(player.id, 1)}
+                      disabled={!isCurrentUser}
+                      className={cn(
+                        "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
+                        isCurrentUser ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                      )}
                     >
                       +
                     </button>
