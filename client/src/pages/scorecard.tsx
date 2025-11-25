@@ -142,16 +142,14 @@ export default function Scorecard() {
               </div>
 
               <DropdownMenu>
-                <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                <DropdownMenuTrigger asChild>
                   <Button 
                     size="sm" 
                     variant="outline" 
-                    disabled={!isAdmin}
-                    className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2 shrink-0 disabled:opacity-100"
+                    className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-8 text-xs gap-2 shrink-0"
                   >
                     <div className={`w-2 h-2 rounded-full ${teeColors[currentTee]}`}></div>
                     {currentTee}
-                    {!isAdmin && <Lock size={10} className="opacity-50" />}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="bg-card border-border">
