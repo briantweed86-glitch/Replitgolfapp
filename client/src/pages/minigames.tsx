@@ -86,7 +86,7 @@ export default function MiniGames() {
       icon: <MoveRight className="h-8 w-8 text-blue-500" />,
       color: 'bg-blue-500/10 text-blue-600',
       holes: 'All Par 5s',
-      unit: 'wins'
+      unit: 'points'
     },
     {
       id: 'closest-pin',
@@ -95,7 +95,7 @@ export default function MiniGames() {
       icon: <Target className="h-8 w-8 text-red-500" />,
       color: 'bg-red-500/10 text-red-600',
       holes: 'All Par 3s',
-      unit: 'wins'
+      unit: 'points'
     },
     {
       id: 'putting',
