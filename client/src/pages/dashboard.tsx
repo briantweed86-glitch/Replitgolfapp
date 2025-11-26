@@ -314,12 +314,22 @@ export default function Dashboard() {
             const team = teamPoints.find(t => t.id === result.id);
             if (team) team.points += result.score;
         });
-      } else {
-        // For Stroke-based games (like Captains Choice), we award points based on rank (7, 5, 3, 1)
-        if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
-        if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
-        if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
-        if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
+      } else if (round.gameType === 'Captains Choice') {
+        // Captain's Choice is 4v4 (Team vs Team)
+        // Calculate score for both teams
+        const t1Score = getTeamRoundScore(teams.find(t => t.id === 't1')!, round);
+        const t2Score = getTeamRoundScore(teams.find(t => t.id === 't2')!, round);
+        
+        // Lower score wins 1 point
+        if (t1Score < t2Score) {
+            teamPoints.find(t => t.id === 't1')!.points += 1;
+        } else if (t2Score < t1Score) {
+            teamPoints.find(t => t.id === 't2')!.points += 1;
+        } else if (t1Score === t2Score && t1Score > 0) {
+            // Tie
+            teamPoints.find(t => t.id === 't1')!.points += 0.5;
+            teamPoints.find(t => t.id === 't2')!.points += 0.5;
+        }
       }
   });
 
@@ -459,7 +469,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
           <p className="text-[10px] text-muted-foreground text-right px-2">
-            Points: Rank-based (7,5,3,1) or Match Wins (1pt/win)
+            Points: Match Wins (1pt/win)
           </p>
         </div>
 
