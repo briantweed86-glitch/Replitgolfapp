@@ -11,6 +11,7 @@ import Games from "@/pages/games";
 import Teams from "@/pages/teams";
 import Profile from "@/pages/profile";
 import Media from "@/pages/media";
+import MiniGames from "@/pages/minigames";
 import { UserProvider } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/scorecard" component={Scorecard} />
       <Route path="/games" component={Games} />
+      <Route path="/minigames" component={MiniGames} />
       <Route path="/teams" component={Teams} />
       <Route path="/media" component={Media} />
       <Route path="/profile" component={Profile} />
