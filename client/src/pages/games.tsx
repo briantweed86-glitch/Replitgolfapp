@@ -4,7 +4,7 @@ import { GameType, MOCK_PLAYERS, Player, Match } from '@/lib/mockData';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2 } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,6 +70,34 @@ function PairingSetup({ roundId }: { roundId: string }) {
       };
       return newMatches;
     });
+  };
+
+  const handleRandomize = () => {
+    if (!t1 || !t2) return;
+
+    // Helper to shuffle array
+    const shuffle = (array: string[]) => {
+      const newArray = [...array];
+      for (let i = newArray.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [newArray[i], newArray[j]] = [newArray[j], newArray[i]];
+      }
+      return newArray;
+    };
+
+    const t1Shuffled = shuffle(t1.playerIds);
+    const t2Shuffled = shuffle(t2.playerIds);
+
+    setMatches([
+      {
+        t1: [t1Shuffled[0], t1Shuffled[1]],
+        t2: [t2Shuffled[0], t2Shuffled[1]]
+      },
+      {
+        t1: [t1Shuffled[2], t1Shuffled[3]],
+        t2: [t2Shuffled[2], t2Shuffled[3]]
+      }
+    ]);
   };
 
   const handleSave = () => {
@@ -149,6 +177,18 @@ function PairingSetup({ roundId }: { roundId: string }) {
           </div>
        ) : (
           <div className="bg-muted/30 p-4 rounded-lg space-y-6">
+             <div className="flex justify-end">
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleRandomize} 
+                  className="h-8 text-xs gap-2"
+                  disabled={!isAdmin}
+                >
+                  <Shuffle size={12} /> Randomize Pairings
+                </Button>
+             </div>
+
              {matches.map((match, idx) => (
                 <div key={idx} className="bg-card p-4 rounded border border-border shadow-sm">
                    <div className="text-xs font-bold uppercase text-muted-foreground mb-3 border-b pb-1">Pairing {idx + 1}</div>
