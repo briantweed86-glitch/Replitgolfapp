@@ -9,10 +9,10 @@ export default function MiniGames() {
     {
       id: 'longest-drive',
       title: 'Longest Drive',
-      description: 'Track who hits the furthest drive on specific holes.',
+      description: 'Track who hits the furthest drive on all Par 5s.',
       icon: <MoveRight className="h-8 w-8 text-blue-500" />,
       color: 'bg-blue-500/10 text-blue-600',
-      holes: 'Holes 7 & 14'
+      holes: 'All Par 5s'
     },
     {
       id: 'closest-pin',

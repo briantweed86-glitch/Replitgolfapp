@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -22,7 +23,9 @@ export default function Scorecard() {
   const { 
     rounds, 
     scores, 
+    driveDistances,
     updateScore: updateGlobalScore, 
+    updateDriveDistance,
     playerHoles, 
     updatePlayerHole,
     activeRoundId,
@@ -100,6 +103,18 @@ export default function Scorecard() {
     
     newScore = Math.max(1, newScore);
     updateGlobalScore(key, newScore);
+  };
+
+  const handleDriveDistanceChange = (playerId: string, value: string) => {
+    const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
+    if (value === '') {
+        updateDriveDistance(key, undefined);
+    } else {
+        const numValue = parseInt(value, 10);
+        if (!isNaN(numValue)) {
+            updateDriveDistance(key, numValue);
+        }
+    }
   };
 
   const tees: TeeColor[] = ['Platinum', 'Black', 'White', 'Green', 'Gold'];
@@ -290,9 +305,22 @@ export default function Scorecard() {
             const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const score = scores[scoreKey];
             const scoreDiff = score ? score - currentHole.par : 0;
+            const driveKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
+            const driveDist = driveDistances[driveKey];
+            
+            // Determine longest drive
+            let isLongestDrive = false;
+            if (currentHole.par === 5 && driveDist) {
+                const allDrives = MOCK_PLAYERS.map(p => driveDistances[`${currentRound.id}-${p.id}-${currentHole.number}`] || 0);
+                const maxDrive = Math.max(...allDrives);
+                if (maxDrive > 0 && driveDist === maxDrive) {
+                    isLongestDrive = true;
+                }
+            }
             
             let scoreColor = "bg-secondary text-primary"; // Par
             if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
+            else if (isLongestDrive) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Longest Drive Highlight
             else if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; // Birdie+
             else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
             else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
@@ -357,7 +385,10 @@ export default function Scorecard() {
                     </button>
                     
                     <div 
-                        className={`h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer ${scoreColor}`}
+                        className={cn(
+                            "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
+                            scoreColor
+                        )}
                         onClick={(e) => {
                            if (!isCurrentUser) return;
                            e.stopPropagation();
@@ -365,6 +396,11 @@ export default function Scorecard() {
                            if (score === undefined) updateGlobalScore(scoreKey, currentHole.par);
                         }}
                     >
+                      {isLongestDrive && (
+                          <div className="absolute -top-2 -right-2 bg-green-600 text-white rounded-full p-0.5 shadow-sm border border-white z-10">
+                              <Trophy size={10} />
+                          </div>
+                      )}
                       {score !== undefined ? score : '-'}
                     </div>
 
@@ -381,38 +417,60 @@ export default function Scorecard() {
                   </div>
                 </div>
 
-                {/* Expanded Hole-by-Hole Scores */}
+                {/* Expanded Hole-by-Hole Scores & Drive Distance Input */}
                 {isExpanded && (
-                  <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
-                     <div className="flex gap-2 min-w-max">
-                        {currentHoles.map((h, idx) => {
-                           const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
-                           const hScore = scores[hScoreKey];
-                           const isCurrent = idx === currentHoleIndex;
-                           
-                           let bgClass = "bg-white";
-                           let textClass = "text-muted-foreground";
-                           
-                           if (hScore) {
-                             const diff = hScore - h.par;
-                             if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                             else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                             else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                           } else {
-                             bgClass = "bg-white/50 border-transparent";
-                           }
+                  <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
+                     {/* Longest Drive Input for Par 5s */}
+                     {currentHole.par === 5 && (
+                        <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                <Trophy size={12} className="text-green-600" /> Drive Distance
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Input 
+                                    type="number" 
+                                    placeholder="Yards" 
+                                    className="h-7 w-20 text-right text-xs"
+                                    value={driveDist || ''}
+                                    onChange={(e) => handleDriveDistanceChange(player.id, e.target.value)}
+                                    disabled={!isCurrentUser}
+                                />
+                                <span className="text-[10px] text-muted-foreground">yds</span>
+                            </div>
+                        </div>
+                     )}
 
-                           return (
-                             <div key={h.number} className={cn(
-                               "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs",
-                               bgClass,
-                               isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
-                             )}>
-                               <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                               <span className={textClass}>{hScore || '-'}</span>
-                             </div>
-                           );
-                        })}
+                     <div className="overflow-x-auto">
+                        <div className="flex gap-2 min-w-max">
+                            {currentHoles.map((h, idx) => {
+                            const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
+                            const hScore = scores[hScoreKey];
+                            const isCurrent = idx === currentHoleIndex;
+                            
+                            let bgClass = "bg-white";
+                            let textClass = "text-muted-foreground";
+                            
+                            if (hScore) {
+                                const diff = hScore - h.par;
+                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                            } else {
+                                bgClass = "bg-white/50 border-transparent";
+                            }
+
+                            return (
+                                <div key={h.number} className={cn(
+                                "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs",
+                                bgClass,
+                                isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
+                                )}>
+                                <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                <span className={textClass}>{hScore || '-'}</span>
+                                </div>
+                            );
+                            })}
+                        </div>
                      </div>
                   </div>
                 )}
