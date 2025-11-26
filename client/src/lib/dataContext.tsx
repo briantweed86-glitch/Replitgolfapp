@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { MOCK_ROUNDS, MOCK_TEAMS, Team, Round } from './mockData';
+import { MOCK_ROUNDS, MOCK_TEAMS, Team, Round, Match } from './mockData';
 
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
@@ -9,6 +9,8 @@ interface DataContextType {
   setTeams: (teams: Team[]) => void;
   scores: Record<string, number>;
   playerHoles: Record<string, number>;
+  pairings: Record<string, Match[]>;
+  setPairings: (roundId: string, matches: Match[]) => void;
   isTeamsLocked: boolean;
   updateScore: (key: string, value: number | undefined) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
@@ -26,9 +28,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
+  const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
   const [isTeamsLocked, setTeamsLocked] = useState(true);
   const [activeRoundId, setActiveRoundId] = useState('r3');
   const [activeCourseId, setActiveCourseId] = useState('love');
+
+  const setPairings = (roundId: string, matches: Match[]) => {
+    setPairingsState(prev => ({
+      ...prev,
+      [roundId]: matches
+    }));
+  };
 
   const updateRoundGameType = (roundId: string, gameType: string) => {
     setRounds(prev => prev.map(r => 
@@ -69,6 +79,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setTeams,
       updateScore,
       updatePlayerHole,
+      pairings,
+      setPairings,
       setTeamsLocked,
       activeRoundId,
       setActiveRoundId,

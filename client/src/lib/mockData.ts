@@ -207,6 +207,13 @@ export interface Round {
   gameType: string;
 }
 
+export interface Match {
+  id: string;
+  roundId: string;
+  team1PlayerIds: string[];
+  team2PlayerIds: string[];
+}
+
 export const MOCK_ROUNDS: Round[] = [
   { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12', gameType: 'Two Ball' },
   { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13', gameType: '2v2' },
