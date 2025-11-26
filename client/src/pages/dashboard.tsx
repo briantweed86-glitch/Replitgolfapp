@@ -100,7 +100,7 @@ export default function Dashboard() {
     const fetchWeather = async () => {
       try {
         const res = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
+          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
         );
         const data = await res.json();
         setWeather(data);
@@ -307,6 +307,25 @@ export default function Dashboard() {
                       <p className="text-xs text-muted-foreground font-medium">Wind</p>
                       <p className="font-bold text-foreground">
                         {Math.round(weather?.current?.wind_speed_10m || 0)}mph {getWindDirection(weather?.current?.wind_direction_10m || 0)}
+                      </p>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-3 flex items-center gap-3 min-h-[72px]">
+                {loadingWeather ? (
+                   <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                ) : (
+                  <>
+                    <div className="bg-white/50 p-2 rounded-full text-blue-400">
+                      <CloudRain size={20} />
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground font-medium">Precip</p>
+                      <p className="font-bold text-foreground">
+                        {weather?.current?.precipitation || 0}%
                       </p>
                     </div>
                   </>
