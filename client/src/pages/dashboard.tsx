@@ -392,20 +392,21 @@ export default function Dashboard() {
               </CardContent>
             </Card>
             <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-3 flex flex-col justify-center gap-1 min-h-[72px]">
+              <CardContent className="p-2 flex flex-col justify-center items-center h-full min-h-[72px]">
                 {loadingWeather ? (
                    <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
                 ) : (
-                  <>
-                    <div className="flex items-center gap-2">
-                      <Sunrise size={14} className="text-orange-400" />
-                      <span className="text-xs font-bold text-foreground">{formatTime(weather?.daily?.sunrise?.[0])}</span>
+                  <div className="flex items-center justify-around w-full gap-1">
+                    <div className="flex flex-col items-center">
+                      <Sunrise size={16} className="text-orange-400 mb-0.5" />
+                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunrise?.[0])}</span>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Sunset size={14} className="text-blue-400" />
-                      <span className="text-xs font-bold text-foreground">{formatTime(weather?.daily?.sunset?.[0])}</span>
+                    <div className="h-6 w-px bg-border/50"></div>
+                    <div className="flex flex-col items-center">
+                      <Sunset size={16} className="text-blue-400 mb-0.5" />
+                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunset?.[0])}</span>
                     </div>
-                  </>
+                  </div>
                 )}
               </CardContent>
             </Card>
