@@ -8,6 +8,7 @@ interface DataContextType {
   updateTeamName: (teamId: string, name: string) => void;
   setTeams: (teams: Team[]) => void;
   scores: Record<string, number>;
+  ballsLost: Record<string, number>;
   driveDistances: Record<string, number>;
   closestPinDistances: Record<string, number>;
   playerHoles: Record<string, number>;
@@ -15,6 +16,7 @@ interface DataContextType {
   setPairings: (roundId: string, matches: Match[]) => void;
   isTeamsLocked: boolean;
   updateScore: (key: string, value: number | undefined) => void;
+  updateBallsLost: (key: string, value: number | undefined) => void;
   updateDriveDistance: (key: string, value: number | undefined) => void;
   updateClosestPinDistance: (key: string, value: number | undefined) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
@@ -31,6 +33,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [rounds, setRounds] = useState(MOCK_ROUNDS);
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [scores, setScores] = useState<Record<string, number>>({});
+  const [ballsLost, setBallsLost] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
@@ -69,6 +72,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const updateBallsLost = (key: string, value: number | undefined) => {
+    setBallsLost(prev => {
+        const newBallsLost = { ...prev };
+        if (value === undefined) {
+            delete newBallsLost[key];
+            return newBallsLost;
+        }
+        return { ...prev, [key]: value };
+    });
+  };
+
   const updateDriveDistance = (key: string, value: number | undefined) => {
     setDriveDistances(prev => {
         const newDistances = { ...prev };
@@ -100,6 +114,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       rounds, 
       teams, 
       scores,
+      ballsLost,
       driveDistances,
       closestPinDistances,
       playerHoles,
@@ -108,6 +123,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateTeamName,
       setTeams,
       updateScore,
+      updateBallsLost,
       updateDriveDistance,
       updateClosestPinDistance,
       updatePlayerHole,
