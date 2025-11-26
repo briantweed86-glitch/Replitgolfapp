@@ -513,11 +513,15 @@ export default function Scorecard() {
                             }
 
                             return (
-                                <div key={h.number} className={cn(
-                                "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs",
-                                bgClass,
-                                isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
-                                )}>
+                                <div 
+                                    key={h.number} 
+                                    onClick={() => setCurrentHoleIndex(idx)}
+                                    className={cn(
+                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer hover:bg-secondary/50 transition-colors",
+                                        bgClass,
+                                        isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
+                                    )}
+                                >
                                 <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
                                 <span className={textClass}>{hScore || '-'}</span>
                                 </div>
