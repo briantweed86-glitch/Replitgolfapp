@@ -31,12 +31,14 @@ function PairingSetup({ roundId }: { roundId: string }) {
   const { isAdmin } = useUser();
   const [isExpanded, setIsExpanded] = useState(false);
   
-  // Local state for the 2 pairings (2v2)
+  // Local state for the 4 pairings (2v2)
   // Each pairing has t1: [p1, p2] and t2: [p1, p2]
   const [matches, setMatches] = useState<Array<{
     t1: [string | undefined, string | undefined], 
     t2: [string | undefined, string | undefined]
   }>>([
+    { t1: [undefined, undefined], t2: [undefined, undefined] },
+    { t1: [undefined, undefined], t2: [undefined, undefined] },
     { t1: [undefined, undefined], t2: [undefined, undefined] },
     { t1: [undefined, undefined], t2: [undefined, undefined] },
   ]);
@@ -47,7 +49,7 @@ function PairingSetup({ roundId }: { roundId: string }) {
     if (roundPairings && roundPairings.length > 0) {
       const newMatches = [...matches];
       roundPairings.forEach((p, idx) => {
-        if (idx < 2) {
+        if (idx < 4) {
           newMatches[idx] = {
             t1: [p.team1PlayerIds[0], p.team1PlayerIds[1]],
             t2: [p.team2PlayerIds[0], p.team2PlayerIds[1]]
@@ -137,6 +139,14 @@ function PairingSetup({ roundId }: { roundId: string }) {
       {
         t1: [t1Shuffled[2], t1Shuffled[3]],
         t2: [t2Shuffled[2], t2Shuffled[3]]
+      },
+      {
+        t1: [t1Shuffled[0], t1Shuffled[2]],
+        t2: [t2Shuffled[0], t2Shuffled[2]]
+      },
+      {
+        t1: [t1Shuffled[1], t1Shuffled[3]],
+        t2: [t2Shuffled[1], t2Shuffled[3]]
       }
     ]);
   };
@@ -183,7 +193,7 @@ function PairingSetup({ roundId }: { roundId: string }) {
        <div className="flex justify-between items-center mb-2">
          <div className="flex items-center gap-2">
             <Users size={16} className="text-primary" />
-            <span className="font-bold text-sm">Pairings ({assignedCount}/2 Set)</span>
+            <span className="font-bold text-sm">Pairings ({assignedCount}/4 Set)</span>
          </div>
          <Button 
             variant="ghost" 

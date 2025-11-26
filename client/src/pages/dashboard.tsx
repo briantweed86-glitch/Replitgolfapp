@@ -19,7 +19,7 @@ import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 
 export default function Dashboard() {
   const { currentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings } = useData();
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -72,66 +72,78 @@ export default function Dashboard() {
   
   // Calculate active game scores
   const calculateActiveRoundTeamScore = (team: typeof teams[0]) => {
-    const course = MOCK_COURSES.find(c => c.id === activeRound.courseId);
-    if (!course) return 0;
-    
-    let totalScore = 0;
-    for (let i = 1; i <= 18; i++) {
-        const hole = course.holes.find(h => h.number === i);
-        const par = hole ? hole.par : 4;
-        
-        const p1Key = `${activeRound.id}-${team.playerIds[0]}-${i}`;
-        const p2Key = `${activeRound.id}-${team.playerIds[1]}-${i}`;
-        const p1Score = scores[p1Key] || par;
-        const p2Score = scores[p2Key] || par;
-
-        if (activeRound.gameType === '2v2') {
-            totalScore += (p1Score + p2Score);
-        } else if (activeRound.gameType === 'Captains Choice') {
-            // 4v4 Scramble: Best score of the group (all 4 players)
-            const playerScores = team.playerIds.map(pid => {
-                const key = `${activeRound.id}-${pid}-${i}`;
-                return scores[key] || par;
-            });
-            totalScore += Math.min(...playerScores);
-        } else if (activeRound.gameType === 'Two Ball') {
-             totalScore += Math.min(p1Score, p2Score);
-        } else {
-             totalScore += (p1Score + p2Score);
-        }
-    }
-    return totalScore;
+    return getTeamRoundScore(team, activeRound);
   };
 
-  // We need to reuse the exact logic from Leaderboard to avoid discrepancies.
-  // Ideally this should be a shared helper, but for now I will duplicate the logic carefully.
-  
+  // Shared helper for team score calculation
   const getTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
     if (!course) return 0;
     
+    // Points-based scoring (2v2, Two Ball)
+    if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
+        const roundPairings = pairings[round.id];
+        if (!roundPairings || roundPairings.length === 0) return 0;
+
+        let points = 0;
+        
+        roundPairings.forEach(match => {
+            // Identify if this match matters for the current team
+            // We calculate the winner of the match, and if the current team won, add a point.
+            
+            // Calculate T1 Pair Score (Best Ball)
+            let t1Score = 0;
+            for (let i = 1; i <= 18; i++) {
+                const hole = course.holes.find(h => h.number === i);
+                const par = hole ? hole.par : 4;
+                const p1Val = scores[`${round.id}-${match.team1PlayerIds[0]}-${i}`] || par;
+                const p2Val = scores[`${round.id}-${match.team1PlayerIds[1]}-${i}`] || par;
+                t1Score += Math.min(p1Val, p2Val);
+            }
+
+            // Calculate T2 Pair Score (Best Ball)
+            let t2Score = 0;
+            for (let i = 1; i <= 18; i++) {
+                const hole = course.holes.find(h => h.number === i);
+                const par = hole ? hole.par : 4;
+                const p1Val = scores[`${round.id}-${match.team2PlayerIds[0]}-${i}`] || par;
+                const p2Val = scores[`${round.id}-${match.team2PlayerIds[1]}-${i}`] || par;
+                t2Score += Math.min(p1Val, p2Val);
+            }
+
+            // Award points
+            if (team.id === 't1') {
+                if (t1Score < t2Score) points += 1;
+                else if (t1Score === t2Score) points += 0.5;
+            } else if (team.id === 't2') {
+                if (t2Score < t1Score) points += 1;
+                else if (t2Score === t1Score) points += 0.5;
+            }
+        });
+        return points;
+    } 
+    
+    // Stroke-based scoring (Captains Choice, etc)
     let totalScore = 0;
     for (let i = 1; i <= 18; i++) {
         const hole = course.holes.find(h => h.number === i);
         const par = hole ? hole.par : 4;
         
-        const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
-        const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
-        const p1Score = scores[p1Key] || par;
-        const p2Score = scores[p2Key] || par;
-
-        if (round.gameType === '2v2') {
-            totalScore += (p1Score + p2Score);
-        } else if (round.gameType === 'Captains Choice') {
+        if (round.gameType === 'Captains Choice') {
             // 4v4 Scramble: Best score of the group (all 4 players)
             const playerScores = team.playerIds.map(pid => {
                 const key = `${round.id}-${pid}-${i}`;
                 return scores[key] || par;
             });
             totalScore += Math.min(...playerScores);
-        } else if (round.gameType === 'Two Ball') {
-             totalScore += Math.min(p1Score, p2Score);
         } else {
+             // Fallback for other types (if any) - sum of first 2 players? 
+             // But standard is usually 2v2 or Two Ball or Captains Choice.
+             // Default to Aggregate of first 2 for safety if unknown
+             const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
+             const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
+             const p1Score = scores[p1Key] || par;
+             const p2Score = scores[p2Key] || par;
              totalScore += (p1Score + p2Score);
         }
     }
@@ -141,7 +153,13 @@ export default function Dashboard() {
   const activeGameStandings = teams.map(team => ({
     ...team,
     score: getTeamRoundScore(team, activeRound)
-  })).sort((a, b) => a.score - b.score);
+  })).sort((a, b) => {
+      // If points based, Higher is better. If strokes, Lower is better.
+      if (activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') {
+          return b.score - a.score;
+      }
+      return a.score - b.score;
+  });
 
 
   // Weather Fetching
@@ -282,7 +300,12 @@ export default function Dashboard() {
       const roundResults = teams.map(team => ({
           id: team.id,
           score: getTeamRoundScore(team, round)
-      })).sort((a, b) => a.score - b.score);
+      })).sort((a, b) => {
+        if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
+            return b.score - a.score; // Higher is better (Points)
+        }
+        return a.score - b.score; // Lower is better (Strokes)
+      });
 
       if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
       if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
