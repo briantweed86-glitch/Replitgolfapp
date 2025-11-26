@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
-import ScoreInput from '@/components/ScoreInput';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,11 +25,9 @@ export default function Scorecard() {
     scores, 
     driveDistances,
     closestPinDistances,
-    ballsLost,
     updateScore: updateGlobalScore, 
     updateDriveDistance,
     updateClosestPinDistance,
-    updateBallsLost,
     playerHoles, 
     updatePlayerHole,
     activeRoundId,
@@ -51,12 +48,6 @@ export default function Scorecard() {
   const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
   // Track expanded player for scorecard details
   const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
-  // State for Score Input Dialog
-  const [scoreInputState, setScoreInputState] = useState<{
-    isOpen: boolean;
-    playerId: string | null;
-  }>({ isOpen: false, playerId: null });
-
   const scrollRef = useRef<HTMLDivElement>(null);
   
   // Get holes for the selected tee
@@ -98,24 +89,48 @@ export default function Scorecard() {
     if (currentHoleIndex > 0) setCurrentHoleIndex(prev => prev - 1);
   };
 
-  const updateScore = (playerId: string, newScore: number) => {
+  const updateScore = (playerId: string, delta: number) => {
     const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
+    const currentScore = scores[key] || currentHole.par;
+    // If undefined, start from par + delta (e.g. Par + 1 for +, Par - 1 for -)
+    // If defined, just add delta
+    let newScore = currentScore + delta;
+    
+    // If it was undefined, adjust logic:
+    if (scores[key] === undefined) {
+       // If clicking +, make it Bogey (Par + 1)
+       // If clicking -, make it Birdie (Par - 1)
+       // currentScore defaults to Par above, so delta works perfectly.
+    }
+    
+    newScore = Math.max(1, newScore);
     updateGlobalScore(key, newScore);
   };
 
-  const updateBallsLostForPlayer = (playerId: string, count: number) => {
+  const handleDriveDistanceChange = (playerId: string, value: string) => {
     const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
-    updateBallsLost(key, count);
+    if (value === '') {
+        updateDriveDistance(key, undefined);
+    } else {
+        const numValue = parseInt(value, 10);
+        if (!isNaN(numValue)) {
+            updateDriveDistance(key, numValue);
+        }
+    }
   };
 
-  const handleDriveDistanceChange = (playerId: string, value: number | undefined) => {
+  const handleClosestPinDistanceChange = (playerId: string, value: string) => {
     const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
-    updateDriveDistance(key, value);
-  };
-
-  const handleClosestPinDistanceChange = (playerId: string, value: number | undefined) => {
-    const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
-    updateClosestPinDistance(key, value);
+    if (value === '') {
+        updateClosestPinDistance(key, undefined);
+    } else {
+        // For closest to pin, allow decimals (e.g. feet.inches or just total inches/feet)
+        // Let's stick to integer for simplicity (e.g. inches or feet)
+        const numValue = parseInt(value, 10);
+        if (!isNaN(numValue)) {
+            updateClosestPinDistance(key, numValue);
+        }
+    }
   };
 
   const tees: TeeColor[] = ['Platinum', 'Black', 'White', 'Green', 'Gold'];
@@ -309,8 +324,6 @@ export default function Scorecard() {
             const driveKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const driveDist = driveDistances[driveKey];
             const pinDist = closestPinDistances[driveKey]; // Reuse key logic since it's per hole/player
-            const ballsLostKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
-            const ballsLostCount = ballsLost[ballsLostKey];
             
             // Determine longest drive (Par 5)
             let isLongestDrive = false;
@@ -393,16 +406,27 @@ export default function Scorecard() {
                   </div>
                   
                   <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+                    <button 
+                      onClick={() => canEdit && updateScore(player.id, -1)}
+                      disabled={!canEdit}
+                      className={cn(
+                        "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
+                        canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                      )}
+                    >
+                      -
+                    </button>
+                    
                     <div 
                         className={cn(
-                            "h-12 w-16 rounded-xl flex flex-col items-center justify-center border cursor-pointer relative transition-all active:scale-95",
-                            scoreColor,
-                            canEdit ? "hover:shadow-md" : "opacity-90"
+                            "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
+                            scoreColor
                         )}
                         onClick={(e) => {
                            if (!canEdit) return;
                            e.stopPropagation();
-                           setScoreInputState({ isOpen: true, playerId: player.id });
+                           // If empty, set to Par. If clicked again, do nothing (or maybe toggle clear? User asked to select par)
+                           if (score === undefined) updateGlobalScore(scoreKey, currentHole.par);
                         }}
                     >
                       {(isLongestDrive || isClosestPin) && (
@@ -410,19 +434,65 @@ export default function Scorecard() {
                               <Trophy size={10} />
                           </div>
                       )}
-                      <span className="text-xl font-bold leading-none">{score !== undefined ? score : '-'}</span>
-                      {ballsLostCount ? (
-                         <span className="text-[8px] opacity-70 font-medium leading-none mt-0.5 text-red-500 flex items-center">
-                            {ballsLostCount} BL
-                         </span>
-                      ) : null}
+                      {score !== undefined ? score : '-'}
                     </div>
+
+                    <button 
+                      onClick={() => canEdit && updateScore(player.id, 1)}
+                      disabled={!canEdit}
+                      className={cn(
+                        "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
+                        canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                      )}
+                    >
+                      +
+                    </button>
                   </div>
                 </div>
 
-                {/* Expanded Hole-by-Hole Scores (Read Only) */}
+                {/* Expanded Hole-by-Hole Scores & Drive/Pin Distance Input */}
                 {isExpanded && (
                   <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
+                     {/* Longest Drive Input for Par 5s */}
+                     {currentHole.par === 5 && (
+                        <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                <Trophy size={12} className="text-green-600" /> Drive Distance
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Input 
+                                    type="number" 
+                                    placeholder="Yards" 
+                                    className="h-7 w-20 text-right text-xs"
+                                    value={driveDist || ''}
+                                    onChange={(e) => handleDriveDistanceChange(player.id, e.target.value)}
+                                    disabled={!canEdit}
+                                />
+                                <span className="text-[10px] text-muted-foreground">yds</span>
+                            </div>
+                        </div>
+                     )}
+
+                     {/* Closest to Pin Input for Par 3s */}
+                     {currentHole.par === 3 && (
+                        <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                <Target size={12} className="text-red-600" /> Pin Distance
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Input 
+                                    type="number" 
+                                    placeholder="Feet" 
+                                    className="h-7 w-20 text-right text-xs"
+                                    value={pinDist || ''}
+                                    onChange={(e) => handleClosestPinDistanceChange(player.id, e.target.value)}
+                                    disabled={!canEdit}
+                                />
+                                <span className="text-[10px] text-muted-foreground">ft</span>
+                            </div>
+                        </div>
+                     )}
+
                      <div className="overflow-x-auto">
                         <div className="flex gap-2 min-w-max">
                             {currentHoles.map((h, idx) => {
@@ -461,32 +531,6 @@ export default function Scorecard() {
             );
           })}
         </div>
-
-        {/* Score Input Dialog */}
-        {scoreInputState.playerId && (
-            <ScoreInput 
-                isOpen={scoreInputState.isOpen}
-                onClose={() => setScoreInputState({ isOpen: false, playerId: null })}
-                playerName={MOCK_PLAYERS.find(p => p.id === scoreInputState.playerId)?.name || ''}
-                holeNumber={currentHole.number}
-                par={currentHole.par}
-                canEdit={isAdmin || scoreInputState.playerId === currentUser.id}
-                
-                currentScore={scores[`${currentRound.id}-${scoreInputState.playerId}-${currentHole.number}`]}
-                onScoreChange={(val) => scoreInputState.playerId && updateScore(scoreInputState.playerId, val)}
-                
-                currentBallsLost={ballsLost[`${currentRound.id}-${scoreInputState.playerId}-${currentHole.number}`]}
-                onBallsLostChange={(val) => scoreInputState.playerId && updateBallsLostForPlayer(scoreInputState.playerId, val)}
-                
-                isLongDrive={currentHole.par === 5}
-                currentDriveDistance={driveDistances[`${currentRound.id}-${scoreInputState.playerId}-${currentHole.number}`]}
-                onDriveDistanceChange={(val) => scoreInputState.playerId && handleDriveDistanceChange(scoreInputState.playerId, val)}
-                
-                isClosestPin={currentHole.par === 3}
-                currentPinDistance={closestPinDistances[`${currentRound.id}-${scoreInputState.playerId}-${currentHole.number}`]}
-                onPinDistanceChange={(val) => scoreInputState.playerId && handleClosestPinDistanceChange(scoreInputState.playerId, val)}
-            />
-        )}
 
         {/* Save Button Removed - Auto Save */}
       </div>
