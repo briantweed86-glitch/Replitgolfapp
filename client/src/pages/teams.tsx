@@ -319,7 +319,7 @@ export default function Teams() {
                       )}
                     />
                     <Badge variant="secondary" className="bg-secondary text-primary">
-                      {items[team.id]?.length}/2
+                      {items[team.id]?.length}/4
                     </Badge>
                   </CardHeader>
                   <CardContent className="pt-2 flex-1 min-h-[120px]">
