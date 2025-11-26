@@ -149,7 +149,7 @@ export default function Scorecard() {
         <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-lg relative z-10">
           
           {/* Top Controls: Round & Tee */}
-          <div className="p-6 pb-2 pt-8">
+          <div className="p-4 pb-2 pt-4">
             <div className="flex justify-between items-center mb-4 gap-2">
               <div className="flex gap-2">
                 {/* Round Selector */}
@@ -244,7 +244,7 @@ export default function Scorecard() {
                       data-hole={idx}
                       onClick={() => setCurrentHoleIndex(idx)}
                       className={cn(
-                        "flex flex-col items-center justify-center w-12 h-16 rounded-xl transition-all duration-200 border relative overflow-visible",
+                        "flex flex-col items-center justify-center w-9 h-12 rounded-lg transition-all duration-200 border relative overflow-visible",
                         idx === currentHoleIndex 
                           ? "bg-white text-primary scale-105 shadow-md font-bold border-white/10" 
                           : "bg-white/5 text-white/70 hover:bg-white/10 border-white/10"
@@ -254,21 +254,21 @@ export default function Scorecard() {
                       {playersOnHole.length > 0 && (
                         <div className="absolute -top-2 right-0 flex -space-x-1.5">
                           {playersOnHole.slice(0, 3).map(p => (
-                            <div key={p.id} className="w-4 h-4 rounded-full bg-accent border border-white flex items-center justify-center text-[8px] text-accent-foreground font-bold z-10 shadow-sm">
+                            <div key={p.id} className="w-3 h-3 rounded-full bg-accent border border-white flex items-center justify-center text-[6px] text-accent-foreground font-bold z-10 shadow-sm">
                               {p.avatar.substring(0, 1)}
                             </div>
                           ))}
                           {playersOnHole.length > 3 && (
-                             <div className="w-4 h-4 rounded-full bg-muted border border-white flex items-center justify-center text-[8px] text-muted-foreground font-bold z-0">
+                             <div className="w-3 h-3 rounded-full bg-muted border border-white flex items-center justify-center text-[6px] text-muted-foreground font-bold z-0">
                                +{playersOnHole.length - 3}
                              </div>
                           )}
                         </div>
                       )}
 
-                      <span className="text-[10px] uppercase tracking-tighter mb-0.5">Hole</span>
-                      <span className="text-lg leading-none mb-0.5">{h.number}</span>
-                      <span className="text-[9px] opacity-80">{h.par}/{h.yardage}</span>
+                      <span className="text-[8px] uppercase tracking-tighter mb-0.5">Hole</span>
+                      <span className="text-sm leading-none mb-0.5">{h.number}</span>
+                      <span className="text-[8px] opacity-80">{h.par}/{h.yardage}</span>
                     </button>
                   );
                 })}
@@ -278,18 +278,18 @@ export default function Scorecard() {
           </div>
 
           {/* Current Hole Detail (Expanded) */}
-          <div className="px-6 pb-8 pt-2 flex justify-between items-end">
+          <div className="px-6 pb-4 pt-2 flex justify-between items-end">
              <div>
-                <div className="text-5xl font-bold leading-none mb-1">{currentHole.par}</div>
-                <div className="text-xs uppercase tracking-wider opacity-70 font-medium">Par</div>
+                <div className="text-4xl font-bold leading-none mb-1">{currentHole.par}</div>
+                <div className="text-[10px] uppercase tracking-wider opacity-70 font-medium">Par</div>
              </div>
              <div className="flex flex-col items-center pb-1">
-                <div className="text-3xl font-bold leading-none mb-1">{currentHole.yardage}</div>
-                <div className="text-xs uppercase tracking-wider opacity-70 font-medium">Yards</div>
+                <div className="text-2xl font-bold leading-none mb-1">{currentHole.yardage}</div>
+                <div className="text-[10px] uppercase tracking-wider opacity-70 font-medium">Yards</div>
              </div>
              <div className="flex flex-col items-end pb-1">
-                <div className="text-3xl font-bold leading-none mb-1">{currentHole.handicap}</div>
-                <div className="text-xs uppercase tracking-wider opacity-70 font-medium">HCP</div>
+                <div className="text-2xl font-bold leading-none mb-1">{currentHole.handicap}</div>
+                <div className="text-[10px] uppercase tracking-wider opacity-70 font-medium">HCP</div>
              </div>
           </div>
         </div>
