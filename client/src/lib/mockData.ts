@@ -214,6 +214,16 @@ export interface Match {
   team2PlayerIds: string[];
 }
 
+export interface MediaItem {
+  id: string;
+  type: 'image' | 'video';
+  url: string;
+  thumbnail?: string;
+  caption: string;
+  uploaderId: string;
+  timestamp: string;
+}
+
 export const MOCK_ROUNDS: Round[] = [
   { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12', gameType: 'Two Ball' },
   { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13', gameType: '2v2' },
