@@ -4,7 +4,7 @@ import { GameType, MOCK_PLAYERS, Player, Match } from '@/lib/mockData';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -58,10 +58,21 @@ function PairingSetup({ roundId }: { roundId: string }) {
     }
   }, [pairings, roundId]);
 
-  const handleSelect = (matchIndex: number, team: 't1' | 't2', playerIndex: 0 | 1, playerId: string) => {
+  const handleSelect = (matchIndex: number, team: 't1' | 't2', playerIndex: 0 | 1, playerId: string | undefined) => {
     setMatches(prev => {
       const newMatches = [...prev];
       
+      // If clearing a player (playerId is undefined)
+      if (!playerId) {
+          const currentTeamPlayers = [...newMatches[matchIndex][team]];
+          currentTeamPlayers[playerIndex] = undefined;
+          newMatches[matchIndex] = {
+            ...newMatches[matchIndex],
+            [team]: currentTeamPlayers as [string | undefined, string | undefined]
+          };
+          return newMatches;
+      }
+
       // 1. Check if player is already assigned elsewhere and remove them (swap logic)
       let previousMatchIndex = -1;
       let previousTeam: 't1' | 't2' | null = null;
@@ -100,13 +111,6 @@ function PairingSetup({ roundId }: { roundId: string }) {
       
       return newMatches;
     });
-  };
-
-  const handleClearAll = () => {
-    setMatches([
-      { t1: [undefined, undefined], t2: [undefined, undefined] },
-      { t1: [undefined, undefined], t2: [undefined, undefined] },
-    ]);
   };
 
   const handleRandomize = () => {
@@ -216,15 +220,6 @@ function PairingSetup({ roundId }: { roundId: string }) {
           <div className="bg-muted/30 p-4 rounded-lg space-y-6">
              <div className="flex justify-end gap-2">
                 <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  onClick={handleClearAll} 
-                  className="h-8 text-xs gap-2 text-muted-foreground hover:text-destructive"
-                  disabled={!isAdmin}
-                >
-                  <Trash2 size={12} /> Clear All
-                </Button>
-                <Button 
                   variant="outline" 
                   size="sm" 
                   onClick={handleRandomize} 
@@ -247,60 +242,84 @@ function PairingSetup({ roundId }: { roundId: string }) {
                           <div className="text-xs font-semibold text-blue-700 mb-1">{t1.name}</div>
                           
                           {/* Player 1 */}
-                          <Select 
-                            value={match.t1[0]} 
-                            onValueChange={(val) => handleSelect(idx, 't1', 0, val)}
-                            disabled={!isAdmin}
-                          >
-                            <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50", match.t1[0] && "text-blue-700 font-medium")}>
-                              <SelectValue placeholder="Select Player 1" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {t1.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid, idx, 't1', 0);
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1">
+                            <Select 
+                                value={match.t1[0]} 
+                                onValueChange={(val) => handleSelect(idx, 't1', 0, val)}
+                                disabled={!isAdmin}
+                            >
+                                <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50 flex-1", match.t1[0] && "text-blue-700 font-medium")}>
+                                <SelectValue placeholder="Select Player 1" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {t1.playerIds.map(pid => {
+                                        const p = getPlayer(pid);
+                                        if (!p) return null;
+                                        const isDisabled = isPlayerAssigned(pid, idx, 't1', 0);
+                                        return (
+                                            <SelectItem 
+                                                key={pid} 
+                                                value={pid} 
+                                                disabled={isDisabled}
+                                                className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
+                                            >
+                                                {p.name}
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {match.t1[0] && isAdmin && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                    onClick={() => handleSelect(idx, 't1', 0, undefined)}
+                                >
+                                    <X size={12} />
+                                </Button>
+                            )}
+                          </div>
 
                           {/* Player 2 */}
-                          <Select 
-                            value={match.t1[1]} 
-                            onValueChange={(val) => handleSelect(idx, 't1', 1, val)}
-                            disabled={!isAdmin}
-                          >
-                            <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50", match.t1[1] && "text-blue-700 font-medium")}>
-                              <SelectValue placeholder="Select Player 2" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {t1.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid, idx, 't1', 1);
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1">
+                            <Select 
+                                value={match.t1[1]} 
+                                onValueChange={(val) => handleSelect(idx, 't1', 1, val)}
+                                disabled={!isAdmin}
+                            >
+                                <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50 flex-1", match.t1[1] && "text-blue-700 font-medium")}>
+                                <SelectValue placeholder="Select Player 2" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {t1.playerIds.map(pid => {
+                                        const p = getPlayer(pid);
+                                        if (!p) return null;
+                                        const isDisabled = isPlayerAssigned(pid, idx, 't1', 1);
+                                        return (
+                                            <SelectItem 
+                                                key={pid} 
+                                                value={pid} 
+                                                disabled={isDisabled}
+                                                className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
+                                            >
+                                                {p.name}
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {match.t1[1] && isAdmin && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                    onClick={() => handleSelect(idx, 't1', 1, undefined)}
+                                >
+                                    <X size={12} />
+                                </Button>
+                            )}
+                          </div>
                       </div>
 
                       {/* VS Separator */}
@@ -313,60 +332,84 @@ function PairingSetup({ roundId }: { roundId: string }) {
                           <div className="text-xs font-semibold text-red-700 mb-1">{t2.name}</div>
                           
                           {/* Player 1 */}
-                          <Select 
-                            value={match.t2[0]} 
-                            onValueChange={(val) => handleSelect(idx, 't2', 0, val)}
-                            disabled={!isAdmin}
-                          >
-                            <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50", match.t2[0] && "text-red-700 font-medium")}>
-                              <SelectValue placeholder="Select Player 1" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {t2.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid, idx, 't2', 0);
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-red-700 focus:text-red-800 focus:bg-red-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1">
+                            <Select 
+                                value={match.t2[0]} 
+                                onValueChange={(val) => handleSelect(idx, 't2', 0, val)}
+                                disabled={!isAdmin}
+                            >
+                                <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50 flex-1", match.t2[0] && "text-red-700 font-medium")}>
+                                <SelectValue placeholder="Select Player 1" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {t2.playerIds.map(pid => {
+                                        const p = getPlayer(pid);
+                                        if (!p) return null;
+                                        const isDisabled = isPlayerAssigned(pid, idx, 't2', 0);
+                                        return (
+                                            <SelectItem 
+                                                key={pid} 
+                                                value={pid} 
+                                                disabled={isDisabled}
+                                                className="text-red-700 focus:text-red-800 focus:bg-red-50"
+                                            >
+                                                {p.name}
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {match.t2[0] && isAdmin && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                    onClick={() => handleSelect(idx, 't2', 0, undefined)}
+                                >
+                                    <X size={12} />
+                                </Button>
+                            )}
+                          </div>
 
                           {/* Player 2 */}
-                          <Select 
-                            value={match.t2[1]} 
-                            onValueChange={(val) => handleSelect(idx, 't2', 1, val)}
-                            disabled={!isAdmin}
-                          >
-                            <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50", match.t2[1] && "text-red-700 font-medium")}>
-                              <SelectValue placeholder="Select Player 2" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {t2.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid, idx, 't2', 1);
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-red-700 focus:text-red-800 focus:bg-red-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                            </SelectContent>
-                          </Select>
+                          <div className="flex items-center gap-1">
+                            <Select 
+                                value={match.t2[1]} 
+                                onValueChange={(val) => handleSelect(idx, 't2', 1, val)}
+                                disabled={!isAdmin}
+                            >
+                                <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50 flex-1", match.t2[1] && "text-red-700 font-medium")}>
+                                <SelectValue placeholder="Select Player 2" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {t2.playerIds.map(pid => {
+                                        const p = getPlayer(pid);
+                                        if (!p) return null;
+                                        const isDisabled = isPlayerAssigned(pid, idx, 't2', 1);
+                                        return (
+                                            <SelectItem 
+                                                key={pid} 
+                                                value={pid} 
+                                                disabled={isDisabled}
+                                                className="text-red-700 focus:text-red-800 focus:bg-red-50"
+                                            >
+                                                {p.name}
+                                            </SelectItem>
+                                        );
+                                    })}
+                                </SelectContent>
+                            </Select>
+                            {match.t2[1] && isAdmin && (
+                                <Button 
+                                    variant="ghost" 
+                                    size="icon" 
+                                    className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                    onClick={() => handleSelect(idx, 't2', 1, undefined)}
+                                >
+                                    <X size={12} />
+                                </Button>
+                            )}
+                          </div>
                       </div>
 
                    </div>
