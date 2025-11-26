@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -24,8 +24,10 @@ export default function Scorecard() {
     rounds, 
     scores, 
     driveDistances,
+    closestPinDistances,
     updateScore: updateGlobalScore, 
     updateDriveDistance,
+    updateClosestPinDistance,
     playerHoles, 
     updatePlayerHole,
     activeRoundId,
@@ -113,6 +115,20 @@ export default function Scorecard() {
         const numValue = parseInt(value, 10);
         if (!isNaN(numValue)) {
             updateDriveDistance(key, numValue);
+        }
+    }
+  };
+
+  const handleClosestPinDistanceChange = (playerId: string, value: string) => {
+    const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
+    if (value === '') {
+        updateClosestPinDistance(key, undefined);
+    } else {
+        // For closest to pin, allow decimals (e.g. feet.inches or just total inches/feet)
+        // Let's stick to integer for simplicity (e.g. inches or feet)
+        const numValue = parseInt(value, 10);
+        if (!isNaN(numValue)) {
+            updateClosestPinDistance(key, numValue);
         }
     }
   };
@@ -307,8 +323,9 @@ export default function Scorecard() {
             const scoreDiff = score ? score - currentHole.par : 0;
             const driveKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const driveDist = driveDistances[driveKey];
+            const pinDist = closestPinDistances[driveKey]; // Reuse key logic since it's per hole/player
             
-            // Determine longest drive
+            // Determine longest drive (Par 5)
             let isLongestDrive = false;
             if (currentHole.par === 5 && driveDist) {
                 const allDrives = MOCK_PLAYERS.map(p => driveDistances[`${currentRound.id}-${p.id}-${currentHole.number}`] || 0);
@@ -317,10 +334,26 @@ export default function Scorecard() {
                     isLongestDrive = true;
                 }
             }
+
+            // Determine closest to pin (Par 3)
+            let isClosestPin = false;
+            if (currentHole.par === 3 && pinDist) {
+                // Get all valid distances (> 0)
+                const allPins = MOCK_PLAYERS
+                    .map(p => closestPinDistances[`${currentRound.id}-${p.id}-${currentHole.number}`])
+                    .filter((d): d is number => d !== undefined && d !== null);
+                
+                if (allPins.length > 0) {
+                    const minPin = Math.min(...allPins);
+                    if (pinDist === minPin) {
+                        isClosestPin = true;
+                    }
+                }
+            }
             
             let scoreColor = "bg-secondary text-primary"; // Par
             if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
-            else if (isLongestDrive) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Longest Drive Highlight
+            else if (isLongestDrive || isClosestPin) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Winner Highlight
             else if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; // Birdie+
             else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
             else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
@@ -396,7 +429,7 @@ export default function Scorecard() {
                            if (score === undefined) updateGlobalScore(scoreKey, currentHole.par);
                         }}
                     >
-                      {isLongestDrive && (
+                      {(isLongestDrive || isClosestPin) && (
                           <div className="absolute -top-2 -right-2 bg-green-600 text-white rounded-full p-0.5 shadow-sm border border-white z-10">
                               <Trophy size={10} />
                           </div>
@@ -417,7 +450,7 @@ export default function Scorecard() {
                   </div>
                 </div>
 
-                {/* Expanded Hole-by-Hole Scores & Drive Distance Input */}
+                {/* Expanded Hole-by-Hole Scores & Drive/Pin Distance Input */}
                 {isExpanded && (
                   <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
                      {/* Longest Drive Input for Par 5s */}
@@ -436,6 +469,26 @@ export default function Scorecard() {
                                     disabled={!canEdit}
                                 />
                                 <span className="text-[10px] text-muted-foreground">yds</span>
+                            </div>
+                        </div>
+                     )}
+
+                     {/* Closest to Pin Input for Par 3s */}
+                     {currentHole.par === 3 && (
+                        <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                <Target size={12} className="text-red-600" /> Pin Distance
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Input 
+                                    type="number" 
+                                    placeholder="Feet" 
+                                    className="h-7 w-20 text-right text-xs"
+                                    value={pinDist || ''}
+                                    onChange={(e) => handleClosestPinDistanceChange(player.id, e.target.value)}
+                                    disabled={!canEdit}
+                                />
+                                <span className="text-[10px] text-muted-foreground">ft</span>
                             </div>
                         </div>
                      )}

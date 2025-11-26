@@ -9,12 +9,14 @@ interface DataContextType {
   setTeams: (teams: Team[]) => void;
   scores: Record<string, number>;
   driveDistances: Record<string, number>;
+  closestPinDistances: Record<string, number>;
   playerHoles: Record<string, number>;
   pairings: Record<string, Match[]>;
   setPairings: (roundId: string, matches: Match[]) => void;
   isTeamsLocked: boolean;
   updateScore: (key: string, value: number | undefined) => void;
   updateDriveDistance: (key: string, value: number | undefined) => void;
+  updateClosestPinDistance: (key: string, value: number | undefined) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
   setTeamsLocked: (locked: boolean) => void;
   activeRoundId: string;
@@ -30,6 +32,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
+  const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
   const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
   const [isTeamsLocked, setTeamsLocked] = useState(true);
@@ -77,6 +80,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const updateClosestPinDistance = (key: string, value: number | undefined) => {
+    setClosestPinDistances(prev => {
+        const newDistances = { ...prev };
+        if (value === undefined) {
+            delete newDistances[key];
+            return newDistances;
+        }
+        return { ...prev, [key]: value };
+    });
+  };
+
   const updatePlayerHole = (playerId: string, holeIndex: number) => {
     setPlayerHoles(prev => ({ ...prev, [playerId]: holeIndex }));
   };
@@ -87,6 +101,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       teams, 
       scores,
       driveDistances,
+      closestPinDistances,
       playerHoles,
       isTeamsLocked,
       updateRoundGameType, 
@@ -94,6 +109,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setTeams,
       updateScore,
       updateDriveDistance,
+      updateClosestPinDistance,
       updatePlayerHole,
       pairings,
       setPairings,
