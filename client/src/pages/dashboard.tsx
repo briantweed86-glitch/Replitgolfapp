@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -167,7 +167,7 @@ export default function Dashboard() {
     const fetchWeather = async () => {
       try {
         const res = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
+          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
         );
         const data = await res.json();
         setWeather(data);
@@ -197,6 +197,11 @@ export default function Dashboard() {
   const getWindDirection = (degrees: number) => {
     const directions = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     return directions[Math.round(degrees / 45) % 8];
+  };
+
+  const formatTime = (isoString: string) => {
+    if (!isoString) return '--:--';
+    return new Date(isoString).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   };
 
   const scrollToBottom = () => {
@@ -381,6 +386,24 @@ export default function Dashboard() {
                     <div>
                       <p className="text-xs text-muted-foreground font-medium">Temp</p>
                       <p className="font-bold text-foreground">{Math.round(weather?.current?.temperature_2m || 0)}°F</p>
+                    </div>
+                  </>
+                )}
+              </CardContent>
+            </Card>
+            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-3 flex flex-col justify-center gap-1 min-h-[72px]">
+                {loadingWeather ? (
+                   <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                ) : (
+                  <>
+                    <div className="flex items-center gap-2">
+                      <Sunrise size={14} className="text-orange-400" />
+                      <span className="text-xs font-bold text-foreground">{formatTime(weather?.daily?.sunrise?.[0])}</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Sunset size={14} className="text-blue-400" />
+                      <span className="text-xs font-bold text-foreground">{formatTime(weather?.daily?.sunset?.[0])}</span>
                     </div>
                   </>
                 )}
