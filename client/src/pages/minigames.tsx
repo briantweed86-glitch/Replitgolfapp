@@ -29,14 +29,6 @@ export default function MiniGames() {
       icon: <CircleDashed className="h-8 w-8 text-green-500" />,
       color: 'bg-green-500/10 text-green-600',
       holes: 'Practice Green'
-    },
-    {
-      id: 'cornhole',
-      title: 'Cornhole Tournament',
-      description: 'Evening bracket for the cornhole championship.',
-      icon: <Trophy className="h-8 w-8 text-orange-500" />,
-      color: 'bg-orange-500/10 text-orange-600',
-      holes: 'Clubhouse'
     }
   ];
 
