@@ -12,7 +12,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: Users, label: 'Teams', path: '/teams' },
     { icon: Calendar, label: 'Games', path: '/games' },
-    { icon: Image, label: 'Media', path: '/media' },
     { icon: User, label: 'Profile', path: '/profile' },
   ];
 
