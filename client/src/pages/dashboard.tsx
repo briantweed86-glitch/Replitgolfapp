@@ -132,10 +132,29 @@ export default function Dashboard() {
   };
 
   const scrollToBottom = () => {
+    // Check if messagesEndRef is currently visible or close to viewport before scrolling
+    // Or just only scroll on message changes, BUT we want to avoid initial scroll on mount if possible.
+    // A simple trick: only scroll if we are already near bottom OR if it's a new message from us.
+    // But for simplicity given "open at top", let's ensure window is at top on mount.
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
 
+  // Scroll to top on mount
   useEffect(() => {
+     window.scrollTo(0, 0);
+  }, []);
+
+  // Only auto-scroll for NEW messages or editing, but maybe we should prevent this on initial load?
+  // The initial load has messages populated.
+  // Let's use a ref to track if initial load is done.
+  const isFirstLoad = useRef(true);
+
+  useEffect(() => {
+    if (isFirstLoad.current) {
+        isFirstLoad.current = false;
+        // Don't scroll to bottom on first load
+        return;
+    }
     scrollToBottom();
   }, [messages, editingMessageId]); // Scroll when messages change or edit mode toggles
 
