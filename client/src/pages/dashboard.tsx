@@ -307,10 +307,20 @@ export default function Dashboard() {
         return a.score - b.score; // Lower is better (Strokes)
       });
 
-      if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
-      if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
-      if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
-      if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
+      if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
+        // For Points-based games, we directly add the score (which IS the points earned)
+        // roundResults already contains { id, score: points }
+        roundResults.forEach(result => {
+            const team = teamPoints.find(t => t.id === result.id);
+            if (team) team.points += result.score;
+        });
+      } else {
+        // For Stroke-based games (like Captains Choice), we award points based on rank (7, 5, 3, 1)
+        if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
+        if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
+        if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
+        if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
+      }
   });
 
   const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
@@ -449,7 +459,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
           <p className="text-[10px] text-muted-foreground text-right px-2">
-            Points per round: 1st(7), 2nd(5), 3rd(3), 4th(1)
+            Points: Rank-based (7,5,3,1) or Match Wins (1pt/win)
           </p>
         </div>
 
