@@ -49,7 +49,12 @@ export default function Dashboard() {
         if (activeRound.gameType === '2v2') {
             totalScore += (p1Score + p2Score);
         } else if (activeRound.gameType === 'Captains Choice') {
-            totalScore += Math.min(p1Score, p2Score);
+            // 4v4 Scramble: Best score of the group (all 4 players)
+            const playerScores = team.playerIds.map(pid => {
+                const key = `${activeRound.id}-${pid}-${i}`;
+                return scores[key] || par;
+            });
+            totalScore += Math.min(...playerScores);
         } else if (activeRound.gameType === 'Two Ball') {
              totalScore += Math.min(p1Score, p2Score);
         } else {
@@ -79,7 +84,12 @@ export default function Dashboard() {
         if (round.gameType === '2v2') {
             totalScore += (p1Score + p2Score);
         } else if (round.gameType === 'Captains Choice') {
-            totalScore += Math.min(p1Score, p2Score);
+            // 4v4 Scramble: Best score of the group (all 4 players)
+            const playerScores = team.playerIds.map(pid => {
+                const key = `${round.id}-${pid}-${i}`;
+                return scores[key] || par;
+            });
+            totalScore += Math.min(...playerScores);
         } else if (round.gameType === 'Two Ball') {
              totalScore += Math.min(p1Score, p2Score);
         } else {
