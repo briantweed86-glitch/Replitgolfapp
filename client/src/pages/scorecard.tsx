@@ -325,7 +325,7 @@ export default function Scorecard() {
             else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
             else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
-            const isCurrentUser = player.id === currentUser.id;
+            const canEdit = isAdmin || player.id === currentUser.id;
             
             // Helper to show which hole they are on
             const playerHoleIndex = playerHoles[player.id] || 0;
@@ -335,7 +335,7 @@ export default function Scorecard() {
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
                 {/* Clear Button - Absolute positioned outside/edge */}
-                {isCurrentUser && score !== undefined && (
+                {canEdit && score !== undefined && (
                    <button
                       onClick={(e) => {
                           e.stopPropagation();
@@ -374,11 +374,11 @@ export default function Scorecard() {
                   
                   <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <button 
-                      onClick={() => isCurrentUser && updateScore(player.id, -1)}
-                      disabled={!isCurrentUser}
+                      onClick={() => canEdit && updateScore(player.id, -1)}
+                      disabled={!canEdit}
                       className={cn(
                         "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
-                        isCurrentUser ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                        canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
                       )}
                     >
                       -
@@ -390,7 +390,7 @@ export default function Scorecard() {
                             scoreColor
                         )}
                         onClick={(e) => {
-                           if (!isCurrentUser) return;
+                           if (!canEdit) return;
                            e.stopPropagation();
                            // If empty, set to Par. If clicked again, do nothing (or maybe toggle clear? User asked to select par)
                            if (score === undefined) updateGlobalScore(scoreKey, currentHole.par);
@@ -405,11 +405,11 @@ export default function Scorecard() {
                     </div>
 
                     <button 
-                      onClick={() => isCurrentUser && updateScore(player.id, 1)}
-                      disabled={!isCurrentUser}
+                      onClick={() => canEdit && updateScore(player.id, 1)}
+                      disabled={!canEdit}
                       className={cn(
                         "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
-                        isCurrentUser ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                        canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
                       )}
                     >
                       +
@@ -433,7 +433,7 @@ export default function Scorecard() {
                                     className="h-7 w-20 text-right text-xs"
                                     value={driveDist || ''}
                                     onChange={(e) => handleDriveDistanceChange(player.id, e.target.value)}
-                                    disabled={!isCurrentUser}
+                                    disabled={!canEdit}
                                 />
                                 <span className="text-[10px] text-muted-foreground">yds</span>
                             </div>
