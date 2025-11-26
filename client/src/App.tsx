@@ -10,6 +10,7 @@ import Scorecard from "@/pages/scorecard";
 import Games from "@/pages/games";
 import Teams from "@/pages/teams";
 import Profile from "@/pages/profile";
+import Media from "@/pages/media";
 import { UserProvider } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/scorecard" component={Scorecard} />
       <Route path="/games" component={Games} />
       <Route path="/teams" component={Teams} />
+      <Route path="/media" component={Media} />
       <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>

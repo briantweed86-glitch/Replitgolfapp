@@ -3,28 +3,13 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play } from 'lucide-react';
-import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2 } from 'lucide-react';
+import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
-import media1 from '@assets/stock_images/golf_course_scenic_v_c3500d5d.jpg';
-import media2 from '@assets/stock_images/golf_swing_action_sh_774061f9.jpg';
-import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
-import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
-import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
-
 import { Link } from 'wouter';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
-
-const INITIAL_MEDIA: MediaItem[] = [
-  { id: 'm1', type: 'image', url: media1, caption: 'Morning view on hole 4', uploaderId: '1', timestamp: '8:15 AM' },
-  { id: 'm2', type: 'image', url: media2, caption: 'Hunter driving on the 7th', uploaderId: '2', timestamp: '9:30 AM' },
-  { id: 'm3', type: 'video', url: media3, caption: 'Team 2 celebration (Mock Video)', uploaderId: '3', timestamp: '12:45 PM' }, // Using image as placeholder for video
-  { id: 'm4', type: 'image', url: media4, caption: 'Sand trap recovery', uploaderId: '4', timestamp: '1:20 PM' },
-  { id: 'm5', type: 'image', url: media5, caption: 'Sunset at the clubhouse', uploaderId: '1', timestamp: '6:00 PM' },
-];
 
 export default function Dashboard() {
   const { currentUser } = useUser();
@@ -42,11 +27,6 @@ export default function Dashboard() {
   const [loadingWeather, setLoadingWeather] = useState(true);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
-
-  // Media Gallery State
-  const [mediaItems, setMediaItems] = useState<MediaItem[]>(INITIAL_MEDIA);
-  const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Active Game Logic
   const activeRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
@@ -215,29 +195,6 @@ export default function Dashboard() {
   const cancelEdit = () => {
     setEditingMessageId(null);
     setNewMessage('');
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Simulate upload
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-         const isVideo = file.type.startsWith('video/');
-         const newItem: MediaItem = {
-             id: `m${Date.now()}`,
-             type: isVideo ? 'video' : 'image',
-             url: event.target.result as string,
-             caption: `Uploaded by ${currentUser.name}`,
-             uploaderId: currentUser.id,
-             timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-         };
-         setMediaItems([newItem, ...mediaItems]);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   // --- Leaderboard Logic ---
@@ -559,107 +516,6 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
-        </div>
-
-        {/* Media Gallery Section */}
-        <div className="space-y-2 pb-24">
-           <div className="flex justify-between items-center">
-             <div className="flex items-center gap-2">
-                <ImageIcon size={18} className="text-accent-foreground" />
-                <h2 className="text-lg font-serif font-semibold">Media Gallery</h2>
-             </div>
-             <Button 
-               variant="outline" 
-               size="sm" 
-               className="h-8 text-xs gap-1"
-               onClick={() => fileInputRef.current?.click()}
-             >
-                <Upload size={12} /> Upload
-             </Button>
-             <input 
-                type="file" 
-                ref={fileInputRef} 
-                className="hidden" 
-                accept="image/*,video/*"
-                onChange={handleFileUpload}
-             />
-           </div>
-
-           <Card className="border-border shadow-sm bg-white/95 backdrop-blur-sm">
-             <CardContent className="p-4">
-                <div className="grid grid-cols-3 gap-2">
-                   {/* Upload Placeholder */}
-                   <div 
-                      className="aspect-square rounded-lg border-2 border-dashed border-border flex flex-col items-center justify-center text-muted-foreground cursor-pointer hover:bg-secondary/30 transition-colors"
-                      onClick={() => fileInputRef.current?.click()}
-                   >
-                      <Plus size={24} className="mb-1 opacity-50" />
-                      <span className="text-[10px] font-medium">Add</span>
-                   </div>
-
-                   {/* Media Items */}
-                   {mediaItems.map((item) => (
-                      <Dialog key={item.id}>
-                        <DialogTrigger asChild>
-                           <div 
-                              className="aspect-square rounded-lg overflow-hidden relative cursor-pointer group bg-black/5"
-                              onClick={() => setSelectedMedia(item)}
-                           >
-                              {item.type === 'video' ? (
-                                 <>
-                                    <img src={item.url} alt={item.caption} className="w-full h-full object-cover opacity-90" />
-                                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
-                                       <div className="bg-white/30 backdrop-blur-sm p-2 rounded-full">
-                                          <Play size={16} className="text-white fill-white" />
-                                       </div>
-                                    </div>
-                                    <div className="absolute top-1 right-1 bg-black/60 text-white text-[8px] px-1 rounded">VID</div>
-                                 </>
-                              ) : (
-                                 <img src={item.url} alt={item.caption} className="w-full h-full object-cover transition-transform group-hover:scale-105" />
-                              )}
-                           </div>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-3xl p-0 overflow-hidden bg-black/95 border-none text-white">
-                           <div className="relative flex flex-col h-[80vh]">
-                              <div className="absolute top-2 right-2 z-50">
-                                 {/* Close is handled by Dialog default, but we can add custom actions */}
-                              </div>
-                              
-                              <div className="flex-1 flex items-center justify-center bg-black relative">
-                                 {item.type === 'video' ? (
-                                    <div className="relative w-full h-full flex items-center justify-center">
-                                        <img src={item.url} className="max-h-full max-w-full object-contain opacity-50" />
-                                        <div className="absolute inset-0 flex items-center justify-center">
-                                           <Play size={64} className="text-white opacity-80" />
-                                        </div>
-                                        <p className="absolute bottom-10 text-white/70 text-sm">(Video playback mocked)</p>
-                                    </div>
-                                 ) : (
-                                    <img src={item.url} alt={item.caption} className="max-h-full max-w-full object-contain" />
-                                 )}
-                              </div>
-
-                              <div className="p-4 bg-card/10 backdrop-blur-md border-t border-white/10 flex justify-between items-center">
-                                 <div>
-                                    <p className="font-medium text-sm">{item.caption}</p>
-                                    <p className="text-xs text-white/60">
-                                       Uploaded by {MOCK_PLAYERS.find(p => p.id === item.uploaderId)?.name} • {item.timestamp}
-                                    </p>
-                                 </div>
-                                 <Button size="sm" variant="secondary" className="gap-2" asChild>
-                                    <a href={item.url} download target="_blank" rel="noopener noreferrer">
-                                       <Download size={14} /> Download
-                                    </a>
-                                 </Button>
-                              </div>
-                           </div>
-                        </DialogContent>
-                      </Dialog>
-                   ))}
-                </div>
-             </CardContent>
-           </Card>
         </div>
 
       </div>
