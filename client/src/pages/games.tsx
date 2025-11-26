@@ -61,15 +61,52 @@ function PairingSetup({ roundId }: { roundId: string }) {
   const handleSelect = (matchIndex: number, team: 't1' | 't2', playerIndex: 0 | 1, playerId: string) => {
     setMatches(prev => {
       const newMatches = [...prev];
+      
+      // 1. Check if player is already assigned elsewhere and remove them (swap logic)
+      let previousMatchIndex = -1;
+      let previousTeam: 't1' | 't2' | null = null;
+      let previousPlayerIndex = -1;
+
+      prev.forEach((m, mIdx) => {
+         if (m.t1[0] === playerId) { previousMatchIndex = mIdx; previousTeam = 't1'; previousPlayerIndex = 0; }
+         if (m.t1[1] === playerId) { previousMatchIndex = mIdx; previousTeam = 't1'; previousPlayerIndex = 1; }
+         if (m.t2[0] === playerId) { previousMatchIndex = mIdx; previousTeam = 't2'; previousPlayerIndex = 0; }
+         if (m.t2[1] === playerId) { previousMatchIndex = mIdx; previousTeam = 't2'; previousPlayerIndex = 1; }
+      });
+
+      // The player currently in the target slot
+      const targetPlayerId = newMatches[matchIndex][team][playerIndex];
+
+      // Perform assignment
       const currentTeamPlayers = [...newMatches[matchIndex][team]];
       currentTeamPlayers[playerIndex] = playerId;
-      
       newMatches[matchIndex] = {
         ...newMatches[matchIndex],
         [team]: currentTeamPlayers as [string | undefined, string | undefined]
       };
+
+      // If the new player was somewhere else, put the displaced player there (Swap)
+      if (previousMatchIndex !== -1 && previousTeam !== null && previousPlayerIndex !== -1) {
+         const teamKey = previousTeam as 't1' | 't2';
+         // Explicitly cast to the tuple type to avoid inference issues
+         const prevTeamPlayers = [...newMatches[previousMatchIndex][teamKey]] as [string | undefined, string | undefined];
+         prevTeamPlayers[previousPlayerIndex] = targetPlayerId;
+         
+         newMatches[previousMatchIndex] = {
+            ...newMatches[previousMatchIndex],
+            [teamKey]: prevTeamPlayers
+         };
+      }
+      
       return newMatches;
     });
+  };
+
+  const handleClearAll = () => {
+    setMatches([
+      { t1: [undefined, undefined], t2: [undefined, undefined] },
+      { t1: [undefined, undefined], t2: [undefined, undefined] },
+    ]);
   };
 
   const handleRandomize = () => {
@@ -177,7 +214,16 @@ function PairingSetup({ roundId }: { roundId: string }) {
           </div>
        ) : (
           <div className="bg-muted/30 p-4 rounded-lg space-y-6">
-             <div className="flex justify-end">
+             <div className="flex justify-end gap-2">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={handleClearAll} 
+                  className="h-8 text-xs gap-2 text-muted-foreground hover:text-destructive"
+                  disabled={!isAdmin}
+                >
+                  <Trash2 size={12} /> Clear All
+                </Button>
                 <Button 
                   variant="outline" 
                   size="sm" 
