@@ -542,7 +542,9 @@ export default function Dashboard() {
                               </div>
                            </div>
                            <div className="font-bold text-foreground">
-                              {team.score > 0 ? team.score : 'E'}
+                              {(activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') 
+                                ? `${team.score} pts` 
+                                : (team.score > 0 ? `${team.score}` : 'E')}
                            </div>
                         </div>
                      ))}
