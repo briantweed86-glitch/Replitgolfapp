@@ -4,13 +4,20 @@ import { GameType, MOCK_PLAYERS, Player, Match } from '@/lib/mockData';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2 } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
@@ -22,57 +29,58 @@ const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 function PairingSetup({ roundId }: { roundId: string }) {
   const { teams, pairings, setPairings } = useData();
   const { isAdmin } = useUser();
-  const [match1Ids, setMatch1Ids] = useState<{t1: string[], t2: string[]}>({ t1: [], t2: [] });
   const [isExpanded, setIsExpanded] = useState(false);
+  
+  // Local state for the 4 pairings
+  // Each pairing has team1PlayerId and team2PlayerId (assuming 1v1 for now based on 4 pairings constraint)
+  // Or if we want to support 2v2, we'd need arrays. But "drop-down" usually implies single selection.
+  // Let's stick to 1v1 for the 4 pairings request as it fits the math (8 players / 4 pairings = 2 per pairing).
+  const [matches, setMatches] = useState<Array<{t1: string | undefined, t2: string | undefined}>>([
+    { t1: undefined, t2: undefined },
+    { t1: undefined, t2: undefined },
+    { t1: undefined, t2: undefined },
+    { t1: undefined, t2: undefined },
+  ]);
 
   // Load existing pairings
   useEffect(() => {
     const roundPairings = pairings[roundId];
     if (roundPairings && roundPairings.length > 0) {
-      setMatch1Ids({
-        t1: roundPairings[0].team1PlayerIds,
-        t2: roundPairings[0].team2PlayerIds
+      const newMatches = [...matches];
+      roundPairings.forEach((p, idx) => {
+        if (idx < 4) {
+          newMatches[idx] = {
+            t1: p.team1PlayerIds[0],
+            t2: p.team2PlayerIds[0]
+          };
+        }
       });
+      setMatches(newMatches);
     }
   }, [pairings, roundId]);
 
-  const handleToggle = (teamId: string, playerId: string) => {
-    if (!isAdmin) return;
-    
-    const isTeam1 = teamId === 't1';
-    const key = isTeam1 ? 't1' : 't2';
-    
-    setMatch1Ids(prev => {
-      const current = prev[key];
-      if (current.includes(playerId)) {
-        return { ...prev, [key]: current.filter(id => id !== playerId) };
-      } else {
-        if (current.length >= 2) return prev; // Max 2
-        return { ...prev, [key]: [...current, playerId] };
-      }
+  const handleSelect = (matchIndex: number, team: 't1' | 't2', playerId: string) => {
+    setMatches(prev => {
+      const newMatches = [...prev];
+      newMatches[matchIndex] = {
+        ...newMatches[matchIndex],
+        [team]: playerId
+      };
+      return newMatches;
     });
   };
 
   const handleSave = () => {
-    // Construct matches
-    const t1Remaining = teams.find(t => t.id === 't1')?.playerIds.filter(id => !match1Ids.t1.includes(id)) || [];
-    const t2Remaining = teams.find(t => t.id === 't2')?.playerIds.filter(id => !match1Ids.t2.includes(id)) || [];
+    const newPairings: Match[] = matches
+      .filter(m => m.t1 && m.t2) // Only save complete matches
+      .map((m, idx) => ({
+        id: `${roundId}-m${idx + 1}`,
+        roundId,
+        team1PlayerIds: [m.t1!],
+        team2PlayerIds: [m.t2!]
+      }));
 
-    const match1: Match = {
-      id: `${roundId}-m1`,
-      roundId,
-      team1PlayerIds: match1Ids.t1,
-      team2PlayerIds: match1Ids.t2
-    };
-
-    const match2: Match = {
-      id: `${roundId}-m2`,
-      roundId,
-      team1PlayerIds: t1Remaining,
-      team2PlayerIds: t2Remaining
-    };
-
-    setPairings(roundId, [match1, match2]);
+    setPairings(roundId, newPairings);
     setIsExpanded(false);
   };
 
@@ -81,18 +89,22 @@ function PairingSetup({ roundId }: { roundId: string }) {
 
   if (!t1 || !t2) return null;
 
-  // Preview text
-  const getPlayerName = (id: string) => getPlayer(id)?.name.split(' ')[0] || 'Unknown';
-  const match1Preview = match1Ids.t1.length === 2 && match1Ids.t2.length === 2 
-    ? `${getPlayerName(match1Ids.t1[0])}/${getPlayerName(match1Ids.t1[1])} vs ${getPlayerName(match1Ids.t2[0])}/${getPlayerName(match1Ids.t2[1])}`
-    : "Configure pairings";
+  // Helper to check if player is assigned elsewhere
+  const isPlayerAssigned = (playerId: string, currentMatchIndex: number, currentTeam: 't1' | 't2') => {
+    return matches.some((m, idx) => {
+        if (idx === currentMatchIndex) return false; // Ignore current match
+        return m.t1 === playerId || m.t2 === playerId;
+    });
+  };
+
+  const assignedCount = matches.filter(m => m.t1 && m.t2).length;
 
   return (
     <div className="mt-4 border-t border-border pt-4">
        <div className="flex justify-between items-center mb-2">
          <div className="flex items-center gap-2">
             <Users size={16} className="text-primary" />
-            <span className="font-bold text-sm">Pairings (Match 1)</span>
+            <span className="font-bold text-sm">Pairings ({assignedCount}/4 Set)</span>
          </div>
          <Button 
             variant="ghost" 
@@ -106,72 +118,91 @@ function PairingSetup({ roundId }: { roundId: string }) {
        </div>
 
        {!isExpanded ? (
-          <div className="pl-6">
-            <p className="text-sm text-muted-foreground italic">{match1Preview}</p>
-            {match1Ids.t1.length === 2 && match1Ids.t2.length === 2 && (
-              <p className="text-xs text-muted-foreground/60 mt-1">
-                + Match 2 with remaining players
-              </p>
-            )}
+          <div className="space-y-1 pl-6">
+             {matches.map((m, idx) => {
+                if (!m.t1 || !m.t2) return null;
+                return (
+                    <div key={idx} className="text-sm flex items-center gap-2">
+                        <span className="text-blue-600 font-semibold">{getPlayer(m.t1)?.name}</span>
+                        <span className="text-muted-foreground text-xs">vs</span>
+                        <span className="text-red-600 font-semibold">{getPlayer(m.t2)?.name}</span>
+                    </div>
+                );
+             })}
+             {assignedCount === 0 && <p className="text-sm text-muted-foreground italic">No pairings configured</p>}
           </div>
        ) : (
           <div className="bg-muted/30 p-4 rounded-lg space-y-4">
-             {/* Team 1 Selection */}
-             <div>
-                <h4 className="text-xs font-bold uppercase text-muted-foreground mb-2">{t1.name} (Select 2)</h4>
-                <div className="grid grid-cols-2 gap-2">
-                   {t1.playerIds.map(pid => {
-                      const p = getPlayer(pid);
-                      if (!p) return null;
-                      const isSelected = match1Ids.t1.includes(pid);
-                      return (
-                        <div key={pid} className={cn(
-                            "flex items-center space-x-2 p-2 rounded border cursor-pointer transition-colors",
-                            isSelected ? "bg-primary/10 border-primary" : "bg-card border-border hover:border-primary/50"
-                        )} onClick={() => handleToggle('t1', pid)}>
-                           <div className={cn(
-                               "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
-                               isSelected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground"
-                           )}>
-                              {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
-                           </div>
-                           <span className="text-sm font-medium truncate">{p.name}</span>
-                        </div>
-                      );
-                   })}
-                </div>
-             </div>
+             {matches.map((match, idx) => (
+                <div key={idx} className="bg-card p-3 rounded border border-border">
+                   <div className="text-xs font-bold uppercase text-muted-foreground mb-2">Pairing {idx + 1}</div>
+                   <div className="grid grid-cols-[1fr,auto,1fr] gap-2 items-center">
+                      
+                      {/* Team 1 Dropdown */}
+                      <Select 
+                        value={match.t1} 
+                        onValueChange={(val) => handleSelect(idx, 't1', val)}
+                        disabled={!isAdmin}
+                      >
+                        <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50", match.t1 && "text-blue-700 font-medium")}>
+                          <SelectValue placeholder="Select Player" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {t1.playerIds.map(pid => {
+                                const p = getPlayer(pid);
+                                if (!p) return null;
+                                const isDisabled = isPlayerAssigned(pid, idx, 't1');
+                                return (
+                                    <SelectItem 
+                                        key={pid} 
+                                        value={pid} 
+                                        disabled={isDisabled}
+                                        className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
+                                    >
+                                        {p.name}
+                                    </SelectItem>
+                                );
+                            })}
+                        </SelectContent>
+                      </Select>
 
-             {/* Team 2 Selection */}
-             <div>
-                <h4 className="text-xs font-bold uppercase text-muted-foreground mb-2">{t2.name} (Select 2)</h4>
-                <div className="grid grid-cols-2 gap-2">
-                   {t2.playerIds.map(pid => {
-                      const p = getPlayer(pid);
-                      if (!p) return null;
-                      const isSelected = match1Ids.t2.includes(pid);
-                      return (
-                        <div key={pid} className={cn(
-                            "flex items-center space-x-2 p-2 rounded border cursor-pointer transition-colors",
-                            isSelected ? "bg-primary/10 border-primary" : "bg-card border-border hover:border-primary/50"
-                        )} onClick={() => handleToggle('t2', pid)}>
-                           <div className={cn(
-                               "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
-                               isSelected ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground"
-                           )}>
-                              {isSelected && <div className="w-2 h-2 bg-white rounded-full" />}
-                           </div>
-                           <span className="text-sm font-medium truncate">{p.name}</span>
-                        </div>
-                      );
-                   })}
+                      <span className="text-xs text-muted-foreground">vs</span>
+
+                      {/* Team 2 Dropdown */}
+                      <Select 
+                        value={match.t2} 
+                        onValueChange={(val) => handleSelect(idx, 't2', val)}
+                        disabled={!isAdmin}
+                      >
+                        <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50", match.t2 && "text-red-700 font-medium")}>
+                          <SelectValue placeholder="Select Player" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {t2.playerIds.map(pid => {
+                                const p = getPlayer(pid);
+                                if (!p) return null;
+                                const isDisabled = isPlayerAssigned(pid, idx, 't2');
+                                return (
+                                    <SelectItem 
+                                        key={pid} 
+                                        value={pid} 
+                                        disabled={isDisabled}
+                                        className="text-red-700 focus:text-red-800 focus:bg-red-50"
+                                    >
+                                        {p.name}
+                                    </SelectItem>
+                                );
+                            })}
+                        </SelectContent>
+                      </Select>
+
+                   </div>
                 </div>
-             </div>
+             ))}
              
-             <Button className="w-full" size="sm" onClick={handleSave} disabled={match1Ids.t1.length !== 2 || match1Ids.t2.length !== 2}>
-                <Save size={14} className="mr-2" /> Save Pairings
+             <Button className="w-full" size="sm" onClick={handleSave}>
+                <Save size={14} className="mr-2" /> Save All Pairings
              </Button>
-             <p className="text-[10px] text-muted-foreground text-center">Match 2 will be automatically created with the remaining players.</p>
           </div>
        )}
     </div>
@@ -241,7 +272,7 @@ export default function Games() {
                   </div>
                </div>
 
-               {/* Pairing Setup Component - Always visible for all game types for now, or conditionally */}
+               {/* Pairing Setup Component */}
                <PairingSetup roundId={round.id} />
              </div>
           ))}
