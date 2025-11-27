@@ -373,77 +373,68 @@ export default function Dashboard() {
               <span className="text-[10px] text-muted-foreground animate-pulse">● Live</span>
             )}
           </div>
-          <div className="flex gap-4">
-            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-3 flex items-center gap-3 min-h-[72px]">
+          <div className="grid grid-cols-4 gap-2">
+            <Card className="bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
                 {loadingWeather ? (
-                  <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                  <Loader2 size={16} className="animate-spin text-muted-foreground" />
                 ) : (
                   <>
-                    <div className="bg-white/50 p-2 rounded-full text-orange-500">
-                      {getWeatherIcon(weather?.current?.weather_code || 0)}
+                    <div className="bg-white/50 p-1.5 rounded-full text-orange-500">
+                      {React.cloneElement(getWeatherIcon(weather?.current?.weather_code || 0), { size: 16 })}
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground font-medium">Temp</p>
-                      <p className="font-bold text-foreground">{Math.round(weather?.current?.temperature_2m || 0)}°F</p>
-                    </div>
+                    <p className="font-bold text-xs text-foreground leading-none">{Math.round(weather?.current?.temperature_2m || 0)}°</p>
                   </>
                 )}
               </CardContent>
             </Card>
-            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-2 flex flex-col justify-center items-center h-full min-h-[72px]">
+            <Card className="bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-2 flex flex-col justify-center items-center min-h-[64px] h-full">
                 {loadingWeather ? (
-                   <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                   <Loader2 size={16} className="animate-spin text-muted-foreground" />
                 ) : (
-                  <div className="flex items-center justify-around w-full gap-1">
-                    <div className="flex flex-col items-center">
-                      <Sunrise size={16} className="text-orange-400 mb-0.5" />
-                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunrise?.[0])}</span>
+                  <div className="flex flex-col items-center gap-1 w-full">
+                    <div className="flex items-center gap-1">
+                      <Sunrise size={12} className="text-orange-400" />
+                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunrise?.[0]).split(' ')[0]}</span>
                     </div>
-                    <div className="h-6 w-px bg-border/50"></div>
-                    <div className="flex flex-col items-center">
-                      <Sunset size={16} className="text-blue-400 mb-0.5" />
-                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunset?.[0])}</span>
+                    <div className="w-full h-px bg-border/30"></div>
+                    <div className="flex items-center gap-1">
+                      <Sunset size={12} className="text-blue-400" />
+                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunset?.[0]).split(' ')[0]}</span>
                     </div>
                   </div>
                 )}
               </CardContent>
             </Card>
-            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-3 flex items-center gap-3 min-h-[72px]">
+            <Card className="bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
                 {loadingWeather ? (
-                   <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                   <Loader2 size={16} className="animate-spin text-muted-foreground" />
                 ) : (
                   <>
-                    <div className="bg-white/50 p-2 rounded-full text-blue-500">
-                      <Wind size={20} />
+                    <div className="bg-white/50 p-1.5 rounded-full text-blue-500">
+                      <Wind size={16} />
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground font-medium">Wind</p>
-                      <p className="font-bold text-foreground">
-                        {Math.round(weather?.current?.wind_speed_10m || 0)}mph {getWindDirection(weather?.current?.wind_direction_10m || 0)}
-                      </p>
-                    </div>
+                    <p className="font-bold text-[10px] text-foreground leading-none text-center">
+                      {Math.round(weather?.current?.wind_speed_10m || 0)} <span className="text-[8px] font-normal text-muted-foreground">{getWindDirection(weather?.current?.wind_direction_10m || 0)}</span>
+                    </p>
                   </>
                 )}
               </CardContent>
             </Card>
-            <Card className="flex-1 bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-3 flex items-center gap-3 min-h-[72px]">
+            <Card className="bg-secondary/30 border-none shadow-sm">
+              <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
                 {loadingWeather ? (
-                   <div className="w-full flex justify-center"><Loader2 size={20} className="animate-spin text-muted-foreground" /></div>
+                   <Loader2 size={16} className="animate-spin text-muted-foreground" />
                 ) : (
                   <>
-                    <div className="bg-white/50 p-2 rounded-full text-blue-400">
-                      <CloudRain size={20} />
+                    <div className="bg-white/50 p-1.5 rounded-full text-blue-400">
+                      <CloudRain size={16} />
                     </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground font-medium">Precip</p>
-                      <p className="font-bold text-foreground">
-                        {weather?.current?.precipitation || 0}%
-                      </p>
-                    </div>
+                    <p className="font-bold text-xs text-foreground leading-none">
+                      {weather?.current?.precipitation || 0}%
+                    </p>
                   </>
                 )}
               </CardContent>
