@@ -31,7 +31,6 @@ export default function Dashboard() {
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const [weather, setWeather] = useState<any>(null);
   const [loadingWeather, setLoadingWeather] = useState(true);
-  const [locationName, setLocationName] = useState('Myrtle Beach, SC');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -165,11 +164,10 @@ export default function Dashboard() {
 
   // Weather Fetching
   useEffect(() => {
-    const fetchWeather = async (latitude: number, longitude: number) => {
+    const fetchWeather = async () => {
       try {
-        setLoadingWeather(true);
         const res = await fetch(
-          `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto`
+          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
         );
         const data = await res.json();
         setWeather(data);
@@ -180,26 +178,10 @@ export default function Dashboard() {
       }
     };
     
-    // Try to get user location
-    if (navigator.geolocation) {
-      navigator.geolocation.getCurrentPosition(
-        (position) => {
-          setLocationName('Current Location');
-          fetchWeather(position.coords.latitude, position.coords.longitude);
-        },
-        (error) => {
-          console.log("Using default location", error);
-          // Fallback to Myrtle Beach
-          fetchWeather(33.6891, -78.8867);
-        }
-      );
-    } else {
-      // Fallback to Myrtle Beach
-      fetchWeather(33.6891, -78.8867);
-    }
-
-    // We'll skip the interval refresh for now to keep it simple with the location logic
-    // or we could set up the interval inside the success callback if needed
+    fetchWeather();
+    // Refresh every 15 minutes
+    const interval = setInterval(fetchWeather, 15 * 60 * 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const getWeatherIcon = (code: number) => {
@@ -385,7 +367,7 @@ export default function Dashboard() {
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-1">
               <MapPin size={12} className="text-muted-foreground" />
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{locationName}</span>
+              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Myrtle Beach, SC</span>
             </div>
             {!loadingWeather && (
               <span className="text-[10px] text-muted-foreground animate-pulse">● Live</span>
