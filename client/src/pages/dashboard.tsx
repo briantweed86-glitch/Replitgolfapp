@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -19,7 +19,7 @@ import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 
 export default function Dashboard() {
   const { currentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls } = useData();
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -343,6 +343,74 @@ export default function Dashboard() {
   const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
   const leaderPoints = sortedTeams[0]?.points || 0;
 
+  // 3. Mini Games Leaderboard
+  const miniGamePoints: Record<string, number> = {};
+  MOCK_PLAYERS.forEach(p => miniGamePoints[p.id] = 0);
+
+  // Longest Drive (1pt)
+  MOCK_ROUNDS.forEach(round => {
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return;
+      course.holes.forEach(hole => {
+          if (hole.par === 5) {
+              let maxDist = 0;
+              let winnerId: string | null = null;
+              MOCK_PLAYERS.forEach(p => {
+                  const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
+                  if (dist > maxDist) {
+                      maxDist = dist;
+                      winnerId = p.id;
+                  }
+              });
+              if (winnerId) miniGamePoints[winnerId] = (miniGamePoints[winnerId] || 0) + 1;
+          }
+      });
+  });
+
+  // Closest to Pin (3pts)
+  MOCK_ROUNDS.forEach(round => {
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return;
+      course.holes.forEach(hole => {
+          if (hole.par === 3) {
+              let minDist = Infinity;
+              let winnerId: string | null = null;
+              MOCK_PLAYERS.forEach(p => {
+                  const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
+                  if (dist !== undefined && dist !== null && dist < minDist) {
+                      minDist = dist;
+                      winnerId = p.id;
+                  }
+              });
+              if (winnerId) miniGamePoints[winnerId] = (miniGamePoints[winnerId] || 0) + 3;
+          }
+      });
+  });
+
+  // Lost Balls (-0.25pts)
+  MOCK_PLAYERS.forEach(p => {
+      MOCK_ROUNDS.forEach(round => {
+          const course = MOCK_COURSES.find(c => c.id === round.courseId);
+          if (!course) return;
+          course.holes.forEach(hole => {
+              const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
+              if (count > 0) {
+                  miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) - (count * 0.25);
+              }
+          });
+      });
+  });
+
+  const sortedMiniGameLeaders = Object.entries(miniGamePoints)
+      .map(([playerId, score]) => ({
+          player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+          score
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+
+  const topMiniGameScore = sortedMiniGameLeaders[0]?.score || 0;
+
   return (
     <Layout>
       {/* Hero Section */}
@@ -527,6 +595,47 @@ export default function Dashboard() {
               })}
             </CardContent>
           </Card>
+        </div>
+
+        {/* Mini Games Leaderboard */}
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+               <Target size={18} className="text-accent-foreground" />
+               <h2 className="text-lg font-serif font-semibold">Mini Games Leaderboard</h2>
+            </div>
+          </div>
+          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+            <CardContent className="p-0 divide-y divide-border">
+              {sortedMiniGameLeaders.map(({ player, score }, index) => {
+                const pointsBehind = topMiniGameScore - score;
+                return (
+                  <div key={player.id} className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
+                          {player.avatar}
+                        </div>
+                        <span className="text-sm font-medium text-foreground">{player.name}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 text-sm">
+                      <span className="font-bold text-foreground">{score.toFixed(2).replace(/\.00$/, '')}</span>
+                      <span className="text-muted-foreground text-xs w-8 text-right">
+                        {index === 0 ? 'pts' : `(-${pointsBehind.toFixed(2).replace(/\.00$/, '')})`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </CardContent>
+          </Card>
+          <div className="flex gap-3 justify-end px-2">
+            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><MoveRight size={10} className="text-blue-500"/> Longest (+1)</span>
+            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Target size={10} className="text-red-500"/> Closest (+3)</span>
+            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><AlertOctagon size={10} className="text-amber-500"/> Lost Ball (-0.25)</span>
+          </div>
         </div>
 
         {/* Active Game Preview */}
