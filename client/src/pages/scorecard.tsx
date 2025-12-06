@@ -35,7 +35,8 @@ export default function Scorecard() {
     activeRoundId,
     setActiveRoundId,
     activeCourseId,
-    setActiveCourseId
+    setActiveCourseId,
+    teams
   } = useData();
 
   // Use global active round/course
@@ -107,6 +108,46 @@ export default function Scorecard() {
     
     newScore = Math.max(1, newScore);
     updateGlobalScore(key, newScore);
+  };
+
+  const updateTeamScore = (teamId: string, delta: number) => {
+    const team = teams.find(t => t.id === teamId);
+    if (!team) return;
+
+    const firstPlayerId = team.playerIds[0];
+    const key = `${currentRound.id}-${firstPlayerId}-${currentHole.number}`;
+    const currentScore = scores[key] || currentHole.par;
+    let newScore = currentScore + delta;
+
+    if (scores[key] === undefined) {
+       // logic for undefined start
+    }
+    
+    newScore = Math.max(1, newScore);
+
+    // Update for ALL players in the team
+    team.playerIds.forEach(pid => {
+        const pKey = `${currentRound.id}-${pid}-${currentHole.number}`;
+        updateGlobalScore(pKey, newScore);
+    });
+  };
+
+  const setTeamScore = (teamId: string, val: number) => {
+      const team = teams.find(t => t.id === teamId);
+      if (!team) return;
+      team.playerIds.forEach(pid => {
+          const pKey = `${currentRound.id}-${pid}-${currentHole.number}`;
+          updateGlobalScore(pKey, val);
+      });
+  };
+
+  const clearTeamScore = (teamId: string) => {
+      const team = teams.find(t => t.id === teamId);
+      if (!team) return;
+      team.playerIds.forEach(pid => {
+          const pKey = `${currentRound.id}-${pid}-${currentHole.number}`;
+          updateGlobalScore(pKey, undefined);
+      });
   };
 
   const handleDriveDistanceChange = (playerId: string, value: string) => {
@@ -286,7 +327,141 @@ export default function Scorecard() {
 
         {/* Scoring List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {MOCK_PLAYERS.map(player => {
+          {currentRound.gameType === 'Captains Choice' ? (
+            teams.map(team => {
+                const firstPlayerId = team.playerIds[0];
+                const scoreKey = `${currentRound.id}-${firstPlayerId}-${currentHole.number}`;
+                const score = scores[scoreKey];
+                const scoreDiff = score ? score - currentHole.par : 0;
+                
+                let scoreColor = "bg-secondary text-primary"; 
+                if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; 
+                else if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; 
+                else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; 
+                else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
+
+                const canEdit = isAdmin || team.playerIds.includes(currentUser.id);
+                const isExpanded = expandedPlayerId === team.id;
+
+                return (
+                  <Card key={team.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
+                    {canEdit && score !== undefined && (
+                       <button
+                          onClick={(e) => {
+                              e.stopPropagation();
+                              clearTeamScore(team.id);
+                          }}
+                          className="absolute top-1 right-1 text-muted-foreground hover:text-destructive p-1 rounded-full z-20"
+                          title="Clear Score"
+                       >
+                          <X size={14} />
+                       </button>
+                    )}
+
+                    <div 
+                      className="flex items-center p-2 pr-4 cursor-pointer hover:bg-secondary/10 transition-colors"
+                      onClick={() => setExpandedPlayerId(isExpanded ? null : team.id)}
+                    >
+                      <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0 border border-border">
+                         {team.name.substring(0, 2).toUpperCase()}
+                      </div>
+                      <div className="flex-1 min-w-0 mr-4">
+                        <div className="flex items-center mb-1">
+                          <div className="flex flex-col">
+                            <span className="font-bold text-foreground text-sm">{team.name}</span>
+                            <span className="text-[10px] text-muted-foreground truncate">
+                                {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                             <p className="text-xs text-muted-foreground">Score: {score || '-'}</p>
+                             {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
+                        </div>
+                      </div>
+                      
+                      <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+                        <button 
+                          onClick={() => canEdit && updateTeamScore(team.id, -1)}
+                          disabled={!canEdit}
+                          className={cn(
+                            "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
+                            canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                          )}
+                        >
+                          -
+                        </button>
+                        
+                        <div 
+                            className={cn(
+                                "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
+                                scoreColor
+                            )}
+                            onClick={(e) => {
+                               if (!canEdit) return;
+                               e.stopPropagation();
+                               if (score === undefined) setTeamScore(team.id, currentHole.par);
+                            }}
+                        >
+                          {score !== undefined ? score : '-'}
+                        </div>
+
+                        <button 
+                          onClick={() => canEdit && updateTeamScore(team.id, 1)}
+                          disabled={!canEdit}
+                          className={cn(
+                            "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
+                            canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
+                          )}
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                    
+                    {isExpanded && (
+                        <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
+                             <div className="flex gap-2 min-w-max">
+                                {currentHoles.map((h, idx) => {
+                                const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
+                                const hScore = scores[hScoreKey];
+                                const isCurrent = idx === currentHoleIndex;
+                                
+                                let bgClass = "bg-white";
+                                let textClass = "text-muted-foreground";
+                                
+                                if (hScore) {
+                                    const diff = hScore - h.par;
+                                    if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                    else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                    else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                } else {
+                                    bgClass = "bg-white/50 border-transparent";
+                                }
+
+                                return (
+                                    <div 
+                                        key={h.number} 
+                                        onClick={() => setCurrentHoleIndex(idx)}
+                                        className={cn(
+                                            "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer hover:bg-secondary/50 transition-colors",
+                                            bgClass,
+                                            isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
+                                        )}
+                                    >
+                                        <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                        <span className={textClass}>{hScore || '-'}</span>
+                                    </div>
+                                );
+                                })}
+                             </div>
+                        </div>
+                    )}
+                  </Card>
+                );
+            })
+          ) : (
+          MOCK_PLAYERS.map(player => {
             const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const score = scores[scoreKey];
             const scoreDiff = score ? score - currentHole.par : 0;
@@ -510,8 +685,8 @@ export default function Scorecard() {
                                         isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
                                     )}
                                 >
-                                <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                <span className={textClass}>{hScore || '-'}</span>
+                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                    <span className={textClass}>{hScore || '-'}</span>
                                 </div>
                             );
                             })}
@@ -521,7 +696,8 @@ export default function Scorecard() {
                 )}
               </Card>
             );
-          })}
+          })
+          )}
         </div>
 
         {/* Save Button Removed - Auto Save */}
