@@ -525,15 +525,6 @@ function MiniGamesSection() {
       color: 'bg-red-500/10 text-red-600',
       holes: 'All Par 3s',
       unit: 'points'
-    },
-    {
-      id: 'putting',
-      title: 'Putting Contest',
-      description: 'Post-round putting challenge on the practice green.',
-      icon: <CircleDashed className="h-8 w-8 text-green-500" />,
-      color: 'bg-green-500/10 text-green-600',
-      holes: 'Practice Green',
-      unit: 'pts'
     }
   ];
 
