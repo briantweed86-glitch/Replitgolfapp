@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -25,9 +25,11 @@ export default function Scorecard() {
     scores, 
     driveDistances,
     closestPinDistances,
+    lostBalls,
     updateScore: updateGlobalScore, 
     updateDriveDistance,
     updateClosestPinDistance,
+    updateLostBalls,
     playerHoles, 
     updatePlayerHole,
     activeRoundId,
@@ -129,6 +131,18 @@ export default function Scorecard() {
         const numValue = parseInt(value, 10);
         if (!isNaN(numValue)) {
             updateClosestPinDistance(key, numValue);
+        }
+    }
+  };
+
+  const handleLostBallsChange = (playerId: string, value: string) => {
+    const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
+    if (value === '') {
+        updateLostBalls(key, undefined);
+    } else {
+        const numValue = parseInt(value, 10);
+        if (!isNaN(numValue)) {
+            updateLostBalls(key, numValue);
         }
     }
   };
@@ -279,6 +293,7 @@ export default function Scorecard() {
             const driveKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const driveDist = driveDistances[driveKey];
             const pinDist = closestPinDistances[driveKey]; // Reuse key logic since it's per hole/player
+            const lostBallCount = lostBalls[driveKey];
             
             // Determine longest drive (Par 5)
             let isLongestDrive = false;
@@ -447,6 +462,24 @@ export default function Scorecard() {
                             </div>
                         </div>
                      )}
+
+                     {/* Lost Balls Input - Any Hole */}
+                     <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                        <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                            <AlertOctagon size={12} className="text-amber-600" /> Lost Balls
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <Input 
+                                type="number" 
+                                placeholder="0" 
+                                className="h-7 w-20 text-right text-xs"
+                                value={lostBallCount || ''}
+                                onChange={(e) => handleLostBallsChange(player.id, e.target.value)}
+                                disabled={!canEdit}
+                                min={0}
+                            />
+                        </div>
+                     </div>
 
                      <div className="overflow-x-auto">
                         <div className="flex gap-2 min-w-max">

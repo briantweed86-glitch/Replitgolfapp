@@ -4,7 +4,7 @@ import { GameType, MOCK_PLAYERS, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -437,7 +437,7 @@ function PairingSetup({ roundId }: { roundId: string }) {
 
 
 function MiniGamesSection() {
-  const { driveDistances, closestPinDistances } = useData();
+  const { driveDistances, closestPinDistances, lostBalls } = useData();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
 
   // Calculate Leaderboards
@@ -497,6 +497,28 @@ function MiniGamesSection() {
                 }
             });
         });
+    } else if (gameId === 'lost-balls') {
+        // Sum up all lost balls for each player
+        MOCK_PLAYERS.forEach(p => {
+            let totalLost = 0;
+            MOCK_ROUNDS.forEach(round => {
+                const course = MOCK_COURSES.find(c => c.id === round.courseId);
+                if (!course) return;
+                
+                course.holes.forEach(hole => {
+                    const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
+                    totalLost += count;
+                });
+            });
+            points[p.id] = totalLost;
+        });
+        
+        return Object.entries(points)
+            .map(([playerId, score]) => ({
+                player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+                score
+            }))
+            .sort((a, b) => b.score - a.score); // Higher score (more lost balls) is technically winning/losing here
     }
 
     return Object.entries(points)
@@ -525,6 +547,15 @@ function MiniGamesSection() {
       color: 'bg-red-500/10 text-red-600',
       holes: 'All Par 3s',
       unit: 'points'
+    },
+    {
+      id: 'lost-balls',
+      title: 'Lost Balls',
+      description: 'Track how many balls each player loses.',
+      icon: <AlertOctagon className="h-8 w-8 text-amber-500" />,
+      color: 'bg-amber-500/10 text-amber-600',
+      holes: 'Any Hole',
+      unit: 'balls'
     }
   ];
 
