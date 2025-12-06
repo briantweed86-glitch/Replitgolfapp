@@ -401,6 +401,25 @@ export default function Dashboard() {
       });
   });
 
+  // Birdies (+2pts) and Pars (+0.5pts)
+  MOCK_ROUNDS.forEach(round => {
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return;
+      
+      course.holes.forEach(hole => {
+          MOCK_PLAYERS.forEach(p => {
+              const score = scores[`${round.id}-${p.id}-${hole.number}`];
+              if (score) {
+                  if (score === hole.par - 1) { // Birdie
+                      miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 2;
+                  } else if (score === hole.par) { // Par
+                      miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 0.5;
+                  }
+              }
+          });
+      });
+  });
+
   const sortedMiniGameLeaders = Object.entries(miniGamePoints)
       .map(([playerId, score]) => ({
           player: MOCK_PLAYERS.find(p => p.id === playerId)!,
@@ -631,9 +650,11 @@ export default function Dashboard() {
               })}
             </CardContent>
           </Card>
-          <div className="flex gap-3 justify-end px-2">
+          <div className="flex gap-3 justify-end px-2 flex-wrap">
             <span className="text-[10px] text-muted-foreground flex items-center gap-1"><MoveRight size={10} className="text-blue-500"/> Longest (+1)</span>
             <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Target size={10} className="text-red-500"/> Closest (+3)</span>
+            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Award size={10} className="text-yellow-500"/> Birdie (+2)</span>
+            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Flag size={10} className="text-green-500"/> Par (+0.5)</span>
             <span className="text-[10px] text-muted-foreground flex items-center gap-1"><AlertOctagon size={10} className="text-amber-500"/> Lost Ball (-0.25)</span>
           </div>
         </div>
