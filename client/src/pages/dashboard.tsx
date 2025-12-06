@@ -46,25 +46,27 @@ export default function Dashboard() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
 
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      if (event.target?.result) {
-         const isVideo = file.type.startsWith('video/');
-         const newItem: MediaItem = {
-             id: `m${Date.now()}`,
-             type: isVideo ? 'video' : 'image',
-             url: event.target.result as string,
-             caption: `Uploaded by ${currentUser.name}`,
-             uploaderId: currentUser.id,
-             timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
-         };
-         setMediaItems([newItem, ...mediaItems]);
-      }
-    };
-    reader.readAsDataURL(file);
+    Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          if (event.target?.result) {
+             const isVideo = file.type.startsWith('video/');
+             const newItem: MediaItem = {
+                 id: `m${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+                 type: isVideo ? 'video' : 'image',
+                 url: event.target.result as string,
+                 caption: `Uploaded by ${currentUser.name}`,
+                 uploaderId: currentUser.id,
+                 timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+             };
+             setMediaItems(prev => [newItem, ...prev]);
+          }
+        };
+        reader.readAsDataURL(file);
+    });
   };
 
   // Active Game Logic
@@ -666,6 +668,7 @@ export default function Dashboard() {
                  ref={fileInputRef} 
                  className="hidden" 
                  accept="image/*,video/*"
+                 multiple
                  onChange={handleFileUpload}
               />
            </div>
