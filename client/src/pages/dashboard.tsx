@@ -349,6 +349,7 @@ export default function Dashboard() {
 
   // Longest Drive (1pt)
   MOCK_ROUNDS.forEach(round => {
+      if (round.gameType === 'Captains Choice') return;
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
       course.holes.forEach(hole => {
@@ -369,6 +370,7 @@ export default function Dashboard() {
 
   // Closest to Pin (3pts)
   MOCK_ROUNDS.forEach(round => {
+      if (round.gameType === 'Captains Choice') return;
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
       course.holes.forEach(hole => {
@@ -390,6 +392,7 @@ export default function Dashboard() {
   // Lost Balls (-0.25pts)
   MOCK_PLAYERS.forEach(p => {
       MOCK_ROUNDS.forEach(round => {
+          if (round.gameType === 'Captains Choice') return;
           const course = MOCK_COURSES.find(c => c.id === round.courseId);
           if (!course) return;
           course.holes.forEach(hole => {
@@ -403,6 +406,7 @@ export default function Dashboard() {
 
   // Birdies (+2pts) and Pars (+0.5pts)
   MOCK_ROUNDS.forEach(round => {
+      if (round.gameType === 'Captains Choice') return;
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
       
