@@ -507,41 +507,32 @@ function ParticipantsDialog({
 }
 
 
-function MiniGamesSection() {
-  const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant } = useData();
+function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
+  const { driveDistances, closestPinDistances, lostBalls, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant } = useData();
   const { currentUser } = useUser();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
 
-  // Get settings for current active round
-  const currentSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+  // Get settings for this round
+  const currentSettings = miniGameSettings[round.id] || { master: false, games: {} };
   const isMasterEnabled = currentSettings.master;
   
   // Betting Settings
-  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
+  const roundBettingState = bettingState[round.id] || { participants: {}, bets: [] };
 
   const handleToggleGame = (gameId: string, isEnabled: boolean) => {
-      // Determine the start hole. 
-      // If enabling, start from current hole of the user + 1 (or current hole if unplayed? Let's use current hole index + 1 for hole number)
-      // If disabling, it doesn't matter, but we can keep the old start hole or reset.
-      
       const currentHoleIndex = playerHoles[currentUser.id] || 0;
-      // Hole number is 1-based. 
-      // If I'm on index 0 (Hole 1), startHole should be 1.
-      // If I'm on index 9 (Hole 10), startHole should be 10.
       const startHole = currentHoleIndex + 1;
       
-      // Preserve existing participants or default to ALL if enabling
       const existingGame = currentSettings.games[gameId];
-      // Default to all players if enabling for first time, or keep existing
       const participants = existingGame?.participants || MOCK_PLAYERS.map(p => p.id);
       
-      updateMiniGameSetting(activeRoundId, gameId, isEnabled, startHole, participants);
+      updateMiniGameSetting(round.id, gameId, isEnabled, startHole, participants);
   };
   
   const handleUpdateParticipants = (gameId: string, newParticipants: string[]) => {
       const game = currentSettings.games[gameId];
       if (!game) return;
-      updateMiniGameSetting(activeRoundId, gameId, game.enabled, game.startHole, newParticipants);
+      updateMiniGameSetting(round.id, gameId, game.enabled, game.startHole, newParticipants);
   };
 
   const handleToggleParticipant = (gameId: string, playerId: string, isParticipating: boolean) => {
@@ -563,88 +554,73 @@ function MiniGamesSection() {
   const handleToggleBettingPlayer = (playerId: string, isParticipating: boolean) => {
       const currentHoleIndex = playerHoles[currentUser.id] || 0;
       const startHole = currentHoleIndex + 1;
-      toggleBettingParticipant(activeRoundId, playerId, isParticipating, startHole);
+      toggleBettingParticipant(round.id, playerId, isParticipating, startHole);
   };
 
-  // Calculate Leaderboards
+  // Calculate Leaderboards (Global cumulative)
   const calculateLeaderboard = (gameId: string) => {
     const points: Record<string, number> = {};
     MOCK_PLAYERS.forEach(p => points[p.id] = 0);
 
     if (gameId === 'longest-drive') {
-        // Iterate through all rounds and holes
-        MOCK_ROUNDS.forEach(round => {
-            const course = MOCK_COURSES.find(c => c.id === round.courseId);
+        MOCK_ROUNDS.forEach(r => {
+            const course = MOCK_COURSES.find(c => c.id === r.courseId);
             if (!course) return;
 
             course.holes.forEach(hole => {
                 if (hole.par === 5) {
-                    // Find max drive for this hole in this round
                     let maxDist = 0;
                     let winnerId = null;
-                    
                     MOCK_PLAYERS.forEach(p => {
-                        const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
+                        const dist = driveDistances[`${r.id}-${p.id}-${hole.number}`] || 0;
                         if (dist > maxDist) {
                             maxDist = dist;
                             winnerId = p.id;
                         }
                     });
-
-                    if (winnerId) {
-                        points[winnerId] = (points[winnerId] || 0) + 1;
-                    }
+                    if (winnerId) points[winnerId] = (points[winnerId] || 0) + 1;
                 }
             });
         });
     } else if (gameId === 'closest-pin') {
-        MOCK_ROUNDS.forEach(round => {
-            const course = MOCK_COURSES.find(c => c.id === round.courseId);
+        MOCK_ROUNDS.forEach(r => {
+            const course = MOCK_COURSES.find(c => c.id === r.courseId);
             if (!course) return;
 
             course.holes.forEach(hole => {
                 if (hole.par === 3) {
-                    // Find min distance (>0) for this hole
                     let minDist = Infinity;
                     let winnerId = null;
-                    
                     MOCK_PLAYERS.forEach(p => {
-                        const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
-                        // Assuming dist is in feet/inches, lower is better. Must be defined.
+                        const dist = closestPinDistances[`${r.id}-${p.id}-${hole.number}`];
                         if (dist !== undefined && dist !== null && dist < minDist) {
                             minDist = dist;
                             winnerId = p.id;
                         }
                     });
-
-                    if (winnerId) {
-                         points[winnerId] = (points[winnerId] || 0) + 1;
-                    }
+                    if (winnerId) points[winnerId] = (points[winnerId] || 0) + 1;
                 }
             });
         });
     } else if (gameId === 'lost-balls') {
-        // Sum up all lost balls for each player
         MOCK_PLAYERS.forEach(p => {
             let totalLost = 0;
-            MOCK_ROUNDS.forEach(round => {
-                const course = MOCK_COURSES.find(c => c.id === round.courseId);
+            MOCK_ROUNDS.forEach(r => {
+                const course = MOCK_COURSES.find(c => c.id === r.courseId);
                 if (!course) return;
-                
                 course.holes.forEach(hole => {
-                    const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
+                    const count = lostBalls[`${r.id}-${p.id}-${hole.number}`] || 0;
                     totalLost += count;
                 });
             });
             points[p.id] = totalLost;
         });
-        
         return Object.entries(points)
             .map(([playerId, score]) => ({
                 player: MOCK_PLAYERS.find(p => p.id === playerId)!,
                 score
             }))
-            .sort((a, b) => b.score - a.score); // Higher score (more lost balls) is technically winning/losing here
+            .sort((a, b) => b.score - a.score);
     }
 
     return Object.entries(points)
@@ -686,24 +662,29 @@ function MiniGamesSection() {
   ];
 
   return (
-    <div className="mt-12">
-        <div className="mb-6 flex items-center justify-between">
-          <div>
-            <h2 className="text-2xl font-serif font-bold text-primary mb-2">Mini Games</h2>
-            <p className="text-muted-foreground">Side challenges for the current round.</p>
+    <Card className={`border-border shadow-sm mb-4 transition-all duration-300 ${isMasterEnabled ? 'ring-1 ring-primary/20' : ''}`}>
+        <div className="p-4 flex items-center justify-between bg-card rounded-xl">
+          <div className="flex items-center gap-3">
+             <div className={`h-10 w-10 rounded-full flex items-center justify-center ${isMasterEnabled ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+                <Trophy size={18} />
+             </div>
+             <div>
+               <h3 className="font-bold text-lg">{round.name}</h3>
+               <p className="text-xs text-muted-foreground">{isMasterEnabled ? 'Mini games active' : 'Mini games disabled'}</p>
+             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-sm font-medium text-muted-foreground">Enable All</span>
+            <span className="text-sm font-medium text-muted-foreground hidden sm:inline-block">Enable All</span>
             <Switch 
                 checked={isMasterEnabled}
-                onCheckedChange={(val) => updateMiniGameSetting(activeRoundId, 'master', val)}
+                onCheckedChange={(val) => updateMiniGameSetting(round.id, 'master', val)}
             />
           </div>
         </div>
 
         {isMasterEnabled && (
-        <div className="grid gap-4 animate-in slide-in-from-top-4 fade-in duration-300">
-          
+        <div className="px-4 pb-4 pt-2 border-t border-border bg-muted/10 animate-in slide-in-from-top-2 duration-300">
+          <div className="grid gap-4 mt-4">
           {/* Betting Game Card - Special Case */}
           <Card className="overflow-hidden border-green-200 shadow-sm">
             <div 
@@ -762,7 +743,6 @@ function MiniGamesSection() {
             const gameSetting = currentSettings.games[game.id];
             const isGameEnabled = gameSetting?.enabled || false;
             
-            // For static games like Putting, we might mock the leaderboard or hide it if no logic yet
             const showLeaderboard = game.id === 'longest-drive' || game.id === 'closest-pin' || game.id === 'lost-balls';
 
             return (
@@ -807,11 +787,6 @@ function MiniGamesSection() {
                         />
                         {isGameEnabled && (
                             <div className="flex flex-col items-center gap-1 mt-1">
-                                {gameSetting?.startHole > 1 && (
-                                    <span className="text-[9px] text-muted-foreground font-mono">
-                                        fr H{gameSetting.startHole}
-                                    </span>
-                                )}
                                 <div className="text-[10px] text-muted-foreground flex items-center">
                                     <Users size={10} className="mr-1" />
                                     {gameSetting?.participants?.length || MOCK_PLAYERS.length}
@@ -856,7 +831,7 @@ function MiniGamesSection() {
                         {/* Leaderboard Section (if applicable) */}
                         {showLeaderboard && (
                             <div>
-                                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Current Standings</h4>
+                                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Current Standings (Overall)</h4>
                                 <div className="space-y-2">
                                     {leaderboard.map((entry, idx) => (
                                         <div key={entry.player.id} className="flex items-center justify-between bg-card p-2 rounded-lg border border-border/50 shadow-sm">
@@ -890,28 +865,28 @@ function MiniGamesSection() {
             </Card>
             );
           })}
+          </div>
         </div>
         )}
-        
-        {!isMasterEnabled && (
-            <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border text-muted-foreground animate-in fade-in duration-300">
-                <p className="text-sm">Mini games are disabled for this round.</p>
-                <Button 
-                    variant="link" 
-                    className="text-primary"
-                    onClick={() => updateMiniGameSetting(activeRoundId, 'master', true)}
-                >
-                    Enable Mini Games
-                </Button>
-            </div>
-        )}
-        
-        {isMasterEnabled && (
-            <div className="mt-8 text-center mb-8">
-                <p className="text-xs text-muted-foreground mb-4">Want to add a custom challenge?</p>
-                <Button variant="outline" className="w-full border-dashed border-2">Create Custom Game</Button>
-            </div>
-        )}
+    </Card>
+  );
+}
+
+function MiniGamesSection() {
+  const { rounds } = useData();
+
+  return (
+    <div className="mt-12">
+        <div className="mb-6">
+            <h2 className="text-2xl font-serif font-bold text-primary mb-2">Mini Games</h2>
+            <p className="text-muted-foreground">Configure side challenges for each round.</p>
+        </div>
+
+        <div className="space-y-4">
+            {rounds.map(round => (
+                <RoundMiniGames key={round.id} round={round} />
+            ))}
+        </div>
     </div>
   );
 }
