@@ -456,7 +456,9 @@ export default function Dashboard() {
 
   // Longest Drive (1pt)
   MOCK_ROUNDS.forEach(round => {
-      if (round.gameType === 'Captains Choice') return;
+      // Allow mini games in Captains Choice if desired
+      // if (round.gameType === 'Captains Choice') return;
+      
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
       course.holes.forEach(hole => {
@@ -485,7 +487,7 @@ export default function Dashboard() {
 
   // Closest to Pin (3pts)
   MOCK_ROUNDS.forEach(round => {
-      if (round.gameType === 'Captains Choice') return;
+      // if (round.gameType === 'Captains Choice') return;
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
       course.holes.forEach(hole => {
@@ -520,7 +522,7 @@ export default function Dashboard() {
   // Lost Balls (-0.25pts)
   MOCK_PLAYERS.forEach(p => {
       MOCK_ROUNDS.forEach(round => {
-          if (round.gameType === 'Captains Choice') return;
+          // if (round.gameType === 'Captains Choice') return;
           const course = MOCK_COURSES.find(c => c.id === round.courseId);
           if (!course) return;
           course.holes.forEach(hole => {
@@ -534,7 +536,7 @@ export default function Dashboard() {
 
   // Birdies (+2pts) and Pars (+0.5pts)
   MOCK_ROUNDS.forEach(round => {
-      if (round.gameType === 'Captains Choice') return;
+      // if (round.gameType === 'Captains Choice') return;
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
       
@@ -1066,23 +1068,17 @@ export default function Dashboard() {
         </div>
 
         {/* Mini Games Leaderboard */}
-        <div className={cn("space-y-2 transition-all duration-300", 
-            !miniGameSettings[activeRoundId]?.master && "opacity-40 grayscale pointer-events-none select-none"
-        )}>
+        <div className="space-y-2">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
                <Target size={18} className="text-accent-foreground" />
                <h2 className="text-lg font-serif font-semibold">Mini Games Leaderboard</h2>
             </div>
-            {!miniGameSettings[activeRoundId]?.master && (
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-muted-foreground border border-border">Disabled</span>
-            )}
             <Button 
                variant="ghost" 
                size="sm" 
                className="text-xs text-primary font-medium hover:bg-primary/5 h-6 px-2"
                onClick={() => setExpandedMiniGames(!expandedMiniGames)}
-               disabled={!miniGameSettings[activeRoundId]?.master}
             >
                {expandedMiniGames ? 'Show Less' : 'View Full'}
             </Button>
