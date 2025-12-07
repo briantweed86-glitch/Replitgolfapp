@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -11,6 +11,7 @@ import { Link } from 'wouter';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
 import media1 from '@assets/stock_images/golf_course_scenic_v_c3500d5d.jpg';
 import media2 from '@assets/stock_images/golf_swing_action_sh_774061f9.jpg';
 import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
@@ -560,6 +561,114 @@ export default function Dashboard() {
 
   const topMiniGameScore = sortedMiniGameLeaders[0]?.score || 0;
 
+  // --- Win Probability Chart Logic ---
+  const calculateWinProbability = () => {
+    const data = [{ hole: 0, t1: 50, t2: 50, label: 'Start' }];
+    let currentT1Prob = 50;
+    
+    // Iterate through holes 1-18 for the active round
+    const course = MOCK_COURSES.find(c => c.id === activeRound.courseId);
+    if (!course) return data;
+
+    // We need to calculate the cumulative score difference hole by hole
+    // This logic mimics the "Active Game" calculation but breaks it down per hole
+    
+    let cumulativeScoreDiff = 0; // Positive = T1 winning, Negative = T2 winning
+    
+    for (let i = 1; i <= 18; i++) {
+        // check if this hole is played (has scores)
+        let holePlayed = false;
+        
+        // Simplified check: if ANYONE has a score
+        for (const team of teams) {
+             for (const pid of team.playerIds) {
+                 if (scores[`${activeRound.id}-${pid}-${i}`] !== undefined) {
+                     holePlayed = true;
+                     break;
+                 }
+             }
+             if (holePlayed) break;
+        }
+        
+        if (!holePlayed) break; // Stop at first unplayed hole
+
+        // Calculate score for this hole for T1 and T2
+        // We reuse the logic from getTeamRoundScore but just for this hole
+        
+        // ... (We need to replicate the scoring logic per hole) ...
+        // To avoid code duplication and complexity, let's just get the raw aggregate score for the hole
+        // For simplicity in this visualization:
+        // 2v2/Two Ball: Points won on this hole? Or just aggregate stroke difference as a proxy?
+        // Let's use Points Won on this hole for Match Play.
+        
+        let holePointsT1 = 0;
+        let holePointsT2 = 0;
+        
+        if (activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') {
+             const roundPairings = pairings[activeRound.id] || [];
+             roundPairings.forEach(match => {
+                 // Calculate T1 pair score for this hole
+                 const p1T1 = scores[`${activeRound.id}-${match.team1PlayerIds[0]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const p2T1 = scores[`${activeRound.id}-${match.team1PlayerIds[1]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const t1HoleScore = Math.min(p1T1, p2T1); // Best Ball
+
+                 // Calculate T2 pair score
+                 const p1T2 = scores[`${activeRound.id}-${match.team2PlayerIds[0]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const p2T2 = scores[`${activeRound.id}-${match.team2PlayerIds[1]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const t2HoleScore = Math.min(p1T2, p2T2);
+
+                 if (t1HoleScore < t2HoleScore) holePointsT1 += 1;
+                 else if (t2HoleScore < t1HoleScore) holePointsT2 += 1;
+                 else { holePointsT1 += 0.5; holePointsT2 += 0.5; }
+             });
+             
+             // Net difference for this hole
+             const diff = holePointsT1 - holePointsT2;
+             cumulativeScoreDiff += diff;
+             
+        } else {
+             // Stroke play (Captains Choice)
+             // T1 Score
+             const t1Team = teams.find(t => t.id === 't1')!;
+             const t1Scores = t1Team.playerIds.map(pid => scores[`${activeRound.id}-${pid}-${i}`] || 99);
+             const t1HoleScore = Math.min(...t1Scores); // Scramble best score
+             
+             // T2 Score
+             const t2Team = teams.find(t => t.id === 't2')!;
+             const t2Scores = t2Team.playerIds.map(pid => scores[`${activeRound.id}-${pid}-${i}`] || 99);
+             const t2HoleScore = Math.min(...t2Scores);
+             
+             // For stroke play, lower is better. 
+             // If T1 < T2, T1 gains. 
+             const diff = t2HoleScore - t1HoleScore; // Positive if T1 is lower (better)
+             cumulativeScoreDiff += diff;
+        }
+
+        // Convert cumulative diff to probability
+        // Heuristic: Each point/stroke diff swings prob by ~5-10%?
+        // Let's use a simple sigmoid-ish clamp.
+        // 50 + (diff * 10)
+        
+        let newProb = 50 + (cumulativeScoreDiff * 10);
+        newProb = Math.max(5, Math.min(95, newProb)); // Clamp 5-95
+        
+        data.push({
+            hole: i,
+            t1: newProb,
+            t2: 100 - newProb,
+            label: `Hole ${i}`
+        });
+    }
+    
+    // If no holes played, maybe show projected flatline?
+    // Just return what we have.
+    return data;
+  };
+
+  const winProbData = calculateWinProbability();
+  const currentT1Prob = winProbData[winProbData.length - 1].t1;
+  const currentT2Prob = winProbData[winProbData.length - 1].t2;
+
   const [expandedLeaderboard, setExpandedLeaderboard] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState(false);
 
@@ -708,6 +817,106 @@ export default function Dashboard() {
           <p className="text-[10px] text-muted-foreground text-right px-2">
             Points: Match Wins (1pt/win, 0.5pts/tie)
           </p>
+        </div>
+
+        {/* Win Probability Chart */}
+        <div className="space-y-2">
+            <div className="flex justify-between items-center px-1">
+                <div className="flex items-center gap-2">
+                    <TrendingUp size={18} className="text-accent-foreground" />
+                    <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
+                </div>
+            </div>
+            <Card className="bg-[#1a1b1e] border-none shadow-lg overflow-hidden text-white">
+                <CardContent className="p-4">
+                    <div className="flex justify-between items-center mb-6">
+                        <div className="flex items-center gap-2">
+                            <div className="w-8 h-8 rounded bg-blue-500/20 flex items-center justify-center border border-blue-500/50">
+                                <span className="font-bold text-blue-400 text-xs">T1</span>
+                            </div>
+                            <div>
+                                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Team 1</p>
+                                <p className="text-xl font-bold text-blue-400">{currentT1Prob.toFixed(0)}%</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-2 text-right">
+                            <div>
+                                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Team 2</p>
+                                <p className="text-xl font-bold text-red-400">{currentT2Prob.toFixed(0)}%</p>
+                            </div>
+                            <div className="w-8 h-8 rounded bg-red-500/20 flex items-center justify-center border border-red-500/50">
+                                <span className="font-bold text-red-400 text-xs">T2</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="h-[200px] w-full mt-2">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={winProbData}>
+                                <defs>
+                                    <linearGradient id="colorT1" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.3}/>
+                                        <stop offset="95%" stopColor="#60a5fa" stopOpacity={0}/>
+                                    </linearGradient>
+                                    <linearGradient id="colorT2" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#f87171" stopOpacity={0.3}/>
+                                        <stop offset="95%" stopColor="#f87171" stopOpacity={0}/>
+                                    </linearGradient>
+                                </defs>
+                                <XAxis 
+                                    dataKey="hole" 
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{ fill: '#6b7280', fontSize: 10 }}
+                                    domain={[0, 18]}
+                                    type="number"
+                                    interval={2}
+                                />
+                                <YAxis 
+                                    hide 
+                                    domain={[0, 100]} 
+                                />
+                                <Tooltip 
+                                    content={({ active, payload }) => {
+                                        if (active && payload && payload.length) {
+                                            return (
+                                                <div className="bg-[#2C2D31] border border-gray-700 p-2 rounded shadow-xl text-xs">
+                                                    <p className="font-bold text-gray-300 mb-1">{payload[0].payload.label}</p>
+                                                    <p className="text-blue-400 font-medium">Team 1: {payload[0].value}%</p>
+                                                    <p className="text-red-400 font-medium">Team 2: {payload[1].value}%</p>
+                                                </div>
+                                            );
+                                        }
+                                        return null;
+                                    }}
+                                />
+                                <ReferenceLine y={50} stroke="#374151" strokeDasharray="3 3" />
+                                <Area 
+                                    type="stepAfter" 
+                                    dataKey="t1" 
+                                    stroke="#60a5fa" 
+                                    strokeWidth={2}
+                                    fill="url(#colorT1)" 
+                                    animationDuration={500}
+                                />
+                                <Area 
+                                    type="stepAfter" 
+                                    dataKey="t2" 
+                                    stroke="#f87171" 
+                                    strokeWidth={2}
+                                    fill="url(#colorT2)" 
+                                    animationDuration={500}
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                    <div className="flex justify-between mt-2 text-[10px] text-gray-500 font-medium uppercase tracking-widest">
+                        <span>Start</span>
+                        <span>Hole 9</span>
+                        <span>Finish</span>
+                    </div>
+                </CardContent>
+            </Card>
         </div>
 
         {/* Overall Score Leader */}
