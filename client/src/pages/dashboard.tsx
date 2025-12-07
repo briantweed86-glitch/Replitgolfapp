@@ -726,79 +726,96 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Community Chat */}
+        {/* Games & Mini Games Summary */}
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-             <MessageCircle size={18} className="text-accent-foreground" />
-             <h2 className="text-lg font-serif font-semibold">Group Chat</h2>
+             <Trophy size={18} className="text-accent-foreground" />
+             <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
           </div>
-          <Card className="border-border shadow-sm bg-white/95 backdrop-blur-sm overflow-hidden flex flex-col h-[350px]">
-            <CardContent className="p-0 flex flex-col h-full">
-              <div className="flex-1 overflow-y-auto p-4 space-y-4">
-                 {messages.map(msg => {
-                    const sender = MOCK_PLAYERS.find(p => p.id === msg.senderId);
-                    const isMe = msg.senderId === currentUser.id;
-                    const isEditing = editingMessageId === msg.id;
-                    
-                    return (
-                      <div 
-                        key={msg.id} 
-                        className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}
-                      >
-                        {!isMe && (
-                          <div className="h-8 w-8 rounded-lg bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 mt-1">
-                             {sender?.avatar}
-                          </div>
-                        )}
-                        <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                           <div 
-                              className={`
-                                px-3 py-2 rounded-2xl text-sm max-w-[240px] select-none transition-all
-                                ${isMe ? 'bg-primary text-primary-foreground rounded-tr-none' : 'bg-secondary/50 text-foreground rounded-tl-none'}
-                                ${isEditing ? 'ring-2 ring-accent ring-offset-2' : ''}
-                                ${isMe ? 'cursor-pointer active:scale-95' : ''}
-                              `}
-                              onTouchStart={() => handleStartLongPress(msg)}
-                              onTouchEnd={handleEndLongPress}
-                              onTouchMove={handleEndLongPress}
-                              onMouseDown={() => handleStartLongPress(msg)}
-                              onMouseUp={handleEndLongPress}
-                              onMouseLeave={handleEndLongPress}
-                              title={isMe ? "Hold to edit" : ""}
-                           >
-                             {msg.text}
-                           </div>
-                           <span className="text-[10px] text-muted-foreground mt-1 px-1 flex gap-1 items-center">
-                              {isEditing && <Pencil size={8} className="text-accent animate-pulse" />}
-                              {sender?.name.split(' ')[0]} • {msg.timestamp}
-                           </span>
+          <Card className="border-border shadow-sm bg-white/95 backdrop-blur-sm">
+            <CardContent className="p-4 space-y-4">
+               {/* Daily Games */}
+               <div>
+                  <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
+                     <Calendar size={14} /> Daily Games
+                  </h3>
+                  <div className="grid gap-2">
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                        <div className="flex justify-between items-baseline mb-1">
+                           <span className="text-sm font-bold">2v2 Matches</span>
+                           <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
                         </div>
-                      </div>
-                    );
-                 })}
-                 <div ref={messagesEndRef} />
-              </div>
-              
-              {/* Input Area */}
-              <div className="p-3 bg-background border-t border-border">
-                {editingMessageId && (
-                  <div className="flex justify-between items-center mb-2 px-2 text-xs text-muted-foreground">
-                    <span>Editing message...</span>
-                    <button onClick={cancelEdit} className="text-destructive hover:underline">Cancel</button>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                           Teams compete in match play. Best ball of partners vs Best ball of opponents.
+                           <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                        </p>
+                     </div>
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                        <div className="flex justify-between items-baseline mb-1">
+                           <span className="text-sm font-bold">Two Ball</span>
+                           <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                           Best score of the pair counts against the best score of the opposing pair.
+                           <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                        </p>
+                     </div>
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                        <div className="flex justify-between items-baseline mb-1">
+                           <span className="text-sm font-bold">Captains Choice</span>
+                           <span className="text-[10px] bg-orange-500/10 text-orange-600 px-1.5 py-0.5 rounded-full font-bold">Scramble</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                           4-player Scramble. All players tee off, pick best shot, play from there.
+                           <br/><span className="font-medium text-foreground">Lowest Team Score Wins</span>
+                        </p>
+                     </div>
                   </div>
-                )}
-                <form onSubmit={handleSendMessage} className="flex gap-2">
-                  <Input 
-                    value={newMessage}
-                    onChange={(e) => setNewMessage(e.target.value)}
-                    placeholder={editingMessageId ? "Edit message..." : "Type a message..."}
-                    className="flex-1 bg-secondary/20 border-none focus-visible:ring-1 focus-visible:ring-primary"
-                  />
-                  <Button type="submit" size="icon" className="rounded-full shrink-0" disabled={!newMessage.trim()}>
-                    {editingMessageId ? <Pencil size={16} /> : <Send size={18} />}
-                  </Button>
-                </form>
-              </div>
+               </div>
+
+               {/* Mini Games */}
+               <div>
+                  <h3 className="text-sm font-bold text-accent-foreground mb-2 flex items-center gap-1">
+                     <Target size={14} /> Mini Games Breakdown
+                  </h3>
+                  <div className="grid grid-cols-2 gap-2">
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                        <span className="text-xs font-bold text-foreground">Longest Drive</span>
+                        <div className="flex justify-between items-end mt-1">
+                           <span className="text-[10px] text-muted-foreground">Par 5s Only</span>
+                           <span className="text-sm font-bold text-green-600">+1.0</span>
+                        </div>
+                     </div>
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                        <span className="text-xs font-bold text-foreground">Closest to Pin</span>
+                        <div className="flex justify-between items-end mt-1">
+                           <span className="text-[10px] text-muted-foreground">Par 3s Only</span>
+                           <span className="text-sm font-bold text-green-600">+3.0</span>
+                        </div>
+                     </div>
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                        <span className="text-xs font-bold text-foreground">Birdie</span>
+                        <div className="flex justify-between items-end mt-1">
+                           <span className="text-[10px] text-muted-foreground">Any Hole</span>
+                           <span className="text-sm font-bold text-green-600">+2.0</span>
+                        </div>
+                     </div>
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                        <span className="text-xs font-bold text-foreground">Par</span>
+                        <div className="flex justify-between items-end mt-1">
+                           <span className="text-[10px] text-muted-foreground">Any Hole</span>
+                           <span className="text-sm font-bold text-blue-600">+0.5</span>
+                        </div>
+                     </div>
+                     <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between col-span-2">
+                        <div className="flex justify-between items-start">
+                           <span className="text-xs font-bold text-red-900">Lost Ball</span>
+                           <span className="text-sm font-bold text-red-600">-0.25</span>
+                        </div>
+                        <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball lost</span>
+                     </div>
+                  </div>
+               </div>
             </CardContent>
           </Card>
         </div>
