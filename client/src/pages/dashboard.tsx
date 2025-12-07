@@ -355,15 +355,23 @@ export default function Dashboard() {
       course.holes.forEach(hole => {
           if (hole.par === 5) {
               let maxDist = 0;
-              let winnerId: string | null = null;
+              // 1. Find the max distance
               MOCK_PLAYERS.forEach(p => {
                   const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                   if (dist > maxDist) {
                       maxDist = dist;
-                      winnerId = p.id;
                   }
               });
-              if (winnerId) miniGamePoints[winnerId] = (miniGamePoints[winnerId] || 0) + 1;
+
+              // 2. Award points to ALL players who tied for max distance
+              if (maxDist > 0) {
+                  MOCK_PLAYERS.forEach(p => {
+                      const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
+                      if (dist === maxDist) {
+                          miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 1;
+                      }
+                  });
+              }
           }
       });
   });
@@ -376,15 +384,28 @@ export default function Dashboard() {
       course.holes.forEach(hole => {
           if (hole.par === 3) {
               let minDist = Infinity;
-              let winnerId: string | null = null;
+              let hasValidEntry = false;
+
+              // 1. Find the min distance
               MOCK_PLAYERS.forEach(p => {
                   const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
-                  if (dist !== undefined && dist !== null && dist < minDist) {
-                      minDist = dist;
-                      winnerId = p.id;
+                  if (dist !== undefined && dist !== null) {
+                      hasValidEntry = true;
+                      if (dist < minDist) {
+                          minDist = dist;
+                      }
                   }
               });
-              if (winnerId) miniGamePoints[winnerId] = (miniGamePoints[winnerId] || 0) + 3;
+
+              // 2. Award points to ALL players who tied for min distance
+              if (hasValidEntry) {
+                  MOCK_PLAYERS.forEach(p => {
+                      const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
+                      if (dist !== undefined && dist !== null && dist === minDist) {
+                          miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 3;
+                      }
+                  });
+              }
           }
       });
   });
