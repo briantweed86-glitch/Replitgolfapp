@@ -13,9 +13,9 @@ export default function Leaderboard() {
   // Helper to calculate total score and score to par
   const getPlayerStats = (playerId: string) => {
     let totalStrokes = 0;
+    let currentTotalPar = 0;
     let pars = 0;
     let birdies = 0;
-    let validRoundsCount = 0;
 
     rounds.forEach(round => {
         // Filter out Captain's Choice rounds
@@ -24,8 +24,6 @@ export default function Leaderboard() {
         const course = MOCK_COURSES.find(c => c.id === round.courseId);
         if (!course) return;
 
-        validRoundsCount++;
-
         // Iterate through holes for this round/course
         course.holes.forEach(hole => {
             const scoreKey = `${round.id}-${playerId}-${hole.number}`;
@@ -33,6 +31,7 @@ export default function Leaderboard() {
             
             if (score !== undefined) {
                 totalStrokes += score;
+                currentTotalPar += hole.par;
                 
                 if (score === hole.par) pars++;
                 if (score < hole.par) birdies++;
@@ -40,8 +39,7 @@ export default function Leaderboard() {
         });
     });
 
-    const totalPar = validRoundsCount * 72; // Approximation: 18 * 4 (assuming par 72)
-    const scoreToPar = totalStrokes - totalPar;
+    const scoreToPar = totalStrokes - currentTotalPar;
 
     return { totalStrokes, scoreToPar, pars, birdies };
   };
