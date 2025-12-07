@@ -1290,6 +1290,16 @@ export default function Dashboard() {
                            <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
                         </p>
                      </div>
+                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                        <div className="flex justify-between items-baseline mb-1">
+                           <span className="text-sm font-bold">Stroke Play</span>
+                           <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                           Standard individual play. Every shot counts.
+                           <br/><span className="font-medium text-foreground">No Team Points Awarded</span>
+                        </p>
+                     </div>
                   </div>
                </div>
 
