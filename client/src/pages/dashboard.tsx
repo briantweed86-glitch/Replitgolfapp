@@ -380,6 +380,36 @@ export default function Dashboard() {
   const teamPoints = teams.map(team => ({ ...team, points: 0 }));
 
   rounds.forEach(round => {
+      // Logic to check if round is complete:
+      // For simplicity, we check if the round ID is NOT the active round ID.
+      // This assumes previous rounds are complete when user moves to a new active round.
+      // Alternatively, checking if score exists for hole 18 for at least one player in a match?
+      
+      // Let's implement the check: Only count if round is NOT active OR if active but actually complete (optional).
+      // User request: "Don't update... until after each round is complete."
+      // Simplest interpretation: If it's the active round, don't count it yet.
+      // Wait, if I finish the round, it's still active until I switch.
+      // So I should check if it's "complete" by checking scores.
+      
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return;
+
+      // Check if hole 18 has been played by at least one person?
+      // Or check if ALL holes have scores?
+      // Let's check if hole 18 has ANY score recorded for this round.
+      let isRoundComplete = false;
+      for (const team of teams) {
+          for (const pid of team.playerIds) {
+             if (scores[`${round.id}-${pid}-18`] !== undefined) {
+                 isRoundComplete = true;
+                 break;
+             }
+          }
+          if (isRoundComplete) break;
+      }
+
+      if (!isRoundComplete) return;
+
       const roundResults = teams.map(team => ({
           id: team.id,
           score: getTeamRoundScore(team, round)
