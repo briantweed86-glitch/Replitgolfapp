@@ -23,6 +23,8 @@ import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 import { Link } from 'wouter';
 
+import { Switch } from "@/components/ui/switch";
+
 // Helper to get player object
 const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
@@ -437,8 +439,12 @@ function PairingSetup({ roundId }: { roundId: string }) {
 
 
 function MiniGamesSection() {
-  const { driveDistances, closestPinDistances, lostBalls } = useData();
+  const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting } = useData();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
+
+  // Get settings for current active round
+  const currentSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+  const isMasterEnabled = currentSettings.master;
 
   // Calculate Leaderboards
   const calculateLeaderboard = (gameId: string) => {
@@ -561,18 +567,29 @@ function MiniGamesSection() {
 
   return (
     <div className="mt-12">
-        <div className="mb-6">
-          <h2 className="text-2xl font-serif font-bold text-primary mb-2">Mini Games</h2>
-          <p className="text-muted-foreground">Side challenges and extra competitions.</p>
+        <div className="mb-6 flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-serif font-bold text-primary mb-2">Mini Games</h2>
+            <p className="text-muted-foreground">Side challenges for the current round.</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-medium text-muted-foreground">Enable All</span>
+            <Switch 
+                checked={isMasterEnabled}
+                onCheckedChange={(val) => updateMiniGameSetting(activeRoundId, 'master', val)}
+            />
+          </div>
         </div>
 
-        <div className="grid gap-4">
+        {isMasterEnabled && (
+        <div className="grid gap-4 animate-in slide-in-from-top-4 fade-in duration-300">
           {games.map((game) => {
             const leaderboard = calculateLeaderboard(game.id);
             const isExpanded = expandedGame === game.id;
+            const isGameEnabled = currentSettings.games[game.id] || false;
             
             // For static games like Putting, we might mock the leaderboard or hide it if no logic yet
-            const showLeaderboard = game.id === 'longest-drive' || game.id === 'closest-pin';
+            const showLeaderboard = game.id === 'longest-drive' || game.id === 'closest-pin' || game.id === 'lost-balls';
 
             return (
             <Card 
@@ -580,26 +597,42 @@ function MiniGamesSection() {
                 className={`border-border shadow-sm transition-all overflow-hidden group ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : 'hover:shadow-md'}`}
             >
               <CardContent className="p-0">
-                <div 
-                    className="flex cursor-pointer"
-                    onClick={() => showLeaderboard && setExpandedGame(isExpanded ? null : game.id)}
-                >
-                    <div className={`w-24 flex items-center justify-center ${game.color} shrink-0`}>
+                <div className="flex items-stretch">
+                    {/* Icon Section */}
+                    <div 
+                        className={`w-24 flex items-center justify-center ${game.color} shrink-0 cursor-pointer`}
+                        onClick={() => showLeaderboard && setExpandedGame(isExpanded ? null : game.id)}
+                    >
                         {game.icon}
                     </div>
-                    <div className="flex-1 p-4 flex flex-col justify-center min-w-0">
-                        <div className="flex justify-between items-start">
-                            <h3 className="font-bold text-lg text-foreground mb-1 truncate">{game.title}</h3>
+
+                    {/* Content Section */}
+                    <div className="flex-1 p-4 flex flex-col justify-center min-w-0 border-r border-border/50">
+                        <div 
+                            className="cursor-pointer"
+                            onClick={() => showLeaderboard && setExpandedGame(isExpanded ? null : game.id)}
+                        >
+                            <div className="flex justify-between items-start">
+                                <h3 className="font-bold text-lg text-foreground mb-1 truncate">{game.title}</h3>
+                            </div>
+                            <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{game.description}</p>
+                            <div className="flex items-center justify-between mt-auto">
+                                <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-1 rounded text-secondary-foreground">
+                                {game.holes}
+                                </span>
+                                {showLeaderboard && (
+                                    isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />
+                                )}
+                            </div>
                         </div>
-                        <p className="text-xs text-muted-foreground mb-3 line-clamp-2">{game.description}</p>
-                        <div className="flex items-center justify-between mt-auto">
-                            <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-1 rounded text-secondary-foreground">
-                            {game.holes}
-                            </span>
-                            {showLeaderboard && (
-                                isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />
-                            )}
-                        </div>
+                    </div>
+
+                    {/* Toggle Section */}
+                    <div className="w-16 flex items-center justify-center bg-secondary/10">
+                        <Switch 
+                            checked={isGameEnabled}
+                            onCheckedChange={(val) => updateMiniGameSetting(activeRoundId, game.id, val)}
+                        />
                     </div>
                 </div>
 
@@ -635,11 +668,27 @@ function MiniGamesSection() {
             );
           })}
         </div>
+        )}
         
-        <div className="mt-8 text-center mb-8">
-            <p className="text-xs text-muted-foreground mb-4">Want to add a custom challenge?</p>
-            <Button variant="outline" className="w-full border-dashed border-2">Create Custom Game</Button>
-        </div>
+        {!isMasterEnabled && (
+            <div className="text-center py-12 bg-card rounded-xl border border-dashed border-border text-muted-foreground animate-in fade-in duration-300">
+                <p className="text-sm">Mini games are disabled for this round.</p>
+                <Button 
+                    variant="link" 
+                    className="text-primary"
+                    onClick={() => updateMiniGameSetting(activeRoundId, 'master', true)}
+                >
+                    Enable Mini Games
+                </Button>
+            </div>
+        )}
+        
+        {isMasterEnabled && (
+            <div className="mt-8 text-center mb-8">
+                <p className="text-xs text-muted-foreground mb-4">Want to add a custom challenge?</p>
+                <Button variant="outline" className="w-full border-dashed border-2">Create Custom Game</Button>
+            </div>
+        )}
     </div>
   );
 }

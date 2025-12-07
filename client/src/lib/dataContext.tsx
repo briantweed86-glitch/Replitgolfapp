@@ -25,6 +25,8 @@ interface DataContextType {
   setActiveRoundId: (id: string) => void;
   activeCourseId: string;
   setActiveCourseId: (id: string) => void;
+  miniGameSettings: Record<string, { master: boolean; games: Record<string, boolean> }>;
+  updateMiniGameSetting: (roundId: string, setting: string, value: boolean) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -41,6 +43,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [isTeamsLocked, setTeamsLocked] = useState(true);
   const [activeRoundId, setActiveRoundId] = useState('r3');
   const [activeCourseId, setActiveCourseId] = useState('love');
+  
+  // Mini Game Settings
+  const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, boolean> }>>({});
+
+  const updateMiniGameSetting = (roundId: string, setting: string, value: boolean) => {
+    setMiniGameSettings(prev => {
+        const roundSettings = prev[roundId] || { master: false, games: {} };
+        
+        if (setting === 'master') {
+            return { ...prev, [roundId]: { ...roundSettings, master: value } };
+        } else {
+            return { 
+                ...prev, 
+                [roundId]: { 
+                    ...roundSettings, 
+                    games: { ...roundSettings.games, [setting]: value } 
+                } 
+            };
+        }
+    });
+  };
 
   const setPairings = (roundId: string, matches: Match[]) => {
     setPairingsState(prev => ({
@@ -133,7 +156,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       activeRoundId,
       setActiveRoundId,
       activeCourseId,
-      setActiveCourseId
+      setActiveCourseId,
+      miniGameSettings,
+      updateMiniGameSetting
     }}>
       {children}
     </DataContext.Provider>

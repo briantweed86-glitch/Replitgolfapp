@@ -20,7 +20,7 @@ import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 
 export default function Dashboard() {
   const { currentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings } = useData();
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -986,8 +986,10 @@ export default function Dashboard() {
                                     isAnimationActive={false}
                                 />
                             </AreaChart>
-                            {/* Current Value Indicators (Custom Overlay) */}
-                            {winProbData.length > 0 && (
+                        </ResponsiveContainer>
+
+                        {/* Current Value Indicators (Custom Overlay) */}
+                        {winProbData.length > 0 && (
                                 <div className="absolute right-[50px] top-0 bottom-[20px] pointer-events-none" style={{ width: '1px' }}>
                                    {/* Calculate rough positions based on linear scaling 0-100 */}
                                    <div 
@@ -1014,7 +1016,6 @@ export default function Dashboard() {
                                    </div>
                                 </div>
                             )}
-                        </ResponsiveContainer>
                     </div>
                 </CardContent>
             </Card>
@@ -1065,17 +1066,23 @@ export default function Dashboard() {
         </div>
 
         {/* Mini Games Leaderboard */}
-        <div className="space-y-2">
+        <div className={cn("space-y-2 transition-all duration-300", 
+            !miniGameSettings[activeRoundId]?.master && "opacity-40 grayscale pointer-events-none select-none"
+        )}>
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
                <Target size={18} className="text-accent-foreground" />
                <h2 className="text-lg font-serif font-semibold">Mini Games Leaderboard</h2>
             </div>
+            {!miniGameSettings[activeRoundId]?.master && (
+                <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-muted-foreground border border-border">Disabled</span>
+            )}
             <Button 
                variant="ghost" 
                size="sm" 
                className="text-xs text-primary font-medium hover:bg-primary/5 h-6 px-2"
                onClick={() => setExpandedMiniGames(!expandedMiniGames)}
+               disabled={!miniGameSettings[activeRoundId]?.master}
             >
                {expandedMiniGames ? 'Show Less' : 'View Full'}
             </Button>
