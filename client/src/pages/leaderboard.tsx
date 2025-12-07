@@ -169,8 +169,6 @@ export default function Leaderboard() {
                   <div>
                     <p className="font-bold text-foreground text-sm">{player.name}</p>
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                      <span>{player.handicap} HCP</span>
-                      <span>•</span>
                       <span className="text-green-600 font-medium">{player.birdies} Birdies</span>
                       <span>•</span>
                       <span className="text-blue-600 font-medium">{player.pars} Pars</span>
