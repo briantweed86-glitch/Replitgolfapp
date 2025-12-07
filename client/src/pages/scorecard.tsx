@@ -41,8 +41,12 @@ export default function Scorecard() {
     miniGameSettings,
     bettingState,
     placeBet,
-    respondToBet
+    respondToBet,
+    roundStatus
   } = useData();
+
+  // Round Status Check
+  const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
 
   // Mini Game Settings for current round
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
@@ -571,6 +575,7 @@ export default function Scorecard() {
                         </div>
                       </div>
                       
+                      {isRoundStarted ? (
                       <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <button 
                           onClick={() => canEdit && updateTeamScore(team.id, -1)}
@@ -608,6 +613,11 @@ export default function Scorecard() {
                           +
                         </button>
                       </div>
+                      ) : (
+                          <div className="flex items-center shrink-0 pr-2">
+                              <span className="text-xs text-muted-foreground italic">Pending Start</span>
+                          </div>
+                      )}
                     </div>
                     
                     <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
@@ -769,6 +779,7 @@ export default function Scorecard() {
                     </div>
                   </div>
                   
+                  {isRoundStarted ? (
                   <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <button 
                       onClick={() => canEdit && updateScore(player.id, -1)}
@@ -812,9 +823,15 @@ export default function Scorecard() {
                       +
                     </button>
                   </div>
+                  ) : (
+                      <div className="flex items-center shrink-0 pr-2">
+                          <span className="text-xs text-muted-foreground italic">Pending Start</span>
+                      </div>
+                  )}
                 </div>
 
                 {/* Expanded Hole-by-Hole Scores & Drive/Pin Distance Input */}
+                {isRoundStarted && (
                 <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
                      {/* Longest Drive Input for Par 5s */}
                      {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
@@ -913,6 +930,7 @@ export default function Scorecard() {
                         </div>
                      </div>
                 </div>
+                )}
               </Card>
             );
           })

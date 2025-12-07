@@ -38,6 +38,8 @@ interface DataContextType {
   setActiveCourseId: (id: string) => void;
   miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[] }> }>;
   updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number, participants?: string[]) => void;
+  roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
+  startRound: (roundId: string) => void;
   
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
@@ -63,6 +65,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
+  
+  // Round Status
+  const [roundStatus, setRoundStatus] = useState<Record<string, 'pending' | 'active' | 'completed'>>({
+    'r1': 'pending',
+    'r2': 'pending',
+    'r3': 'pending',
+    'r4': 'pending'
+  });
+
+  const startRound = (roundId: string) => {
+    setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+  };
 
   // Betting State
   const [bettingState, setBettingState] = useState<Record<string, { participants: Record<string, number>; bets: Bet[] }>>({});
@@ -241,6 +255,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setActiveCourseId,
       miniGameSettings,
       updateMiniGameSetting,
+      roundStatus,
+      startRound,
       bettingState,
       toggleBettingParticipant,
       placeBet,

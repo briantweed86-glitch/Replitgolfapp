@@ -4,7 +4,7 @@ import { GameType, MOCK_PLAYERS, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -542,6 +542,22 @@ function MiniGamesSection() {
       if (!game) return;
       updateMiniGameSetting(activeRoundId, gameId, game.enabled, game.startHole, newParticipants);
   };
+
+  const handleToggleParticipant = (gameId: string, playerId: string, isParticipating: boolean) => {
+      const game = currentSettings.games[gameId];
+      if (!game) return;
+      
+      let newParticipants = game.participants || [];
+      if (isParticipating) {
+          if (!newParticipants.includes(playerId)) {
+              newParticipants = [...newParticipants, playerId];
+          }
+      } else {
+          newParticipants = newParticipants.filter(id => id !== playerId);
+      }
+      
+      handleUpdateParticipants(gameId, newParticipants);
+  };
   
   const handleToggleBettingPlayer = (playerId: string, isParticipating: boolean) => {
       const currentHoleIndex = playerHoles[currentUser.id] || 0;
@@ -758,7 +774,7 @@ function MiniGamesSection() {
                     {/* Icon Section */}
                     <div 
                         className={`w-24 flex items-center justify-center ${game.color} shrink-0 cursor-pointer`}
-                        onClick={() => showLeaderboard && setExpandedGame(isExpanded ? null : game.id)}
+                        onClick={() => setExpandedGame(isExpanded ? null : game.id)}
                     >
                         {game.icon}
                     </div>
@@ -767,7 +783,7 @@ function MiniGamesSection() {
                     <div className="flex-1 p-4 flex flex-col justify-center min-w-0 border-r border-border/50">
                         <div 
                             className="cursor-pointer"
-                            onClick={() => showLeaderboard && setExpandedGame(isExpanded ? null : game.id)}
+                            onClick={() => setExpandedGame(isExpanded ? null : game.id)}
                         >
                             <div className="flex justify-between items-start">
                                 <h3 className="font-bold text-lg text-foreground mb-1 truncate">{game.title}</h3>
@@ -777,9 +793,7 @@ function MiniGamesSection() {
                                 <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-1 rounded text-secondary-foreground">
                                 {game.holes}
                                 </span>
-                                {showLeaderboard && (
-                                    isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />
-                                )}
+                                {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
                             </div>
                         </div>
                     </div>
@@ -797,50 +811,78 @@ function MiniGamesSection() {
                                         fr H{gameSetting.startHole}
                                     </span>
                                 )}
-                                <Dialog>
-                                    <DialogTrigger asChild>
-                                        <Button variant="ghost" size="sm" className="h-6 text-[10px] px-1 text-primary hover:text-primary/80 hover:bg-primary/10 w-full">
-                                            <Users size={10} className="mr-1" />
-                                            {gameSetting?.participants?.length || MOCK_PLAYERS.length} 
-                                        </Button>
-                                    </DialogTrigger>
-                                    <ParticipantsDialog 
-                                        gameName={game.title}
-                                        participants={gameSetting?.participants || MOCK_PLAYERS.map(p => p.id)}
-                                        allPlayers={MOCK_PLAYERS}
-                                        onSave={(ids) => handleUpdateParticipants(game.id, ids)}
-                                    />
-                                </Dialog>
+                                <div className="text-[10px] text-muted-foreground flex items-center">
+                                    <Users size={10} className="mr-1" />
+                                    {gameSetting?.participants?.length || MOCK_PLAYERS.length}
+                                </div>
                             </div>
                         )}
                     </div>
                 </div>
 
-                {/* Leaderboard Expansion */}
-                {showLeaderboard && isExpanded && (
+                {/* Expansion Area */}
+                {isExpanded && (
                     <div className="bg-secondary/20 border-t border-border p-4 animate-in slide-in-from-top-2 duration-200">
-                        <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Current Standings</h4>
-                        <div className="space-y-2">
-                            {leaderboard.map((entry, idx) => (
-                                <div key={entry.player.id} className="flex items-center justify-between bg-card p-2 rounded-lg border border-border/50 shadow-sm">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`font-mono text-xs font-bold w-5 text-center ${idx === 0 ? 'text-yellow-600' : 'text-muted-foreground'}`}>
-                                            {idx + 1}
-                                        </div>
-                                        <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 border border-border">
-                                            {entry.player.avatar}
-                                        </div>
-                                        <span className="text-sm font-medium">{entry.player.name}</span>
-                                    </div>
-                                    <div className="text-sm font-bold">
-                                        {entry.score} <span className="text-[10px] font-normal text-muted-foreground uppercase">{game.unit}</span>
-                                    </div>
+                        
+                        {/* Participants Section */}
+                        {isGameEnabled && (
+                            <div className="mb-6">
+                                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Participants</h4>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                    {MOCK_PLAYERS.map(player => {
+                                        const participants = gameSetting?.participants || MOCK_PLAYERS.map(p => p.id);
+                                        const isParticipating = participants.includes(player.id);
+                                        
+                                        return (
+                                            <div key={player.id} className="flex items-center justify-between p-2 rounded border border-border bg-card">
+                                                <div className="flex items-center gap-2">
+                                                    <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-xs font-bold shrink-0 border border-border">
+                                                        {player.avatar}
+                                                    </div>
+                                                    <span className="font-medium text-sm">{player.name}</span>
+                                                </div>
+                                                <Switch 
+                                                    checked={isParticipating}
+                                                    onCheckedChange={(checked) => handleToggleParticipant(game.id, player.id, checked)}
+                                                />
+                                            </div>
+                                        );
+                                    })}
                                 </div>
-                            ))}
-                            {leaderboard.length === 0 && (
-                                <p className="text-center text-xs text-muted-foreground py-2">No records yet.</p>
-                            )}
-                        </div>
+                            </div>
+                        )}
+
+                        {/* Leaderboard Section (if applicable) */}
+                        {showLeaderboard && (
+                            <div>
+                                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Current Standings</h4>
+                                <div className="space-y-2">
+                                    {leaderboard.map((entry, idx) => (
+                                        <div key={entry.player.id} className="flex items-center justify-between bg-card p-2 rounded-lg border border-border/50 shadow-sm">
+                                            <div className="flex items-center gap-3">
+                                                <div className={`font-mono text-xs font-bold w-5 text-center ${idx === 0 ? 'text-yellow-600' : 'text-muted-foreground'}`}>
+                                                    {idx + 1}
+                                                </div>
+                                                <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 border border-border">
+                                                    {entry.player.avatar}
+                                                </div>
+                                                <span className="text-sm font-medium">{entry.player.name}</span>
+                                            </div>
+                                            <div className="text-sm font-bold">
+                                                {entry.score} <span className="text-[10px] font-normal text-muted-foreground uppercase">{game.unit}</span>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {leaderboard.length === 0 && (
+                                        <p className="text-center text-xs text-muted-foreground py-2">No records yet.</p>
+                                    )}
+                                </div>
+                            </div>
+                        )}
+                        
+                        {!isGameEnabled && (
+                            <p className="text-center text-sm text-muted-foreground italic py-4">Enable this game to configure participants.</p>
+                        )}
                     </div>
                 )}
               </CardContent>
@@ -875,7 +917,7 @@ function MiniGamesSection() {
 
 export default function Games() {
   const { isAdmin } = useUser();
-  const { rounds, updateRoundGameType } = useData();
+  const { rounds, updateRoundGameType, roundStatus, startRound } = useData();
 
   // Update game type for selected round
   const handleUpdateGameType = (roundId: string, gameType: string) => {
@@ -902,28 +944,50 @@ export default function Games() {
 
         {/* Rounds List */}
         <div className="space-y-4 mb-8">
-          {rounds.map(round => (
+          {rounds.map(round => {
+            const status = roundStatus[round.id] || 'pending';
+            const isActive = status === 'active';
+            const isCompleted = status === 'completed';
+            
+            return (
              <div key={round.id} className="bg-card p-4 rounded-xl border border-border shadow-sm">
                <div className="flex justify-between items-center mb-3">
-                  <div>
-                     <h2 className="font-bold text-lg">{round.name}</h2>
-                     <p className="text-xs text-muted-foreground">{round.gameType}</p>
+                  <div className="flex items-center gap-3">
+                     <div>
+                         <h2 className="font-bold text-lg">{round.name}</h2>
+                         <p className="text-xs text-muted-foreground">{round.gameType}</p>
+                     </div>
+                     {isActive && <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-green-200">Active</Badge>}
+                     {isCompleted && <Badge variant="outline">Completed</Badge>}
                   </div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild disabled={!isAdmin}>
-                      <Button variant="outline" className="gap-2" disabled={!isAdmin}>
-                        {round.gameType || 'Select Game'} 
-                        {isAdmin ? <ChevronDown size={14} /> : <Lock size={12} className="opacity-50" />}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      {gameOptions.map(opt => (
-                        <DropdownMenuItem key={opt} onClick={() => handleUpdateGameType(round.id, opt)}>
-                          {opt}
-                        </DropdownMenuItem>
-                      ))}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <div className="flex gap-2">
+                    {!isActive && !isCompleted && (
+                        <Button 
+                            size="sm" 
+                            className="gap-2 bg-primary hover:bg-primary/90"
+                            onClick={() => startRound(round.id)}
+                            disabled={!isAdmin}
+                        >
+                            <Play size={14} fill="currentColor" />
+                            Start Round
+                        </Button>
+                    )}
+                    <DropdownMenu>
+                        <DropdownMenuTrigger asChild disabled={!isAdmin || isActive || isCompleted}>
+                        <Button variant="outline" className="gap-2" disabled={!isAdmin || isActive || isCompleted}>
+                            {round.gameType || 'Select Game'} 
+                            {isAdmin ? <ChevronDown size={14} /> : <Lock size={12} className="opacity-50" />}
+                        </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                        {gameOptions.map(opt => (
+                            <DropdownMenuItem key={opt} onClick={() => handleUpdateGameType(round.id, opt)}>
+                            {opt}
+                            </DropdownMenuItem>
+                        ))}
+                        </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                </div>
                
                {/* Game Description Mock */}
@@ -942,7 +1006,7 @@ export default function Games() {
                   <PairingSetup roundId={round.id} />
                )}
              </div>
-          ))}
+          )})}
         </div>
 
         <MiniGamesSection />
