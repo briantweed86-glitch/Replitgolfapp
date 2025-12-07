@@ -653,6 +653,7 @@ export default function Scorecard() {
                         </div>
                      </div>
 
+                     <div className="overflow-x-auto">
                         <div className="flex gap-2 min-w-max">
                             {currentHoles.map((h, idx) => {
                             const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
