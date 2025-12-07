@@ -341,7 +341,9 @@ export default function Scorecard() {
                 else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
                 const canEdit = isAdmin || team.playerIds.includes(currentUser.id);
-                const isExpanded = expandedPlayerId === team.id;
+                
+                // Always expanded logic
+                const isExpanded = true; 
 
                 return (
                   <Card key={team.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
@@ -359,8 +361,7 @@ export default function Scorecard() {
                     )}
 
                     <div 
-                      className="flex items-center p-2 pr-4 cursor-pointer hover:bg-secondary/10 transition-colors"
-                      onClick={() => setExpandedPlayerId(isExpanded ? null : team.id)}
+                      className="flex items-center p-2 pr-4 cursor-default hover:bg-secondary/5 transition-colors"
                     >
                       <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0 border border-border">
                          {team.name.substring(0, 2).toUpperCase()}
@@ -376,7 +377,6 @@ export default function Scorecard() {
                         </div>
                         <div className="flex items-center gap-2">
                              <p className="text-xs text-muted-foreground">Score: {score || '-'}</p>
-                             {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
                         </div>
                       </div>
                       
@@ -419,44 +419,42 @@ export default function Scorecard() {
                       </div>
                     </div>
                     
-                    {isExpanded && (
-                        <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
-                             <div className="flex gap-2 min-w-max">
-                                {currentHoles.map((h, idx) => {
-                                const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
-                                const hScore = scores[hScoreKey];
-                                const isCurrent = idx === currentHoleIndex;
-                                
-                                let bgClass = "bg-white";
-                                let textClass = "text-muted-foreground";
-                                
-                                if (hScore) {
-                                    const diff = hScore - h.par;
-                                    if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                    else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                    else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                                } else {
-                                    bgClass = "bg-white/50 border-transparent";
-                                }
+                    <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
+                            <div className="flex gap-2 min-w-max">
+                            {currentHoles.map((h, idx) => {
+                            const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
+                            const hScore = scores[hScoreKey];
+                            const isCurrent = idx === currentHoleIndex;
+                            
+                            let bgClass = "bg-white";
+                            let textClass = "text-muted-foreground";
+                            
+                            if (hScore) {
+                                const diff = hScore - h.par;
+                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                            } else {
+                                bgClass = "bg-white/50 border-transparent";
+                            }
 
-                                return (
-                                    <div 
-                                        key={h.number} 
-                                        onClick={() => setCurrentHoleIndex(idx)}
-                                        className={cn(
-                                            "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer hover:bg-secondary/50 transition-colors",
-                                            bgClass,
-                                            isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
-                                        )}
-                                    >
-                                        <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                        <span className={textClass}>{hScore || '-'}</span>
-                                    </div>
-                                );
-                                })}
-                             </div>
-                        </div>
-                    )}
+                            return (
+                                <div 
+                                    key={h.number} 
+                                    onClick={() => setCurrentHoleIndex(idx)}
+                                    className={cn(
+                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer hover:bg-secondary/50 transition-colors",
+                                        bgClass,
+                                        isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
+                                    )}
+                                >
+                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                    <span className={textClass}>{hScore || '-'}</span>
+                                </div>
+                            );
+                            })}
+                            </div>
+                    </div>
                   </Card>
                 );
             })
@@ -508,7 +506,9 @@ export default function Scorecard() {
             // Helper to show which hole they are on
             const playerHoleIndex = playerHoles[player.id] || 0;
             const playerHoleNumber = currentHoles[playerHoleIndex]?.number || 1;
-            const isExpanded = expandedPlayerId === player.id;
+            
+            // Always expanded logic
+            const isExpanded = true; 
 
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
@@ -527,8 +527,7 @@ export default function Scorecard() {
                 )}
 
                 <div 
-                  className="flex items-center p-2 pr-4 cursor-pointer hover:bg-secondary/10 transition-colors"
-                  onClick={() => setExpandedPlayerId(isExpanded ? null : player.id)}
+                  className="flex items-center p-2 pr-4 cursor-default hover:bg-secondary/5 transition-colors"
                 >
                   <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0">
                     {player.avatar}
@@ -546,7 +545,6 @@ export default function Scorecard() {
                     </div>
                     <div className="flex items-center gap-2">
                       <p className="text-xs text-muted-foreground">Net: {score ? score - Math.floor(player.handicap / 18) : '-'}</p>
-                      {isExpanded ? <ChevronDown size={12} className="text-muted-foreground" /> : <ChevronRight size={12} className="text-muted-foreground" />}
                     </div>
                   </div>
                   
@@ -596,8 +594,7 @@ export default function Scorecard() {
                 </div>
 
                 {/* Expanded Hole-by-Hole Scores & Drive/Pin Distance Input */}
-                {isExpanded && (
-                  <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
+                <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
                      {/* Longest Drive Input for Par 5s */}
                      {currentHole.par === 5 && (
                         <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
@@ -656,7 +653,6 @@ export default function Scorecard() {
                         </div>
                      </div>
 
-                     <div className="overflow-x-auto">
                         <div className="flex gap-2 min-w-max">
                             {currentHoles.map((h, idx) => {
                             const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
@@ -692,8 +688,7 @@ export default function Scorecard() {
                             })}
                         </div>
                      </div>
-                  </div>
-                )}
+                </div>
               </Card>
             );
           })
