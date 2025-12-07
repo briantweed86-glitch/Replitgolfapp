@@ -972,15 +972,34 @@ export default function Games() {
                   </div>
                   <div className="flex gap-2">
                     {!isActive && !isCompleted && (
-                        <Button 
-                            size="sm" 
-                            className="gap-2 bg-primary hover:bg-primary/90"
-                            onClick={() => startRound(round.id)}
-                            disabled={!isAdmin}
-                        >
-                            <Play size={14} fill="currentColor" />
-                            Start Round
-                        </Button>
+                        <Dialog>
+                            <DialogTrigger asChild>
+                                <Button 
+                                    size="sm" 
+                                    className="gap-2 bg-primary hover:bg-primary/90"
+                                    disabled={!isAdmin}
+                                >
+                                    <Play size={14} fill="currentColor" />
+                                    Start Round
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Start Round?</DialogTitle>
+                                    <DialogDescription>
+                                        Are you sure you want to start this round? If you have a previous round active, it will remain active until completed.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <DialogFooter className="gap-2 sm:gap-0">
+                                    <DialogClose asChild>
+                                        <Button variant="outline">Cancel</Button>
+                                    </DialogClose>
+                                    <DialogClose asChild>
+                                        <Button onClick={() => startRound(round.id)}>Yes, Start Round</Button>
+                                    </DialogClose>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
                     )}
                     
                     {isActive && (
