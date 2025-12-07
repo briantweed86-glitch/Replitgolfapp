@@ -82,14 +82,48 @@ export default function Dashboard() {
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
     if (!course) return 0;
     
+    // Check if any scores exist for this round
+    let hasAnyScores = false;
+    for (let i = 1; i <= 18; i++) {
+        team.playerIds.forEach(pid => {
+            if (scores[`${round.id}-${pid}-${i}`] !== undefined) {
+                hasAnyScores = true;
+            }
+        });
+        if (hasAnyScores) break;
+    }
+
     // Points-based scoring (2v2, Two Ball)
     if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
         const roundPairings = pairings[round.id];
         if (!roundPairings || roundPairings.length === 0) return 0;
 
+        // If no scores at all for this team, return 0 points (pending match start)
+        // Wait, we need to check opponent scores too? 
+        // If NO scores exist for anyone involved in the match, it's 0-0.
+        // But checking just this team is a good proxy, or check the match.
+        
         let points = 0;
+        let matchPlayed = false;
         
         roundPairings.forEach(match => {
+            // Check if ANY scores exist for THIS match
+            let matchHasScores = false;
+            const allMatchPlayers = [...match.team1PlayerIds, ...match.team2PlayerIds];
+            
+            for (let i = 1; i <= 18; i++) {
+                 for (const pid of allMatchPlayers) {
+                     if (scores[`${round.id}-${pid}-${i}`] !== undefined) {
+                         matchHasScores = true;
+                         matchPlayed = true;
+                         break;
+                     }
+                 }
+                 if (matchHasScores) break;
+            }
+
+            if (!matchHasScores) return; // Skip point calculation for unstarted matches
+
             // Identify if this match matters for the current team
             // We calculate the winner of the match, and if the current team won, add a point.
             
@@ -98,9 +132,26 @@ export default function Dashboard() {
             for (let i = 1; i <= 18; i++) {
                 const hole = course.holes.find(h => h.number === i);
                 const par = hole ? hole.par : 4;
-                const p1Val = scores[`${round.id}-${match.team1PlayerIds[0]}-${i}`] || par;
-                const p2Val = scores[`${round.id}-${match.team1PlayerIds[1]}-${i}`] || par;
-                t1Score += Math.min(p1Val, p2Val);
+                
+                // Only count holes where at least one player has a score? 
+                // Or follow "Current Standing" logic:
+                // If a hole has NO scores from anyone, it's unplayed.
+                // We should only sum played holes?
+                
+                // Let's check if the hole is "played" by at least one person in the match
+                let holePlayed = false;
+                for (const pid of allMatchPlayers) {
+                    if (scores[`${round.id}-${pid}-${i}`] !== undefined) {
+                        holePlayed = true;
+                        break;
+                    }
+                }
+                
+                if (holePlayed) {
+                     const p1Val = scores[`${round.id}-${match.team1PlayerIds[0]}-${i}`] || par;
+                     const p2Val = scores[`${round.id}-${match.team1PlayerIds[1]}-${i}`] || par;
+                     t1Score += Math.min(p1Val, p2Val);
+                }
             }
 
             // Calculate T2 Pair Score (Best Ball)
@@ -108,12 +159,23 @@ export default function Dashboard() {
             for (let i = 1; i <= 18; i++) {
                 const hole = course.holes.find(h => h.number === i);
                 const par = hole ? hole.par : 4;
-                const p1Val = scores[`${round.id}-${match.team2PlayerIds[0]}-${i}`] || par;
-                const p2Val = scores[`${round.id}-${match.team2PlayerIds[1]}-${i}`] || par;
-                t2Score += Math.min(p1Val, p2Val);
+                
+                let holePlayed = false;
+                for (const pid of allMatchPlayers) {
+                    if (scores[`${round.id}-${pid}-${i}`] !== undefined) {
+                        holePlayed = true;
+                        break;
+                    }
+                }
+
+                if (holePlayed) {
+                    const p1Val = scores[`${round.id}-${match.team2PlayerIds[0]}-${i}`] || par;
+                    const p2Val = scores[`${round.id}-${match.team2PlayerIds[1]}-${i}`] || par;
+                    t2Score += Math.min(p1Val, p2Val);
+                }
             }
 
-            // Award points
+            // Award points (Projected)
             if (team.id === 't1') {
                 if (t1Score < t2Score) points += 1;
                 else if (t1Score === t2Score) points += 0.5;
@@ -122,34 +184,48 @@ export default function Dashboard() {
                 else if (t2Score === t1Score) points += 0.5;
             }
         });
-        return points;
+        return matchPlayed ? points : 0;
     } 
     
     // Stroke-based scoring (Captains Choice, etc)
     let totalScore = 0;
+    let anyHolePlayed = false;
+    
     for (let i = 1; i <= 18; i++) {
         const hole = course.holes.find(h => h.number === i);
         const par = hole ? hole.par : 4;
         
-        if (round.gameType === 'Captains Choice') {
-            // 4v4 Scramble: Best score of the group (all 4 players)
-            const playerScores = team.playerIds.map(pid => {
-                const key = `${round.id}-${pid}-${i}`;
-                return scores[key] || par;
-            });
-            totalScore += Math.min(...playerScores);
-        } else {
-             // Fallback for other types (if any) - sum of first 2 players? 
-             // But standard is usually 2v2 or Two Ball or Captains Choice.
-             // Default to Aggregate of first 2 for safety if unknown
-             const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
-             const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
-             const p1Score = scores[p1Key] || par;
-             const p2Score = scores[p2Key] || par;
-             totalScore += (p1Score + p2Score);
+        // Check if hole is played by anyone in team
+        let holePlayed = false;
+        team.playerIds.forEach(pid => {
+             if (scores[`${round.id}-${pid}-${i}`] !== undefined) holePlayed = true;
+        });
+
+        if (holePlayed) {
+            anyHolePlayed = true;
+            if (round.gameType === 'Captains Choice') {
+                // 4v4 Scramble: Best score of the group (all 4 players)
+                const playerScores = team.playerIds.map(pid => {
+                    const key = `${round.id}-${pid}-${i}`;
+                    return scores[key] || par; // If one played, others might be empty, default to par is risky but scramble usually has one score entered for all?
+                    // Actually for Scramble, usually we enter score for one person or all.
+                    // If holePlayed is true, at least one person has score.
+                    // We should take the MIN of existing scores.
+                });
+                // Filter out undefined/nulls from map if we want?
+                // But scores[key] || par handles undefined.
+                // However if I entered a 3 for P1, and P2 is undefined (Par 4), min is 3. Correct.
+                totalScore += Math.min(...playerScores);
+            } else {
+                 const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
+                 const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
+                 const p1Score = scores[p1Key] || par;
+                 const p2Score = scores[p2Key] || par;
+                 totalScore += (p1Score + p2Score);
+            }
         }
     }
-    return totalScore;
+    return anyHolePlayed ? totalScore : 0;
   };
 
   const activeGameStandings = teams.map(team => ({
