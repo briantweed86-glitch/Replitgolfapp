@@ -474,20 +474,29 @@ export default function Dashboard() {
       
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
+
+      const gameSettings = miniGameSettings[round.id]?.games['longest-drive'];
+      const participants = gameSettings?.participants; // Array of IDs or undefined
+
       course.holes.forEach(hole => {
           if (hole.par === 5) {
               let maxDist = 0;
-              // 1. Find the max distance
+              // 1. Find the max distance among PARTICIPATING players
               MOCK_PLAYERS.forEach(p => {
+                  // Filter by participation if defined
+                  if (participants && !participants.includes(p.id)) return;
+
                   const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                   if (dist > maxDist) {
                       maxDist = dist;
                   }
               });
 
-              // 2. Award points to ALL players who tied for max distance
+              // 2. Award points to ALL players who tied for max distance (and are participants)
               if (maxDist > 0) {
                   MOCK_PLAYERS.forEach(p => {
+                      if (participants && !participants.includes(p.id)) return;
+
                       const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                       if (dist === maxDist) {
                           miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 1;
@@ -500,9 +509,12 @@ export default function Dashboard() {
 
   // Closest to Pin (3pts)
   MOCK_ROUNDS.forEach(round => {
-      // if (round.gameType === 'Captains Choice') return;
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
+
+      const gameSettings = miniGameSettings[round.id]?.games['closest-pin'];
+      const participants = gameSettings?.participants;
+
       course.holes.forEach(hole => {
           if (hole.par === 3) {
               let minDist = Infinity;
@@ -510,6 +522,8 @@ export default function Dashboard() {
 
               // 1. Find the min distance
               MOCK_PLAYERS.forEach(p => {
+                  if (participants && !participants.includes(p.id)) return;
+
                   const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                   if (dist !== undefined && dist !== null) {
                       hasValidEntry = true;
@@ -522,6 +536,8 @@ export default function Dashboard() {
               // 2. Award points to ALL players who tied for min distance
               if (hasValidEntry) {
                   MOCK_PLAYERS.forEach(p => {
+                      if (participants && !participants.includes(p.id)) return;
+
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                       if (dist !== undefined && dist !== null && dist === minDist) {
                           miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 3;
@@ -535,9 +551,16 @@ export default function Dashboard() {
   // Lost Balls (-0.25pts)
   MOCK_PLAYERS.forEach(p => {
       MOCK_ROUNDS.forEach(round => {
+          const gameSettings = miniGameSettings[round.id]?.games['lost-balls'];
+          const participants = gameSettings?.participants;
+
           // if (round.gameType === 'Captains Choice') return;
           const course = MOCK_COURSES.find(c => c.id === round.courseId);
           if (!course) return;
+          
+          // Check participation
+          if (participants && !participants.includes(p.id)) return;
+
           course.holes.forEach(hole => {
               const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
               if (count > 0) {

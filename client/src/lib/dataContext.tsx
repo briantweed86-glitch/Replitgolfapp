@@ -36,8 +36,8 @@ interface DataContextType {
   setActiveRoundId: (id: string) => void;
   activeCourseId: string;
   setActiveCourseId: (id: string) => void;
-  miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>;
-  updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number) => void;
+  miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[] }> }>;
+  updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number, participants?: string[]) => void;
   
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
@@ -126,7 +126,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
   };
 
-  const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1) => {
+  const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
     setMiniGameSettings(prev => {
         const roundSettings = prev[roundId] || { master: false, games: {} };
         
@@ -139,7 +139,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     ...roundSettings, 
                     games: { 
                         ...roundSettings.games, 
-                        [setting]: { enabled: value, startHole } 
+                        [setting]: { enabled: value, startHole, participants } 
                     } 
                 } 
             };

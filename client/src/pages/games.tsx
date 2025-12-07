@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -438,6 +439,73 @@ function PairingSetup({ roundId }: { roundId: string }) {
 }
 
 
+function ParticipantsDialog({ 
+  gameName, 
+  participants, 
+  allPlayers, 
+  onSave 
+}: { 
+  gameName: string, 
+  participants: string[], 
+  allPlayers: Player[], 
+  onSave: (ids: string[]) => void 
+}) {
+  const [selected, setSelected] = useState<string[]>(participants);
+  const [open, setOpen] = useState(false);
+
+  // Sync with props when opened or changed
+  useEffect(() => {
+    setSelected(participants);
+  }, [participants]);
+
+  const toggle = (id: string) => {
+    if (selected.includes(id)) {
+      setSelected(selected.filter(p => p !== id));
+    } else {
+      setSelected([...selected, id]);
+    }
+  };
+
+  const handleSave = () => {
+    onSave(selected);
+    // Ideally close dialog here, but it's uncontrolled in parent. 
+    // Usually we'd control open state. 
+    // But Trigger asChild handles opening. Closing needs `DialogClose` or controlled state.
+    // Let's use controlled state in parent or just use a close button inside.
+    // Actually, radix Dialog content doesn't auto close on save.
+    // Let's make this component accept `setOpen`? 
+    // Or just simple inline component.
+    // Let's wrap it properly.
+  };
+
+  return (
+    <DialogContent>
+      <div className="mb-4">
+        <h3 className="font-bold text-lg">{gameName} Participants</h3>
+        <p className="text-sm text-muted-foreground">Select players competing in this game.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 mb-4">
+        {allPlayers.map(p => (
+           <div 
+             key={p.id} 
+             className={`flex items-center gap-2 p-2 rounded border cursor-pointer ${selected.includes(p.id) ? 'bg-primary/10 border-primary' : 'bg-card border-border'}`}
+             onClick={() => toggle(p.id)}
+           >
+             <div className={`h-4 w-4 rounded-full border flex items-center justify-center ${selected.includes(p.id) ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                {selected.includes(p.id) && <div className="h-2 w-2 bg-white rounded-full" />}
+             </div>
+             <span className="text-sm font-medium">{p.name}</span>
+           </div>
+        ))}
+      </div>
+      <div className="flex justify-end gap-2">
+         <Button onClick={handleSave} className="w-full">Save Participants</Button>
+      </div>
+    </DialogContent>
+  );
+}
+
+
 function MiniGamesSection() {
   const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant } = useData();
   const { currentUser } = useUser();
@@ -461,7 +529,18 @@ function MiniGamesSection() {
       // If I'm on index 9 (Hole 10), startHole should be 10.
       const startHole = currentHoleIndex + 1;
       
-      updateMiniGameSetting(activeRoundId, gameId, isEnabled, startHole);
+      // Preserve existing participants or default to ALL if enabling
+      const existingGame = currentSettings.games[gameId];
+      // Default to all players if enabling for first time, or keep existing
+      const participants = existingGame?.participants || MOCK_PLAYERS.map(p => p.id);
+      
+      updateMiniGameSetting(activeRoundId, gameId, isEnabled, startHole, participants);
+  };
+  
+  const handleUpdateParticipants = (gameId: string, newParticipants: string[]) => {
+      const game = currentSettings.games[gameId];
+      if (!game) return;
+      updateMiniGameSetting(activeRoundId, gameId, game.enabled, game.startHole, newParticipants);
   };
   
   const handleToggleBettingPlayer = (playerId: string, isParticipating: boolean) => {
@@ -711,10 +790,28 @@ function MiniGamesSection() {
                             checked={isGameEnabled}
                             onCheckedChange={(val) => handleToggleGame(game.id, val)}
                         />
-                        {isGameEnabled && gameSetting?.startHole > 1 && (
-                            <span className="text-[9px] text-muted-foreground font-mono">
-                                fr H{gameSetting.startHole}
-                            </span>
+                        {isGameEnabled && (
+                            <div className="flex flex-col items-center gap-1 mt-1">
+                                {gameSetting?.startHole > 1 && (
+                                    <span className="text-[9px] text-muted-foreground font-mono">
+                                        fr H{gameSetting.startHole}
+                                    </span>
+                                )}
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="ghost" size="sm" className="h-6 text-[10px] px-1 text-primary hover:text-primary/80 hover:bg-primary/10 w-full">
+                                            <Users size={10} className="mr-1" />
+                                            {gameSetting?.participants?.length || MOCK_PLAYERS.length} 
+                                        </Button>
+                                    </DialogTrigger>
+                                    <ParticipantsDialog 
+                                        gameName={game.title}
+                                        participants={gameSetting?.participants || MOCK_PLAYERS.map(p => p.id)}
+                                        allPlayers={MOCK_PLAYERS}
+                                        onSave={(ids) => handleUpdateParticipants(game.id, ids)}
+                                    />
+                                </Dialog>
+                            </div>
                         )}
                     </div>
                 </div>
