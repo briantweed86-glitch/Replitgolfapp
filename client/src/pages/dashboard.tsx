@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -18,9 +18,16 @@ import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
 import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
 import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 export default function Dashboard() {
   const { currentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType } = useData();
   const bettingSettings = bettingState;
   
   // Chat State
@@ -192,6 +199,9 @@ export default function Dashboard() {
     // Stroke-based scoring (Captains Choice, etc)
     let totalScore = 0;
     let anyHolePlayed = false;
+
+    // Stroke Play: Team score/standings do not update
+    if (round.gameType === 'Stroke Play') return 0;
     
     for (let i = 1; i <= 18; i++) {
         const hole = course.holes.find(h => h.number === i);
@@ -445,6 +455,8 @@ export default function Dashboard() {
             teamPoints.find(t => t.id === 't1')!.points += 0.5;
             teamPoints.find(t => t.id === 't2')!.points += 0.5;
         }
+      } else if (round.gameType === 'Stroke Play') {
+          // Do not update team points
       }
   });
 
@@ -859,11 +871,30 @@ export default function Dashboard() {
             <CardContent className="p-0">
               <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
                 <div>
-                  <h3 className="font-bold text-lg">{activeRound.gameType}</h3>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" className="p-0 h-auto font-bold text-lg hover:bg-transparent hover:text-white/80 text-primary-foreground flex items-center gap-2 focus-visible:ring-0 focus-visible:ring-offset-0">
+                        {activeRound.gameType} <ChevronDown size={16} className="opacity-70" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, 'Two Ball')}>Two Ball</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, '2v2')}>2v2</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, 'Captains Choice')}>Captains Choice</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, 'Stroke Play')}>Stroke Play</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <p className="text-xs opacity-80">{activeRound.name}</p>
                 </div>
                 <Trophy size={24} className="text-accent" />
               </div>
+              
+              {activeRound.gameType === 'Stroke Play' ? (
+                  <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
+                      <p>Individual scoring active.</p>
+                      <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
+                  </div>
+              ) : (
               <div className="p-0 bg-card">
                   <div className="divide-y divide-border">
                      {activeGameStandings.map((team, idx) => (
@@ -885,6 +916,7 @@ export default function Dashboard() {
                      ))}
                   </div>
               </div>
+              )}
             </CardContent>
           </Card>
         </div>

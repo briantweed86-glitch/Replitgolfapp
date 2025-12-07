@@ -1,5 +1,5 @@
 
-export type GameType = 'Two Ball' | '2v2' | 'Captains Choice';
+export type GameType = 'Two Ball' | '2v2' | 'Captains Choice' | 'Stroke Play';
 
 export interface Team {
   id: string;

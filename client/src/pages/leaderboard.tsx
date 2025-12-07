@@ -76,6 +76,8 @@ export default function Leaderboard() {
         } else if (round.gameType === 'Two Ball') {
              // Best score of the team per hole (Best Ball)
              totalScore += Math.min(p1Score, p2Score);
+        } else if (round.gameType === 'Stroke Play') {
+             return 0; // No team score for Stroke Play
         } else {
              // Default fallback
              totalScore += (p1Score + p2Score);
