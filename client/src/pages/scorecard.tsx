@@ -48,11 +48,6 @@ export default function Scorecard() {
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
   
-  // Betting State for current round
-  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
-  const isBettingParticipating = !!roundBettingState.participants[currentUser.id];
-  const activeBets = roundBettingState.bets.filter(b => b.holeNumber === currentHole.number);
-
   // Helper to check if a specific game is enabled for the current hole
   const isGameEnabledForHole = (gameId: string) => {
       if (!isMiniGamesMasterEnabled) return false;
@@ -81,6 +76,41 @@ export default function Scorecard() {
   // Get holes for the selected tee
   const currentHoles = currentCourse.tees[currentTee];
   const currentHole = currentHoles[currentHoleIndex];
+
+  // Betting State for current round (Moved here to access currentHole)
+  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
+  const isBettingParticipating = !!roundBettingState.participants[currentUser.id];
+  const activeBets = roundBettingState.bets.filter(b => b.holeNumber === currentHole.number);
+
+  // Calculate Betting Balances
+  const bettingBalances: Record<string, number> = {};
+  Object.keys(bettingState).forEach(rId => {
+      const rState = bettingState[rId];
+      if (!rState) return;
+      Object.entries(rState.participants).forEach(([pid, startHole]) => {
+          const startingBalance = 19 - startHole; 
+          bettingBalances[pid] = (bettingBalances[pid] || 0) + startingBalance;
+      });
+      rState.bets.forEach(bet => {
+          if (bet.status === 'rejected') {
+              bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + 0.5;
+              bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) - 0.5;
+          } else if (bet.status === 'accepted') {
+              const initiatorScore = scores[`${bet.roundId}-${bet.initiatorId}-${bet.holeNumber}`];
+              const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
+              
+              if (initiatorScore !== undefined && targetScore !== undefined) {
+                  if (initiatorScore < targetScore) {
+                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + 1;
+                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) - 1;
+                  } else {
+                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) + 1;
+                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) - 1;
+                  }
+              }
+          }
+      });
+  });
 
   // Update global player hole tracking
   useEffect(() => {
@@ -635,6 +665,10 @@ export default function Scorecard() {
             
             // Always expanded logic
             const isExpanded = true; 
+            
+            const isParticipatingInBetting = !!roundBettingState.participants[player.id];
+            const bettingBalance = bettingBalances[player.id] || 0;
+            const isPositiveBalance = bettingBalance >= 0;
 
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
@@ -660,13 +694,18 @@ export default function Scorecard() {
                   </div>
                   <div className="flex-1 min-w-0 mr-4">
                     <div className="flex items-center mb-1">
-                      <div className="flex gap-3 text-xs">
+                      <div className="flex gap-3 text-xs items-center">
                         <span className="font-bold text-primary whitespace-nowrap">
                           Score: <span className="text-foreground">E</span>
                         </span>
                         <span className="font-bold text-accent-foreground whitespace-nowrap">
                           Proj: <span className="text-foreground">-</span>
                         </span>
+                        {isParticipatingInBetting && (
+                          <span className={cn("ml-1 font-bold px-1.5 py-0.5 rounded bg-secondary whitespace-nowrap", isPositiveBalance ? "text-green-600" : "text-red-600")}>
+                             ${Math.abs(bettingBalance).toFixed(2)}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
