@@ -827,26 +827,26 @@ export default function Dashboard() {
                     <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
                 </div>
             </div>
-            <Card className="bg-[#1a1b1e] border-none shadow-lg overflow-hidden text-white">
+            <Card className="bg-[#1e293b] border-none shadow-lg overflow-hidden text-white">
                 <CardContent className="p-4">
-                    <div className="flex justify-between items-start mb-6">
+                    <div className="flex justify-between items-center mb-6">
                         <div className="flex items-center gap-3">
                            <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
                                 <span className="font-bold text-blue-400 text-xs">T1</span>
                            </div>
                            <div>
-                                <p className="text-[10px] text-gray-500 font-medium uppercase tracking-widest mb-0.5">Team 1 Probability</p>
-                                <div className="flex items-baseline gap-2">
-                                   <h3 className="text-3xl font-bold text-white">{currentT1Prob.toFixed(0)}%</h3>
-                                   <span className={cn("text-xs font-medium", currentT1Prob > 50 ? "text-green-400" : "text-gray-500")}>
-                                      {currentT1Prob > 50 ? 'Favorited' : 'Underdog'}
-                                   </span>
-                                </div>
+                                <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mb-0.5">Team 1</p>
+                                <h3 className="text-2xl font-bold text-white">{currentT1Prob.toFixed(0)}%</h3>
                            </div>
                         </div>
-                        <div className="text-right">
-                            <p className="text-[10px] text-gray-500 font-medium uppercase tracking-widest mb-0.5">Team 2</p>
-                            <p className="text-xl font-bold text-red-400">{currentT2Prob.toFixed(0)}%</p>
+                        <div className="flex items-center gap-3 text-right">
+                            <div>
+                                <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mb-0.5">Team 2</p>
+                                <h3 className="text-2xl font-bold text-white">{currentT2Prob.toFixed(0)}%</h3>
+                            </div>
+                            <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
+                                <span className="font-bold text-red-400 text-xs">T2</span>
+                            </div>
                         </div>
                     </div>
                     
@@ -861,7 +861,7 @@ export default function Dashboard() {
                         </div>
 
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={winProbData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
+                            <AreaChart data={winProbData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
                                 <defs>
                                     <linearGradient id="colorT1" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#007AFF" stopOpacity={0.2}/>
@@ -876,7 +876,7 @@ export default function Dashboard() {
                                     dataKey="hole" 
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fill: '#6b7280', fontSize: 10 }}
+                                    tick={{ fill: '#94a3b8', fontSize: 10 }}
                                     domain={[0, 18]}
                                     type="number"
                                     interval={2}
@@ -886,32 +886,32 @@ export default function Dashboard() {
                                     orientation="right"
                                     axisLine={false}
                                     tickLine={false}
-                                    tick={{ fill: '#6b7280', fontSize: 10 }}
+                                    tick={{ fill: '#94a3b8', fontSize: 10 }}
                                     domain={[0, 100]} 
                                     ticks={[0, 25, 50, 75, 100]}
                                     tickFormatter={(value) => `${value}%`}
                                 />
                                 <Tooltip 
-                                    cursor={{ stroke: '#4b5563', strokeWidth: 1, strokeDasharray: '4 4' }}
+                                    cursor={{ stroke: '#64748b', strokeWidth: 1, strokeDasharray: '4 4' }}
                                     content={({ active, payload }) => {
                                         if (active && payload && payload.length) {
                                             return (
-                                                <div className="bg-[#1a1b1e] border border-gray-800 p-3 rounded-lg shadow-2xl text-xs min-w-[140px]">
-                                                    <div className="flex items-center justify-between mb-2 pb-2 border-b border-gray-800">
-                                                        <span className="font-medium text-gray-400">{payload[0].payload.label}</span>
+                                                <div className="bg-[#1e293b] border border-slate-700 p-3 rounded-lg shadow-2xl text-xs min-w-[140px]">
+                                                    <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-700">
+                                                        <span className="font-medium text-slate-400">{payload[0].payload.label}</span>
                                                     </div>
                                                     <div className="space-y-1.5">
                                                         <div className="flex justify-between items-center">
                                                             <div className="flex items-center gap-1.5">
                                                                 <div className="w-2 h-2 rounded-full bg-[#007AFF]"></div>
-                                                                <span className="text-gray-300">Team 1</span>
+                                                                <span className="text-slate-300">Team 1</span>
                                                             </div>
                                                             <span className="font-mono font-bold text-white">{payload[0].value}%</span>
                                                         </div>
                                                         <div className="flex justify-between items-center">
                                                             <div className="flex items-center gap-1.5">
                                                                 <div className="w-2 h-2 rounded-full bg-[#FF3B30]"></div>
-                                                                <span className="text-gray-300">Team 2</span>
+                                                                <span className="text-slate-300">Team 2</span>
                                                             </div>
                                                             <span className="font-mono font-bold text-white">{payload[1].value}%</span>
                                                         </div>
@@ -922,26 +922,56 @@ export default function Dashboard() {
                                         return null;
                                     }}
                                 />
-                                <ReferenceLine y={50} stroke="#374151" strokeDasharray="3 3" />
+                                <ReferenceLine y={50} stroke="#475569" strokeDasharray="3 3" />
                                 <Area 
-                                    type="monotone" 
+                                    type="stepAfter" 
                                     dataKey="t1" 
                                     stroke="#007AFF" 
                                     strokeWidth={2}
                                     fill="url(#colorT1)" 
                                     animationDuration={500}
                                     activeDot={{ r: 4, fill: '#007AFF', stroke: '#fff', strokeWidth: 2 }}
+                                    isAnimationActive={false}
                                 />
                                 <Area 
-                                    type="monotone" 
+                                    type="stepAfter" 
                                     dataKey="t2" 
                                     stroke="#FF3B30" 
                                     strokeWidth={2}
                                     fill="url(#colorT2)" 
                                     animationDuration={500}
                                     activeDot={{ r: 4, fill: '#FF3B30', stroke: '#fff', strokeWidth: 2 }}
+                                    isAnimationActive={false}
                                 />
                             </AreaChart>
+                            {/* Current Value Indicators (Custom Overlay) */}
+                            {winProbData.length > 0 && (
+                                <div className="absolute right-[50px] top-0 bottom-[20px] pointer-events-none" style={{ width: '1px' }}>
+                                   {/* Calculate rough positions based on linear scaling 0-100 */}
+                                   <div 
+                                     className="absolute right-0 translate-x-1/2 flex items-center transition-all duration-500"
+                                     style={{ 
+                                         bottom: `${currentT1Prob}%`,
+                                         zIndex: currentT1Prob > currentT2Prob ? 20 : 10
+                                     }}
+                                   >
+                                      <div className="bg-[#007AFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
+                                         {currentT1Prob.toFixed(0)}%
+                                      </div>
+                                   </div>
+                                   <div 
+                                     className="absolute right-0 translate-x-1/2 flex items-center transition-all duration-500"
+                                     style={{ 
+                                         bottom: `${currentT2Prob}%`,
+                                         zIndex: currentT2Prob > currentT1Prob ? 20 : 10
+                                     }}
+                                   >
+                                      <div className="bg-[#FF3B30] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
+                                         {currentT2Prob.toFixed(0)}%
+                                      </div>
+                                   </div>
+                                </div>
+                            )}
                         </ResponsiveContainer>
                     </div>
                 </CardContent>
