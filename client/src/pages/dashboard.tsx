@@ -817,6 +817,48 @@ export default function Dashboard() {
           </p>
         </div>
 
+        {/* Active Game Preview */}
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-serif font-semibold">Active Game</h2>
+            <Link href="/games">
+              <a className="text-xs text-primary font-medium hover:underline">Manage</a>
+            </Link>
+          </div>
+          <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
+            <CardContent className="p-0">
+              <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                <div>
+                  <h3 className="font-bold text-lg">{activeRound.gameType}</h3>
+                  <p className="text-xs opacity-80">{activeRound.name}</p>
+                </div>
+                <Trophy size={24} className="text-accent" />
+              </div>
+              <div className="p-0 bg-card">
+                  <div className="divide-y divide-border">
+                     {activeGameStandings.map((team, idx) => (
+                        <div key={team.id} className="flex justify-between items-center p-3 text-sm">
+                           <div className="flex items-center gap-3">
+                              <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                                {idx + 1}
+                              </div>
+                              <div>
+                                 <span className="font-bold text-foreground">{team.name}</span>
+                              </div>
+                           </div>
+                           <div className="font-bold text-foreground">
+                              {(activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') 
+                                ? `${team.score} pts` 
+                                : (team.score > 0 ? `${team.score}` : 'E')}
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
         {/* Win Probability Chart */}
         <div className="space-y-2">
             <div className="flex justify-between items-center px-1">
@@ -1072,47 +1114,6 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Active Game Preview */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-serif font-semibold">Active Game</h2>
-            <Link href="/games">
-              <a className="text-xs text-primary font-medium hover:underline">Manage</a>
-            </Link>
-          </div>
-          <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
-            <CardContent className="p-0">
-              <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                <div>
-                  <h3 className="font-bold text-lg">{activeRound.gameType}</h3>
-                  <p className="text-xs opacity-80">{activeRound.name}</p>
-                </div>
-                <Trophy size={24} className="text-accent" />
-              </div>
-              <div className="p-0 bg-card">
-                  <div className="divide-y divide-border">
-                     {activeGameStandings.map((team, idx) => (
-                        <div key={team.id} className="flex justify-between items-center p-3 text-sm">
-                           <div className="flex items-center gap-3">
-                              <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                {idx + 1}
-                              </div>
-                              <div>
-                                 <span className="font-bold text-foreground">{team.name}</span>
-                              </div>
-                           </div>
-                           <div className="font-bold text-foreground">
-                              {(activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') 
-                                ? `${team.score} pts` 
-                                : (team.score > 0 ? `${team.score}` : 'E')}
-                           </div>
-                        </div>
-                     ))}
-                  </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
 
         {/* Games & Mini Games Summary */}
         <div className="space-y-2">
