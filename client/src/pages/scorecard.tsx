@@ -651,6 +651,27 @@ export default function Scorecard() {
             const pinDist = closestPinDistances[driveKey]; // Reuse key logic since it's per hole/player
             const lostBallCount = lostBalls[driveKey];
             
+            // Calculate Totals for Projected & Current Status
+            let totalCurrentScore = 0;
+            let totalPlayedPar = 0;
+            let totalCoursePar = 0;
+
+            currentHoles.forEach(h => {
+                totalCoursePar += h.par;
+                const sKey = `${currentRound.id}-${player.id}-${h.number}`;
+                const s = scores[sKey];
+                if (s) {
+                    totalCurrentScore += s;
+                    totalPlayedPar += h.par;
+                }
+            });
+
+            const currentDiff = totalCurrentScore - totalPlayedPar;
+            const projectedScore = totalCoursePar + currentDiff;
+            
+            const scoreDisplay = totalPlayedPar === 0 ? 'E' : (currentDiff === 0 ? 'E' : (currentDiff > 0 ? `+${currentDiff}` : `${currentDiff}`));
+            const projectedDisplay = totalPlayedPar === 0 ? '-' : projectedScore;
+
             // Determine longest drive (Par 5)
             let isLongestDrive = false;
             if (currentHole.par === 5 && driveDist) {
@@ -723,10 +744,10 @@ export default function Scorecard() {
                     <div className="flex items-center mb-1">
                       <div className="flex gap-3 text-xs items-center">
                         <span className="font-bold text-primary whitespace-nowrap">
-                          Score: <span className="text-foreground">E</span>
+                          Score: <span className="text-foreground">{scoreDisplay}</span>
                         </span>
                         <span className="font-bold text-accent-foreground whitespace-nowrap">
-                          Proj: <span className="text-foreground">-</span>
+                          Proj: <span className="text-foreground">{projectedDisplay}</span>
                         </span>
                         {isParticipatingInBetting && (
                           <span className={cn("ml-1 font-bold px-1.5 py-0.5 rounded bg-secondary whitespace-nowrap", isPositiveBalance ? "text-green-600" : "text-red-600")}>
