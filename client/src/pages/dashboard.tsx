@@ -600,7 +600,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
           <p className="text-[10px] text-muted-foreground text-right px-2">
-            Points: Match Wins (1pt/win)
+            Points: Match Wins (1pt/win, 0.5pts/tie)
           </p>
         </div>
 
