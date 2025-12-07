@@ -576,21 +576,19 @@ export default function Dashboard() {
     let cumulativeScoreDiff = 0; // Positive = T1 winning, Negative = T2 winning
     
     for (let i = 1; i <= 18; i++) {
-        // check if this hole is played (has scores)
-        let holePlayed = false;
-        
-        // Simplified check: if ANYONE has a score
+        // Check if ALL players in the match have completed this hole
+        let holeComplete = true;
         for (const team of teams) {
              for (const pid of team.playerIds) {
-                 if (scores[`${activeRound.id}-${pid}-${i}`] !== undefined) {
-                     holePlayed = true;
+                 if (scores[`${activeRound.id}-${pid}-${i}`] === undefined) {
+                     holeComplete = false;
                      break;
                  }
              }
-             if (holePlayed) break;
+             if (!holeComplete) break;
         }
         
-        if (!holePlayed) break; // Stop at first unplayed hole
+        if (!holeComplete) break; // Stop calculation if hole is not fully completed
 
         // Calculate score for this hole for T1 and T2
         // We reuse the logic from getTeamRoundScore but just for this hole
@@ -879,7 +877,7 @@ export default function Dashboard() {
                                     tick={{ fill: '#94a3b8', fontSize: 10 }}
                                     domain={[0, 18]}
                                     type="number"
-                                    interval={2}
+                                    ticks={[1, 9, 18]}
                                     dy={10}
                                 />
                                 <YAxis 
