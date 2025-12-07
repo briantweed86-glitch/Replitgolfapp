@@ -454,7 +454,11 @@ export default function Scorecard() {
                                                    variant="outline"
                                                    className="justify-start gap-2 h-auto py-2"
                                                    disabled={hasExistingBet}
-                                                   onClick={() => placeBet(activeRoundId, currentHole.number, currentUser.id, player.id)}
+                                                   onClick={() => {
+                                                       // Check if we want to bet against this player
+                                                       // For now, simple 1-on-1 bet creation
+                                                       placeBet(activeRoundId, currentHole.number, currentUser.id, player.id);
+                                                   }}
                                                >
                                                    <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-xs font-bold shrink-0">
                                                        {player.avatar}
@@ -463,6 +467,29 @@ export default function Scorecard() {
                                                </Button>
                                            );
                                        })}
+                                   </div>
+                                   <div className="mt-4 pt-3 border-t border-border">
+                                        <p className="text-xs text-muted-foreground italic mb-2">
+                                            If multiple players accept, you play each individual match for $1.
+                                            Tie/Loss = Pay $1. Win = Receive $1.
+                                        </p>
+                                        <Button 
+                                            className="w-full bg-green-600 hover:bg-green-700 text-white"
+                                            onClick={() => {
+                                                // Initiate bet against ALL available participants
+                                                const participants = MOCK_PLAYERS.filter(p => 
+                                                    p.id !== currentUser.id && 
+                                                    roundBettingState.participants[p.id] &&
+                                                    !activeBets.some(b => (b.initiatorId === currentUser.id && b.targetId === p.id) || (b.initiatorId === p.id && b.targetId === currentUser.id))
+                                                );
+                                                
+                                                participants.forEach(p => {
+                                                    placeBet(activeRoundId, currentHole.number, currentUser.id, p.id);
+                                                });
+                                            }}
+                                        >
+                                            Bet vs All Available (${MOCK_PLAYERS.filter(p => p.id !== currentUser.id && roundBettingState.participants[p.id] && !activeBets.some(b => (b.initiatorId === currentUser.id && b.targetId === p.id) || (b.initiatorId === p.id && b.targetId === currentUser.id))).length})
+                                        </Button>
                                    </div>
                                </div>
                            </div>
