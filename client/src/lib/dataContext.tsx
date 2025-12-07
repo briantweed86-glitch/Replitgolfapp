@@ -41,6 +41,7 @@ interface DataContextType {
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
   startRound: (roundId: string) => void;
   finishRound: (roundId: string) => void;
+  restartRound: (roundId: string) => void;
   
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
@@ -81,6 +82,54 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const finishRound = (roundId: string) => {
     setRoundStatus(prev => ({ ...prev, [roundId]: 'completed' }));
+  };
+
+  const restartRound = (roundId: string) => {
+    // Clear scores for this round
+    setScores(prev => {
+        const next = { ...prev };
+        Object.keys(next).forEach(key => {
+            if (key.startsWith(`${roundId}-`)) delete next[key];
+        });
+        return next;
+    });
+
+    // Clear drive distances
+    setDriveDistances(prev => {
+        const next = { ...prev };
+        Object.keys(next).forEach(key => {
+            if (key.startsWith(`${roundId}-`)) delete next[key];
+        });
+        return next;
+    });
+
+    // Clear closest pin
+    setClosestPinDistances(prev => {
+        const next = { ...prev };
+        Object.keys(next).forEach(key => {
+            if (key.startsWith(`${roundId}-`)) delete next[key];
+        });
+        return next;
+    });
+
+    // Clear lost balls
+    setLostBalls(prev => {
+        const next = { ...prev };
+        Object.keys(next).forEach(key => {
+            if (key.startsWith(`${roundId}-`)) delete next[key];
+        });
+        return next;
+    });
+
+    // Clear Betting State for this round
+    setBettingState(prev => {
+        const next = { ...prev };
+        delete next[roundId];
+        return next;
+    });
+
+    // Reset status to pending so they can start over
+    setRoundStatus(prev => ({ ...prev, [roundId]: 'pending' }));
   };
 
   // Betting State
@@ -263,6 +312,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       roundStatus,
       startRound,
       finishRound,
+      restartRound,
       bettingState,
       toggleBettingParticipant,
       placeBet,

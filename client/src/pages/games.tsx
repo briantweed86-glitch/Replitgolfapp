@@ -4,7 +4,7 @@ import { GameType, MOCK_PLAYERS, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play, CheckCircle } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play, CheckCircle, RotateCcw } from 'lucide-react';
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import {
   Select,
   SelectContent,
@@ -918,7 +918,7 @@ function MiniGamesSection() {
 
 export default function Games() {
   const { isAdmin } = useUser();
-  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, scores } = useData();
+  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, restartRound, scores } = useData();
 
   // Update game type for selected round
   const handleUpdateGameType = (roundId: string, gameType: string) => {
@@ -952,6 +952,11 @@ export default function Games() {
       }
       finishRound(roundId);
       toast.success("Round completed successfully!");
+  };
+
+  const handleRestartRound = (roundId: string) => {
+      restartRound(roundId);
+      toast.success("Round restarted. Scores have been cleared.");
   };
 
   const gameOptions: GameType[] = ['Two Ball', '2v2', 'Captains Choice', 'Stroke Play'];
@@ -1005,6 +1010,37 @@ export default function Games() {
                     
                     {isActive && (
                         <div className="flex items-center gap-2">
+                            {/* Restart Round Button with Confirmation */}
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button 
+                                        size="sm" 
+                                        variant="outline"
+                                        className="gap-2 text-destructive border-destructive/20 hover:bg-destructive/10"
+                                        disabled={!isAdmin}
+                                    >
+                                        <RotateCcw size={14} />
+                                        Restart Round
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Restart Round?</DialogTitle>
+                                        <DialogDescription>
+                                            Are you sure you want to restart this round? This will clear all scores and mini-game progress for this round. This action cannot be undone.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <DialogFooter className="gap-2 sm:gap-0">
+                                        <DialogClose asChild>
+                                            <Button variant="outline">No, Continue Round</Button>
+                                        </DialogClose>
+                                        <DialogClose asChild>
+                                            <Button variant="destructive" onClick={() => handleRestartRound(round.id)}>Yes, Restart Round</Button>
+                                        </DialogClose>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
+
                             {!isRoundComplete && (
                                 <span className="text-xs text-muted-foreground italic hidden sm:inline-block">
                                     Scores incomplete
