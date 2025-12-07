@@ -221,18 +221,6 @@ export default function Profile() {
                     className="bg-white/10 border-white/20 text-white placeholder:text-white/50 text-center font-bold"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="handicap" className="text-primary-foreground/80 text-xs uppercase tracking-wider">Handicap Index</Label>
-                  <Input 
-                    id="handicap" 
-                    name="handicap" 
-                    type="number" 
-                    step="0.1"
-                    value={formData.handicap} 
-                    onChange={handleInputChange} 
-                    className="bg-white/10 border-white/20 text-white placeholder:text-white/50 text-center font-bold text-2xl h-14"
-                  />
-                </div>
                 <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4">
                   <Save className="mr-2 h-4 w-4" /> Save Changes
                 </Button>
@@ -240,10 +228,6 @@ export default function Profile() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
-                <div className="flex items-center gap-2 bg-white/20 px-4 py-1 rounded-full backdrop-blur-sm mb-4">
-                  <span className="font-bold text-2xl">{currentUser.handicap}</span>
-                  <span className="text-xs uppercase tracking-wider opacity-80">Handicap Index</span>
-                </div>
                 <p className="text-sm opacity-70 flex items-center gap-1">
                    {myTeam ? myTeam.name : 'No Team Assigned'}
                 </p>
@@ -272,29 +256,13 @@ export default function Profile() {
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Ind. Score</p>
              </CardContent>
            </Card>
-           <Card className="bg-card border-border shadow-sm col-span-2">
+           <Card className="col-span-2 bg-card border-border shadow-sm">
              <CardContent className="p-4 flex flex-col items-center text-center">
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Calendar size={20} />
                 </div>
                 <p className="text-2xl font-bold text-foreground">{rounds.length}</p>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Rounds</p>
-             </CardContent>
-           </Card>
-           <Card className="col-span-2 bg-card border-border shadow-sm">
-             <CardContent className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                   <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-700">
-                      <TrendingDown size={20} />
-                   </div>
-                   <div className="text-left">
-                      <p className="font-bold text-foreground">Handicap Trend</p>
-                      <p className="text-xs text-muted-foreground">Down 1.2 strokes last month</p>
-                   </div>
-                </div>
-                <div className="text-right">
-                   <p className="text-lg font-bold text-green-600">-1.2</p>
-                </div>
              </CardContent>
            </Card>
         </div>

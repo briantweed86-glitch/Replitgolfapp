@@ -450,10 +450,12 @@ export default function Dashboard() {
           player: MOCK_PLAYERS.find(p => p.id === playerId)!,
           score
       }))
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 3);
+      .sort((a, b) => b.score - a.score);
 
   const topMiniGameScore = sortedMiniGameLeaders[0]?.score || 0;
+
+  const [expandedLeaderboard, setExpandedLeaderboard] = useState(false);
+  const [expandedMiniGames, setExpandedMiniGames] = useState(false);
 
   return (
     <Layout>
@@ -609,13 +611,18 @@ export default function Dashboard() {
                <Crown size={18} className="text-accent-foreground" />
                <h2 className="text-lg font-serif font-semibold">Overall Score Leader</h2>
             </div>
-            <Link href="/leaderboard">
-              <a className="text-xs text-primary font-medium hover:underline">View Full</a>
-            </Link>
+            <Button 
+               variant="ghost" 
+               size="sm" 
+               className="text-xs text-primary font-medium hover:bg-primary/5 h-6 px-2"
+               onClick={() => setExpandedLeaderboard(!expandedLeaderboard)}
+            >
+               {expandedLeaderboard ? 'Show Less' : 'View Full'}
+            </Button>
           </div>
           <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
             <CardContent className="p-0 divide-y divide-border">
-              {playerStats.slice(0, 3).map((player, index) => {
+              {(expandedLeaderboard ? playerStats : playerStats.slice(0, 3)).map((player, index) => {
                 const strokesBehind = player.totalStrokes - leaderScore;
                 return (
                   <div key={player.id} className="flex items-center justify-between p-3">
@@ -648,10 +655,18 @@ export default function Dashboard() {
                <Target size={18} className="text-accent-foreground" />
                <h2 className="text-lg font-serif font-semibold">Mini Games Leaderboard</h2>
             </div>
+            <Button 
+               variant="ghost" 
+               size="sm" 
+               className="text-xs text-primary font-medium hover:bg-primary/5 h-6 px-2"
+               onClick={() => setExpandedMiniGames(!expandedMiniGames)}
+            >
+               {expandedMiniGames ? 'Show Less' : 'View Full'}
+            </Button>
           </div>
           <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
             <CardContent className="p-0 divide-y divide-border">
-              {sortedMiniGameLeaders.map(({ player, score }, index) => {
+              {(expandedMiniGames ? sortedMiniGameLeaders : sortedMiniGameLeaders.slice(0, 3)).map(({ player, score }, index) => {
                 const pointsBehind = topMiniGameScore - score;
                 return (
                   <div key={player.id} className="flex items-center justify-between p-3">

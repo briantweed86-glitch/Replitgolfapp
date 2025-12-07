@@ -544,7 +544,7 @@ export default function Scorecard() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">Net: {score ? score - Math.floor(player.handicap / 18) : '-'}</p>
+                      <p className="text-xs text-muted-foreground">Gross: {score ? score : '-'}</p>
                     </div>
                   </div>
                   
