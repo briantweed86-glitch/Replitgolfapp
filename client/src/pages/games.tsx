@@ -4,7 +4,8 @@ import { GameType, MOCK_PLAYERS, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play } from 'lucide-react';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play, CheckCircle } from 'lucide-react';
+import { toast } from "sonner";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -917,12 +918,40 @@ function MiniGamesSection() {
 
 export default function Games() {
   const { isAdmin } = useUser();
-  const { rounds, updateRoundGameType, roundStatus, startRound } = useData();
+  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, scores } = useData();
 
   // Update game type for selected round
   const handleUpdateGameType = (roundId: string, gameType: string) => {
     if (!isAdmin) return;
     updateRoundGameType(roundId, gameType);
+  };
+  
+  const checkRoundCompletion = (roundId: string) => {
+      // Find round and course
+      const round = rounds.find(r => r.id === roundId);
+      if (!round) return false;
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return false;
+      
+      // Check every player, every hole
+      for (const player of MOCK_PLAYERS) {
+          for (const hole of course.holes) {
+              const scoreKey = `${roundId}-${player.id}-${hole.number}`;
+              if (scores[scoreKey] === undefined) {
+                  return false;
+              }
+          }
+      }
+      return true;
+  };
+  
+  const handleFinishRound = (roundId: string) => {
+      if (!checkRoundCompletion(roundId)) {
+          toast.error("Cannot finish round. One or more scores are missing.");
+          return;
+      }
+      finishRound(roundId);
+      toast.success("Round completed successfully!");
   };
 
   const gameOptions: GameType[] = ['Two Ball', '2v2', 'Captains Choice', 'Stroke Play'];
@@ -948,6 +977,7 @@ export default function Games() {
             const status = roundStatus[round.id] || 'pending';
             const isActive = status === 'active';
             const isCompleted = status === 'completed';
+            const isRoundComplete = checkRoundCompletion(round.id);
             
             return (
              <div key={round.id} className="bg-card p-4 rounded-xl border border-border shadow-sm">
@@ -972,6 +1002,32 @@ export default function Games() {
                             Start Round
                         </Button>
                     )}
+                    
+                    {isActive && (
+                        <div className="flex items-center gap-2">
+                            {!isRoundComplete && (
+                                <span className="text-xs text-muted-foreground italic hidden sm:inline-block">
+                                    Scores incomplete
+                                </span>
+                            )}
+                            <Button 
+                                size="sm" 
+                                className={cn(
+                                    "gap-2 transition-colors",
+                                    isRoundComplete 
+                                        ? "bg-green-700 hover:bg-green-800 text-white" 
+                                        : "bg-green-100 text-green-700 hover:bg-green-100 opacity-80 cursor-not-allowed"
+                                )}
+                                onClick={() => isRoundComplete && handleFinishRound(round.id)}
+                                disabled={!isAdmin || !isRoundComplete}
+                                title={!isRoundComplete ? "All scores must be entered to finish round" : "Finish Round"}
+                            >
+                                <CheckCircle size={14} />
+                                Finish Round
+                            </Button>
+                        </div>
+                    )}
+                    
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild disabled={!isAdmin || isActive || isCompleted}>
                         <Button variant="outline" className="gap-2" disabled={!isAdmin || isActive || isCompleted}>

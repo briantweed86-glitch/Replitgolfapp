@@ -4,6 +4,7 @@ import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon } from 'lucide-react';
+import { toast } from "sonner";
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -152,7 +153,35 @@ export default function Scorecard() {
   }, [currentHoleIndex]);
 
   const handleNextHole = () => {
-    if (currentHoleIndex < 17) setCurrentHoleIndex(prev => prev + 1);
+    if (currentHoleIndex < 17) {
+        setCurrentHoleIndex(prev => prev + 1);
+    } else {
+        // Last hole check
+        // Check if there are missing scores for the current round
+        // We can do a quick check for the current user or all players? 
+        // User request: "Send an alert to the player that they are missing "One or more scores" if they get to the last hole and have not filled in all their scores."
+        // This implies checking specifically when they are on the last hole (maybe trying to go "next" which doesn't exist, or just being there).
+        // Let's assume checking *all* scores for the current round when they are on the 18th hole.
+        
+        let missingScores = false;
+        // Check all holes for current user? Or all players? Assuming current user context primarily or global depending on interpretation.
+        // "alert to the player" -> likely current user.
+        // Let's check if the *current user* has filled all their scores.
+        
+        for (const h of currentHoles) {
+             const key = `${currentRound.id}-${currentUser.id}-${h.number}`;
+             if (scores[key] === undefined) {
+                 missingScores = true;
+                 break;
+             }
+        }
+        
+        if (missingScores) {
+             toast.warning("You have one or more missing scores for this round!", {
+                 description: "Please review your scorecard before finishing."
+             });
+        }
+    }
   };
 
   const handlePrevHole = () => {
