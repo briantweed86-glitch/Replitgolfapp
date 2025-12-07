@@ -767,7 +767,7 @@ export default function Dashboard() {
                         </div>
                         <p className="text-xs text-muted-foreground leading-relaxed">
                            4-player Scramble. All players tee off, pick best shot, play from there.
-                           <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score)</span>
+                           <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
                         </p>
                      </div>
                   </div>
