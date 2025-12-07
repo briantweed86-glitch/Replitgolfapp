@@ -71,7 +71,6 @@ function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
         </div>
         <div>
           <p className="font-bold text-sm leading-tight">{player.name}</p>
-          <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
         </div>
       </div>
       {!disabled && <GripVertical size={16} className="text-muted-foreground/50 group-hover:text-primary/50" />}
@@ -401,7 +400,6 @@ export default function Teams() {
                       </div>
                       <div>
                         <p className="font-bold text-sm leading-tight">{player.name}</p>
-                        <p className="text-[10px] text-muted-foreground">{player.handicap} HCP</p>
                       </div>
                     </div>
                   );
