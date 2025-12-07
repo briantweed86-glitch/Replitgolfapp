@@ -879,6 +879,7 @@ export default function Dashboard() {
                                     type="number"
                                     ticks={[1, 9, 18]}
                                     dy={10}
+                                    tickFormatter={(value) => value === 1 ? `Hole ${value}` : value}
                                 />
                                 <YAxis 
                                     orientation="right"
