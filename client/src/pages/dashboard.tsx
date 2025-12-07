@@ -901,7 +901,7 @@ export default function Dashboard() {
                         </div>
 
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={winProbData} margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                            <AreaChart data={winProbData} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
                                 <defs>
                                     <linearGradient id="colorT1" x1="0" y1="0" x2="0" y2="1">
                                         <stop offset="5%" stopColor="#007AFF" stopOpacity={0.2}/>
@@ -920,6 +920,7 @@ export default function Dashboard() {
                                     domain={[0, 18]}
                                     type="number"
                                     ticks={[1, 9, 18]}
+                                    interval={0}
                                     dy={10}
                                     tickFormatter={(value) => value === 1 ? `Hole ${value}` : value}
                                 />
