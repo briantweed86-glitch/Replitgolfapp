@@ -829,38 +829,47 @@ export default function Dashboard() {
             </div>
             <Card className="bg-[#1a1b1e] border-none shadow-lg overflow-hidden text-white">
                 <CardContent className="p-4">
-                    <div className="flex justify-between items-center mb-6">
-                        <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded bg-blue-500/20 flex items-center justify-center border border-blue-500/50">
+                    <div className="flex justify-between items-start mb-6">
+                        <div className="flex items-center gap-3">
+                           <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
                                 <span className="font-bold text-blue-400 text-xs">T1</span>
-                            </div>
-                            <div>
-                                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Team 1</p>
-                                <p className="text-xl font-bold text-blue-400">{currentT1Prob.toFixed(0)}%</p>
-                            </div>
+                           </div>
+                           <div>
+                                <p className="text-[10px] text-gray-500 font-medium uppercase tracking-widest mb-0.5">Team 1 Probability</p>
+                                <div className="flex items-baseline gap-2">
+                                   <h3 className="text-3xl font-bold text-white">{currentT1Prob.toFixed(0)}%</h3>
+                                   <span className={cn("text-xs font-medium", currentT1Prob > 50 ? "text-green-400" : "text-gray-500")}>
+                                      {currentT1Prob > 50 ? 'Favorited' : 'Underdog'}
+                                   </span>
+                                </div>
+                           </div>
                         </div>
-                        <div className="flex items-center gap-2 text-right">
-                            <div>
-                                <p className="text-xs text-gray-400 uppercase font-bold tracking-wider">Team 2</p>
-                                <p className="text-xl font-bold text-red-400">{currentT2Prob.toFixed(0)}%</p>
-                            </div>
-                            <div className="w-8 h-8 rounded bg-red-500/20 flex items-center justify-center border border-red-500/50">
-                                <span className="font-bold text-red-400 text-xs">T2</span>
-                            </div>
+                        <div className="text-right">
+                            <p className="text-[10px] text-gray-500 font-medium uppercase tracking-widest mb-0.5">Team 2</p>
+                            <p className="text-xl font-bold text-red-400">{currentT2Prob.toFixed(0)}%</p>
                         </div>
                     </div>
                     
-                    <div className="h-[200px] w-full mt-2">
+                    <div className="h-[200px] w-full mt-2 relative">
+                        {/* Custom Grid Lines */}
+                        <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
+                            <div className="w-full border-t border-dashed border-gray-500"></div>
+                            <div className="w-full border-t border-dashed border-gray-500"></div>
+                            <div className="w-full border-t border-dashed border-gray-500"></div>
+                            <div className="w-full border-t border-dashed border-gray-500"></div>
+                            <div className="w-full border-t border-dashed border-gray-500"></div>
+                        </div>
+
                         <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={winProbData}>
+                            <AreaChart data={winProbData} margin={{ top: 5, right: 0, left: -20, bottom: 0 }}>
                                 <defs>
                                     <linearGradient id="colorT1" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#60a5fa" stopOpacity={0.3}/>
-                                        <stop offset="95%" stopColor="#60a5fa" stopOpacity={0}/>
+                                        <stop offset="5%" stopColor="#007AFF" stopOpacity={0.2}/>
+                                        <stop offset="95%" stopColor="#007AFF" stopOpacity={0}/>
                                     </linearGradient>
                                     <linearGradient id="colorT2" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#f87171" stopOpacity={0.3}/>
-                                        <stop offset="95%" stopColor="#f87171" stopOpacity={0}/>
+                                        <stop offset="5%" stopColor="#FF3B30" stopOpacity={0.2}/>
+                                        <stop offset="95%" stopColor="#FF3B30" stopOpacity={0}/>
                                     </linearGradient>
                                 </defs>
                                 <XAxis 
@@ -871,19 +880,42 @@ export default function Dashboard() {
                                     domain={[0, 18]}
                                     type="number"
                                     interval={2}
+                                    dy={10}
                                 />
                                 <YAxis 
-                                    hide 
+                                    orientation="right"
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{ fill: '#6b7280', fontSize: 10 }}
                                     domain={[0, 100]} 
+                                    ticks={[0, 25, 50, 75, 100]}
+                                    tickFormatter={(value) => `${value}%`}
                                 />
                                 <Tooltip 
+                                    cursor={{ stroke: '#4b5563', strokeWidth: 1, strokeDasharray: '4 4' }}
                                     content={({ active, payload }) => {
                                         if (active && payload && payload.length) {
                                             return (
-                                                <div className="bg-[#2C2D31] border border-gray-700 p-2 rounded shadow-xl text-xs">
-                                                    <p className="font-bold text-gray-300 mb-1">{payload[0].payload.label}</p>
-                                                    <p className="text-blue-400 font-medium">Team 1: {payload[0].value}%</p>
-                                                    <p className="text-red-400 font-medium">Team 2: {payload[1].value}%</p>
+                                                <div className="bg-[#1a1b1e] border border-gray-800 p-3 rounded-lg shadow-2xl text-xs min-w-[140px]">
+                                                    <div className="flex items-center justify-between mb-2 pb-2 border-b border-gray-800">
+                                                        <span className="font-medium text-gray-400">{payload[0].payload.label}</span>
+                                                    </div>
+                                                    <div className="space-y-1.5">
+                                                        <div className="flex justify-between items-center">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <div className="w-2 h-2 rounded-full bg-[#007AFF]"></div>
+                                                                <span className="text-gray-300">Team 1</span>
+                                                            </div>
+                                                            <span className="font-mono font-bold text-white">{payload[0].value}%</span>
+                                                        </div>
+                                                        <div className="flex justify-between items-center">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <div className="w-2 h-2 rounded-full bg-[#FF3B30]"></div>
+                                                                <span className="text-gray-300">Team 2</span>
+                                                            </div>
+                                                            <span className="font-mono font-bold text-white">{payload[1].value}%</span>
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             );
                                         }
@@ -892,28 +924,25 @@ export default function Dashboard() {
                                 />
                                 <ReferenceLine y={50} stroke="#374151" strokeDasharray="3 3" />
                                 <Area 
-                                    type="stepAfter" 
+                                    type="monotone" 
                                     dataKey="t1" 
-                                    stroke="#60a5fa" 
+                                    stroke="#007AFF" 
                                     strokeWidth={2}
                                     fill="url(#colorT1)" 
                                     animationDuration={500}
+                                    activeDot={{ r: 4, fill: '#007AFF', stroke: '#fff', strokeWidth: 2 }}
                                 />
                                 <Area 
-                                    type="stepAfter" 
+                                    type="monotone" 
                                     dataKey="t2" 
-                                    stroke="#f87171" 
+                                    stroke="#FF3B30" 
                                     strokeWidth={2}
                                     fill="url(#colorT2)" 
                                     animationDuration={500}
+                                    activeDot={{ r: 4, fill: '#FF3B30', stroke: '#fff', strokeWidth: 2 }}
                                 />
                             </AreaChart>
                         </ResponsiveContainer>
-                    </div>
-                    <div className="flex justify-between mt-2 text-[10px] text-gray-500 font-medium uppercase tracking-widest">
-                        <span>Start</span>
-                        <span>Hole 9</span>
-                        <span>Finish</span>
                     </div>
                 </CardContent>
             </Card>
