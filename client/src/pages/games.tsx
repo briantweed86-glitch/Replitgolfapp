@@ -586,24 +586,6 @@ function MiniGamesSection() {
       color: 'bg-amber-500/10 text-amber-600',
       holes: 'Any Hole',
       unit: 'balls'
-    },
-    {
-        id: 'birdies',
-        title: 'Birdies',
-        description: 'Track who makes the most birdies.',
-        icon: <CircleDashed className="h-8 w-8 text-green-500" />,
-        color: 'bg-green-500/10 text-green-600',
-        holes: 'All Holes',
-        unit: 'birdies'
-    },
-    {
-        id: 'pars',
-        title: 'Pars',
-        description: 'Track who makes the most pars.',
-        icon: <CircleDashed className="h-8 w-8 text-emerald-500" />,
-        color: 'bg-emerald-500/10 text-emerald-600',
-        holes: 'All Holes',
-        unit: 'pars'
     }
   ];
 
