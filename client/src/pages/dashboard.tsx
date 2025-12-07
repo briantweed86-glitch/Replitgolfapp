@@ -605,14 +605,20 @@ export default function Dashboard() {
               const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
               
               if (initiatorScore !== undefined && targetScore !== undefined) {
+                  const amount = bet.amount || 1;
                   if (initiatorScore < targetScore) {
                       // Initiator wins
-                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) + 1;
-                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) - 1;
+                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) + amount;
+                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) - amount;
+                  } else if (initiatorScore > targetScore) {
+                      // Target wins
+                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) + amount;
+                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) - amount;
                   } else {
-                      // Target wins (Tie goes to target)
-                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) + 1;
-                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) - 1;
+                       // Tie
+                       // Rule: "Tie/Loss = Pay $1". So Initiator pays on tie.
+                       bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) + amount;
+                       bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) - amount;
                   }
               }
           }
@@ -1321,12 +1327,19 @@ export default function Dashboard() {
                            <span className="text-sm font-bold text-blue-600">+0.5</span>
                         </div>
                      </div>
-                     <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between col-span-2">
+                     <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
                         <div className="flex justify-between items-start">
                            <span className="text-xs font-bold text-red-900">Lost Ball</span>
                            <span className="text-sm font-bold text-red-600">-0.25</span>
                         </div>
-                        <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball lost</span>
+                        <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball</span>
+                     </div>
+                     <div className="bg-green-50 p-2 rounded-md border border-green-100 flex flex-col justify-between">
+                        <div className="flex justify-between items-start">
+                           <span className="text-xs font-bold text-green-900">Betting</span>
+                           <span className="text-sm font-bold text-green-600">+/- $1</span>
+                        </div>
+                        <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
                      </div>
                   </div>
                </div>
