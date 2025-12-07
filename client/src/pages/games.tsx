@@ -439,13 +439,16 @@ function PairingSetup({ roundId }: { roundId: string }) {
 
 
 function MiniGamesSection() {
-  const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting, playerHoles } = useData();
+  const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant } = useData();
   const { currentUser } = useUser();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
 
   // Get settings for current active round
   const currentSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   const isMasterEnabled = currentSettings.master;
+  
+  // Betting Settings
+  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
 
   const handleToggleGame = (gameId: string, isEnabled: boolean) => {
       // Determine the start hole. 
@@ -459,6 +462,12 @@ function MiniGamesSection() {
       const startHole = currentHoleIndex + 1;
       
       updateMiniGameSetting(activeRoundId, gameId, isEnabled, startHole);
+  };
+  
+  const handleToggleBettingPlayer = (playerId: string, isParticipating: boolean) => {
+      const currentHoleIndex = playerHoles[currentUser.id] || 0;
+      const startHole = currentHoleIndex + 1;
+      toggleBettingParticipant(activeRoundId, playerId, isParticipating, startHole);
   };
 
   // Calculate Leaderboards
@@ -577,6 +586,24 @@ function MiniGamesSection() {
       color: 'bg-amber-500/10 text-amber-600',
       holes: 'Any Hole',
       unit: 'balls'
+    },
+    {
+        id: 'birdies',
+        title: 'Birdies',
+        description: 'Track who makes the most birdies.',
+        icon: <CircleDashed className="h-8 w-8 text-green-500" />,
+        color: 'bg-green-500/10 text-green-600',
+        holes: 'All Holes',
+        unit: 'birdies'
+    },
+    {
+        id: 'pars',
+        title: 'Pars',
+        description: 'Track who makes the most pars.',
+        icon: <CircleDashed className="h-8 w-8 text-emerald-500" />,
+        color: 'bg-emerald-500/10 text-emerald-600',
+        holes: 'All Holes',
+        unit: 'pars'
     }
   ];
 
@@ -598,6 +625,59 @@ function MiniGamesSection() {
 
         {isMasterEnabled && (
         <div className="grid gap-4 animate-in slide-in-from-top-4 fade-in duration-300">
+          
+          {/* Betting Game Card - Special Case */}
+          <Card className="overflow-hidden border-green-200 shadow-sm">
+            <div 
+                className="p-4 flex items-center justify-between cursor-pointer bg-green-50/50 hover:bg-green-50 transition-colors"
+                onClick={() => setExpandedGame(expandedGame === 'betting' ? null : 'betting')}
+            >
+                <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-700">
+                        <span className="font-bold text-lg">$</span>
+                    </div>
+                    <div>
+                        <div className="font-bold text-foreground">Betting</div>
+                        <div className="text-xs text-muted-foreground">Side bets per hole</div>
+                    </div>
+                </div>
+                <div className="flex items-center gap-3">
+                    <div className="text-right mr-2 hidden sm:block">
+                        <div className="text-xs font-bold text-green-600">Start with $18</div>
+                    </div>
+                    {expandedGame === 'betting' ? <ChevronUp size={20} className="text-muted-foreground" /> : <ChevronDown size={20} className="text-muted-foreground" />}
+                </div>
+            </div>
+            
+            {expandedGame === 'betting' && (
+                <div className="px-4 pb-4 pt-2 border-t border-border bg-white animate-in slide-in-from-top-2 duration-200">
+                    <div className="mb-3 text-xs text-muted-foreground bg-muted/50 p-2 rounded">
+                        Toggle players participating in the betting game. Players start with $1 per remaining hole.
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {MOCK_PLAYERS.map(player => {
+                            const isParticipating = !!roundBettingState.participants[player.id];
+                            const startHole = roundBettingState.participants[player.id];
+                            
+                            return (
+                                <div key={player.id} className="flex items-center justify-between p-2 rounded border border-border">
+                                    <span className="font-medium text-sm">{player.name}</span>
+                                    <div className="flex items-center gap-2">
+                                        {isParticipating && <span className="text-xs text-muted-foreground">Hole {startHole}</span>}
+                                        <Switch 
+                                            checked={isParticipating}
+                                            onCheckedChange={(checked) => handleToggleBettingPlayer(player.id, checked)}
+                                        />
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+          </Card>
+
           {games.map((game) => {
             const leaderboard = calculateLeaderboard(game.id);
             const isExpanded = expandedGame === game.id;

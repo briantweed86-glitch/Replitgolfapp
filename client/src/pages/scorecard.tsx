@@ -14,6 +14,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
@@ -37,12 +38,20 @@ export default function Scorecard() {
     activeCourseId,
     setActiveCourseId,
     teams,
-    miniGameSettings
+    miniGameSettings,
+    bettingState,
+    placeBet,
+    respondToBet
   } = useData();
 
   // Mini Game Settings for current round
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
+  
+  // Betting State for current round
+  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
+  const isBettingParticipating = !!roundBettingState.participants[currentUser.id];
+  const activeBets = roundBettingState.bets.filter(b => b.holeNumber === currentHole.number);
 
   // Helper to check if a specific game is enabled for the current hole
   const isGameEnabledForHole = (gameId: string) => {
@@ -336,7 +345,102 @@ export default function Scorecard() {
            >
              <ChevronLeft className="mr-1" size={20} /> Prev
            </Button>
-           <span className="font-bold text-foreground">Hole {currentHole.number}</span>
+           
+           <div className="flex flex-col items-center">
+               <span className="font-bold text-foreground">Hole {currentHole.number}</span>
+               
+               {/* Betting Indicator / Trigger */}
+               {isMiniGamesMasterEnabled && isBettingParticipating && (
+                   <Dialog>
+                       <DialogTrigger asChild>
+                           <Button variant="ghost" size="sm" className="h-6 text-[10px] text-green-600 bg-green-50 hover:bg-green-100 hover:text-green-700 px-2 rounded-full mt-1 border border-green-200">
+                               <span className="mr-1">$</span>
+                               {activeBets.length > 0 ? `${activeBets.length} Bets` : 'Place Bet'}
+                           </Button>
+                       </DialogTrigger>
+                       <DialogContent className="max-w-sm">
+                           <div className="space-y-4">
+                               <div className="flex items-center justify-between">
+                                   <h3 className="font-bold text-lg flex items-center gap-2">
+                                       <span className="bg-green-100 text-green-700 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">$</span>
+                                       Hole {currentHole.number} Betting
+                                   </h3>
+                               </div>
+                               
+                               <div className="space-y-2">
+                                   <div className="text-sm font-medium text-muted-foreground">Your Active Bets</div>
+                                   {activeBets.filter(b => b.initiatorId === currentUser.id || b.targetId === currentUser.id).length === 0 && (
+                                       <p className="text-sm text-muted-foreground italic">No bets active for this hole.</p>
+                                   )}
+                                   {activeBets.map(bet => {
+                                       const isInitiator = bet.initiatorId === currentUser.id;
+                                       const otherPlayerId = isInitiator ? bet.targetId : bet.initiatorId;
+                                       const otherPlayer = MOCK_PLAYERS.find(p => p.id === otherPlayerId);
+                                       
+                                       return (
+                                           <div key={bet.id} className="flex items-center justify-between p-3 bg-secondary/30 rounded border border-border">
+                                               <div className="flex items-center gap-2">
+                                                   <span className="font-bold text-sm">vs {otherPlayer?.name}</span>
+                                                   <span className={cn(
+                                                       "text-[10px] px-1.5 py-0.5 rounded font-medium uppercase",
+                                                       bet.status === 'pending' ? "bg-yellow-100 text-yellow-700" :
+                                                       bet.status === 'accepted' ? "bg-green-100 text-green-700" :
+                                                       "bg-red-100 text-red-700"
+                                                   )}>
+                                                       {bet.status}
+                                                   </span>
+                                               </div>
+                                               
+                                               {bet.status === 'pending' && !isInitiator && (
+                                                   <div className="flex gap-1">
+                                                       <Button size="sm" variant="outline" className="h-7 px-2 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => respondToBet(bet.id, 'rejected')}>Reject</Button>
+                                                       <Button size="sm" className="h-7 px-2 bg-green-600 hover:bg-green-700 text-white" onClick={() => respondToBet(bet.id, 'accepted')}>Accept</Button>
+                                                   </div>
+                                               )}
+                                               
+                                               {bet.status === 'accepted' && (
+                                                   <div className="text-xs font-bold text-green-600">$1.00</div>
+                                               )}
+                                                {bet.status === 'rejected' && (
+                                                   <div className="text-xs font-bold text-muted-foreground">$0.50 (Paid)</div>
+                                               )}
+                                           </div>
+                                       );
+                                   })}
+                               </div>
+                               
+                               <div className="pt-4 border-t border-border">
+                                   <div className="text-sm font-medium mb-2">Place New Bet</div>
+                                   <div className="grid grid-cols-2 gap-2">
+                                       {MOCK_PLAYERS.filter(p => p.id !== currentUser.id && roundBettingState.participants[p.id]).map(player => {
+                                           const hasExistingBet = activeBets.some(b => 
+                                               (b.initiatorId === currentUser.id && b.targetId === player.id) || 
+                                               (b.initiatorId === player.id && b.targetId === currentUser.id)
+                                           );
+                                           
+                                           return (
+                                               <Button 
+                                                   key={player.id}
+                                                   variant="outline"
+                                                   className="justify-start gap-2 h-auto py-2"
+                                                   disabled={hasExistingBet}
+                                                   onClick={() => placeBet(activeRoundId, currentHole.number, currentUser.id, player.id)}
+                                               >
+                                                   <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-xs font-bold shrink-0">
+                                                       {player.avatar}
+                                                   </div>
+                                                   <span className="truncate text-xs">{player.name}</span>
+                                               </Button>
+                                           );
+                                       })}
+                                   </div>
+                               </div>
+                           </div>
+                       </DialogContent>
+                   </Dialog>
+               )}
+           </div>
+
            <Button 
             variant="ghost" 
             onClick={handleNextHole}

@@ -1,6 +1,17 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { MOCK_ROUNDS, MOCK_TEAMS, Team, Round, Match } from './mockData';
 
+export interface Bet {
+  id: string;
+  roundId: string;
+  holeNumber: number;
+  initiatorId: string;
+  targetId: string;
+  amount: number; // usually 1 or 0.5
+  status: 'pending' | 'accepted' | 'rejected';
+  result?: 'initiator_won' | 'target_won' | 'push'; // derived from scores later
+}
+
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
@@ -27,6 +38,12 @@ interface DataContextType {
   setActiveCourseId: (id: string) => void;
   miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>;
   updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number) => void;
+  
+  // Betting
+  bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
+  toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
+  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string) => void;
+  respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -46,6 +63,68 @@ export function DataProvider({ children }: { children: ReactNode }) {
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
+
+  // Betting State
+  const [bettingState, setBettingState] = useState<Record<string, { participants: Record<string, number>; bets: Bet[] }>>({});
+
+  const toggleBettingParticipant = (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => {
+    setBettingState(prev => {
+        const roundState = prev[roundId] || { participants: {}, bets: [] };
+        const newParticipants = { ...roundState.participants };
+        
+        if (isParticipating) {
+            newParticipants[playerId] = startHole;
+        } else {
+            delete newParticipants[playerId];
+        }
+        
+        return {
+            ...prev,
+            [roundId]: { ...roundState, participants: newParticipants }
+        };
+    });
+  };
+
+  const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string) => {
+      setBettingState(prev => {
+          const roundState = prev[roundId] || { participants: {}, bets: [] };
+          const newBet: Bet = {
+              id: `bet-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+              roundId,
+              holeNumber,
+              initiatorId,
+              targetId,
+              amount: 1, // Default potential amount
+              status: 'pending'
+          };
+          return {
+              ...prev,
+              [roundId]: { ...roundState, bets: [...roundState.bets, newBet] }
+          };
+      });
+  };
+
+  const respondToBet = (betId: string, response: 'accepted' | 'rejected') => {
+      setBettingState(prev => {
+          const newPrev = { ...prev };
+          // Find the round containing this bet
+          for (const roundId in newPrev) {
+              const bets = newPrev[roundId].bets;
+              const betIndex = bets.findIndex(b => b.id === betId);
+              if (betIndex !== -1) {
+                  const updatedBets = [...bets];
+                  updatedBets[betIndex] = { 
+                      ...updatedBets[betIndex], 
+                      status: response,
+                      amount: response === 'rejected' ? 0.5 : 1 // 0.50 if rejected, 1.00 if accepted
+                  };
+                  newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
+                  break;
+              }
+          }
+          return newPrev;
+      });
+  };
 
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1) => {
     setMiniGameSettings(prev => {
@@ -161,7 +240,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       activeCourseId,
       setActiveCourseId,
       miniGameSettings,
-      updateMiniGameSetting
+      updateMiniGameSetting,
+      bettingState,
+      toggleBettingParticipant,
+      placeBet,
+      respondToBet
     }}>
       {children}
     </DataContext.Provider>

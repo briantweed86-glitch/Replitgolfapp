@@ -20,7 +20,8 @@ import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 
 export default function Dashboard() {
   const { currentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState } = useData();
+  const bettingSettings = bettingState;
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -562,6 +563,53 @@ export default function Dashboard() {
       .sort((a, b) => b.score - a.score);
 
   const topMiniGameScore = sortedMiniGameLeaders[0]?.score || 0;
+  
+  // --- Betting Leaderboard Calculation ---
+  const bettingPoints: Record<string, number> = {};
+  
+  // Initialize balances for all participating players
+  Object.keys(bettingSettings).forEach(roundId => {
+      const roundState = bettingSettings[roundId];
+      if (!roundState) return;
+      
+      // Starting balance for participants
+      Object.entries(roundState.participants).forEach(([playerId, startHole]) => {
+          const startingBalance = 19 - startHole; // E.g. Start Hole 1 -> 18 holes left (19-1) = 18. Start Hole 7 -> 12 holes left.
+          bettingPoints[playerId] = (bettingPoints[playerId] || 0) + startingBalance;
+      });
+      
+      // Process bets
+      roundState.bets.forEach(bet => {
+          if (bet.status === 'rejected') {
+              // Initiator +0.5, Target -0.5 (Wait, reject means Initiator wins 0.50? "If rejected: Bettor wins $0.50, Rejecting player loses $0.50")
+              bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) + 0.5;
+              bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) - 0.5;
+          } else if (bet.status === 'accepted') {
+              // Check scores to determine winner
+              const initiatorScore = scores[`${bet.roundId}-${bet.initiatorId}-${bet.holeNumber}`];
+              const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
+              
+              if (initiatorScore !== undefined && targetScore !== undefined) {
+                  if (initiatorScore < targetScore) {
+                      // Initiator wins
+                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) + 1;
+                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) - 1;
+                  } else {
+                      // Target wins (Tie goes to target)
+                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) + 1;
+                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) - 1;
+                  }
+              }
+          }
+      });
+  });
+  
+  const sortedBettingLeaders = Object.entries(bettingPoints)
+    .map(([playerId, score]) => ({
+        player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+        score
+    }))
+    .sort((a, b) => b.score - a.score);
 
   // --- Win Probability Chart Logic ---
   const calculateWinProbability = () => {
@@ -1118,6 +1166,46 @@ export default function Dashboard() {
           </div>
         </div>
 
+
+        {/* Betting Leaderboard */}
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <div className="flex items-center gap-2">
+               <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center text-green-700">
+                  <span className="font-bold text-xs">$</span>
+               </div>
+               <h2 className="text-lg font-serif font-semibold">Betting Scoreboard</h2>
+            </div>
+          </div>
+          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+            <CardContent className="p-0 divide-y divide-border">
+              {sortedBettingLeaders.map(({ player, score }, index) => {
+                const isPositive = score >= 0;
+                return (
+                  <div key={player.id} className="flex items-center justify-between p-3">
+                    <div className="flex items-center gap-3">
+                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                      <div className="flex items-center gap-2">
+                        <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
+                          {player.avatar}
+                        </div>
+                        <span className="text-sm font-medium text-foreground">{player.name}</span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1 text-sm">
+                      <span className={cn("font-bold", isPositive ? "text-green-600" : "text-red-600")}>
+                        {score < 0 ? '-' : ''}${Math.abs(score).toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+              {sortedBettingLeaders.length === 0 && (
+                  <div className="p-4 text-center text-muted-foreground text-sm">No active bets yet. Enable Betting in Games tab.</div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
 
         {/* Games & Mini Games Summary */}
         <div className="space-y-2">
