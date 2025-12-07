@@ -581,44 +581,57 @@ export default function Dashboard() {
   
   // --- Betting Leaderboard Calculation ---
   const bettingPoints: Record<string, number> = {};
+  const participatingPlayers = new Set<string>();
+
+  // 1. Identify all players who have EVER participated in betting across all rounds
+  Object.keys(bettingSettings).forEach(roundId => {
+      const roundState = bettingSettings[roundId];
+      if (roundState && roundState.participants) {
+          Object.keys(roundState.participants).forEach(pid => participatingPlayers.add(pid));
+      }
+  });
+
+  // 2. Initialize points for these players (default 0)
+  participatingPlayers.forEach(pid => {
+      bettingPoints[pid] = 0;
+  });
   
-  // Initialize balances for all participating players
+  // 3. Calculate scores across ALL rounds
   Object.keys(bettingSettings).forEach(roundId => {
       const roundState = bettingSettings[roundId];
       if (!roundState) return;
       
-      // Starting balance for participants
+      // Starting balance for participants in this specific round
       Object.entries(roundState.participants).forEach(([playerId, startHole]) => {
-          const startingBalance = 19 - startHole; // E.g. Start Hole 1 -> 18 holes left (19-1) = 18. Start Hole 7 -> 12 holes left.
+          const startingBalance = 19 - startHole; 
           bettingPoints[playerId] = (bettingPoints[playerId] || 0) + startingBalance;
       });
       
       // Process bets
       roundState.bets.forEach(bet => {
+          // Ensure players involved in bets are tracked (even if not explicitly in participants list for some reason)
+          if (bettingPoints[bet.initiatorId] === undefined) bettingPoints[bet.initiatorId] = 0;
+          if (bettingPoints[bet.targetId] === undefined) bettingPoints[bet.targetId] = 0;
+
           if (bet.status === 'rejected') {
-              // Initiator +0.5, Target -0.5 (Wait, reject means Initiator wins 0.50? "If rejected: Bettor wins $0.50, Rejecting player loses $0.50")
-              bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) + 0.5;
-              bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) - 0.5;
+              bettingPoints[bet.initiatorId] += 0.5;
+              bettingPoints[bet.targetId] -= 0.5;
           } else if (bet.status === 'accepted') {
-              // Check scores to determine winner
               const initiatorScore = scores[`${bet.roundId}-${bet.initiatorId}-${bet.holeNumber}`];
               const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
               
               if (initiatorScore !== undefined && targetScore !== undefined) {
                   const amount = bet.amount || 1;
                   if (initiatorScore < targetScore) {
-                      // Initiator wins
-                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) + amount;
-                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) - amount;
+                      bettingPoints[bet.initiatorId] += amount;
+                      bettingPoints[bet.targetId] -= amount;
                   } else if (initiatorScore > targetScore) {
-                      // Target wins
-                      bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) + amount;
-                      bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) - amount;
+                      bettingPoints[bet.targetId] += amount;
+                      bettingPoints[bet.initiatorId] -= amount;
                   } else {
-                       // Tie
-                       // Rule: "Tie/Loss = Pay $1". So Initiator pays on tie.
-                       bettingPoints[bet.targetId] = (bettingPoints[bet.targetId] || 0) + amount;
-                       bettingPoints[bet.initiatorId] = (bettingPoints[bet.initiatorId] || 0) - amount;
+                       // Tie - Initiator pays (as per rules in games.tsx/summary)
+                       bettingPoints[bet.targetId] += amount;
+                       bettingPoints[bet.initiatorId] -= amount;
                   }
               }
           }
@@ -630,6 +643,7 @@ export default function Dashboard() {
         player: MOCK_PLAYERS.find(p => p.id === playerId)!,
         score
     }))
+    .filter(item => item.player) // Safety check
     .sort((a, b) => b.score - a.score);
 
   // --- Win Probability Chart Logic ---
