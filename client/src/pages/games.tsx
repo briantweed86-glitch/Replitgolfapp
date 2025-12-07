@@ -841,7 +841,9 @@ export default function Games() {
                </div>
 
                {/* Pairing Setup Component */}
-               <PairingSetup roundId={round.id} />
+               {round.gameType !== 'Stroke Play' && (
+                  <PairingSetup roundId={round.id} />
+               )}
              </div>
           ))}
         </div>
