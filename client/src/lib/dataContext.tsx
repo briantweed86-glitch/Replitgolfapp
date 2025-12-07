@@ -58,8 +58,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
   const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
   const [isTeamsLocked, setTeamsLocked] = useState(true);
-  const [activeRoundId, setActiveRoundId] = useState('r3');
-  const [activeCourseId, setActiveCourseId] = useState('love');
+  const [activeRoundId, setActiveRoundId] = useState('r1');
+  const [activeCourseId, setActiveCourseId] = useState('norman');
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
