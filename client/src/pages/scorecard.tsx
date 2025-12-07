@@ -36,8 +36,24 @@ export default function Scorecard() {
     setActiveRoundId,
     activeCourseId,
     setActiveCourseId,
-    teams
+    teams,
+    miniGameSettings
   } = useData();
+
+  // Mini Game Settings for current round
+  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+  const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
+
+  // Helper to check if a specific game is enabled for the current hole
+  const isGameEnabledForHole = (gameId: string) => {
+      if (!isMiniGamesMasterEnabled) return false;
+      const gameSetting = currentMiniGameSettings.games[gameId];
+      if (!gameSetting || !gameSetting.enabled) return false;
+      
+      // Check if current hole is eligible based on startHole
+      // currentHole.number is 1-18
+      return currentHole.number >= gameSetting.startHole;
+  };
 
   // Use global active round/course
   const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
@@ -602,7 +618,7 @@ export default function Scorecard() {
                 {/* Expanded Hole-by-Hole Scores & Drive/Pin Distance Input */}
                 <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
                      {/* Longest Drive Input for Par 5s */}
-                     {currentHole.par === 5 && (
+                     {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
                         <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                             <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                 <Trophy size={12} className="text-green-600" /> Drive Distance
@@ -622,7 +638,7 @@ export default function Scorecard() {
                      )}
 
                      {/* Closest to Pin Input for Par 3s */}
-                     {currentHole.par === 3 && (
+                     {currentHole.par === 3 && isGameEnabledForHole('closest-pin') && (
                         <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                             <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                 <Target size={12} className="text-red-600" /> Pin Distance
@@ -642,6 +658,7 @@ export default function Scorecard() {
                      )}
 
                      {/* Lost Balls Input - Any Hole */}
+                     {isGameEnabledForHole('lost-balls') && (
                      <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                         <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                             <AlertOctagon size={12} className="text-amber-600" /> Lost Balls
@@ -658,6 +675,7 @@ export default function Scorecard() {
                             />
                         </div>
                      </div>
+                     )}
 
                      <div className="overflow-x-auto">
                         <div className="flex gap-2 min-w-max">

@@ -439,12 +439,27 @@ function PairingSetup({ roundId }: { roundId: string }) {
 
 
 function MiniGamesSection() {
-  const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting } = useData();
+  const { driveDistances, closestPinDistances, lostBalls, activeRoundId, miniGameSettings, updateMiniGameSetting, playerHoles } = useData();
+  const { currentUser } = useUser();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
 
   // Get settings for current active round
   const currentSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   const isMasterEnabled = currentSettings.master;
+
+  const handleToggleGame = (gameId: string, isEnabled: boolean) => {
+      // Determine the start hole. 
+      // If enabling, start from current hole of the user + 1 (or current hole if unplayed? Let's use current hole index + 1 for hole number)
+      // If disabling, it doesn't matter, but we can keep the old start hole or reset.
+      
+      const currentHoleIndex = playerHoles[currentUser.id] || 0;
+      // Hole number is 1-based. 
+      // If I'm on index 0 (Hole 1), startHole should be 1.
+      // If I'm on index 9 (Hole 10), startHole should be 10.
+      const startHole = currentHoleIndex + 1;
+      
+      updateMiniGameSetting(activeRoundId, gameId, isEnabled, startHole);
+  };
 
   // Calculate Leaderboards
   const calculateLeaderboard = (gameId: string) => {
@@ -586,7 +601,8 @@ function MiniGamesSection() {
           {games.map((game) => {
             const leaderboard = calculateLeaderboard(game.id);
             const isExpanded = expandedGame === game.id;
-            const isGameEnabled = currentSettings.games[game.id] || false;
+            const gameSetting = currentSettings.games[game.id];
+            const isGameEnabled = gameSetting?.enabled || false;
             
             // For static games like Putting, we might mock the leaderboard or hide it if no logic yet
             const showLeaderboard = game.id === 'longest-drive' || game.id === 'closest-pin' || game.id === 'lost-balls';
@@ -628,11 +644,16 @@ function MiniGamesSection() {
                     </div>
 
                     {/* Toggle Section */}
-                    <div className="w-16 flex items-center justify-center bg-secondary/10">
+                    <div className="w-16 flex items-center justify-center bg-secondary/10 flex-col gap-1">
                         <Switch 
                             checked={isGameEnabled}
-                            onCheckedChange={(val) => updateMiniGameSetting(activeRoundId, game.id, val)}
+                            onCheckedChange={(val) => handleToggleGame(game.id, val)}
                         />
+                        {isGameEnabled && gameSetting?.startHole > 1 && (
+                            <span className="text-[9px] text-muted-foreground font-mono">
+                                fr H{gameSetting.startHole}
+                            </span>
+                        )}
                     </div>
                 </div>
 
