@@ -106,6 +106,9 @@ export default function Scorecard() {
        // currentScore defaults to Par above, so delta works perfectly.
     }
     
+    // Limit max score to double par
+    newScore = Math.min(newScore, currentHole.par * 2);
+    
     newScore = Math.max(1, newScore);
     updateGlobalScore(key, newScore);
   };
@@ -122,6 +125,9 @@ export default function Scorecard() {
     if (scores[key] === undefined) {
        // logic for undefined start
     }
+    
+    // Limit max score to double par
+    newScore = Math.min(newScore, currentHole.par * 2);
     
     newScore = Math.max(1, newScore);
 
