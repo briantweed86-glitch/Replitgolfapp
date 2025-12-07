@@ -82,15 +82,18 @@ export default function Scorecard() {
   const isBettingParticipating = !!roundBettingState.participants[currentUser.id];
   const activeBets = roundBettingState.bets.filter(b => b.holeNumber === currentHole.number);
 
-  // Calculate Betting Balances
+  // Calculate Betting Balances (Only for Active Round)
   const bettingBalances: Record<string, number> = {};
-  Object.keys(bettingState).forEach(rId => {
-      const rState = bettingState[rId];
-      if (!rState) return;
+  const rState = bettingState[activeRoundId];
+  
+  if (rState) {
+      // Initialize with starting balance
       Object.entries(rState.participants).forEach(([pid, startHole]) => {
           const startingBalance = 19 - startHole; 
           bettingBalances[pid] = (bettingBalances[pid] || 0) + startingBalance;
       });
+      
+      // Process bets for this round
       rState.bets.forEach(bet => {
           if (bet.status === 'rejected') {
               bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + 0.5;
@@ -100,17 +103,22 @@ export default function Scorecard() {
               const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
               
               if (initiatorScore !== undefined && targetScore !== undefined) {
+                  const amount = bet.amount || 1;
                   if (initiatorScore < targetScore) {
-                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + 1;
-                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) - 1;
+                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + amount;
+                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) - amount;
+                  } else if (initiatorScore > targetScore) {
+                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) + amount;
+                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) - amount;
                   } else {
-                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) + 1;
-                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) - 1;
+                      // Tie
+                       bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) + amount;
+                       bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) - amount;
                   }
               }
           }
       });
-  });
+  }
 
   // Update global player hole tracking
   useEffect(() => {
