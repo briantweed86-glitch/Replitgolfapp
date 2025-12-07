@@ -1323,20 +1323,6 @@ export default function Dashboard() {
                            <span className="text-sm font-bold text-green-600">+3.0</span>
                         </div>
                      </div>
-                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
-                        <span className="text-xs font-bold text-foreground">Birdie</span>
-                        <div className="flex justify-between items-end mt-1">
-                           <span className="text-[10px] text-muted-foreground">Any Hole</span>
-                           <span className="text-sm font-bold text-green-600">+2.0</span>
-                        </div>
-                     </div>
-                     <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
-                        <span className="text-xs font-bold text-foreground">Par</span>
-                        <div className="flex justify-between items-end mt-1">
-                           <span className="text-[10px] text-muted-foreground">Any Hole</span>
-                           <span className="text-sm font-bold text-blue-600">+0.5</span>
-                        </div>
-                     </div>
                      <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
                         <div className="flex justify-between items-start">
                            <span className="text-xs font-bold text-red-900">Lost Ball</span>
