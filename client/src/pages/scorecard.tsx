@@ -1012,15 +1012,15 @@ export default function Scorecard() {
                                 <Trophy size={12} className="text-green-600" /> Drive Distance
                             </span>
                             <div className="flex items-center gap-2">
-                                <Input 
-                                    type="number" 
-                                    placeholder="Yards" 
-                                    className="h-7 w-20 text-right text-xs"
-                                    value={driveDist || ''}
-                                    onChange={(e) => handleDriveDistanceChange(player.id, e.target.value)}
+                                <NumberPickerDialog 
+                                    title="Drive Distance"
+                                    value={driveDist}
+                                    onChange={(val) => handleDriveDistanceChange(player.id, val.toString())}
+                                    min={1}
+                                    max={400}
+                                    unit="yds"
                                     disabled={!canEdit}
                                 />
-                                <span className="text-[10px] text-muted-foreground">yds</span>
                             </div>
                         </div>
                      )}
@@ -1032,15 +1032,15 @@ export default function Scorecard() {
                                 <Target size={12} className="text-red-600" /> Pin Distance
                             </span>
                             <div className="flex items-center gap-2">
-                                <Input 
-                                    type="number" 
-                                    placeholder="Feet" 
-                                    className="h-7 w-20 text-right text-xs"
-                                    value={pinDist || ''}
-                                    onChange={(e) => handleClosestPinDistanceChange(player.id, e.target.value)}
+                                <NumberPickerDialog 
+                                    title="Pin Distance"
+                                    value={pinDist}
+                                    onChange={(val) => handleClosestPinDistanceChange(player.id, val.toString())}
+                                    min={1}
+                                    max={50}
+                                    unit="ft"
                                     disabled={!canEdit}
                                 />
-                                <span className="text-[10px] text-muted-foreground">ft</span>
                             </div>
                         </div>
                      )}
@@ -1112,5 +1112,83 @@ export default function Scorecard() {
         {/* Save Button Removed - Auto Save */}
       </div>
     </Layout>
+  );
+}
+
+function NumberPickerDialog({ 
+  title, 
+  value, 
+  onChange, 
+  min, 
+  max, 
+  unit,
+  disabled
+}: { 
+  title: string; 
+  value: number | undefined; 
+  onChange: (val: number) => void; 
+  min: number; 
+  max: number; 
+  unit: string;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  
+  // Create array of numbers
+  const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  
+  // Scroll to value on open
+  useEffect(() => {
+      if (open && value) {
+          // Simple timeout to allow render
+          setTimeout(() => {
+             const selectedEl = document.getElementById(`option-${value}-${unit}`);
+             if (selectedEl) {
+                 selectedEl.scrollIntoView({ block: 'center' });
+             }
+          }, 100);
+      }
+  }, [open, value, unit]);
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button 
+            variant="outline" 
+            size="sm" 
+            className="h-7 min-w-[5rem] justify-between text-xs px-2 bg-background"
+            disabled={disabled}
+        >
+            <span className="font-medium">{value ? value : '-'}</span>
+            <span className="text-muted-foreground opacity-70 ml-1">{unit}</span>
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-w-[300px] p-0 gap-0 overflow-hidden bg-card border-border">
+          <div className="p-3 border-b border-border bg-muted/30 text-center">
+              <h3 className="font-bold text-sm">{title}</h3>
+          </div>
+          <ScrollArea className="h-[300px] w-full">
+              <div className="flex flex-col p-1">
+                  {options.map(opt => (
+                      <Button
+                        key={opt}
+                        id={`option-${opt}-${unit}`}
+                        variant={value === opt ? "default" : "ghost"}
+                        className={cn(
+                            "w-full justify-center py-3 text-lg h-auto mb-1", 
+                            value === opt ? "font-bold" : "font-normal text-muted-foreground hover:text-foreground"
+                        )}
+                        onClick={() => {
+                            onChange(opt);
+                            setOpen(false);
+                        }}
+                      >
+                          {opt} <span className="text-xs ml-1 opacity-50 font-normal">{unit}</span>
+                      </Button>
+                  ))}
+              </div>
+          </ScrollArea>
+      </DialogContent>
+    </Dialog>
   );
 }
