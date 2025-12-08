@@ -714,7 +714,9 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                 </div>
                 <div className="flex items-center gap-3">
                     <div className="text-right mr-2 hidden sm:block">
-                        <div className="text-xs font-bold text-green-600">Start with $18</div>
+                        <div className="text-xs font-bold text-green-600">
+                            Wallet: ${(funds[currentUser.id] || 0).toFixed(2)}
+                        </div>
                     </div>
                     {expandedGame === 'betting' ? <ChevronUp size={20} className="text-muted-foreground" /> : <ChevronDown size={20} className="text-muted-foreground" />}
                 </div>
@@ -723,7 +725,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
             {expandedGame === 'betting' && (
                 <div className="px-4 pb-4 pt-2 border-t border-border bg-white animate-in slide-in-from-top-2 duration-200">
                     <div className="mb-3 text-xs text-muted-foreground bg-muted/50 p-2 rounded">
-                        Toggle players participating in the betting game. Players start with $1 per remaining hole.
+                        Toggle players participating in the betting game. Players can add funds anytime from their profile.
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
