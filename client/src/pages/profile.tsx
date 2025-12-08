@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -15,14 +15,27 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, settleDebt, scores } = useData();
+  const { teams, rounds, bettingState, settlements, settleDebt, scores, funds, addFunds } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
+  
+  // Fund Adding State
+  const [addFundsOpen, setAddFundsOpen] = useState(false);
+  const [amountToAdd, setAmountToAdd] = useState('10');
 
   // Local state for form editing
   const [formData, setFormData] = useState({
@@ -31,6 +44,28 @@ export default function Profile() {
     email: currentUser.email || '',
     image: currentUser.image
   });
+  
+  const currentFunds = funds[currentUser.id] || 0;
+
+  const handleAddFunds = () => {
+      const amount = parseFloat(amountToAdd);
+      if (isNaN(amount) || amount <= 0) {
+          toast({
+              title: "Invalid Amount",
+              description: "Please enter a valid positive amount.",
+              variant: "destructive"
+          });
+          return;
+      }
+      
+      addFunds(currentUser.id, amount);
+      setAddFundsOpen(false);
+      setAmountToAdd('10');
+      toast({
+          title: "Funds Added",
+          description: `$${amount} has been added to your betting wallet.`,
+      });
+  };
   
   // --- Bank / Betting Logic ---
   const calculateBank = () => {
@@ -78,6 +113,7 @@ export default function Profile() {
 
     return bettingPoints;
   };
+
 
   const netWinnings = calculateBank();
   
@@ -367,15 +403,65 @@ export default function Profile() {
             <CardHeader className="bg-muted/30 pb-4">
                 <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
-                        <DollarSign size={20} className="text-green-600" />
-                        <CardTitle>Bank</CardTitle>
+                        <Wallet size={20} className="text-primary" />
+                        <CardTitle>Wallet & Bets</CardTitle>
                     </div>
-                    <Badge variant={totalOutstanding >= 0 ? 'default' : 'destructive'} className={totalOutstanding >= 0 ? "bg-green-600 hover:bg-green-700" : ""}>
-                        {totalOutstanding >= 0 ? '+' : ''}${totalOutstanding.toFixed(2)}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-lg px-3 py-1 bg-background">
+                            ${currentFunds.toFixed(2)}
+                        </Badge>
+                        <Dialog open={addFundsOpen} onOpenChange={setAddFundsOpen}>
+                            <DialogTrigger asChild>
+                                <Button size="sm" className="gap-1">
+                                    <Plus size={16} /> Add Funds
+                                </Button>
+                            </DialogTrigger>
+                            <DialogContent>
+                                <DialogHeader>
+                                    <DialogTitle>Add Funds to Wallet</DialogTitle>
+                                    <DialogDescription>
+                                        Add money to your betting wallet. This will be available for placing bets.
+                                    </DialogDescription>
+                                </DialogHeader>
+                                <div className="py-4">
+                                    <div className="flex items-center gap-4">
+                                        <Label htmlFor="amount" className="text-right">
+                                            Amount ($)
+                                        </Label>
+                                        <Input
+                                            id="amount"
+                                            type="number"
+                                            value={amountToAdd}
+                                            onChange={(e) => setAmountToAdd(e.target.value)}
+                                            className="col-span-3"
+                                        />
+                                    </div>
+                                    <div className="flex gap-2 mt-4 justify-center">
+                                        {[10, 20, 50, 100].map(val => (
+                                            <Button 
+                                                key={val} 
+                                                variant="outline" 
+                                                size="sm" 
+                                                onClick={() => setAmountToAdd(val.toString())}
+                                                className={amountToAdd === val.toString() ? 'border-primary bg-primary/5' : ''}
+                                            >
+                                                ${val}
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <DialogFooter>
+                                    <Button onClick={handleAddFunds}>Add Funds</Button>
+                                </DialogFooter>
+                            </DialogContent>
+                        </Dialog>
+                    </div>
                 </div>
             </CardHeader>
             <CardContent className="p-0">
+                <div className="p-4 bg-muted/10 border-b border-border">
+                    <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">Lifetime Winnings/Losses</h3>
+                </div>
                 {activeBankPlayers.length > 0 ? (
                     <div className="divide-y divide-border">
                         {activeBankPlayers.map(item => (

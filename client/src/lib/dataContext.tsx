@@ -8,13 +8,16 @@ export interface Bet {
   initiatorId: string;
   targetId: string;
   amount: number; // usually 1 or 0.5
-  status: 'pending' | 'accepted' | 'rejected';
+  status: 'pending' | 'accepted' | 'rejected' | 'void';
+  createdAt: number;
   result?: 'initiator_won' | 'target_won' | 'push'; // derived from scores later
 }
 
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
+  funds: Record<string, number>; // playerId -> current wallet balance
+  addFunds: (playerId: string, amount: number) => void;
   updateRoundGameType: (roundId: string, gameType: string) => void;
   updateTeamName: (teamId: string, name: string) => void;
   setTeams: (teams: Team[]) => void;
@@ -47,7 +50,7 @@ interface DataContextType {
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
   settlements: Record<string, number>; // playerId -> total amount paid to me
   toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
-  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string) => void;
+  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number) => void;
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
   settleDebt: (playerId: string, amount: number) => void;
 }
@@ -57,6 +60,7 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 export function DataProvider({ children }: { children: ReactNode }) {
   const [rounds, setRounds] = useState(MOCK_ROUNDS);
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
+  const [funds, setFunds] = useState<Record<string, number>>({});
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
@@ -78,6 +82,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     'r3': 'pending',
     'r4': 'pending'
   });
+
+  const addFunds = (playerId: string, amount: number) => {
+    setFunds(prev => ({
+        ...prev,
+        [playerId]: (prev[playerId] || 0) + amount
+    }));
+  };
 
   const startRound = (roundId: string) => {
     setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
@@ -156,7 +167,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string) => {
+  const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number) => {
       setBettingState(prev => {
           const roundState = prev[roundId] || { participants: {}, bets: [] };
           const newBet: Bet = {
@@ -165,8 +176,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
               holeNumber,
               initiatorId,
               targetId,
-              amount: 1, // Default potential amount
-              status: 'pending'
+              amount: amount,
+              status: 'pending',
+              createdAt: Date.now()
           };
           return {
               ...prev,
@@ -183,11 +195,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
               const bets = newPrev[roundId].bets;
               const betIndex = bets.findIndex(b => b.id === betId);
               if (betIndex !== -1) {
+                  const bet = bets[betIndex];
+                  
+                  // Handle money transfer if accepted
+                  if (response === 'accepted') {
+                      // Check if bet is expired (2 mins)
+                      if (Date.now() - bet.createdAt > 2 * 60 * 1000) {
+                          const updatedBets = [...bets];
+                          updatedBets[betIndex] = { ...bet, status: 'void' };
+                          newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
+                          break;
+                      }
+                  }
+
                   const updatedBets = [...bets];
                   updatedBets[betIndex] = { 
                       ...updatedBets[betIndex], 
-                      status: response,
-                      amount: response === 'rejected' ? 0.5 : 1 // 0.50 if rejected, 1.00 if accepted
+                      status: response
                   };
                   newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
                   break;
@@ -296,6 +320,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     <DataContext.Provider value={{ 
       rounds, 
       teams, 
+      funds,
+      addFunds,
       scores,
       driveDistances,
       closestPinDistances,

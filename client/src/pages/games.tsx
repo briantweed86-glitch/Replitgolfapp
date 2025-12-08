@@ -4,7 +4,8 @@ import { GameType, MOCK_PLAYERS, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play, CheckCircle, RotateCcw } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play, CheckCircle, RotateCcw, Plus } from 'lucide-react';
 import { toast } from "sonner";
 import {
   DropdownMenu,
@@ -508,9 +509,20 @@ function ParticipantsDialog({
 
 
 function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
-  const { driveDistances, closestPinDistances, lostBalls, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant } = useData();
+  const { driveDistances, closestPinDistances, lostBalls, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant, placeBet, respondToBet, funds, scores } = useData();
   const { currentUser } = useUser();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
+  
+  // Local state for betting
+  const [betTarget, setBetTarget] = useState<string>('');
+  const [betAmount, setBetAmount] = useState<string>('1');
+  const [betHole, setBetHole] = useState<number>(1);
+
+  // Initialize bet hole to current hole
+  useEffect(() => {
+    const currentHoleIndex = playerHoles[currentUser.id] || 0;
+    setBetHole(currentHoleIndex + 1);
+  }, [playerHoles, currentUser.id]);
 
   // Get settings for this round
   const currentSettings = miniGameSettings[round.id] || { master: false, games: {} };
@@ -518,6 +530,47 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
   
   // Betting Settings
   const roundBettingState = bettingState[round.id] || { participants: {}, bets: [] };
+
+  // Filter for pending bets involving me
+  const myPendingBets = roundBettingState.bets.filter(b => 
+    (b.targetId === currentUser.id && b.status === 'pending') ||
+    (b.initiatorId === currentUser.id && b.status === 'pending')
+  );
+
+  const handlePlaceBet = () => {
+      const amount = parseFloat(betAmount);
+      if (isNaN(amount) || amount <= 0) {
+          toast("Please enter a valid amount.");
+          return;
+      }
+      
+      const myFunds = funds[currentUser.id] || 0;
+      if (myFunds < amount) {
+          toast("Insufficient funds! Please add funds to your wallet in Profile.");
+          return;
+      }
+      
+      if (!betTarget) {
+          toast("Please select a player to bet against.");
+          return;
+      }
+
+      placeBet(round.id, betHole, currentUser.id, betTarget, amount);
+      toast(`Bet request sent to ${getPlayer(betTarget)?.name} for $${amount}`);
+      setBetTarget('');
+  };
+
+  const checkExpiration = (timestamp: number) => {
+      const diff = Date.now() - timestamp;
+      return diff > 2 * 60 * 1000; // 2 minutes
+  };
+
+  // Force re-render every second to update timers
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+      const timer = setInterval(() => setTick(t => t + 1), 1000);
+      return () => clearInterval(timer);
+  }, []);
 
   const handleToggleGame = (gameId: string, isEnabled: boolean) => {
       const currentHoleIndex = playerHoles[currentUser.id] || 0;
@@ -697,12 +750,14 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                     </div>
                     <div>
                         <div className="font-bold text-foreground">Betting</div>
-                        <div className="text-xs text-muted-foreground">Side bets per hole</div>
+                        <div className="text-xs text-muted-foreground">Peer-to-peer bets</div>
                     </div>
                 </div>
                 <div className="flex items-center gap-3">
                     <div className="text-right mr-2 hidden sm:block">
-                        <div className="text-xs font-bold text-green-600">Start with $18</div>
+                        <div className="text-xs font-bold text-green-600">
+                            Wallet: ${(funds[currentUser.id] || 0).toFixed(2)}
+                        </div>
                     </div>
                     {expandedGame === 'betting' ? <ChevronUp size={20} className="text-muted-foreground" /> : <ChevronDown size={20} className="text-muted-foreground" />}
                 </div>
@@ -710,29 +765,127 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
             
             {expandedGame === 'betting' && (
                 <div className="px-4 pb-4 pt-2 border-t border-border bg-white animate-in slide-in-from-top-2 duration-200">
-                    <div className="mb-3 text-xs text-muted-foreground bg-muted/50 p-2 rounded">
-                        Toggle players participating in the betting game. Players start with $1 per remaining hole.
+                    
+                    {/* Active/Pending Bets List */}
+                    {myPendingBets.length > 0 && (
+                        <div className="mb-4 space-y-2">
+                            <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-2">Pending Bets</h4>
+                            {myPendingBets.map(bet => {
+                                const isInitiator = bet.initiatorId === currentUser.id;
+                                const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
+                                const opponent = getPlayer(opponentId);
+                                const isExpired = checkExpiration(bet.createdAt);
+                                const timeLeft = Math.max(0, 120 - Math.floor((Date.now() - bet.createdAt) / 1000));
+                                
+                                return (
+                                    <div key={bet.id} className="bg-yellow-50 border border-yellow-200 rounded p-3 flex flex-col gap-2">
+                                        <div className="flex justify-between items-center">
+                                            <div className="text-sm">
+                                                <span className="font-bold">{isInitiator ? 'You' : opponent?.name}</span> bet <span className="font-bold">${bet.amount}</span> on Hole {bet.holeNumber}
+                                            </div>
+                                            <div className="text-xs font-mono bg-white px-2 py-1 rounded border border-yellow-100">
+                                                {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+                                            </div>
+                                        </div>
+                                        
+                                        {!isInitiator && !isExpired && (
+                                            <div className="flex gap-2 mt-1">
+                                                <Button 
+                                                    size="sm" 
+                                                    className="flex-1 bg-green-600 hover:bg-green-700 h-8 text-xs"
+                                                    onClick={() => respondToBet(bet.id, 'accepted')}
+                                                >
+                                                    Accept (${bet.amount})
+                                                </Button>
+                                                <Button 
+                                                    size="sm" 
+                                                    variant="outline" 
+                                                    className="flex-1 h-8 text-xs border-red-200 text-red-600 hover:bg-red-50"
+                                                    onClick={() => respondToBet(bet.id, 'rejected')}
+                                                >
+                                                    Reject
+                                                </Button>
+                                            </div>
+                                        )}
+                                        {isInitiator && !isExpired && (
+                                            <div className="text-xs text-muted-foreground italic text-center">Waiting for opponent...</div>
+                                        )}
+                                        {isExpired && (
+                                            <div className="text-xs text-red-500 font-bold text-center bg-red-50 p-1 rounded">Expired / Void</div>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {/* Place New Bet Form */}
+                    <div className="bg-muted/30 p-4 rounded-lg border border-border">
+                        <h4 className="text-sm font-bold mb-3 flex items-center gap-2">
+                            <Plus size={14} /> Place New Bet
+                        </h4>
+                        
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                            <div className="space-y-1">
+                                <label className="text-xs text-muted-foreground">Opponent</label>
+                                <Select value={betTarget} onValueChange={setBetTarget}>
+                                    <SelectTrigger className="h-9 text-xs">
+                                        <SelectValue placeholder="Select player" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {MOCK_PLAYERS.filter(p => p.id !== currentUser.id).map(p => (
+                                            <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-1">
+                                <label className="text-xs text-muted-foreground">Hole</label>
+                                <Select value={betHole.toString()} onValueChange={(v) => setBetHole(parseInt(v))}>
+                                    <SelectTrigger className="h-9 text-xs">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {Array.from({ length: 18 }, (_, i) => i + 1).map(h => (
+                                            <SelectItem key={h} value={h.toString()}>Hole {h}</SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        </div>
+                        
+                        <div className="space-y-1 mb-4">
+                            <label className="text-xs text-muted-foreground flex justify-between">
+                                <span>Amount ($)</span>
+                                <span className="text-[10px] text-primary">Max: ${(funds[currentUser.id] || 0).toFixed(2)}</span>
+                            </label>
+                            <div className="flex gap-2">
+                                <Input 
+                                    type="number" 
+                                    value={betAmount} 
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBetAmount(e.target.value)}
+                                    className="h-9"
+                                    min="1"
+                                />
+                                {[1, 5, 10, 20].map(amt => (
+                                    <Button 
+                                        key={amt} 
+                                        variant="outline" 
+                                        size="sm" 
+                                        className={`h-9 w-9 p-0 ${betAmount === amt.toString() ? 'border-primary bg-primary/5' : ''}`}
+                                        onClick={() => setBetAmount(amt.toString())}
+                                    >
+                                        ${amt}
+                                    </Button>
+                                ))}
+                            </div>
+                        </div>
+                        
+                        <Button className="w-full bg-green-600 hover:bg-green-700" onClick={handlePlaceBet}>
+                            Send Bet Request
+                        </Button>
                     </div>
                     
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        {MOCK_PLAYERS.map(player => {
-                            const isParticipating = !!roundBettingState.participants[player.id];
-                            const startHole = roundBettingState.participants[player.id];
-                            
-                            return (
-                                <div key={player.id} className="flex items-center justify-between p-2 rounded border border-border">
-                                    <span className="font-medium text-sm">{player.name}</span>
-                                    <div className="flex items-center gap-2">
-                                        {isParticipating && <span className="text-xs text-muted-foreground">Hole {startHole}</span>}
-                                        <Switch 
-                                            checked={isParticipating}
-                                            onCheckedChange={(checked) => handleToggleBettingPlayer(player.id, checked)}
-                                        />
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
                 </div>
             )}
           </Card>
