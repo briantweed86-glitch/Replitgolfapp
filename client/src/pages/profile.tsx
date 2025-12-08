@@ -38,7 +38,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -108,11 +108,45 @@ export default function Profile() {
       });
   };
 
-  const filteredDeposits = deposits
-      .filter(d => bankerView === 'all' ? true : d.playerId === currentUser.id)
-      .sort((a, b) => b.timestamp - a.timestamp);
+  const allTransactions = [
+      ...deposits.map(d => ({
+          id: d.id,
+          timestamp: d.timestamp,
+          type: 'deposit' as const,
+          amount: d.amount,
+          player: MOCK_PLAYERS.find(p => p.id === d.playerId),
+          status: d.status,
+          raw: d
+      })),
+      ...tabTransactions.map(t => ({
+          id: t.id,
+          timestamp: t.timestamp,
+          type: 'tab' as const,
+          amount: t.totalAmount,
+          player: MOCK_PLAYERS.find(p => p.id === t.initiatorId),
+          description: `Tab (${t.categories.join(', ')})`,
+          raw: t
+      })),
+      ...paymentHistory.map(p => ({
+          id: p.id,
+          timestamp: p.timestamp,
+          type: 'payment' as const,
+          amount: p.amount,
+          player: MOCK_PLAYERS.find(pl => pl.id === p.fromId),
+          target: MOCK_PLAYERS.find(pl => pl.id === p.toId),
+          raw: p
+      }))
+  ].sort((a, b) => b.timestamp - a.timestamp);
 
-  const displayedDeposits = isBankerExpanded ? filteredDeposits : filteredDeposits.slice(0, 5);
+  const filteredTransactions = allTransactions.filter(t => {
+      if (bankerView === 'all') return true;
+      if (t.type === 'deposit') return (t.raw as any).playerId === currentUser.id;
+      if (t.type === 'tab') return (t.raw as any).initiatorId === currentUser.id || (t.raw as any).involvedPlayerIds.includes(currentUser.id);
+      if (t.type === 'payment') return (t.raw as any).fromId === currentUser.id || (t.raw as any).toId === currentUser.id;
+      return false;
+  });
+
+  const displayedTransactions = isBankerExpanded ? filteredTransactions : filteredTransactions.slice(0, 5);
 
   const handleInitiateTab = () => {
       const amount = parseFloat(tabAmount);
@@ -637,53 +671,90 @@ export default function Profile() {
             </CardHeader>
             <CardContent className="p-0">
                 <div className={`overflow-y-auto ${isBankerExpanded ? 'max-h-96' : 'max-h-80'}`}>
-                    {displayedDeposits.length > 0 ? (
+                    {displayedTransactions.length > 0 ? (
                         <div className="divide-y divide-slate-700">
-                            {displayedDeposits.map(deposit => {
-                                const player = MOCK_PLAYERS.find(p => p.id === deposit.playerId);
-                                return (
-                                    <div key={deposit.id} className="p-4 flex items-center justify-between hover:bg-slate-800/50 transition-colors">
-                                        <div className="flex items-center gap-3">
-                                            <Avatar className="h-8 w-8 border border-slate-600">
-                                                <AvatarFallback className="bg-slate-700 text-slate-300 font-bold text-xs">
-                                                    {player?.avatar}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <div>
-                                                <div className="font-bold text-sm text-slate-200 flex items-center gap-2">
-                                                    {player?.name}
-                                                    {deposit.status === 'pending' && (
-                                                        <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-yellow-500/50 text-yellow-500">
-                                                            Pending
-                                                        </Badge>
-                                                    )}
-                                                    {deposit.status === 'confirmed' && (
-                                                        <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-green-500/50 text-green-500">
-                                                            Confirmed
-                                                        </Badge>
-                                                    )}
+                            {displayedTransactions.map(t => {
+                                // Render logic based on type
+                                if (t.type === 'deposit') {
+                                    const deposit = t.raw as any;
+                                    return (
+                                        <div key={t.id} className="p-4 flex items-center justify-between hover:bg-slate-800/50 transition-colors">
+                                            <div className="flex items-center gap-3">
+                                                <div className="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-green-500">
+                                                    <DollarSign size={16} />
                                                 </div>
-                                                <div className="text-xs text-slate-400">
-                                                    {new Date(deposit.timestamp).toLocaleString()}
+                                                <div>
+                                                    <div className="font-bold text-sm text-slate-200 flex items-center gap-2">
+                                                        {t.player?.name}
+                                                        <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-slate-600 text-slate-400">Deposit</Badge>
+                                                        {deposit.status === 'pending' && <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-yellow-500/50 text-yellow-500">Pending</Badge>}
+                                                        {deposit.status === 'confirmed' && <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-green-500/50 text-green-500">Confirmed</Badge>}
+                                                    </div>
+                                                    <div className="text-xs text-slate-400">
+                                                        {new Date(t.timestamp).toLocaleString()}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                        <div className="flex items-center gap-4">
-                                            <div className={`font-bold text-lg ${deposit.status === 'pending' ? 'text-yellow-500' : 'text-green-500'}`}>
-                                                ${deposit.amount.toFixed(2)}
+                                            <div className="flex items-center gap-4">
+                                                <div className={`font-bold text-lg ${deposit.status === 'pending' ? 'text-yellow-500' : 'text-green-500'}`}>
+                                                    +${t.amount.toFixed(2)}
+                                                </div>
+                                                {isAdmin && deposit.status === 'pending' && (
+                                                    <Button size="sm" className="bg-green-600 hover:bg-green-700 text-white border-none h-7 px-3" onClick={() => handleConfirmDeposit(deposit.id, t.player?.name || 'Player', t.amount)}>
+                                                        Confirm
+                                                    </Button>
+                                                )}
                                             </div>
-                                            {isAdmin && deposit.status === 'pending' && (
-                                                <Button 
-                                                    size="sm" 
-                                                    className="bg-green-600 hover:bg-green-700 text-white border-none h-7 px-3"
-                                                    onClick={() => handleConfirmDeposit(deposit.id, player?.name || 'Player', deposit.amount)}
-                                                >
-                                                    Confirm
-                                                </Button>
-                                            )}
                                         </div>
-                                    </div>
-                                );
+                                    );
+                                } else if (t.type === 'tab') {
+                                    const tab = t.raw as any;
+                                    return (
+                                        <div key={t.id} className="p-4 flex items-center justify-between hover:bg-slate-800/50 transition-colors">
+                                            <div className="flex items-center gap-3">
+                                                <div className="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-blue-400">
+                                                    <Wallet size={16} />
+                                                </div>
+                                                <div>
+                                                    <div className="font-bold text-sm text-slate-200 flex items-center gap-2">
+                                                        {t.player?.name}
+                                                        <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-blue-500/50 text-blue-400">Tab</Badge>
+                                                    </div>
+                                                    <div className="text-xs text-slate-400">
+                                                        {t.description} • {new Date(t.timestamp).toLocaleString()}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="font-bold text-lg text-slate-300">
+                                                ${t.amount.toFixed(2)}
+                                            </div>
+                                        </div>
+                                    );
+                                } else if (t.type === 'payment') {
+                                    const payment = t.raw as any;
+                                    return (
+                                        <div key={t.id} className="p-4 flex items-center justify-between hover:bg-slate-800/50 transition-colors">
+                                            <div className="flex items-center gap-3">
+                                                <div className="h-8 w-8 rounded-full bg-slate-700 flex items-center justify-center text-purple-400">
+                                                    <CheckCircle size={16} />
+                                                </div>
+                                                <div>
+                                                    <div className="font-bold text-sm text-slate-200 flex items-center gap-2">
+                                                        {t.player?.name} → {t.target?.name}
+                                                        <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-purple-500/50 text-purple-400">Payment</Badge>
+                                                    </div>
+                                                    <div className="text-xs text-slate-400">
+                                                        Settled Debt • {new Date(t.timestamp).toLocaleString()}
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="font-bold text-lg text-purple-400">
+                                                ${t.amount.toFixed(2)}
+                                            </div>
+                                        </div>
+                                    );
+                                }
+                                return null;
                             })}
                         </div>
                     ) : (
@@ -693,7 +764,7 @@ export default function Profile() {
                     )}
                 </div>
                 
-                {filteredDeposits.length > 5 && (
+                {filteredTransactions.length > 5 && (
                     <div className="p-2 border-t border-slate-700 bg-slate-800/50 flex justify-center">
                         <Button 
                             variant="ghost" 
@@ -704,7 +775,7 @@ export default function Profile() {
                             {isBankerExpanded ? (
                                 <span className="flex items-center gap-1">Show Less <ChevronDown className="rotate-180" size={14} /></span>
                             ) : (
-                                <span className="flex items-center gap-1">Show All ({filteredDeposits.length}) <ChevronDown size={14} /></span>
+                                <span className="flex items-center gap-1">Show All ({filteredTransactions.length}) <ChevronDown size={14} /></span>
                             )}
                         </Button>
                     </div>

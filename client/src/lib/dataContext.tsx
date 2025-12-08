@@ -31,6 +31,15 @@ export interface TabTransaction {
   timestamp: number;
 }
 
+export interface PaymentTransaction {
+  id: string;
+  fromId: string;
+  toId: string;
+  amount: number;
+  timestamp: number;
+  type: 'direct' | 'settlement';
+}
+
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
@@ -38,6 +47,7 @@ interface DataContextType {
   lifetimeDeposits: Record<string, number>; // playerId -> total amount deposited
   deposits: Deposit[];
   tabTransactions: TabTransaction[]; // History of tab splits
+  paymentHistory: PaymentTransaction[]; // History of P2P payments
   requestDeposit: (playerId: string, amount: number) => void;
   confirmDeposit: (depositId: string) => void;
   addFunds: (playerId: string, amount: number) => void; // Keeping for compatibility but deprecated
@@ -93,6 +103,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [tabTransactions, setTabTransactions] = useState<TabTransaction[]>([]);
+  const [paymentHistory, setPaymentHistory] = useState<PaymentTransaction[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
@@ -352,6 +363,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
         ...prev,
         [`${fromId}-${toId}`]: (prev[`${fromId}-${toId}`] || 0) + amount
     }));
+
+    // 3. Add to history
+    setPaymentHistory(prev => [{
+        id: `pay-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+        fromId,
+        toId,
+        amount,
+        timestamp: Date.now(),
+        type: 'direct'
+    }, ...prev]);
   };
 
   const addManualDebt = (fromId: string, toId: string, amount: number) => {
@@ -422,6 +443,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
           delete next[`${fromId}-${toId}`];
           return next;
       });
+
+      // 4. Add to history
+      setPaymentHistory(prev => [{
+          id: `pay-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+          fromId,
+          toId,
+          amount: pendingAmount,
+          timestamp: Date.now(),
+          type: 'settlement'
+      }, ...prev]);
   };
 
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
@@ -520,6 +551,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       lifetimeDeposits,
       deposits,
       tabTransactions,
+      paymentHistory,
       requestDeposit,
       confirmDeposit,
       addFunds,
