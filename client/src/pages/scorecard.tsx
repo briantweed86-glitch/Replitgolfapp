@@ -1175,7 +1175,7 @@ function NumberPickerDialog({
                         id={`option-${opt}-${unit}`}
                         variant={value === opt ? "default" : "ghost"}
                         className={cn(
-                            "w-full justify-center py-3 text-lg h-auto mb-1", 
+                            "w-full justify-center py-1.5 text-base h-auto", 
                             value === opt ? "font-bold" : "font-normal text-muted-foreground hover:text-foreground"
                         )}
                         onClick={() => {
