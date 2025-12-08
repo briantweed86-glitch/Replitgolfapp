@@ -627,8 +627,7 @@ export default function Dashboard() {
           if (bettingPoints[bet.targetId] === undefined) bettingPoints[bet.targetId] = 0;
 
           if (bet.status === 'rejected') {
-              bettingPoints[bet.initiatorId] += 0.5;
-              bettingPoints[bet.targetId] -= 0.5;
+              // No penalty for rejection
           } else if (bet.status === 'accepted') {
               const initiatorScore = scores[`${bet.roundId}-${bet.initiatorId}-${bet.holeNumber}`];
               const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
