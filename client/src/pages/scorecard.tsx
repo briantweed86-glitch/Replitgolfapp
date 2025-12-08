@@ -434,7 +434,18 @@ export default function Scorecard() {
                        <DialogTrigger asChild>
                            <Button variant="ghost" size="sm" className="h-6 text-[10px] text-green-600 bg-green-50 hover:bg-green-100 hover:text-green-700 px-2 rounded-full mt-1 border border-green-200">
                                <span className="mr-1">$</span>
-                               {activeBets.length > 0 ? `${activeBets.length} Bets` : 'Place Bet'}
+                               {(() => {
+                                   if (activeBets.length === 0) return 'Place Bet';
+                                   
+                                   // Check if I have a pending bet targeting me
+                                   const pendingIncomingBet = activeBets.find(b => b.targetId === currentUser.id && b.status === 'pending');
+                                   if (pendingIncomingBet) return 'Pending Bet';
+                                   
+                                   // Check if there are accepted bets
+                                   if (activeBets.some(b => b.status === 'accepted')) return 'Settle Bet';
+                                   
+                                   return `${activeBets.length} Bets`;
+                               })()}
                            </Button>
                        </DialogTrigger>
                        <DialogContent className="max-w-sm">
