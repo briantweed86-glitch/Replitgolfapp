@@ -975,7 +975,7 @@ export default function Dashboard() {
             <div className="flex justify-between items-center px-1">
                 <div className="flex items-center gap-2">
                     <TrendingUp size={18} className="text-accent-foreground" />
-                    <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
+                    <h2 className="text-lg font-serif font-semibold">Match Prediction {displayedRound ? `- ${displayedRound.name}` : ''}</h2>
                 </div>
             </div>
             <Card className="bg-[#1e293b] border-none shadow-lg overflow-hidden text-white">
