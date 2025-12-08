@@ -768,8 +768,8 @@ export default function Scorecard() {
             const isExpanded = true; 
             
             const isParticipatingInBetting = !!roundBettingState.participants[player.id];
-            const bettingBalance = bettingBalances[player.id] || 0;
-            const isPositiveBalance = bettingBalance >= 0;
+            const walletBalance = funds[player.id] || 0;
+            const isPositiveBalance = walletBalance >= 0;
 
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
@@ -804,7 +804,7 @@ export default function Scorecard() {
                         </span>
                         {isParticipatingInBetting && (
                           <span className={cn("ml-1 font-bold px-1.5 py-0.5 rounded bg-secondary whitespace-nowrap", isPositiveBalance ? "text-green-600" : "text-red-600")}>
-                             ${Math.abs(bettingBalance).toFixed(2)}
+                             ${Math.abs(walletBalance).toFixed(2)}
                           </span>
                         )}
                       </div>
