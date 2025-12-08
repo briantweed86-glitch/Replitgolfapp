@@ -36,7 +36,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, addFunds, manualDebts, addManualDebt, payManualDebt } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, addFunds, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -58,6 +58,8 @@ export default function Profile() {
   });
   
   const currentFunds = funds[currentUser.id] || 0;
+  const currentLifetimeDeposits = lifetimeDeposits[currentUser.id] || 0;
+  const winningsAvailable = Math.max(0, currentFunds - currentLifetimeDeposits);
 
   const handleAddFunds = () => {
       const amount = parseFloat(amountToAdd);
@@ -117,8 +119,17 @@ export default function Profile() {
           return;
       }
       
+      if (winningsAvailable < amount) {
+         toast({ 
+             title: "Winnings Locked", 
+             description: `You can only pay debts with winnings. Available winnings: $${winningsAvailable.toFixed(2)}`, 
+             variant: "destructive" 
+         });
+         return;
+      }
+      
       payManualDebt(currentUser.id, targetId, amount);
-      toast({ title: "Tab Paid", description: `Paid $${amount} from your wallet.` });
+      toast({ title: "Tab Paid", description: `Paid $${amount} from your winnings.` });
   };
   
   // --- Bank / Betting Logic ---
@@ -199,6 +210,9 @@ export default function Profile() {
   // Calculate Grand Total (Outstanding)
   const totalOutstanding = activeBankPlayers.reduce((sum, item) => sum + item.currentBalance, 0);
 
+  // Calculate TOTAL Net Winnings (Ledger based)
+  const totalNetWinningsLedger = Object.values(netWinnings).reduce((sum, val) => sum + val, 0);
+
   const handlePayDebt = (targetPlayerId: string, amount: number) => {
     // I am paying them.
     // Check if I have enough funds
@@ -211,11 +225,20 @@ export default function Profile() {
         });
         return;
     }
+    
+    if (winningsAvailable < amount) {
+        toast({ 
+            title: "Winnings Locked", 
+            description: `You can only pay debts with winnings. Available winnings: $${winningsAvailable.toFixed(2)}`, 
+            variant: "destructive" 
+        });
+        return;
+    }
 
     payDebt(currentUser.id, targetPlayerId, amount);
     toast({
         title: "Debt Paid",
-        description: `You paid $${amount} to settle your debt. Funds deducted from wallet.`,
+        description: `You paid $${amount} to settle your debt. Funds deducted from winnings.`,
     });
   };
 
@@ -553,9 +576,18 @@ export default function Profile() {
                         <CardTitle>Wallet, Bets & Tab</CardTitle>
                     </div>
                     <div className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-lg px-3 py-1 bg-background">
-                            ${currentFunds.toFixed(2)}
-                        </Badge>
+                        <div className="flex flex-col items-end mr-2">
+                            <span className="text-[10px] uppercase text-muted-foreground font-bold">Balance</span>
+                            <Badge variant="outline" className="text-lg px-3 py-1 bg-background">
+                                ${currentFunds.toFixed(2)}
+                            </Badge>
+                        </div>
+                        <div className="flex flex-col items-end mr-2">
+                            <span className="text-[10px] uppercase text-muted-foreground font-bold">Winnings Avail.</span>
+                            <span className={`text-sm font-bold ${winningsAvailable > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
+                                ${winningsAvailable.toFixed(2)}
+                            </span>
+                        </div>
                         <Dialog open={addFundsOpen} onOpenChange={setAddFundsOpen}>
                             <DialogTrigger asChild>
                                 <Button size="sm" className="gap-1">
@@ -608,10 +640,13 @@ export default function Profile() {
                 <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
                     {/* Column 1: Betting History */}
                     <div>
-                        <div className="p-4 bg-muted/10 border-b border-border">
+                        <div className="p-4 bg-muted/10 border-b border-border flex justify-between items-center">
                             <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                                 <TrendingDown size={14} /> Betting History
                             </h3>
+                            <span className={`text-sm font-bold ${totalNetWinningsLedger >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                                {totalNetWinningsLedger >= 0 ? '+' : ''}${totalNetWinningsLedger.toFixed(2)}
+                            </span>
                         </div>
                         {activeBankPlayers.length > 0 ? (
                             <div className="divide-y divide-border">

@@ -17,6 +17,7 @@ interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
   funds: Record<string, number>; // playerId -> current wallet balance
+  lifetimeDeposits: Record<string, number>; // playerId -> total amount deposited
   addFunds: (playerId: string, amount: number) => void;
   updateRoundGameType: (roundId: string, gameType: string) => void;
   updateTeamName: (teamId: string, name: string) => void;
@@ -64,6 +65,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [rounds, setRounds] = useState(MOCK_ROUNDS);
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [funds, setFunds] = useState<Record<string, number>>({});
+  const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
@@ -89,6 +91,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const addFunds = (playerId: string, amount: number) => {
     setFunds(prev => ({
+        ...prev,
+        [playerId]: (prev[playerId] || 0) + amount
+    }));
+    setLifetimeDeposits(prev => ({
         ...prev,
         [playerId]: (prev[playerId] || 0) + amount
     }));
@@ -401,6 +407,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       rounds, 
       teams, 
       funds,
+      lifetimeDeposits,
       addFunds,
       scores,
       driveDistances,
