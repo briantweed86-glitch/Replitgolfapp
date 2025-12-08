@@ -1024,8 +1024,8 @@ export default function Scorecard() {
                                     title="Drive Distance"
                                     value={driveDist}
                                     onChange={(val) => handleDriveDistanceChange(player.id, val.toString())}
-                                    min={150}
-                                    max={400}
+                                    min={200}
+                                    max={350}
                                     unit="yds"
                                     disabled={!canEdit}
                                 />
