@@ -38,7 +38,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -313,11 +313,16 @@ export default function Profile() {
         return;
     }
     
-    payDebt(currentUser.id, targetPlayerId, amount);
+    payBetDebt(currentUser.id, targetPlayerId, amount);
     toast({
-        title: "Debt Paid",
-        description: `You paid $${amount} to settle your debt.`,
+        title: "Payment Initiated",
+        description: `Sent payment request of $${amount.toFixed(2)} to settle betting debt.`,
     });
+  };
+
+  const handleConfirmBetPayment = (debtorId: string, amount: number) => {
+      confirmBetPayment(debtorId, currentUser.id);
+      toast({ title: "Payment Confirmed", description: `Confirmed receipt of $${amount.toFixed(2)}. Betting debt settled.` });
   };
 
   const handleMarkAsPaid = (payerId: string, amount: number) => {
@@ -807,7 +812,7 @@ export default function Profile() {
                             </Badge>
                         </div>
                         <div className="flex flex-col items-end mr-2">
-                            <span className="text-[10px] uppercase text-muted-foreground font-bold">Winnings Avail.</span>
+                            <span className="text-[10px] uppercase text-muted-foreground font-bold">Winnings</span>
                             <span className={`text-sm font-bold ${winningsAvailable > 0 ? 'text-green-600' : 'text-muted-foreground'}`}>
                                 ${winningsAvailable.toFixed(2)}
                             </span>
@@ -891,11 +896,44 @@ export default function Profile() {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="text-right">
+                                        <div className="text-right flex flex-col items-end gap-1">
                                             <div className={`font-bold text-sm ${item.currentBalance >= 0 ? 'text-green-600' : 'text-red-500'}`}>
                                                 {item.currentBalance >= 0 ? '+' : ''}${item.currentBalance.toFixed(2)}
                                             </div>
-                                            <div className="text-[10px] text-muted-foreground uppercase">Net</div>
+                                            
+                                            {/* Action Buttons */}
+                                            {item.currentBalance < 0 && (
+                                                /* I Owe Them */
+                                                pendingBetPayments[`${currentUser.id}-${item.player!.id}`] > 0 ? (
+                                                     <Badge variant="outline" className="text-[9px] px-1 h-5 bg-yellow-100 text-yellow-700 border-yellow-200">
+                                                         Pending
+                                                     </Badge>
+                                                ) : (
+                                                    <Button 
+                                                        size="sm" 
+                                                        variant="outline" 
+                                                        className="h-6 px-2 text-[10px] border-red-500/30 hover:bg-red-500/20 text-red-500"
+                                                        onClick={() => handlePayDebt(item.player!.id, Math.abs(item.currentBalance))}
+                                                    >
+                                                        Pay
+                                                    </Button>
+                                                )
+                                            )}
+                                            
+                                            {item.currentBalance > 0 && (
+                                                /* They Owe Me */
+                                                pendingBetPayments[`${item.player!.id}-${currentUser.id}`] > 0 ? (
+                                                    <Button 
+                                                        size="sm" 
+                                                        className="h-6 px-2 text-[10px] bg-green-600 hover:bg-green-700 text-white border-none animate-pulse"
+                                                        onClick={() => handleConfirmBetPayment(item.player!.id, Math.abs(item.currentBalance))}
+                                                    >
+                                                        Confirm
+                                                    </Button>
+                                                ) : (
+                                                    <div className="text-[10px] text-muted-foreground uppercase">Owes You</div>
+                                                )
+                                            )}
                                         </div>
                                     </div>
                                 ))}

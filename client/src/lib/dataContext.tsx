@@ -92,6 +92,9 @@ interface DataContextType {
   payManualDebt: (fromId: string, toId: string, amount: number) => void;
   confirmDebtPayment: (fromId: string, toId: string) => void;
   pendingDebtPayments: Record<string, number>; // "fromId-toId" -> amount pending confirmation
+  pendingBetPayments: Record<string, number>; // "fromId-toId" -> amount pending confirmation for bets
+  payBetDebt: (fromId: string, toId: string, amount: number) => void;
+  confirmBetPayment: (fromId: string, toId: string) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -116,6 +119,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [settlements, setSettlements] = useState<Record<string, number>>({});
   const [manualDebts, setManualDebts] = useState<Record<string, number>>({});
   const [pendingDebtPayments, setPendingDebtPayments] = useState<Record<string, number>>({});
+  const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
@@ -455,6 +459,48 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }, ...prev]);
   };
 
+  const payBetDebt = (fromId: string, toId: string, amount: number) => {
+    // Just mark as pending payment
+    setPendingBetPayments(prev => ({
+        ...prev,
+        [`${fromId}-${toId}`]: (prev[`${fromId}-${toId}`] || 0) + amount
+    }));
+  };
+
+  const confirmBetPayment = (fromId: string, toId: string) => {
+    const pendingAmount = pendingBetPayments[`${fromId}-${toId}`] || 0;
+    if (pendingAmount <= 0) return;
+
+    // 1. Deduct from Payer's wallet
+    setFunds(prev => ({
+        ...prev,
+        [fromId]: (prev[fromId] || 0) - pendingAmount
+    }));
+
+    // 2. Record Settlement (This increases "PaidByMe" which reduces the Net Debt calculation)
+    setSettlements(prev => ({
+        ...prev,
+        [`${fromId}-${toId}`]: (prev[`${fromId}-${toId}`] || 0) + pendingAmount
+    }));
+
+    // 3. Clear Pending
+    setPendingBetPayments(prev => {
+        const next = { ...prev };
+        delete next[`${fromId}-${toId}`];
+        return next;
+    });
+
+    // 4. Add to history
+    setPaymentHistory(prev => [{
+        id: `pay-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+        fromId,
+        toId,
+        amount: pendingAmount,
+        timestamp: Date.now(),
+        type: 'settlement'
+    }, ...prev]);
+  };
+
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
     setMiniGameSettings(prev => {
         const roundSettings = prev[roundId] || { master: false, games: {} };
@@ -593,7 +639,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addTabTransaction,
       payManualDebt,
       pendingDebtPayments,
-      confirmDebtPayment
+      confirmDebtPayment,
+      pendingBetPayments,
+      payBetDebt,
+      confirmBetPayment
     }}>
       {children}
     </DataContext.Provider>
