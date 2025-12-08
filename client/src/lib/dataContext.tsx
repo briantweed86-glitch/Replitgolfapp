@@ -21,12 +21,23 @@ export interface Deposit {
   timestamp: number;
 }
 
+export interface TabTransaction {
+  id: string;
+  initiatorId: string;
+  involvedPlayerIds: string[];
+  totalAmount: number;
+  amountPerPerson: number;
+  categories: string[];
+  timestamp: number;
+}
+
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
   funds: Record<string, number>; // playerId -> current wallet balance
   lifetimeDeposits: Record<string, number>; // playerId -> total amount deposited
   deposits: Deposit[];
+  tabTransactions: TabTransaction[]; // History of tab splits
   requestDeposit: (playerId: string, amount: number) => void;
   confirmDeposit: (depositId: string) => void;
   addFunds: (playerId: string, amount: number) => void; // Keeping for compatibility but deprecated
@@ -67,6 +78,7 @@ interface DataContextType {
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
   payDebt: (fromId: string, toId: string, amount: number) => void;
   addManualDebt: (fromId: string, toId: string, amount: number) => void;
+  addTabTransaction: (initiatorId: string, involvedPlayerIds: string[], totalAmount: number, categories: string[]) => void;
   payManualDebt: (fromId: string, toId: string, amount: number) => void;
 }
 
@@ -78,6 +90,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [funds, setFunds] = useState<Record<string, number>>({});
   const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
   const [deposits, setDeposits] = useState<Deposit[]>([]);
+  const [tabTransactions, setTabTransactions] = useState<TabTransaction[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
@@ -345,6 +358,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const addTabTransaction = (initiatorId: string, involvedPlayerIds: string[], totalAmount: number, categories: string[]) => {
+      // 1. Calculate split
+      const splitAmount = totalAmount / involvedPlayerIds.length;
+      
+      // 2. Add to history
+      const newTransaction: TabTransaction = {
+          id: `tab-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+          initiatorId,
+          involvedPlayerIds,
+          totalAmount,
+          amountPerPerson: splitAmount,
+          categories,
+          timestamp: Date.now()
+      };
+      setTabTransactions(prev => [newTransaction, ...prev]);
+
+      // 3. Update Debts (Everyone selected owes the Initiator)
+      // Note: If initiator selects themselves, they owe themselves (which effectively cancels out or we ignore it).
+      // Usually, if I buy a round of drinks for everyone including me, I pay the full amount.
+      // But "The Tab" implies tracking who owes whom.
+      // If I pay $50 for 5 people (including me), 4 people owe me $10 each. I paid $10 for myself.
+      // So I should only add debt for OTHER players.
+      
+      involvedPlayerIds.forEach(targetId => {
+          if (targetId !== initiatorId) {
+              addManualDebt(targetId, initiatorId, splitAmount);
+          }
+      });
+  };
+
   const payManualDebt = (fromId: string, toId: string, amount: number) => {
     // 1. Deduct from wallet
     setFunds(prev => ({
@@ -458,6 +501,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       funds,
       lifetimeDeposits,
       deposits,
+      tabTransactions,
       requestDeposit,
       confirmDeposit,
       addFunds,
@@ -496,6 +540,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       payDebt,
       manualDebts,
       addManualDebt,
+      addTabTransaction,
       payManualDebt
     }}>
       {children}

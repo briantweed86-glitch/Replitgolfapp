@@ -7,14 +7,16 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectContent,
@@ -36,7 +38,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -55,9 +57,14 @@ export default function Profile() {
     .sort((a, b) => b.timestamp - a.timestamp);
 
   // Tab State
-  const [tabPlayerId, setTabPlayerId] = useState<string>('');
+  const [selectedTabPlayers, setSelectedTabPlayers] = useState<string[]>([]);
   const [tabAmount, setTabAmount] = useState('');
-  const [tabDirection, setTabDirection] = useState<'i_owe' | 'owes_me'>('i_owe');
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [tabHistoryView, setTabHistoryView] = useState<'all' | 'mine'>('all');
+
+  const CATEGORIES = ["Drinks", "Food", "Cigars", "Greens Fee", "Pro Shop"];
+
   const [bankerView, setBankerView] = useState<'all' | 'mine'>('all');
   const [isBankerExpanded, setIsBankerExpanded] = useState(false);
 
@@ -107,35 +114,53 @@ export default function Profile() {
 
   const displayedDeposits = isBankerExpanded ? filteredDeposits : filteredDeposits.slice(0, 5);
 
-  const handleAddTab = () => {
+  const handleInitiateTab = () => {
       const amount = parseFloat(tabAmount);
-      const targetPlayerName = MOCK_PLAYERS.find(p => p.id === tabPlayerId)?.name;
       
-      if (!tabPlayerId) {
-          toast({ title: "Select Player", description: "Please select a player.", variant: "destructive" });
+      if (selectedTabPlayers.length === 0) {
+          toast({ title: "Select Players", description: "Please select at least one player.", variant: "destructive" });
           return;
       }
       if (isNaN(amount) || amount <= 0) {
           toast({ title: "Invalid Amount", description: "Please enter a valid positive amount.", variant: "destructive" });
           return;
       }
+      
+      setCategoryDialogOpen(true);
+  };
 
-      if (tabDirection === 'i_owe') {
-          addManualDebt(currentUser.id, tabPlayerId, amount);
-          toast({
-              title: "Tab Added",
-              description: `You now owe $${amount} to ${targetPlayerName}.`,
-          });
-      } else {
-          addManualDebt(tabPlayerId, currentUser.id, amount);
-          toast({
-              title: "Tab Added",
-              description: `${targetPlayerName} now owes you $${amount}.`,
-          });
-      }
+  const handleConfirmTab = () => {
+      const amount = parseFloat(tabAmount);
+      addTabTransaction(currentUser.id, selectedTabPlayers, amount, selectedCategories);
+      
+      const names = selectedTabPlayers.map(id => MOCK_PLAYERS.find(p => p.id === id)?.name).join(', ');
+      
+      toast({
+          title: "Tab Added",
+          description: `Split $${amount} between ${names}.`,
+      });
 
+      // Reset
+      setCategoryDialogOpen(false);
       setTabAmount('');
-      setTabPlayerId('');
+      setSelectedTabPlayers([]);
+      setSelectedCategories([]);
+  };
+
+  const toggleTabPlayer = (playerId: string) => {
+      setSelectedTabPlayers(prev => 
+          prev.includes(playerId) 
+              ? prev.filter(id => id !== playerId)
+              : [...prev, playerId]
+      );
+  };
+
+  const toggleCategory = (category: string) => {
+      setSelectedCategories(prev => 
+          prev.includes(category)
+              ? prev.filter(c => c !== category)
+              : [...prev, category]
+      );
   };
 
   const handlePayTab = (targetId: string, amount: number) => {
@@ -824,6 +849,31 @@ export default function Profile() {
                             <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                                 <DollarSign size={14} /> The Tab
                             </h3>
+                            <Dialog open={categoryDialogOpen} onOpenChange={setCategoryDialogOpen}>
+                                <DialogContent>
+                                    <DialogHeader>
+                                        <DialogTitle>Select Expense Type</DialogTitle>
+                                        <DialogDescription>
+                                            What is this charge for? Select all that apply.
+                                        </DialogDescription>
+                                    </DialogHeader>
+                                    <div className="py-4 grid grid-cols-2 gap-4">
+                                        {CATEGORIES.map(category => (
+                                            <div key={category} className="flex items-center space-x-2">
+                                                <Checkbox 
+                                                    id={category} 
+                                                    checked={selectedCategories.includes(category)}
+                                                    onCheckedChange={() => toggleCategory(category)}
+                                                />
+                                                <Label htmlFor={category} className="cursor-pointer">{category}</Label>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <DialogFooter>
+                                        <Button onClick={handleConfirmTab}>Confirm</Button>
+                                    </DialogFooter>
+                                </DialogContent>
+                            </Dialog>
                         </div>
                         
                         <div className="p-4 space-y-4">
@@ -831,105 +881,206 @@ export default function Profile() {
                             <div className="p-3 bg-secondary/20 rounded-lg border border-border space-y-3">
                                 <div className="flex items-center justify-between">
                                     <div className="text-xs font-medium uppercase text-muted-foreground">Add to Tab</div>
+                                </div>
+                                
+                                <div className="space-y-3">
+                                    {/* Multi-Select Players */}
+                                    <DropdownMenu>
+                                        <DropdownMenuTrigger asChild>
+                                            <Button variant="outline" className="w-full justify-between text-xs h-9">
+                                                {selectedTabPlayers.length === 0 
+                                                    ? "Select Players" 
+                                                    : `${selectedTabPlayers.length} Player${selectedTabPlayers.length > 1 ? 's' : ''} Selected`}
+                                                <ChevronDown size={14} className="opacity-50" />
+                                            </Button>
+                                        </DropdownMenuTrigger>
+                                        <DropdownMenuContent className="w-56" align="start">
+                                            {MOCK_PLAYERS.map(player => (
+                                                <DropdownMenuItem 
+                                                    key={player.id} 
+                                                    onSelect={(e) => { e.preventDefault(); toggleTabPlayer(player.id); }}
+                                                    className="flex items-center gap-2 cursor-pointer"
+                                                >
+                                                    <div className={`h-4 w-4 border rounded-sm flex items-center justify-center ${selectedTabPlayers.includes(player.id) ? 'bg-primary border-primary text-primary-foreground' : 'border-muted-foreground'}`}>
+                                                        {selectedTabPlayers.includes(player.id) && <CheckCircle size={12} />}
+                                                    </div>
+                                                    <Avatar className="h-5 w-5">
+                                                        <AvatarFallback className="text-[10px]">{player.avatar}</AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="text-sm">{player.name}</span>
+                                                </DropdownMenuItem>
+                                            ))}
+                                        </DropdownMenuContent>
+                                    </DropdownMenu>
+
+                                    {/* Amount Input */}
+                                    <div className="flex gap-2">
+                                        <div className="relative flex-1">
+                                            <DollarSign size={14} className="absolute left-2.5 top-2.5 text-muted-foreground" />
+                                            <Input
+                                                type="number"
+                                                placeholder="Total Amount"
+                                                className="pl-8 h-9 text-sm"
+                                                value={tabAmount}
+                                                onChange={(e) => setTabAmount(e.target.value)}
+                                            />
+                                        </div>
+                                        <Button size="sm" className="h-9 px-4" onClick={handleInitiateTab}>
+                                            Add
+                                        </Button>
+                                    </div>
+                                    
+                                    {/* Summary Preview */}
+                                    {selectedTabPlayers.length > 0 && tabAmount && !isNaN(parseFloat(tabAmount)) && (
+                                        <div className="text-[10px] text-muted-foreground text-center bg-background/50 p-2 rounded">
+                                            Splitting ${tabAmount} between {selectedTabPlayers.length} people 
+                                            <br/>
+                                            <span className="font-bold text-foreground">
+                                                (${(parseFloat(tabAmount) / selectedTabPlayers.length).toFixed(2)} / person)
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Tab History List */}
+                            <div>
+                                <div className="flex justify-between items-center mb-2">
+                                    <h4 className="text-xs font-bold uppercase text-muted-foreground">Recent History</h4>
                                     <div className="flex bg-muted rounded p-0.5">
                                         <button 
-                                            className={`px-2 py-0.5 text-[10px] rounded-sm transition-colors ${tabDirection === 'i_owe' ? 'bg-background shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'}`}
-                                            onClick={() => setTabDirection('i_owe')}
+                                            className={`px-2 py-0.5 text-[10px] rounded-sm transition-colors ${tabHistoryView === 'all' ? 'bg-background shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'}`}
+                                            onClick={() => setTabHistoryView('all')}
                                         >
-                                            I Owe
+                                            All
                                         </button>
                                         <button 
-                                            className={`px-2 py-0.5 text-[10px] rounded-sm transition-colors ${tabDirection === 'owes_me' ? 'bg-background shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'}`}
-                                            onClick={() => setTabDirection('owes_me')}
+                                            className={`px-2 py-0.5 text-[10px] rounded-sm transition-colors ${tabHistoryView === 'mine' ? 'bg-background shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'}`}
+                                            onClick={() => setTabHistoryView('mine')}
                                         >
-                                            Owes Me
+                                            My Tabs
                                         </button>
                                     </div>
                                 </div>
-                                
-                                <div className="flex gap-2">
-                                    <Select value={tabPlayerId} onValueChange={setTabPlayerId}>
-                                        <SelectTrigger className="h-8 text-xs w-[140px]">
-                                            <SelectValue placeholder="Select Player" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {MOCK_PLAYERS.filter(p => p.id !== currentUser.id).map(p => (
-                                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                    <Input 
-                                        type="number" 
-                                        placeholder="$" 
-                                        value={tabAmount} 
-                                        onChange={e => setTabAmount(e.target.value)}
-                                        className="h-8 text-xs w-20"
-                                    />
-                                    <Button size="sm" onClick={handleAddTab} className="h-8 text-xs">Add</Button>
+                                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                                    {tabTransactions
+                                        .filter(t => tabHistoryView === 'all' ? true : (t.initiatorId === currentUser.id || t.involvedPlayerIds.includes(currentUser.id)))
+                                        .map(t => {
+                                            const isInitiator = t.initiatorId === currentUser.id;
+                                            const initiator = MOCK_PLAYERS.find(p => p.id === t.initiatorId);
+                                            
+                                            return (
+                                                <div key={t.id} className="p-2 rounded bg-muted/30 border border-border text-xs">
+                                                    <div className="flex justify-between items-start mb-1">
+                                                        <div className="font-bold flex items-center gap-1">
+                                                            <Avatar className="h-4 w-4">
+                                                                <AvatarFallback className="text-[8px] bg-primary text-primary-foreground">
+                                                                    {initiator?.avatar}
+                                                                </AvatarFallback>
+                                                            </Avatar>
+                                                            {isInitiator ? 'You' : initiator?.name} paid ${t.totalAmount}
+                                                        </div>
+                                                        <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                                            <Clock size={8} />
+                                                            {new Date(t.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-muted-foreground mb-1.5 line-clamp-1">
+                                                        {t.categories.join(', ')}
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {t.involvedPlayerIds.map(pid => {
+                                                            const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                            const isMe = pid === currentUser.id;
+                                                            return (
+                                                                <Badge key={pid} variant="outline" className={`text-[9px] px-1 py-0 h-4 ${isMe ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-background text-muted-foreground'}`}>
+                                                                    {p?.name} (${t.amountPerPerson.toFixed(0)})
+                                                                </Badge>
+                                                            );
+                                                        })}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    {tabTransactions.length === 0 && (
+                                        <div className="text-center py-4 text-muted-foreground italic text-xs">
+                                            No tab history yet.
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
-                            {/* Owe List */}
-                            <div className="space-y-1">
-                                <div className="text-xs font-bold text-muted-foreground uppercase">You Owe</div>
-                                {Object.keys(manualDebts).filter(k => k.startsWith(`${currentUser.id}-`) && manualDebts[k] > 0).length === 0 && (
-                                    <div className="text-xs text-muted-foreground italic pl-2">No active debts.</div>
-                                )}
-                                {Object.keys(manualDebts)
-                                    .filter(k => k.startsWith(`${currentUser.id}-`) && manualDebts[k] > 0)
-                                    .map(key => {
-                                        const targetId = key.split('-')[1];
-                                        const amount = manualDebts[key];
-                                        const player = MOCK_PLAYERS.find(p => p.id === targetId);
-                                        return (
-                                            <div key={key} className="flex items-center justify-between p-2 bg-red-50/50 rounded border border-red-100">
-                                                <div className="flex items-center gap-2">
-                                                    <Avatar className="h-6 w-6">
-                                                        <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
-                                                    </Avatar>
-                                                    <span className="text-sm font-medium">{player?.name}</span>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="text-sm font-bold text-red-600">${amount.toFixed(2)}</span>
-                                                    <Button 
-                                                        size="sm" 
-                                                        className="h-6 px-2 text-[10px] bg-green-600 hover:bg-green-700 text-white"
-                                                        onClick={() => handlePayTab(targetId, amount)}
-                                                    >
-                                                        Pay
-                                                    </Button>
-                                                </div>
-                                            </div>
-                                        );
-                                    })
-                                }
-                            </div>
+                            {/* Manual Debt Balances */}
+                            <div className="space-y-4 pt-2 border-t border-border">
+                                {/* I Owe */}
+                                <div>
+                                    <h4 className="text-xs font-bold uppercase text-red-500 mb-2">I Owe</h4>
+                                    {Object.entries(manualDebts)
+                                        .filter(([key, amount]) => key.startsWith(`${currentUser.id}-`) && amount > 0)
+                                        .length > 0 ? (
+                                        <div className="space-y-2">
+                                            {Object.entries(manualDebts)
+                                                .filter(([key, amount]) => key.startsWith(`${currentUser.id}-`) && amount > 0)
+                                                .map(([key, amount]) => {
+                                                    const targetId = key.split('-')[1];
+                                                    const player = MOCK_PLAYERS.find(p => p.id === targetId);
+                                                    return (
+                                                        <div key={key} className="p-2 rounded bg-red-500/10 border border-red-500/20 flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                <Avatar className="h-6 w-6">
+                                                                    <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
+                                                                </Avatar>
+                                                                <div className="text-xs font-medium">{player?.name}</div>
+                                                            </div>
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-bold text-xs text-red-500">-${amount.toFixed(2)}</span>
+                                                                <Button 
+                                                                    size="sm" 
+                                                                    variant="outline" 
+                                                                    className="h-6 px-2 text-[10px] border-red-500/30 hover:bg-red-500/20 text-red-500"
+                                                                    onClick={() => handlePayTab(targetId, amount)}
+                                                                >
+                                                                    Pay
+                                                                </Button>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+                                    ) : (
+                                        <div className="text-[10px] text-muted-foreground italic">No active debts.</div>
+                                    )}
+                                </div>
 
-                            {/* Owed To Me List */}
-                            <div className="space-y-1 pt-2">
-                                <div className="text-xs font-bold text-muted-foreground uppercase">Owes You</div>
-                                {Object.keys(manualDebts).filter(k => k.endsWith(`-${currentUser.id}`) && manualDebts[k] > 0).length === 0 && (
-                                    <div className="text-xs text-muted-foreground italic pl-2">No one owes you.</div>
-                                )}
-                                {Object.keys(manualDebts)
-                                    .filter(k => k.endsWith(`-${currentUser.id}`) && manualDebts[k] > 0)
-                                    .map(key => {
-                                        const debtorId = key.split('-')[0];
-                                        const amount = manualDebts[key];
-                                        const player = MOCK_PLAYERS.find(p => p.id === debtorId);
-                                        return (
-                                            <div key={key} className="flex items-center justify-between p-2 bg-green-50/50 rounded border border-green-100">
-                                                <div className="flex items-center gap-2">
-                                                    <Avatar className="h-6 w-6">
-                                                        <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
-                                                    </Avatar>
-                                                    <span className="text-sm font-medium">{player?.name}</span>
-                                                </div>
-                                                <span className="text-sm font-bold text-green-600">${amount.toFixed(2)}</span>
-                                            </div>
-                                        );
-                                    })
-                                }
+                                {/* Owes Me */}
+                                <div>
+                                    <h4 className="text-xs font-bold uppercase text-green-600 mb-2">Owes Me</h4>
+                                    {Object.entries(manualDebts)
+                                        .filter(([key, amount]) => key.endsWith(`-${currentUser.id}`) && amount > 0)
+                                        .length > 0 ? (
+                                        <div className="space-y-2">
+                                            {Object.entries(manualDebts)
+                                                .filter(([key, amount]) => key.endsWith(`-${currentUser.id}`) && amount > 0)
+                                                .map(([key, amount]) => {
+                                                    const debtorId = key.split('-')[0];
+                                                    const player = MOCK_PLAYERS.find(p => p.id === debtorId);
+                                                    return (
+                                                        <div key={key} className="p-2 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-between">
+                                                            <div className="flex items-center gap-2">
+                                                                <Avatar className="h-6 w-6">
+                                                                    <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
+                                                                </Avatar>
+                                                                <div className="text-xs font-medium">{player?.name}</div>
+                                                            </div>
+                                                            <span className="font-bold text-xs text-green-600">+${amount.toFixed(2)}</span>
+                                                        </div>
+                                                    );
+                                                })}
+                                        </div>
+                                    ) : (
+                                        <div className="text-[10px] text-muted-foreground italic">No one owes you.</div>
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
