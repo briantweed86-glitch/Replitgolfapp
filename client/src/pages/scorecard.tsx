@@ -1143,21 +1143,22 @@ function NumberPickerDialog({
 }) {
   const [open, setOpen] = useState(false);
   
-  // Create array of numbers
-  const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  // Create array of numbers (reversed: High to Low)
+  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
   
-  // Scroll to value on open
+  // Scroll to value on open, or bottom (min) if no value
   useEffect(() => {
-      if (open && value) {
+      if (open) {
           // Simple timeout to allow render
           setTimeout(() => {
-             const selectedEl = document.getElementById(`option-${value}-${unit}`);
+             const targetValue = value !== undefined ? value : min;
+             const selectedEl = document.getElementById(`option-${targetValue}-${unit}`);
              if (selectedEl) {
                  selectedEl.scrollIntoView({ block: 'center' });
              }
           }, 100);
       }
-  }, [open, value, unit]);
+  }, [open, value, unit, min]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
