@@ -907,7 +907,7 @@ function MiniGamesSection() {
 
 export default function Games() {
   const { isAdmin } = useUser();
-  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, restartRound, scores } = useData();
+  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, restartRound, scores, pairings } = useData();
 
   // Update game type for selected round
   const handleUpdateGameType = (roundId: string, gameType: string) => {
@@ -950,6 +950,10 @@ export default function Games() {
 
   const gameOptions: GameType[] = ['Two Ball', '2v2', 'Captains Choice', 'Stroke Play'];
 
+  const isPairingRequired = (gameType: string) => {
+      return ['Two Ball', '2v2', 'Captains Choice'].includes(gameType);
+  };
+
   return (
     <Layout>
       <div className="p-6 pt-8 min-h-screen bg-muted/30">
@@ -972,6 +976,7 @@ export default function Games() {
             const isActive = status === 'active';
             const isCompleted = status === 'completed';
             const isRoundComplete = checkRoundCompletion(round.id);
+            const arePairingsSet = !isPairingRequired(round.gameType) || (pairings[round.id] && pairings[round.id].length > 0);
             
             return (
              <div key={round.id} className="bg-card p-4 rounded-xl border border-border shadow-sm">
@@ -986,6 +991,17 @@ export default function Games() {
                   </div>
                   <div className="flex gap-2">
                     {!isActive && !isCompleted && (
+                        <>
+                        {!arePairingsSet ? (
+                             <Button 
+                                size="sm" 
+                                className="gap-2 bg-primary hover:bg-primary/90 opacity-50"
+                                onClick={() => toast.error("Please set and save pairings before starting this game type.")}
+                             >
+                                <Play size={14} fill="currentColor" />
+                                Start Round
+                             </Button>
+                        ) : (
                         <Dialog>
                             <DialogTrigger asChild>
                                 <Button 
@@ -1014,6 +1030,8 @@ export default function Games() {
                                 </DialogFooter>
                             </DialogContent>
                         </Dialog>
+                        )}
+                        </>
                     )}
                     
                     {isActive && (
