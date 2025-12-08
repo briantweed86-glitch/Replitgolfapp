@@ -58,6 +58,7 @@ export default function Profile() {
   const [tabPlayerId, setTabPlayerId] = useState<string>('');
   const [tabAmount, setTabAmount] = useState('');
   const [tabDirection, setTabDirection] = useState<'i_owe' | 'owes_me'>('i_owe');
+  const [bankerView, setBankerView] = useState<'all' | 'mine'>('all');
 
   // Local state for form editing
   const [formData, setFormData] = useState({
@@ -98,6 +99,10 @@ export default function Profile() {
           description: `Confirmed $${amount} for ${playerName}.`,
       });
   };
+
+  const filteredDeposits = deposits
+      .filter(d => bankerView === 'all' ? true : d.playerId === currentUser.id)
+      .sort((a, b) => b.timestamp - a.timestamp);
 
   const handleAddTab = () => {
       const amount = parseFloat(tabAmount);
@@ -585,64 +590,87 @@ export default function Profile() {
            </Card>
         </div>
         
-        {/* Banker Section (Admin Only) */}
-        {isAdmin && (
-            <Card className="border-border shadow-sm mb-8 bg-slate-900 text-slate-100">
-                <CardHeader className="bg-slate-800 pb-4 border-b border-slate-700">
-                    <div className="flex justify-between items-center">
-                        <div className="flex items-center gap-2">
-                            <ShieldCheck size={20} className="text-yellow-500" />
-                            <CardTitle className="text-slate-100">The Banker</CardTitle>
-                        </div>
-                        <Badge variant="outline" className="text-slate-300 border-slate-600">
-                            {allPendingDeposits.length} Pending
-                        </Badge>
+        {/* Banker Section (Visible to Everyone) */}
+        <Card className="border-border shadow-sm mb-8 bg-slate-900 text-slate-100">
+            <CardHeader className="bg-slate-800 pb-4 border-b border-slate-700">
+                <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <ShieldCheck size={20} className="text-yellow-500" />
+                        <CardTitle className="text-slate-100">The Banker</CardTitle>
                     </div>
-                </CardHeader>
-                <CardContent className="p-0">
-                    {allPendingDeposits.length > 0 ? (
-                        <div className="divide-y divide-slate-700">
-                            {allPendingDeposits.map(deposit => {
-                                const player = MOCK_PLAYERS.find(p => p.id === deposit.playerId);
-                                return (
-                                    <div key={deposit.id} className="p-4 flex items-center justify-between">
-                                        <div className="flex items-center gap-3">
-                                            <Avatar className="h-8 w-8 border border-slate-600">
-                                                <AvatarFallback className="bg-slate-700 text-slate-300 font-bold text-xs">
-                                                    {player?.avatar}
-                                                </AvatarFallback>
-                                            </Avatar>
-                                            <div>
-                                                <div className="font-bold text-sm text-slate-200">{player?.name}</div>
-                                                <div className="text-xs text-slate-400">
-                                                    {new Date(deposit.timestamp).toLocaleTimeString()}
-                                                </div>
+                    <div className="flex bg-slate-700 rounded p-0.5">
+                        <button 
+                            className={`px-3 py-1 text-xs rounded-sm transition-colors ${bankerView === 'all' ? 'bg-slate-600 text-white font-bold shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+                            onClick={() => setBankerView('all')}
+                        >
+                            All Transactions
+                        </button>
+                        <button 
+                            className={`px-3 py-1 text-xs rounded-sm transition-colors ${bankerView === 'mine' ? 'bg-slate-600 text-white font-bold shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
+                            onClick={() => setBankerView('mine')}
+                        >
+                            My Transactions
+                        </button>
+                    </div>
+                </div>
+            </CardHeader>
+            <CardContent className="p-0 max-h-80 overflow-y-auto">
+                {filteredDeposits.length > 0 ? (
+                    <div className="divide-y divide-slate-700">
+                        {filteredDeposits.map(deposit => {
+                            const player = MOCK_PLAYERS.find(p => p.id === deposit.playerId);
+                            return (
+                                <div key={deposit.id} className="p-4 flex items-center justify-between hover:bg-slate-800/50 transition-colors">
+                                    <div className="flex items-center gap-3">
+                                        <Avatar className="h-8 w-8 border border-slate-600">
+                                            <AvatarFallback className="bg-slate-700 text-slate-300 font-bold text-xs">
+                                                {player?.avatar}
+                                            </AvatarFallback>
+                                        </Avatar>
+                                        <div>
+                                            <div className="font-bold text-sm text-slate-200 flex items-center gap-2">
+                                                {player?.name}
+                                                {deposit.status === 'pending' && (
+                                                    <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-yellow-500/50 text-yellow-500">
+                                                        Pending
+                                                    </Badge>
+                                                )}
+                                                {deposit.status === 'confirmed' && (
+                                                    <Badge variant="outline" className="text-[10px] px-1 py-0 h-4 border-green-500/50 text-green-500">
+                                                        Confirmed
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            <div className="text-xs text-slate-400">
+                                                {new Date(deposit.timestamp).toLocaleString()}
                                             </div>
                                         </div>
-                                        <div className="flex items-center gap-4">
-                                            <div className="font-bold text-lg text-yellow-500">
-                                                ${deposit.amount.toFixed(2)}
-                                            </div>
+                                    </div>
+                                    <div className="flex items-center gap-4">
+                                        <div className={`font-bold text-lg ${deposit.status === 'pending' ? 'text-yellow-500' : 'text-green-500'}`}>
+                                            ${deposit.amount.toFixed(2)}
+                                        </div>
+                                        {isAdmin && deposit.status === 'pending' && (
                                             <Button 
                                                 size="sm" 
-                                                className="bg-green-600 hover:bg-green-700 text-white border-none"
+                                                className="bg-green-600 hover:bg-green-700 text-white border-none h-7 px-3"
                                                 onClick={() => handleConfirmDeposit(deposit.id, player?.name || 'Player', deposit.amount)}
                                             >
                                                 Confirm
                                             </Button>
-                                        </div>
+                                        )}
                                     </div>
-                                );
-                            })}
-                        </div>
-                    ) : (
-                        <div className="p-8 text-center text-slate-500 italic text-sm">
-                            No pending deposit requests.
-                        </div>
-                    )}
-                </CardContent>
-            </Card>
-        )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <div className="p-8 text-center text-slate-500 italic text-sm">
+                        No transactions found.
+                    </div>
+                )}
+            </CardContent>
+        </Card>
 
         {/* Bank / Betting Ledger */}
         <Card className="border-border shadow-sm mb-8">
