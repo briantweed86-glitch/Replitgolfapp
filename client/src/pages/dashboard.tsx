@@ -40,6 +40,7 @@ export default function Dashboard() {
   const [editingMessageId, setEditingMessageId] = useState<number | null>(null);
   const [weather, setWeather] = useState<any>(null);
   const [loadingWeather, setLoadingWeather] = useState(true);
+  const [showForecast, setShowForecast] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
@@ -270,7 +271,7 @@ export default function Dashboard() {
     const fetchWeather = async () => {
       try {
         const res = await fetch(
-          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
+          'https://api.open-meteo.com/v1/forecast?latitude=33.6891&longitude=-78.8867&current=temperature_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&daily=sunrise,sunset&hourly=temperature_2m,weather_code,precipitation_probability,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=America/New_York'
         );
         const data = await res.json();
         setWeather(data);
@@ -305,6 +306,41 @@ export default function Dashboard() {
   const formatTime = (isoString: string) => {
     if (!isoString) return '--:--';
     return new Date(isoString).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  };
+
+  const getHourlyForecast = () => {
+    if (!weather?.hourly) return [];
+    
+    // Find current hour index
+    const now = new Date();
+    const currentHourStr = now.toISOString().slice(0, 13); // Match YYYY-MM-DDTHH
+    
+    // Simple find index based on string matching or just take the first few if searching fails
+    // API returns hourly time in ISO format
+    let startIndex = weather.hourly.time.findIndex((t: string) => t.startsWith(currentHourStr));
+    
+    if (startIndex === -1) {
+        // Fallback: Try to find closest time or just start from 0 if it's future/past?
+        // Since API returns 7 days, if we can't find 'now', it might be timezone offset issue.
+        // Let's just find the first time that is > now.
+        startIndex = weather.hourly.time.findIndex((t: string) => new Date(t) > now);
+        if (startIndex === -1) startIndex = 0;
+    }
+
+    const next5Hours = [];
+    for (let i = 0; i < 5; i++) {
+        const idx = startIndex + i;
+        if (idx < weather.hourly.time.length) {
+            next5Hours.push({
+                time: weather.hourly.time[idx],
+                temp: weather.hourly.temperature_2m[idx],
+                code: weather.hourly.weather_code[idx],
+                precip: weather.hourly.precipitation_probability[idx],
+                wind: weather.hourly.wind_speed_10m[idx]
+            });
+        }
+    }
+    return next5Hours;
   };
 
   const scrollToBottom = () => {
@@ -837,73 +873,124 @@ export default function Dashboard() {
               <span className="text-[10px] text-muted-foreground animate-pulse">● Live</span>
             )}
           </div>
-          <div className="grid grid-cols-4 gap-2">
-            <Card className="bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
-                {loadingWeather ? (
-                  <Loader2 size={16} className="animate-spin text-muted-foreground" />
-                ) : (
-                  <>
-                    <div className="bg-white/50 p-1.5 rounded-full text-orange-500">
-                      {React.cloneElement(getWeatherIcon(weather?.current?.weather_code || 0), { size: 16 })}
-                    </div>
-                    <p className="font-bold text-xs text-foreground leading-none">{Math.round(weather?.current?.temperature_2m || 0)}°</p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-2 flex flex-col justify-center items-center min-h-[64px] h-full">
-                {loadingWeather ? (
-                   <Loader2 size={16} className="animate-spin text-muted-foreground" />
-                ) : (
-                  <div className="flex flex-col items-center gap-1 w-full">
-                    <div className="flex items-center gap-1">
-                      <Sunrise size={12} className="text-orange-400" />
-                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunrise?.[0]).split(' ')[0]}</span>
-                    </div>
-                    <div className="w-full h-px bg-border/30"></div>
-                    <div className="flex items-center gap-1">
-                      <Sunset size={12} className="text-blue-400" />
-                      <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunset?.[0]).split(' ')[0]}</span>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
-                {loadingWeather ? (
-                   <Loader2 size={16} className="animate-spin text-muted-foreground" />
-                ) : (
-                  <>
-                    <div className="bg-white/50 p-1.5 rounded-full text-blue-500">
-                      <Wind size={16} />
-                    </div>
-                    <p className="font-bold text-[10px] text-foreground leading-none text-center">
-                      {Math.round(weather?.current?.wind_speed_10m || 0)} <span className="text-[8px] font-normal text-muted-foreground">{getWindDirection(weather?.current?.wind_direction_10m || 0)}</span>
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-            <Card className="bg-secondary/30 border-none shadow-sm">
-              <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
-                {loadingWeather ? (
-                   <Loader2 size={16} className="animate-spin text-muted-foreground" />
-                ) : (
-                  <>
-                    <div className="bg-white/50 p-1.5 rounded-full text-blue-400">
-                      <CloudRain size={16} />
-                    </div>
-                    <p className="font-bold text-xs text-foreground leading-none">
-                      {weather?.current?.precipitation || 0}%
-                    </p>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+          
+          <Dialog open={showForecast} onOpenChange={setShowForecast}>
+             <div className="grid grid-cols-4 gap-2">
+                <Card 
+                    className="bg-secondary/30 border-none shadow-sm cursor-pointer hover:bg-secondary/50 transition-colors"
+                    onClick={() => setShowForecast(true)}
+                >
+                  <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
+                    {loadingWeather ? (
+                      <Loader2 size={16} className="animate-spin text-muted-foreground" />
+                    ) : (
+                      <>
+                        <div className="bg-white/50 p-1.5 rounded-full text-orange-500">
+                          {React.cloneElement(getWeatherIcon(weather?.current?.weather_code || 0), { size: 16 })}
+                        </div>
+                        <p className="font-bold text-xs text-foreground leading-none">{Math.round(weather?.current?.temperature_2m || 0)}°</p>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+                <Card 
+                    className="bg-secondary/30 border-none shadow-sm cursor-pointer hover:bg-secondary/50 transition-colors"
+                    onClick={() => setShowForecast(true)}
+                >
+                  <CardContent className="p-2 flex flex-col justify-center items-center min-h-[64px] h-full">
+                    {loadingWeather ? (
+                       <Loader2 size={16} className="animate-spin text-muted-foreground" />
+                    ) : (
+                      <div className="flex flex-col items-center gap-1 w-full">
+                        <div className="flex items-center gap-1">
+                          <Sunrise size={12} className="text-orange-400" />
+                          <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunrise?.[0]).split(' ')[0]}</span>
+                        </div>
+                        <div className="w-full h-px bg-border/30"></div>
+                        <div className="flex items-center gap-1">
+                          <Sunset size={12} className="text-blue-400" />
+                          <span className="text-[10px] font-bold text-foreground leading-none">{formatTime(weather?.daily?.sunset?.[0]).split(' ')[0]}</span>
+                        </div>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+                <Card 
+                    className="bg-secondary/30 border-none shadow-sm cursor-pointer hover:bg-secondary/50 transition-colors"
+                    onClick={() => setShowForecast(true)}
+                >
+                  <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
+                    {loadingWeather ? (
+                       <Loader2 size={16} className="animate-spin text-muted-foreground" />
+                    ) : (
+                      <>
+                        <div className="bg-white/50 p-1.5 rounded-full text-blue-500">
+                          <Wind size={16} />
+                        </div>
+                        <p className="font-bold text-[10px] text-foreground leading-none text-center">
+                          {Math.round(weather?.current?.wind_speed_10m || 0)} <span className="text-[8px] font-normal text-muted-foreground">{getWindDirection(weather?.current?.wind_direction_10m || 0)}</span>
+                        </p>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+                <Card 
+                    className="bg-secondary/30 border-none shadow-sm cursor-pointer hover:bg-secondary/50 transition-colors"
+                    onClick={() => setShowForecast(true)}
+                >
+                  <CardContent className="p-2 flex flex-col items-center justify-center gap-1 min-h-[64px]">
+                    {loadingWeather ? (
+                       <Loader2 size={16} className="animate-spin text-muted-foreground" />
+                    ) : (
+                      <>
+                        <div className="bg-white/50 p-1.5 rounded-full text-blue-400">
+                          <CloudRain size={16} />
+                        </div>
+                        <p className="font-bold text-xs text-foreground leading-none">
+                          {weather?.current?.precipitation || 0}%
+                        </p>
+                      </>
+                    )}
+                  </CardContent>
+                </Card>
+             </div>
+             
+             <DialogContent className="max-w-md bg-white/95 backdrop-blur-md">
+                 <div className="space-y-4">
+                     <div className="flex items-center justify-between border-b pb-2">
+                         <h3 className="font-serif font-bold text-lg">5-Hour Forecast</h3>
+                         <span className="text-xs text-muted-foreground">Myrtle Beach, SC</span>
+                     </div>
+                     <div className="grid grid-cols-5 gap-2">
+                         {getHourlyForecast().map((hour: any, i: number) => (
+                             <div key={i} className="flex flex-col items-center gap-2 p-2 rounded-lg bg-secondary/20 border border-border/50">
+                                 <span className="text-xs font-bold text-muted-foreground">
+                                     {new Date(hour.time).toLocaleTimeString([], { hour: 'numeric' })}
+                                 </span>
+                                 <div className="text-orange-500 my-1">
+                                     {React.cloneElement(getWeatherIcon(hour.code), { size: 24 })}
+                                 </div>
+                                 <div className="flex flex-col items-center gap-0.5">
+                                     <span className="text-sm font-bold">{Math.round(hour.temp)}°</span>
+                                     
+                                     <div className="flex items-center gap-1 text-[10px] text-blue-500 font-medium mt-1">
+                                         <CloudRain size={10} />
+                                         <span>{hour.precip}%</span>
+                                     </div>
+                                     <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium">
+                                         <Wind size={10} />
+                                         <span>{Math.round(hour.wind)}</span>
+                                     </div>
+                                 </div>
+                             </div>
+                         ))}
+                     </div>
+                     <div className="text-[10px] text-center text-muted-foreground pt-2">
+                         Forecast provided by Open-Meteo
+                     </div>
+                 </div>
+             </DialogContent>
+          </Dialog>
         </div>
 
         {/* Team Leaderboard (Points) */}
