@@ -16,6 +16,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -29,13 +36,17 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, addFunds } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, addFunds, manualDebts, addManualDebt, payManualDebt } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
   // Fund Adding State
   const [addFundsOpen, setAddFundsOpen] = useState(false);
   const [amountToAdd, setAmountToAdd] = useState('10');
+
+  // Tab State
+  const [tabPlayerId, setTabPlayerId] = useState<string>('');
+  const [tabAmount, setTabAmount] = useState('');
 
   // Local state for form editing
   const [formData, setFormData] = useState({
@@ -65,6 +76,37 @@ export default function Profile() {
           title: "Funds Added",
           description: `$${amount} has been added to your betting wallet.`,
       });
+  };
+
+  const handleAddTab = () => {
+      const amount = parseFloat(tabAmount);
+      if (!tabPlayerId) {
+          toast({ title: "Select Player", description: "Please select a player to owe.", variant: "destructive" });
+          return;
+      }
+      if (isNaN(amount) || amount <= 0) {
+          toast({ title: "Invalid Amount", description: "Please enter a valid positive amount.", variant: "destructive" });
+          return;
+      }
+
+      addManualDebt(currentUser.id, tabPlayerId, amount);
+      setTabAmount('');
+      setTabPlayerId('');
+      toast({
+          title: "Tab Added",
+          description: `You now owe $${amount} to ${MOCK_PLAYERS.find(p => p.id === tabPlayerId)?.name}.`,
+      });
+  };
+
+  const handlePayTab = (targetId: string, amount: number) => {
+      const myFunds = funds[currentUser.id] || 0;
+      if (myFunds < amount) {
+          toast({ title: "Insufficient Funds", description: "Not enough wallet funds to pay this tab.", variant: "destructive" });
+          return;
+      }
+      
+      payManualDebt(currentUser.id, targetId, amount);
+      toast({ title: "Tab Paid", description: `Paid $${amount} from your wallet.` });
   };
   
   // --- Bank / Betting Logic ---
@@ -496,7 +538,7 @@ export default function Profile() {
                 <div className="flex justify-between items-center">
                     <div className="flex items-center gap-2">
                         <Wallet size={20} className="text-primary" />
-                        <CardTitle>Wallet & Bets</CardTitle>
+                        <CardTitle>Wallet, Bets & Tab</CardTitle>
                     </div>
                     <div className="flex items-center gap-2">
                         <Badge variant="outline" className="text-lg px-3 py-1 bg-background">
@@ -551,70 +593,148 @@ export default function Profile() {
                 </div>
             </CardHeader>
             <CardContent className="p-0">
-                <div className="p-4 bg-muted/10 border-b border-border">
-                    <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider mb-2">Lifetime Winnings/Losses</h3>
-                </div>
-                {activeBankPlayers.length > 0 ? (
-                    <div className="divide-y divide-border">
-                        {activeBankPlayers.map(item => (
-                            <div key={item.player!.id} className="p-4 flex items-center justify-between">
-                                <div className="flex items-center gap-3">
-                                    <Avatar className="h-10 w-10 border border-border">
-                                        <AvatarFallback className="bg-secondary text-primary font-bold">
-                                            {item.player!.avatar}
-                                        </AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <div className="font-bold text-sm">{item.player!.name}</div>
-                                        <div className="text-xs text-muted-foreground">
-                                            Lifetime: <span className={item.totalWon >= 0 ? 'text-green-600' : 'text-red-500'}>
-                                                {item.totalWon >= 0 ? '+' : ''}${item.totalWon.toFixed(2)}
-                                            </span>
+                <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border">
+                    {/* Column 1: Betting History */}
+                    <div>
+                        <div className="p-4 bg-muted/10 border-b border-border">
+                            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                                <TrendingDown size={14} /> Betting History
+                            </h3>
+                        </div>
+                        {activeBankPlayers.length > 0 ? (
+                            <div className="divide-y divide-border">
+                                {activeBankPlayers.map(item => (
+                                    <div key={item.player!.id} className="p-4 flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-8 w-8 border border-border">
+                                                <AvatarFallback className="bg-secondary text-primary font-bold text-xs">
+                                                    {item.player!.avatar}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <div className="font-bold text-sm">{item.player!.name}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    Lifetime: <span className={item.totalWon >= 0 ? 'text-green-600' : 'text-red-500'}>
+                                                        {item.totalWon >= 0 ? '+' : ''}${item.totalWon.toFixed(2)}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="text-right">
+                                            <div className={`font-bold text-sm ${item.currentBalance >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                                                {item.currentBalance >= 0 ? '+' : ''}${item.currentBalance.toFixed(2)}
+                                            </div>
+                                            <div className="text-[10px] text-muted-foreground uppercase">Net</div>
                                         </div>
                                     </div>
-                                </div>
-                                <div className="flex items-center gap-3">
-                                    <div className="text-right">
-                                        <div className={`font-bold text-lg ${item.currentBalance >= 0 ? 'text-green-600' : 'text-red-500'}`}>
-                                            {item.currentBalance >= 0 ? '+' : ''}${item.currentBalance.toFixed(2)}
-                                        </div>
-                                        {item.currentBalance > 0 && <div className="text-[10px] text-muted-foreground uppercase">Owes You</div>}
-                                        {item.currentBalance < 0 && <div className="text-[10px] text-muted-foreground uppercase">You Owe</div>}
-                                    </div>
-                                    
-                                    {/* Pay Button (When I Owe) */}
-                                    {item.currentBalance < -0.01 && (
-                                        <Button 
-                                            size="sm" 
-                                            className="h-8 px-3 bg-green-600 hover:bg-green-700 text-white"
-                                            onClick={() => handlePayDebt(item.player!.id, Math.abs(item.currentBalance))}
-                                            title="Pay Debt with Wallet Funds"
-                                        >
-                                            Pay
-                                        </Button>
-                                    )}
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="p-8 text-center text-muted-foreground italic text-sm">
+                                No active betting history.
+                            </div>
+                        )}
+                    </div>
 
-                                    {/* Mark Paid Button (When They Owe) - Optional based on "Manual Settle" or "Force Pay" */}
-                                    {item.currentBalance > 0.01 && (
-                                        <Button 
-                                            size="sm" 
-                                            variant="outline" 
-                                            className="h-8 w-8 p-0 rounded-full border-green-200 text-green-600 hover:bg-green-50 hover:text-green-700"
-                                            onClick={() => handleMarkAsPaid(item.player!.id, item.currentBalance)}
-                                            title="Mark as Paid (Deducts from their wallet)"
-                                        >
-                                            <CheckCircle size={16} />
-                                        </Button>
-                                    )}
+                    {/* Column 2: The Tab (Manual Debts) */}
+                    <div>
+                        <div className="p-4 bg-muted/10 border-b border-border flex justify-between items-center">
+                            <h3 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                                <DollarSign size={14} /> The Tab
+                            </h3>
+                        </div>
+                        
+                        <div className="p-4 space-y-4">
+                            {/* Add Tab Form */}
+                            <div className="p-3 bg-secondary/20 rounded-lg border border-border space-y-3">
+                                <div className="text-xs font-medium uppercase text-muted-foreground">Add to Tab (I Owe)</div>
+                                <div className="flex gap-2">
+                                    <Select value={tabPlayerId} onValueChange={setTabPlayerId}>
+                                        <SelectTrigger className="h-8 text-xs w-[140px]">
+                                            <SelectValue placeholder="Select Player" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {MOCK_PLAYERS.filter(p => p.id !== currentUser.id).map(p => (
+                                                <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <Input 
+                                        type="number" 
+                                        placeholder="$" 
+                                        value={tabAmount} 
+                                        onChange={e => setTabAmount(e.target.value)}
+                                        className="h-8 text-xs w-20"
+                                    />
+                                    <Button size="sm" onClick={handleAddTab} className="h-8 text-xs">Add</Button>
                                 </div>
                             </div>
-                        ))}
+
+                            {/* Owe List */}
+                            <div className="space-y-1">
+                                <div className="text-xs font-bold text-muted-foreground uppercase">You Owe</div>
+                                {Object.keys(manualDebts).filter(k => k.startsWith(`${currentUser.id}-`) && manualDebts[k] > 0).length === 0 && (
+                                    <div className="text-xs text-muted-foreground italic pl-2">No active debts.</div>
+                                )}
+                                {Object.keys(manualDebts)
+                                    .filter(k => k.startsWith(`${currentUser.id}-`) && manualDebts[k] > 0)
+                                    .map(key => {
+                                        const targetId = key.split('-')[1];
+                                        const amount = manualDebts[key];
+                                        const player = MOCK_PLAYERS.find(p => p.id === targetId);
+                                        return (
+                                            <div key={key} className="flex items-center justify-between p-2 bg-red-50/50 rounded border border-red-100">
+                                                <div className="flex items-center gap-2">
+                                                    <Avatar className="h-6 w-6">
+                                                        <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="text-sm font-medium">{player?.name}</span>
+                                                </div>
+                                                <div className="flex items-center gap-2">
+                                                    <span className="text-sm font-bold text-red-600">${amount.toFixed(2)}</span>
+                                                    <Button 
+                                                        size="sm" 
+                                                        className="h-6 px-2 text-[10px] bg-green-600 hover:bg-green-700 text-white"
+                                                        onClick={() => handlePayTab(targetId, amount)}
+                                                    >
+                                                        Pay
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        );
+                                    })
+                                }
+                            </div>
+
+                            {/* Owed To Me List */}
+                            <div className="space-y-1 pt-2">
+                                <div className="text-xs font-bold text-muted-foreground uppercase">Owes You</div>
+                                {Object.keys(manualDebts).filter(k => k.endsWith(`-${currentUser.id}`) && manualDebts[k] > 0).length === 0 && (
+                                    <div className="text-xs text-muted-foreground italic pl-2">No one owes you.</div>
+                                )}
+                                {Object.keys(manualDebts)
+                                    .filter(k => k.endsWith(`-${currentUser.id}`) && manualDebts[k] > 0)
+                                    .map(key => {
+                                        const debtorId = key.split('-')[0];
+                                        const amount = manualDebts[key];
+                                        const player = MOCK_PLAYERS.find(p => p.id === debtorId);
+                                        return (
+                                            <div key={key} className="flex items-center justify-between p-2 bg-green-50/50 rounded border border-green-100">
+                                                <div className="flex items-center gap-2">
+                                                    <Avatar className="h-6 w-6">
+                                                        <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="text-sm font-medium">{player?.name}</span>
+                                                </div>
+                                                <span className="text-sm font-bold text-green-600">${amount.toFixed(2)}</span>
+                                            </div>
+                                        );
+                                    })
+                                }
+                            </div>
+                        </div>
                     </div>
-                ) : (
-                    <div className="p-8 text-center text-muted-foreground italic text-sm">
-                        No active bets or debts found.
-                    </div>
-                )}
+                </div>
             </CardContent>
         </Card>
         

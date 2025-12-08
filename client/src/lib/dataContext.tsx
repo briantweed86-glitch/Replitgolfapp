@@ -49,10 +49,13 @@ interface DataContextType {
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
   settlements: Record<string, number>; // "fromId-toId" -> total amount settled
+  manualDebts: Record<string, number>; // "fromId-toId" -> current debt amount
   toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
   placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number) => void;
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
   payDebt: (fromId: string, toId: string, amount: number) => void;
+  addManualDebt: (fromId: string, toId: string, amount: number) => void;
+  payManualDebt: (fromId: string, toId: string, amount: number) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -71,6 +74,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [activeRoundId, setActiveRoundId] = useState('r1');
   const [activeCourseId, setActiveCourseId] = useState('norman');
   const [settlements, setSettlements] = useState<Record<string, number>>({});
+  const [manualDebts, setManualDebts] = useState<Record<string, number>>({});
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
@@ -279,6 +283,31 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
+  const addManualDebt = (fromId: string, toId: string, amount: number) => {
+    setManualDebts(prev => ({
+        ...prev,
+        [`${fromId}-${toId}`]: (prev[`${fromId}-${toId}`] || 0) + amount
+    }));
+  };
+
+  const payManualDebt = (fromId: string, toId: string, amount: number) => {
+    // 1. Deduct from wallet
+    setFunds(prev => ({
+        ...prev,
+        [fromId]: (prev[fromId] || 0) - amount
+    }));
+
+    // 2. Reduce Debt
+    setManualDebts(prev => ({
+        ...prev,
+        [`${fromId}-${toId}`]: Math.max(0, (prev[`${fromId}-${toId}`] || 0) - amount)
+    }));
+
+    // 3. Record as settlement (optional, but good for tracking history if needed, 
+    // but maybe confusing if mixed with betting settlements. Let's keep separate or just modify debt)
+    // For now, just reducing debt is enough as per "pay down the 'Owe' fund".
+  };
+
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
     setMiniGameSettings(prev => {
         const roundSettings = prev[roundId] || { master: false, games: {} };
@@ -405,7 +434,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       placeBet,
       respondToBet,
       settlements,
-      payDebt
+      payDebt,
+      manualDebts,
+      addManualDebt,
+      payManualDebt
     }}>
       {children}
     </DataContext.Provider>
