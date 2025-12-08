@@ -27,7 +27,7 @@ import {
 
 export default function Dashboard() {
   const { currentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus } = useData();
   const bettingSettings = bettingState;
   
   // Chat State
@@ -79,11 +79,24 @@ export default function Dashboard() {
   };
 
   // Active Game Logic
-  const activeRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+  let displayedRound = rounds.find(r => roundStatus[r.id] === 'active');
+  let headerTitle = "Active Game";
+  let isNextGame = false;
+
+  if (!displayedRound) {
+      displayedRound = rounds.find(r => roundStatus[r.id] === 'pending');
+      if (displayedRound) {
+          headerTitle = "Next Game";
+          isNextGame = true;
+      } else {
+          displayedRound = rounds[rounds.length - 1];
+          headerTitle = "Game Completed";
+      }
+  }
   
   // Calculate active game scores
   const calculateActiveRoundTeamScore = (team: typeof teams[0]) => {
-    return getTeamRoundScore(team, activeRound);
+    return getTeamRoundScore(team, displayedRound!);
   };
 
   // Shared helper for team score calculation
@@ -242,10 +255,10 @@ export default function Dashboard() {
 
   const activeGameStandings = teams.map(team => ({
     ...team,
-    score: getTeamRoundScore(team, activeRound)
+    score: getTeamRoundScore(team, displayedRound!)
   })).sort((a, b) => {
       // If points based, Higher is better. If strokes, Lower is better.
-      if (activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') {
+      if (displayedRound?.gameType === '2v2' || displayedRound?.gameType === 'Two Ball') {
           return b.score - a.score;
       }
       return a.score - b.score;
@@ -652,7 +665,8 @@ export default function Dashboard() {
     let currentT1Prob = 50;
     
     // Iterate through holes 1-18 for the active round
-    const course = MOCK_COURSES.find(c => c.id === activeRound.courseId);
+    if (!displayedRound) return data;
+    const course = MOCK_COURSES.find(c => c.id === displayedRound.courseId);
     if (!course) return data;
 
     // We need to calculate the cumulative score difference hole by hole
@@ -665,7 +679,7 @@ export default function Dashboard() {
         let holeComplete = true;
         for (const team of teams) {
              for (const pid of team.playerIds) {
-                 if (scores[`${activeRound.id}-${pid}-${i}`] === undefined) {
+                 if (scores[`${displayedRound.id}-${pid}-${i}`] === undefined) {
                      holeComplete = false;
                      break;
                  }
@@ -687,17 +701,17 @@ export default function Dashboard() {
         let holePointsT1 = 0;
         let holePointsT2 = 0;
         
-        if (activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') {
-             const roundPairings = pairings[activeRound.id] || [];
+        if (displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') {
+             const roundPairings = pairings[displayedRound.id] || [];
              roundPairings.forEach(match => {
                  // Calculate T1 pair score for this hole
-                 const p1T1 = scores[`${activeRound.id}-${match.team1PlayerIds[0]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
-                 const p2T1 = scores[`${activeRound.id}-${match.team1PlayerIds[1]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const p1T1 = scores[`${displayedRound.id}-${match.team1PlayerIds[0]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const p2T1 = scores[`${displayedRound.id}-${match.team1PlayerIds[1]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
                  const t1HoleScore = Math.min(p1T1, p2T1); // Best Ball
 
                  // Calculate T2 pair score
-                 const p1T2 = scores[`${activeRound.id}-${match.team2PlayerIds[0]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
-                 const p2T2 = scores[`${activeRound.id}-${match.team2PlayerIds[1]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const p1T2 = scores[`${displayedRound.id}-${match.team2PlayerIds[0]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
+                 const p2T2 = scores[`${displayedRound.id}-${match.team2PlayerIds[1]}-${i}`] || course.holes.find(h=>h.number===i)!.par;
                  const t2HoleScore = Math.min(p1T2, p2T2);
 
                  if (t1HoleScore < t2HoleScore) holePointsT1 += 1;
@@ -713,12 +727,12 @@ export default function Dashboard() {
              // Stroke play (Captains Choice)
              // T1 Score
              const t1Team = teams.find(t => t.id === 't1')!;
-             const t1Scores = t1Team.playerIds.map(pid => scores[`${activeRound.id}-${pid}-${i}`] || 99);
+             const t1Scores = t1Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
              const t1HoleScore = Math.min(...t1Scores); // Scramble best score
              
              // T2 Score
              const t2Team = teams.find(t => t.id === 't2')!;
-             const t2Scores = t2Team.playerIds.map(pid => scores[`${activeRound.id}-${pid}-${i}`] || 99);
+             const t2Scores = t2Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
              const t2HoleScore = Math.min(...t2Scores);
              
              // For stroke play, lower is better. 
@@ -905,34 +919,25 @@ export default function Dashboard() {
         {/* Active Game Preview */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-serif font-semibold">Active Game</h2>
+            <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
             <Link href="/games">
               <a className="text-xs text-primary font-medium hover:underline">Manage</a>
             </Link>
           </div>
+          {displayedRound && (
           <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
             <CardContent className="p-0">
               <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
                 <div>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button variant="ghost" className="p-0 h-auto font-bold text-lg hover:bg-transparent hover:text-white/80 text-primary-foreground flex items-center gap-2 focus-visible:ring-0 focus-visible:ring-offset-0">
-                        {activeRound.gameType} <ChevronDown size={16} className="opacity-70" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, 'Two Ball')}>Two Ball</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, '2v2')}>2v2</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, 'Captains Choice')}>Captains Choice</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => updateRoundGameType(activeRound.id, 'Stroke Play')}>Stroke Play</DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                  <p className="text-xs opacity-80">{activeRound.name}</p>
+                  <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
+                    {displayedRound.gameType}
+                  </div>
+                  <p className="text-xs opacity-80">{displayedRound.name}</p>
                 </div>
                 <Trophy size={24} className="text-accent" />
               </div>
               
-              {activeRound.gameType === 'Stroke Play' ? (
+              {displayedRound.gameType === 'Stroke Play' ? (
                   <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
                       <p>Individual scoring active.</p>
                       <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
@@ -951,7 +956,7 @@ export default function Dashboard() {
                               </div>
                            </div>
                            <div className="font-bold text-foreground">
-                              {(activeRound.gameType === '2v2' || activeRound.gameType === 'Two Ball') 
+                              {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
                                 ? `${team.score} pts` 
                                 : (team.score > 0 ? `${team.score}` : 'E')}
                            </div>
@@ -962,6 +967,7 @@ export default function Dashboard() {
               )}
             </CardContent>
           </Card>
+          )}
         </div>
 
         {/* Win Probability Chart */}
