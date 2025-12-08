@@ -698,8 +698,7 @@ export default function Dashboard() {
 
   // --- Win Probability Chart Logic ---
   const calculateWinProbability = () => {
-    const data = [{ hole: 0, t1: 50, t2: 50, label: 'Start' }];
-    let currentT1Prob = 50;
+    const data: { hole: number, t1: number, t2: number, label: string }[] = [];
     
     // Iterate through holes 1-18 for the active round
     if (!displayedRound) return data;
@@ -1066,7 +1065,7 @@ export default function Dashboard() {
                                     axisLine={false}
                                     tickLine={false}
                                     tick={{ fill: '#94a3b8', fontSize: 10 }}
-                                    domain={[0, 18]}
+                                    domain={[1, 18]}
                                     type="number"
                                     ticks={[1, 9, 18]}
                                     interval={0}
