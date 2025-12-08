@@ -867,7 +867,7 @@ export default function Dashboard() {
   return (
     <Layout>
       {/* Hero Section */}
-      <div className="relative h-[22rem] w-full overflow-hidden rounded-b-[2.5rem] shadow-xl">
+      <div className="relative h-[18rem] w-full overflow-hidden rounded-b-[2.5rem] shadow-xl">
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/60 z-10" />
         <img 
           src={heroImage} 
