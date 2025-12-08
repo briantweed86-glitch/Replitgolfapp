@@ -763,8 +763,9 @@ export default function Dashboard() {
   };
 
   const winProbData = calculateWinProbability();
-  const currentT1Prob = winProbData[winProbData.length - 1].t1;
-  const currentT2Prob = winProbData[winProbData.length - 1].t2;
+  const lastDataPoint = winProbData[winProbData.length - 1];
+  const currentT1Prob = lastDataPoint && !isNaN(lastDataPoint.t1) ? lastDataPoint.t1 : 50;
+  const currentT2Prob = lastDataPoint && !isNaN(lastDataPoint.t2) ? lastDataPoint.t2 : 50;
 
   const [expandedLeaderboard, setExpandedLeaderboard] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState(false);
