@@ -805,7 +805,7 @@ export default function Scorecard() {
                                 else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
                                 else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
                             } else {
-                                bgClass = "bg-white/50 border-red-500 ring-1 ring-red-500";
+                                bgClass = "bg-white/50 border-transparent";
                             }
 
                             return (
@@ -894,7 +894,7 @@ export default function Scorecard() {
             }
             
             let scoreColor = "bg-secondary text-primary"; // Par
-            if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
+            if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-red-500 ring-2 ring-red-500 ring-offset-2"; // Empty - Bold Box Red
             else if (isLongestDrive || isClosestPin) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Winner Highlight
             else if (scoreDiff < 0) scoreColor = "bg-secondary/10 text-red-700 font-bold border-border"; // Birdie+ (Red Text only, normal bg)
             else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
@@ -1089,7 +1089,7 @@ export default function Scorecard() {
                                 else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
                                 else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
                             } else {
-                                bgClass = "bg-white/50 border-red-500 ring-1 ring-red-500";
+                                bgClass = "bg-white/50 border-transparent";
                             }
 
                             return (
@@ -1143,8 +1143,11 @@ function NumberPickerDialog({
 }) {
   const [open, setOpen] = useState(false);
   
-  // Create array of numbers
-  const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  // Create array of numbers (reversed for intuitive scrolling - High numbers at top if we want reverse)
+  // User said "Change the scroll direction". 
+  // Standard list: 1, 2, 3... (1 at top).
+  // If they want to change direction, maybe they want max at top?
+  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
   
   // Scroll to value on open
   useEffect(() => {
