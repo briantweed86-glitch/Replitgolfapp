@@ -18,7 +18,10 @@ import {
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
-import { useData } from '@/lib/dataContext';
+import { useData, BetType } from '@/lib/dataContext';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 
 export default function Scorecard() {
   const { isAdmin, currentUser } = useUser();

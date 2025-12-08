@@ -649,6 +649,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       toggleBettingParticipant,
       placeBet,
       respondToBet,
+      settleBet,
       settlements,
       payDebt,
       manualDebts,
