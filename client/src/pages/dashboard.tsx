@@ -875,54 +875,14 @@ export default function Dashboard() {
           className="w-full h-full object-cover"
         />
         
-        {/* Title Section - Top Left */}
-        <div className="absolute top-0 left-0 right-0 p-6 z-20 text-white">
+        {/* Title Section - Moved to Bottom (Forecast Removed) */}
+        <div className="absolute bottom-0 left-0 right-0 p-6 z-20 text-white pb-8">
           <p className="text-sm font-medium uppercase tracking-widest opacity-90 mb-1">Myrtle Beach, SC</p>
           <h1 className="text-3xl font-serif font-bold mb-2">Barefoot Resort</h1>
           <div className="flex items-center gap-4 text-sm opacity-90">
             <span className="flex items-center gap-1"><Calendar size={14} /> March 4th-7th, 2026</span>
             <span className="flex items-center gap-1"><Flag size={14} /> 72 Holes</span>
           </div>
-        </div>
-
-        {/* Weather Forecast - Bottom Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 z-20 text-white p-4 pb-6">
-            <div className="flex items-center gap-2 mb-2 px-2">
-                <div className="bg-white/20 p-1 rounded-full backdrop-blur-md">
-                    {loadingWeather ? (
-                        <Loader2 size={12} className="animate-spin" />
-                    ) : (
-                        React.cloneElement(getWeatherIcon(weather?.current?.weather_code || 0), { size: 12, className: "text-white" })
-                    )}
-                </div>
-                <span className="text-xs font-bold uppercase tracking-wider opacity-90">Forecast</span>
-            </div>
-            
-            <div className="flex overflow-x-auto pb-2 gap-3 px-2 no-scrollbar mask-gradient-right">
-                {loadingWeather ? (
-                    <div className="flex gap-3 w-full">
-                        {[1,2,3,4,5,6].map(i => (
-                            <div key={i} className="h-20 w-16 bg-white/10 rounded-lg animate-pulse" />
-                        ))}
-                    </div>
-                ) : (
-                    getHourlyForecast().map((hour: any, i: number) => (
-                        <div key={i} className="flex flex-col items-center gap-1 min-w-[3.5rem] p-2 rounded-xl bg-black/20 backdrop-blur-sm border border-white/10 hover:bg-black/40 transition-colors">
-                             <span className="text-[10px] font-medium opacity-80">
-                                 {i === 0 ? 'Now' : new Date(hour.time).toLocaleTimeString([], { hour: 'numeric' }).replace(' AM', 'A').replace(' PM', 'P')}
-                             </span>
-                             <div className="text-white my-1 drop-shadow-md">
-                                 {React.cloneElement(getWeatherIcon(hour.code), { size: 18, className: "text-white" })}
-                             </div>
-                             <span className="text-sm font-bold">{Math.round(hour.temp)}°</span>
-                             <div className="flex items-center gap-0.5 text-[9px] opacity-70">
-                                 <CloudRain size={8} />
-                                 <span>{hour.precip}%</span>
-                             </div>
-                        </div>
-                    ))
-                )}
-            </div>
         </div>
       </div>
 
