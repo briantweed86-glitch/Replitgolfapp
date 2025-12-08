@@ -434,12 +434,17 @@ export default function Scorecard() {
                        </DialogTrigger>
                        <DialogContent className="max-w-sm">
                            <div className="space-y-4">
-                               <div className="flex items-center justify-between">
-                                   <h3 className="font-bold text-lg flex items-center gap-2">
-                                       <span className="bg-green-100 text-green-700 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">$</span>
-                                       Hole {currentHole.number} Betting
-                                   </h3>
-                               </div>
+                            {activeBets.some(b => b.targetId === currentUser.id && b.status === 'pending') ? (
+                                <h3 className="font-bold text-lg flex items-center gap-2 text-primary">
+                                    <span className="bg-primary text-primary-foreground w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold animate-pulse">!</span>
+                                    You've been bet
+                                </h3>
+                            ) : (
+                                <h3 className="font-bold text-lg flex items-center gap-2">
+                                    <span className="bg-green-100 text-green-700 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">$</span>
+                                    Hole {currentHole.number} Betting
+                                </h3>
+                            )}
                                
                                <div className="space-y-2">
                                    <div className="text-sm font-medium text-muted-foreground">Your Active Bets</div>
