@@ -128,10 +128,18 @@ export default function Teams() {
   // We initialize it from context, but we also need to update it when DND happens.
   // AND update the context when DND ends.
   
-  const [items, setItems] = useState<{ [key: string]: string[] }>(() => ({
-    pool: [],
-    ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
-  }));
+  const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
+    // Calculate unassigned players
+    const assignedIds = teams.flatMap(t => t.playerIds);
+    const poolIds = MOCK_PLAYERS
+      .filter(p => !assignedIds.includes(p.id))
+      .map(p => p.id);
+
+    return {
+      pool: poolIds,
+      ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
+    };
+  });
 
   const [activeId, setActiveId] = useState<string | null>(null);
 
