@@ -651,10 +651,47 @@ export default function Dashboard() {
       });
   });
   
+  // --- Betting Stats Calculation ---
+  const playerBetStats: Record<string, { totalBets: number, rejectedBets: number }> = {};
+  MOCK_PLAYERS.forEach(p => playerBetStats[p.id] = { totalBets: 0, rejectedBets: 0 });
+
+  Object.values(bettingState).forEach(roundState => {
+      roundState.bets.forEach(bet => {
+          // Gambling Addict: Initiator + Acceptor
+          if (playerBetStats[bet.initiatorId]) {
+              playerBetStats[bet.initiatorId].totalBets += 1;
+          }
+          
+          if (bet.status === 'accepted') {
+              if (playerBetStats[bet.targetId]) {
+                  playerBetStats[bet.targetId].totalBets += 1;
+              }
+          }
+
+          // Scared Money: Rejector
+          if (bet.status === 'rejected') {
+              if (playerBetStats[bet.targetId]) {
+                  playerBetStats[bet.targetId].rejectedBets += 1;
+              }
+          }
+      });
+  });
+
+  // Find max values
+  let maxBets = 0;
+  let maxRejected = 0;
+
+  Object.values(playerBetStats).forEach(stats => {
+      if (stats.totalBets > maxBets) maxBets = stats.totalBets;
+      if (stats.rejectedBets > maxRejected) maxRejected = stats.rejectedBets;
+  });
+
   const sortedBettingLeaders = Object.entries(bettingPoints)
     .map(([playerId, score]) => ({
         player: MOCK_PLAYERS.find(p => p.id === playerId)!,
-        score
+        score,
+        isAddict: maxBets > 0 && playerBetStats[playerId]?.totalBets === maxBets,
+        isScared: maxRejected > 0 && playerBetStats[playerId]?.rejectedBets === maxRejected
     }))
     .filter(item => item.player) // Safety check
     .sort((a, b) => b.score - a.score);
@@ -1239,7 +1276,7 @@ export default function Dashboard() {
           </div>
           <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
             <CardContent className="p-0 divide-y divide-border">
-              {sortedBettingLeaders.map(({ player, score }, index) => {
+              {sortedBettingLeaders.map(({ player, score, isAddict, isScared }, index) => {
                 const isPositive = score >= 0;
                 return (
                   <div key={player.id} className="flex items-center justify-between p-3">
@@ -1249,7 +1286,11 @@ export default function Dashboard() {
                         <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
                           {player.avatar}
                         </div>
-                        <span className="text-sm font-medium text-foreground">{player.name}</span>
+                        <span className="text-sm font-medium text-foreground">
+                          {player.name}
+                          {isAddict && <span className="ml-1 text-[10px] text-amber-600 font-bold">(Gambling Addict)</span>}
+                          {isScared && <span className="ml-1 text-[10px] text-blue-500 font-bold">(Scared Money)</span>}
+                        </span>
                       </div>
                     </div>
                     <div className="flex items-center gap-1 text-sm">

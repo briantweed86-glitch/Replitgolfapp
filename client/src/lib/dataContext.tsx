@@ -293,7 +293,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
           if (targetBet) {
               // Rejector (Target) pays Initiator $1
               // We use payDebt to handle wallet deduction and settlement recording
-              payDebt(targetBet.targetId, targetBet.initiatorId, 1);
+              // PENALTY REMOVED per user request
+              // payDebt(targetBet.targetId, targetBet.initiatorId, 1);
           }
       }
 
@@ -316,17 +317,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
                           break;
                       }
                   } else if (response === 'rejected') {
-                      // REJECTION PENALTY: Rejector owes Initiator $1.
+                      // REJECTION PENALTY REMOVED
                       // bet.targetId is the rejector. bet.initiatorId is the betting person.
-                      // We need to transfer $1 from Target to Initiator.
-                      
-                      // We can update funds directly here since we are inside setBettingState but funds is separate state.
-                      // We need to access setFunds... but we are inside setBettingState callback.
-                      // We cannot update funds here easily without refactoring respondToBet to be outside setBettingState or having access to setFunds.
-                      
-                      // Actually, respondToBet is a function in the component. We can call setFunds before/after setBettingState.
-                      // But we need to know who is who.
-                      // Let's refactor respondToBet to not just update state but handle logic.
+                      // No money transfer. Just status update.
                   }
 
                   const updatedBets = [...bets];
@@ -341,18 +334,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           return newPrev;
       });
       
-      // Handle Rejection Penalty (Outside setBettingState for simplicity, though ideally should be atomic)
-      // We need to find the bet first.
-      if (response === 'rejected') {
-          // We need to know the bet details. We can find it in the current state `bettingState`.
-          // But `bettingState` is state, so we might have race condition if we use the variable directly?
-          // Actually, we can just do the fund transfer logic here if we find the bet.
-          // Since we already found the bet inside the setter, we could extract the transfer logic?
-          // No, we can't easily side-effect from inside the setter.
-          
-          // Let's look up the bet again in the current bettingState (captured in closure or ref).
-          // OR, change respondToBet logic.
-      }
+      // Handle Rejection Penalty (Removed)
   };
 
   const payDebt = (fromId: string, toId: string, amount: number) => {

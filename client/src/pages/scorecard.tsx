@@ -485,7 +485,7 @@ export default function Scorecard() {
                                                    <div className="text-xs font-bold text-green-600">${bet.amount?.toFixed(2) || '1.00'}</div>
                                                )}
                                                 {bet.status === 'rejected' && (
-                                                   <div className="text-xs font-bold text-red-500">Rejected ($1.00 Penalty Paid)</div>
+                                                   <div className="text-xs font-bold text-red-500">Rejected</div>
                                                )}
                                            </div>
                                        );
