@@ -362,8 +362,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const addTabTransaction = (initiatorId: string, involvedPlayerIds: string[], totalAmount: number, categories: string[]) => {
-      // 1. Calculate split
-      const splitAmount = totalAmount / involvedPlayerIds.length;
+      // 1. Calculate split - Round to 2 decimal places to match currency
+      const rawSplit = totalAmount / involvedPlayerIds.length;
+      const splitAmount = Math.round(rawSplit * 100) / 100;
       
       // 2. Add to history
       const newTransaction: TabTransaction = {

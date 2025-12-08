@@ -126,6 +126,12 @@ export default function Profile() {
           return;
       }
       
+      // Check for > 2 decimal places
+      if (tabAmount.includes('.') && tabAmount.split('.')[1].length > 2) {
+          toast({ title: "Invalid Format", description: "Please limit amount to 2 decimal places.", variant: "destructive" });
+          return;
+      }
+      
       setCategoryDialogOpen(true);
   };
 
@@ -909,7 +915,14 @@ export default function Profile() {
                                                 placeholder="Total Amount"
                                                 className="pl-8 h-9 text-sm"
                                                 value={tabAmount}
-                                                onChange={(e) => setTabAmount(e.target.value)}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    // Allow only numbers and up to 2 decimal places
+                                                    if (val === '' || /^\d*\.?\d{0,2}$/.test(val)) {
+                                                        setTabAmount(val);
+                                                    }
+                                                }}
+                                                step="0.01"
                                             />
                                         </div>
                                         <Button size="sm" className="h-9 px-4" onClick={handleInitiateTab}>
@@ -981,7 +994,7 @@ export default function Profile() {
                                                             const isMe = pid === currentUser.id;
                                                             return (
                                                                 <Badge key={pid} variant="outline" className={`text-[9px] px-1 py-0 h-4 ${isMe ? 'bg-primary/10 border-primary/30 text-primary' : 'bg-background text-muted-foreground'}`}>
-                                                                    {p?.name} (${t.amountPerPerson.toFixed(0)})
+                                                                    {p?.name} (${t.amountPerPerson.toFixed(2)})
                                                                 </Badge>
                                                             );
                                                         })}
