@@ -43,11 +43,14 @@ export default function Scorecard() {
     bettingState,
     placeBet,
     respondToBet,
+    settleBet,
     roundStatus,
     funds
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
+  const [selectedBetType, setSelectedBetType] = useState<BetType>('hole_score');
+  const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
 
   // Round Status Check
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
@@ -434,9 +437,9 @@ export default function Scorecard() {
                        <DialogContent className="max-w-sm">
                            <div className="space-y-4">
                             {activeBets.some(b => b.targetId === currentUser.id && b.status === 'pending') ? (
-                                <h3 className="font-bold text-lg flex items-center gap-2 text-primary">
-                                    <span className="bg-primary text-primary-foreground w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold animate-pulse">!</span>
-                                    You've been bet
+                                <h3 className="font-bold text-lg flex items-center gap-2 text-red-600 animate-pulse">
+                                    <span className="bg-red-100 text-red-600 w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold">!</span>
+                                    Pending Bet
                                 </h3>
                             ) : (
                                 <h3 className="font-bold text-lg flex items-center gap-2">
@@ -456,37 +459,64 @@ export default function Scorecard() {
                                        const otherPlayer = MOCK_PLAYERS.find(p => p.id === otherPlayerId);
                                        
                                        return (
-                                           <div key={bet.id} className="flex items-center justify-between p-3 bg-secondary/30 rounded border border-border">
-                                               <div className="flex items-center gap-2">
-                                                   <span className="font-bold text-sm">vs {otherPlayer?.name}</span>
+                                           <div key={bet.id} className="flex flex-col gap-2 p-3 bg-secondary/30 rounded border border-border">
+                                               <div className="flex items-center justify-between">
+                                                   <div className="flex items-center gap-2">
+                                                       <span className="font-bold text-sm">vs {otherPlayer?.name}</span>
+                                                       <span className="text-[10px] text-muted-foreground uppercase bg-secondary px-1 rounded border border-border/50">
+                                                            {bet.type?.replace('_', ' ') || 'hole score'}
+                                                       </span>
+                                                   </div>
                                                    <span className={cn(
                                                        "text-[10px] px-1.5 py-0.5 rounded font-medium uppercase",
-                                                       bet.status === 'pending' ? "bg-yellow-100 text-yellow-700" :
+                                                       bet.status === 'pending' ? "bg-red-100 text-red-700" :
                                                        bet.status === 'accepted' ? "bg-green-100 text-green-700" :
-                                                       "bg-red-100 text-red-700"
+                                                       bet.status === 'completed' ? "bg-blue-100 text-blue-700" :
+                                                       "bg-gray-100 text-gray-700"
                                                    )}>
                                                        {bet.status}
                                                    </span>
-                                                   {bet.status === 'pending' && (
-                                                       <span className="text-xs font-bold text-green-600">
-                                                           ${bet.amount?.toFixed(2) || '1.00'}
+                                               </div>
+                                               
+                                               <div className="flex items-center justify-between">
+                                                   <span className="text-xs font-bold text-green-600">
+                                                       ${bet.amount?.toFixed(2) || '1.00'}
+                                                   </span>
+
+                                                   {bet.status === 'pending' && !isInitiator && (
+                                                       <div className="flex gap-1">
+                                                           <Button size="sm" variant="outline" className="h-6 px-2 text-red-600 hover:bg-red-50 hover:text-red-700 text-xs" onClick={() => respondToBet(bet.id, 'rejected')}>Reject</Button>
+                                                           <Button size="sm" className="h-6 px-2 bg-green-600 hover:bg-green-700 text-white text-xs" onClick={() => respondToBet(bet.id, 'accepted')}>Accept</Button>
+                                                       </div>
+                                                   )}
+
+                                                   {bet.status === 'accepted' && (
+                                                       <div className="flex gap-1">
+                                                           <Button 
+                                                               size="sm" 
+                                                               variant="outline" 
+                                                               className="h-6 px-2 text-green-600 border-green-200 hover:bg-green-50 text-xs" 
+                                                               onClick={() => settleBet(bet.id, currentUser.id)}
+                                                            >
+                                                                Won
+                                                            </Button>
+                                                           <Button 
+                                                                size="sm" 
+                                                                variant="outline" 
+                                                                className="h-6 px-2 text-red-600 border-red-200 hover:bg-red-50 text-xs" 
+                                                                onClick={() => settleBet(bet.id, otherPlayerId!)}
+                                                            >
+                                                                Lost
+                                                            </Button>
+                                                       </div>
+                                                   )}
+                                                   
+                                                   {bet.status === 'completed' && bet.winnerId && (
+                                                       <span className="text-xs text-muted-foreground">
+                                                           Winner: {bet.winnerId === currentUser.id ? 'You' : otherPlayer?.name}
                                                        </span>
                                                    )}
                                                </div>
-                                               
-                                               {bet.status === 'pending' && !isInitiator && (
-                                                   <div className="flex gap-1">
-                                                       <Button size="sm" variant="outline" className="h-7 px-2 text-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => respondToBet(bet.id, 'rejected')}>Reject</Button>
-                                                       <Button size="sm" className="h-7 px-2 bg-green-600 hover:bg-green-700 text-white" onClick={() => respondToBet(bet.id, 'accepted')}>Accept</Button>
-                                                   </div>
-                                               )}
-                                               
-                                               {bet.status === 'accepted' && (
-                                                   <div className="text-xs font-bold text-green-600">${bet.amount?.toFixed(2) || '1.00'}</div>
-                                               )}
-                                                {bet.status === 'rejected' && (
-                                                   <div className="text-xs font-bold text-red-500">Rejected</div>
-                                               )}
                                            </div>
                                        );
                                    })}
@@ -506,42 +536,128 @@ export default function Scorecard() {
                                         </div>
                                    </div>
                                    
-                                   <div className="grid grid-cols-2 gap-2">
-                                       {MOCK_PLAYERS.filter(p => p.id !== currentUser.id && roundBettingState.participants[p.id]).map(player => {
-                                           const hasExistingBet = activeBets.some(b => 
-                                               (b.initiatorId === currentUser.id && b.targetId === player.id) || 
-                                               (b.initiatorId === player.id && b.targetId === currentUser.id)
-                                           );
-                                           
-                                           const playerFunds = funds[player.id] || 0;
-                                           const myFunds = funds[currentUser.id] || 0;
-                                           const amount = parseFloat(betAmount);
-                                           const canBet = !isNaN(amount) && amount > 0 && amount <= myFunds && amount <= playerFunds;
+                                   <div className="space-y-3 mb-4">
+                                       <div>
+                                           <Label className="text-xs mb-1.5 block text-muted-foreground">Bet Type</Label>
+                                           <RadioGroup 
+                                                defaultValue="hole_score" 
+                                                value={selectedBetType} 
+                                                onValueChange={(val) => setSelectedBetType(val as BetType)}
+                                                className="grid grid-cols-2 gap-2"
+                                            >
+                                                <div className="flex items-center space-x-2 border border-border rounded p-2 hover:bg-secondary/20 cursor-pointer">
+                                                    <RadioGroupItem value="hole_score" id="r1" />
+                                                    <Label htmlFor="r1" className="text-xs cursor-pointer">Hole Score</Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2 border border-border rounded p-2 hover:bg-secondary/20 cursor-pointer">
+                                                    <RadioGroupItem value="drive" id="r2" />
+                                                    <Label htmlFor="r2" className="text-xs cursor-pointer">Longest Drive</Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2 border border-border rounded p-2 hover:bg-secondary/20 cursor-pointer">
+                                                    <RadioGroupItem value="closest_pin" id="r3" />
+                                                    <Label htmlFor="r3" className="text-xs cursor-pointer">Closest Pin</Label>
+                                                </div>
+                                                <div className="flex items-center space-x-2 border border-border rounded p-2 hover:bg-secondary/20 cursor-pointer">
+                                                    <RadioGroupItem value="random" id="r4" />
+                                                    <Label htmlFor="r4" className="text-xs cursor-pointer">Random</Label>
+                                                </div>
+                                           </RadioGroup>
+                                       </div>
 
-                                           return (
-                                               <Button 
-                                                   key={player.id}
-                                                   variant="outline"
-                                                   className="justify-between gap-2 h-auto py-2 px-3"
-                                                   disabled={hasExistingBet || !canBet}
-                                                   onClick={() => {
-                                                       if (canBet) {
-                                                           placeBet(activeRoundId, currentHole.number, currentUser.id, player.id, amount);
-                                                           toast.success(`Bet request sent to ${player.name} for $${amount}`);
-                                                       } else {
-                                                            if (amount > myFunds) toast.error("Insufficient funds in your wallet");
-                                                            else if (amount > playerFunds) toast.error(`${player.name} has insufficient funds`);
-                                                       }
-                                                   }}
-                                               >
-                                                   <span className="font-bold">{player.name}</span>
-                                                   <span className={`text-xs ${playerFunds < amount ? 'text-red-500' : 'text-green-600'}`}>
-                                                       ${playerFunds.toFixed(2)}
-                                                   </span>
-                                               </Button>
-                                           );
-                                       })}
+                                       <div>
+                                            <Label className="text-xs mb-1.5 block text-muted-foreground">Select Opponents</Label>
+                                            <div className="grid grid-cols-2 gap-2">
+                                                {MOCK_PLAYERS.filter(p => p.id !== currentUser.id && roundBettingState.participants[p.id]).map(player => {
+                                                    const isSelected = selectedTargets.includes(player.id);
+                                                    const playerFunds = funds[player.id] || 0;
+                                                    
+                                                    // Check if I already have a bet with this person on this hole? 
+                                                    // "Only allow a person to place 1 bet per hole" -> Wait, 1 bet per hole total?
+                                                    // "If I bet Tyler and Hunter... I am playing Hunter separately".
+                                                    // User said "Only allow a person to place 1 bet per hole".
+                                                    // Let's interpret as: I can click "Place Bet" ONCE per hole.
+                                                    // But in that one action I can select multiple people.
+                                                    // So if I already have bets on this hole, maybe disable adding more?
+                                                    // "Allow multiple people to bet the same person per hole"
+                                                    
+                                                    const hasActiveBetOnHole = activeBets.some(b => b.initiatorId === currentUser.id);
+                                                    
+                                                    return (
+                                                        <div 
+                                                            key={player.id} 
+                                                            className={cn(
+                                                                "flex items-center space-x-2 border rounded p-2 cursor-pointer transition-colors",
+                                                                isSelected ? "border-primary bg-primary/5" : "border-border hover:bg-secondary/20",
+                                                                hasActiveBetOnHole && !activeBets.some(b => b.targetId === player.id && b.initiatorId === currentUser.id) ? "opacity-50 cursor-not-allowed" : ""
+                                                            )}
+                                                            onClick={() => {
+                                                                if (hasActiveBetOnHole) {
+                                                                    // If I already placed a bet on this hole, I can't place another one?
+                                                                    // "Only allow a person to place 1 bet per hole"
+                                                                    if (!activeBets.some(b => b.targetId === player.id && b.initiatorId === currentUser.id)) {
+                                                                         // toast.error("You can only place 1 bet per hole."); 
+                                                                         // Actually, let's just disable interaction
+                                                                         return;
+                                                                    }
+                                                                }
+                                                                
+                                                                if (isSelected) {
+                                                                    setSelectedTargets(prev => prev.filter(id => id !== player.id));
+                                                                } else {
+                                                                    setSelectedTargets(prev => [...prev, player.id]);
+                                                                }
+                                                            }}
+                                                        >
+                                                            <Checkbox 
+                                                                id={`p-${player.id}`} 
+                                                                checked={isSelected}
+                                                                onCheckedChange={(checked) => {
+                                                                    // Handled by parent div click
+                                                                }}
+                                                                className="pointer-events-none"
+                                                            />
+                                                            <div className="flex flex-col">
+                                                                <Label htmlFor={`p-${player.id}`} className="text-xs font-bold cursor-pointer pointer-events-none">{player.name}</Label>
+                                                                <span className={`text-[10px] ${playerFunds < parseFloat(betAmount || '0') ? 'text-red-500' : 'text-green-600'}`}>
+                                                                    ${playerFunds.toFixed(2)}
+                                                                </span>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                       </div>
                                    </div>
+                                   
+                                   <Button 
+                                       className="w-full" 
+                                       disabled={selectedTargets.length === 0 || !betAmount || parseFloat(betAmount) <= 0 || activeBets.some(b => b.initiatorId === currentUser.id)}
+                                       onClick={() => {
+                                           const amount = parseFloat(betAmount);
+                                           if (isNaN(amount) || amount <= 0) return;
+                                           
+                                           // Check funds
+                                           const myFunds = funds[currentUser.id] || 0;
+                                           if (amount * selectedTargets.length > myFunds) {
+                                               toast.error("Insufficient funds for all bets");
+                                               return;
+                                           }
+                                           
+                                           selectedTargets.forEach(targetId => {
+                                               placeBet(activeRoundId, currentHole.number, currentUser.id, targetId, amount, selectedBetType);
+                                           });
+                                           
+                                           toast.success(`Bets placed vs ${selectedTargets.length} opponents`);
+                                           setSelectedTargets([]);
+                                       }}
+                                   >
+                                       Place Bets ({selectedTargets.length})
+                                   </Button>
+                                   {activeBets.some(b => b.initiatorId === currentUser.id) && (
+                                       <p className="text-[10px] text-red-500 text-center mt-2">
+                                           You have already placed a bet on this hole.
+                                       </p>
+                                   )}
                                </div>
                            </div>
                        </DialogContent>

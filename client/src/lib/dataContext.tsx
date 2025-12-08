@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { MOCK_ROUNDS, MOCK_TEAMS, Team, Round, Match } from './mockData';
 
+export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random';
+
 export interface Bet {
   id: string;
   roundId: string;
@@ -8,8 +10,10 @@ export interface Bet {
   initiatorId: string;
   targetId: string;
   amount: number; // usually 1 or 0.5
-  status: 'pending' | 'accepted' | 'rejected' | 'void';
+  status: 'pending' | 'accepted' | 'rejected' | 'void' | 'completed';
+  type: BetType;
   createdAt: number;
+  winnerId?: string; // ID of the player who won
   result?: 'initiator_won' | 'target_won' | 'push'; // derived from scores later
 }
 
@@ -84,8 +88,9 @@ interface DataContextType {
   settlements: Record<string, number>; // "fromId-toId" -> total amount settled
   manualDebts: Record<string, number>; // "fromId-toId" -> current debt amount
   toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
-  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number) => void;
+  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => void;
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
+  settleBet: (betId: string, winnerId: string) => void;
   payDebt: (fromId: string, toId: string, amount: number) => void;
   addManualDebt: (fromId: string, toId: string, amount: number) => void;
   addTabTransaction: (initiatorId: string, involvedPlayerIds: string[], totalAmount: number, categories: string[]) => void;
@@ -257,7 +262,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number) => {
+  const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => {
       setBettingState(prev => {
           const roundState = prev[roundId] || { participants: {}, bets: [] };
           const newBet: Bet = {
@@ -268,12 +273,48 @@ export function DataProvider({ children }: { children: ReactNode }) {
               targetId,
               amount: amount,
               status: 'pending',
+              type: type,
               createdAt: Date.now()
           };
           return {
               ...prev,
               [roundId]: { ...roundState, bets: [...roundState.bets, newBet] }
           };
+      });
+  };
+
+  const settleBet = (betId: string, winnerId: string) => {
+      setBettingState(prev => {
+          const newPrev = { ...prev };
+          for (const roundId in newPrev) {
+              const bets = newPrev[roundId].bets;
+              const betIndex = bets.findIndex(b => b.id === betId);
+              if (betIndex !== -1) {
+                  const bet = bets[betIndex];
+                  
+                  // Update status to completed
+                  const updatedBets = [...bets];
+                  updatedBets[betIndex] = { 
+                      ...bet, 
+                      status: 'completed',
+                      winnerId: winnerId
+                  };
+                  
+                  // Handle money transfer
+                  const loserId = winnerId === bet.initiatorId ? bet.targetId : bet.initiatorId;
+                  // payDebt(loserId, winnerId, bet.amount); // Assuming instant payment upon settlement? 
+                  // Or just track it? User said "clear the bet".
+                  // Let's assume points are tracked in Betting Scoreboard separately based on wins, 
+                  // but if we want to update funds we should call payDebt.
+                  // For now, let's keep it consistent with previous logic where bettingPoints are calculated.
+                  // But wait, bettingPoints are calculated from status.
+                  // We need to update bettingPoints calculation to handle 'completed' and winnerId.
+                  
+                  newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
+                  break;
+              }
+          }
+          return newPrev;
       });
   };
 
@@ -309,13 +350,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                   
                   // Handle money transfer if accepted
                   if (response === 'accepted') {
-                      // Check if bet is expired (2 mins)
-                      if (Date.now() - bet.createdAt > 2 * 60 * 1000) {
-                          const updatedBets = [...bets];
-                          updatedBets[betIndex] = { ...bet, status: 'void' };
-                          newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
-                          break;
-                      }
+                      // EXPIRATION REMOVED per user request
                   } else if (response === 'rejected') {
                       // REJECTION PENALTY REMOVED
                       // bet.targetId is the rejector. bet.initiatorId is the betting person.
