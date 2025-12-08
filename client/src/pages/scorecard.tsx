@@ -894,7 +894,7 @@ export default function Scorecard() {
             }
             
             let scoreColor = "bg-secondary text-primary"; // Par
-            if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-red-500 ring-2 ring-red-500 ring-offset-2"; // Empty - Bold Box Red
+            if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
             else if (isLongestDrive || isClosestPin) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Winner Highlight
             else if (scoreDiff < 0) scoreColor = "bg-secondary/10 text-red-700 font-bold border-border"; // Birdie+ (Red Text only, normal bg)
             else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
