@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_PLAYERS, MOCK_SCORES, Player } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -19,7 +20,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds } = useData();
+  const { teams, rounds, bettingState, settlements, settleDebt, scores } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
 
@@ -30,6 +31,100 @@ export default function Profile() {
     email: currentUser.email || '',
     image: currentUser.image
   });
+  
+  // --- Bank / Betting Logic ---
+  const calculateBank = () => {
+    // 1. Calculate TOTAL net winnings/losses vs every other player
+    const bettingPoints: Record<string, number> = {};
+    MOCK_PLAYERS.forEach(p => bettingPoints[p.id] = 0);
+
+    // Iterate through all rounds and bets
+    Object.keys(bettingState).forEach(roundId => {
+        const roundData = bettingState[roundId];
+        if (!roundData) return;
+        
+        const round = rounds.find(r => r.id === roundId);
+        if (!round) return;
+        const course = MOCK_COURSES.find(c => c.id === round.courseId);
+        if (!course) return;
+
+        roundData.bets.forEach(bet => {
+            if (bet.status === 'accepted') {
+                // Determine winner
+                // Need score for hole
+                const initiatorScore = scores[`${roundId}-${bet.initiatorId}-${bet.holeNumber}`];
+                const targetScore = scores[`${roundId}-${bet.targetId}-${bet.holeNumber}`];
+                
+                if (initiatorScore !== undefined && targetScore !== undefined) {
+                    const amount = bet.amount || 1;
+                    if (initiatorScore < targetScore) {
+                        // Initiator Wins
+                        if (bet.initiatorId === currentUser.id) bettingPoints[bet.targetId] += amount; // I won from target
+                        if (bet.targetId === currentUser.id) bettingPoints[bet.initiatorId] -= amount; // I lost to initiator
+                    } else if (initiatorScore > targetScore) {
+                        // Target Wins
+                        if (bet.targetId === currentUser.id) bettingPoints[bet.initiatorId] += amount; // I won from initiator
+                        if (bet.initiatorId === currentUser.id) bettingPoints[bet.targetId] -= amount; // I lost to target
+                    } else {
+                        // Push (Initiator pays/loses usually in skins, but for simple bets?)
+                        // "Tie - Initiator pays" per games.tsx rule
+                        if (bet.targetId === currentUser.id) bettingPoints[bet.initiatorId] += amount; // I won
+                        if (bet.initiatorId === currentUser.id) bettingPoints[bet.targetId] -= amount; // I lost
+                    }
+                }
+            }
+        });
+    });
+
+    return bettingPoints;
+  };
+
+  const netWinnings = calculateBank();
+  
+  // Filter only players involved (non-zero interaction)
+  const activeBankPlayers = Object.entries(netWinnings)
+    .filter(([pid, amount]) => amount !== 0 && pid !== currentUser.id)
+    .map(([pid, amount]) => {
+        const player = MOCK_PLAYERS.find(p => p.id === pid);
+        const settledAmount = settlements[pid] || 0; 
+        // Note: settlements is simple "amount paid TO ME". 
+        // What if I paid THEM? 
+        // Let's assume settlements tracks "debt settled".
+        // If I owe them (negative amount), and I pay, it should reduce the debt (add to negative).
+        // If they owe me (positive amount), and they pay, it should reduce the debt (subtract from positive).
+        
+        // Wait, the requirement says: "For each player, allow me to click a 'Paid' button only if the player owes me money."
+        // So we only care about collecting debt.
+        // If I hit "Paid", it means THEY paid ME.
+        // So we subtract that amount from the visible balance.
+        
+        // BUT we need to track if *I* paid *THEM*? The requirement doesn't explicitly ask for that button.
+        // "For each player, allow me to click a 'Paid' button only if the player owes me money."
+        
+        // So `settlements[pid]` will track how much `pid` has paid `currentUser`.
+        // Balance = Total Won - Total Settled
+        
+        const currentBalance = amount - settledAmount;
+        
+        return {
+            player,
+            totalWon: amount,
+            settled: settledAmount,
+            currentBalance
+        };
+    })
+    .filter(item => item.player); // safety
+    
+  // Calculate Grand Total (Outstanding)
+  const totalOutstanding = activeBankPlayers.reduce((sum, item) => sum + item.currentBalance, 0);
+
+  const handleSettle = (playerId: string, amount: number) => {
+    settleDebt(playerId, amount);
+    toast({
+        title: "Debt Settled",
+        description: `Marked $${amount} as paid.`,
+    });
+  };
 
   // Sync form data when currentUser changes
   useEffect(() => {
@@ -266,6 +361,70 @@ export default function Profile() {
              </CardContent>
            </Card>
         </div>
+        
+        {/* Bank / Betting Ledger */}
+        <Card className="border-border shadow-sm mb-8">
+            <CardHeader className="bg-muted/30 pb-4">
+                <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                        <DollarSign size={20} className="text-green-600" />
+                        <CardTitle>Bank</CardTitle>
+                    </div>
+                    <Badge variant={totalOutstanding >= 0 ? 'default' : 'destructive'} className={totalOutstanding >= 0 ? "bg-green-600 hover:bg-green-700" : ""}>
+                        {totalOutstanding >= 0 ? '+' : ''}${totalOutstanding.toFixed(2)}
+                    </Badge>
+                </div>
+            </CardHeader>
+            <CardContent className="p-0">
+                {activeBankPlayers.length > 0 ? (
+                    <div className="divide-y divide-border">
+                        {activeBankPlayers.map(item => (
+                            <div key={item.player!.id} className="p-4 flex items-center justify-between">
+                                <div className="flex items-center gap-3">
+                                    <Avatar className="h-10 w-10 border border-border">
+                                        <AvatarFallback className="bg-secondary text-primary font-bold">
+                                            {item.player!.avatar}
+                                        </AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <div className="font-bold text-sm">{item.player!.name}</div>
+                                        <div className="text-xs text-muted-foreground">
+                                            Lifetime: <span className={item.totalWon >= 0 ? 'text-green-600' : 'text-red-500'}>
+                                                {item.totalWon >= 0 ? '+' : ''}${item.totalWon.toFixed(2)}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="text-right">
+                                        <div className={`font-bold text-lg ${item.currentBalance >= 0 ? 'text-green-600' : 'text-red-500'}`}>
+                                            {item.currentBalance >= 0 ? '+' : ''}${item.currentBalance.toFixed(2)}
+                                        </div>
+                                        {item.currentBalance > 0 && <div className="text-[10px] text-muted-foreground uppercase">Owed</div>}
+                                        {item.currentBalance < 0 && <div className="text-[10px] text-muted-foreground uppercase">Owe</div>}
+                                    </div>
+                                    {item.currentBalance > 0 && (
+                                        <Button 
+                                            size="sm" 
+                                            variant="outline" 
+                                            className="h-8 w-8 p-0 rounded-full border-green-200 text-green-600 hover:bg-green-50 hover:text-green-700"
+                                            onClick={() => handleSettle(item.player!.id, item.currentBalance)}
+                                            title="Mark as Paid"
+                                        >
+                                            <CheckCircle size={16} />
+                                        </Button>
+                                    )}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div className="p-8 text-center text-muted-foreground italic text-sm">
+                        No active bets or debts found.
+                    </div>
+                )}
+            </CardContent>
+        </Card>
         
       </div>
     </Layout>

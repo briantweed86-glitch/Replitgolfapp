@@ -45,9 +45,11 @@ interface DataContextType {
   
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
+  settlements: Record<string, number>; // playerId -> total amount paid to me
   toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
   placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string) => void;
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
+  settleDebt: (playerId: string, amount: number) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -64,6 +66,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [isTeamsLocked, setTeamsLocked] = useState(true);
   const [activeRoundId, setActiveRoundId] = useState('r1');
   const [activeCourseId, setActiveCourseId] = useState('norman');
+  const [settlements, setSettlements] = useState<Record<string, number>>({});
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
@@ -194,6 +197,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
   };
 
+  const settleDebt = (playerId: string, amount: number) => {
+    setSettlements(prev => ({
+        ...prev,
+        [playerId]: (prev[playerId] || 0) + amount
+    }));
+  };
+
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
     setMiniGameSettings(prev => {
         const roundSettings = prev[roundId] || { master: false, games: {} };
@@ -316,7 +326,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       bettingState,
       toggleBettingParticipant,
       placeBet,
-      respondToBet
+      respondToBet,
+      settlements,
+      settleDebt
     }}>
       {children}
     </DataContext.Provider>
