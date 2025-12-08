@@ -48,11 +48,11 @@ interface DataContextType {
   
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
-  settlements: Record<string, number>; // playerId -> total amount paid to me
+  settlements: Record<string, number>; // "fromId-toId" -> total amount settled
   toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
   placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number) => void;
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
-  settleDebt: (playerId: string, amount: number) => void;
+  payDebt: (fromId: string, toId: string, amount: number) => void;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -221,10 +221,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
   };
 
-  const settleDebt = (playerId: string, amount: number) => {
+  const payDebt = (fromId: string, toId: string, amount: number) => {
+    // 1. Deduct from wallet
+    setFunds(prev => ({
+        ...prev,
+        [fromId]: (prev[fromId] || 0) - amount
+    }));
+    
+    // 2. Record settlement
     setSettlements(prev => ({
         ...prev,
-        [playerId]: (prev[playerId] || 0) + amount
+        [`${fromId}-${toId}`]: (prev[`${fromId}-${toId}`] || 0) + amount
     }));
   };
 
@@ -354,7 +361,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       placeBet,
       respondToBet,
       settlements,
-      settleDebt
+      payDebt
     }}>
       {children}
     </DataContext.Provider>

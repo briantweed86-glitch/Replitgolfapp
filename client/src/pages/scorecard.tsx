@@ -43,8 +43,11 @@ export default function Scorecard() {
     bettingState,
     placeBet,
     respondToBet,
-    roundStatus
+    roundStatus,
+    funds
   } = useData();
+
+  const [betAmount, setBetAmount] = useState('5');
 
   // Round Status Check
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
@@ -481,7 +484,19 @@ export default function Scorecard() {
                                </div>
                                
                                <div className="pt-4 border-t border-border">
-                                   <div className="text-sm font-medium mb-2">Place New Bet</div>
+                                   <div className="flex items-center justify-between mb-2">
+                                        <div className="text-sm font-medium">Place New Bet</div>
+                                        <div className="flex items-center gap-2">
+                                            <span className="text-xs text-muted-foreground">Amount:</span>
+                                            <Input 
+                                                type="number" 
+                                                value={betAmount} 
+                                                onChange={(e) => setBetAmount(e.target.value)}
+                                                className="h-7 w-16 text-right px-2 py-0"
+                                            />
+                                        </div>
+                                   </div>
+                                   
                                    <div className="grid grid-cols-2 gap-2">
                                        {MOCK_PLAYERS.filter(p => p.id !== currentUser.id && roundBettingState.participants[p.id]).map(player => {
                                            const hasExistingBet = activeBets.some(b => 
@@ -489,48 +504,34 @@ export default function Scorecard() {
                                                (b.initiatorId === player.id && b.targetId === currentUser.id)
                                            );
                                            
+                                           const playerFunds = funds[player.id] || 0;
+                                           const myFunds = funds[currentUser.id] || 0;
+                                           const amount = parseFloat(betAmount);
+                                           const canBet = !isNaN(amount) && amount > 0 && amount <= myFunds && amount <= playerFunds;
+
                                            return (
                                                <Button 
                                                    key={player.id}
                                                    variant="outline"
-                                                   className="justify-start gap-2 h-auto py-2"
-                                                   disabled={hasExistingBet}
+                                                   className="justify-between gap-2 h-auto py-2 px-3"
+                                                   disabled={hasExistingBet || !canBet}
                                                    onClick={() => {
-                                                       // Check if we want to bet against this player
-                                                       // For now, simple 1-on-1 bet creation
-                                                       placeBet(activeRoundId, currentHole.number, currentUser.id, player.id);
+                                                       if (canBet) {
+                                                           placeBet(activeRoundId, currentHole.number, currentUser.id, player.id, amount);
+                                                           toast.success(`Bet request sent to ${player.name} for $${amount}`);
+                                                       } else {
+                                                            if (amount > myFunds) toast.error("Insufficient funds in your wallet");
+                                                            else if (amount > playerFunds) toast.error(`${player.name} has insufficient funds`);
+                                                       }
                                                    }}
                                                >
-                                                   <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-xs font-bold shrink-0">
-                                                       {player.avatar}
-                                                   </div>
-                                                   <span className="truncate text-xs">{player.name}</span>
+                                                   <span className="font-bold">{player.name}</span>
+                                                   <span className={`text-xs ${playerFunds < amount ? 'text-red-500' : 'text-green-600'}`}>
+                                                       ${playerFunds.toFixed(2)}
+                                                   </span>
                                                </Button>
                                            );
                                        })}
-                                   </div>
-                                   <div className="mt-4 pt-3 border-t border-border">
-                                        <p className="text-xs text-muted-foreground italic mb-2">
-                                            If multiple players accept, you play each individual match for $1.
-                                            Tie/Loss = Pay $1. Win = Receive $1.
-                                        </p>
-                                        <Button 
-                                            className="w-full bg-green-600 hover:bg-green-700 text-white"
-                                            onClick={() => {
-                                                // Initiate bet against ALL available participants
-                                                const participants = MOCK_PLAYERS.filter(p => 
-                                                    p.id !== currentUser.id && 
-                                                    roundBettingState.participants[p.id] &&
-                                                    !activeBets.some(b => (b.initiatorId === currentUser.id && b.targetId === p.id) || (b.initiatorId === p.id && b.targetId === currentUser.id))
-                                                );
-                                                
-                                                participants.forEach(p => {
-                                                    placeBet(activeRoundId, currentHole.number, currentUser.id, p.id);
-                                                });
-                                            }}
-                                        >
-                                            Bet vs All Available (${MOCK_PLAYERS.filter(p => p.id !== currentUser.id && roundBettingState.participants[p.id] && !activeBets.some(b => (b.initiatorId === currentUser.id && b.targetId === p.id) || (b.initiatorId === p.id && b.targetId === currentUser.id))).length})
-                                        </Button>
                                    </div>
                                </div>
                            </div>
