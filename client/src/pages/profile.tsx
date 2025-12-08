@@ -170,15 +170,6 @@ export default function Profile() {
           return;
       }
       
-      if (winningsAvailable < amount) {
-         toast({ 
-             title: "Winnings Locked", 
-             description: `You can only pay debts with winnings. Available winnings: $${winningsAvailable.toFixed(2)}`, 
-             variant: "destructive" 
-         });
-         return;
-      }
-      
       payManualDebt(currentUser.id, targetId, amount);
       toast({ title: "Payment Initiated", description: `Sent payment request of $${amount} for confirmation.` });
   };
@@ -282,19 +273,10 @@ export default function Profile() {
         return;
     }
     
-    if (winningsAvailable < amount) {
-        toast({ 
-            title: "Winnings Locked", 
-            description: `You can only pay debts with winnings. Available winnings: $${winningsAvailable.toFixed(2)}`, 
-            variant: "destructive" 
-        });
-        return;
-    }
-
     payDebt(currentUser.id, targetPlayerId, amount);
     toast({
         title: "Debt Paid",
-        description: `You paid $${amount} to settle your debt. Funds deducted from winnings.`,
+        description: `You paid $${amount} to settle your debt.`,
     });
   };
 
