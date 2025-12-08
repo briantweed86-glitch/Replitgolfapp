@@ -468,6 +468,11 @@ export default function Scorecard() {
                                                    )}>
                                                        {bet.status}
                                                    </span>
+                                                   {bet.status === 'pending' && (
+                                                       <span className="text-xs font-bold text-green-600">
+                                                           ${bet.amount?.toFixed(2) || '1.00'}
+                                                       </span>
+                                                   )}
                                                </div>
                                                
                                                {bet.status === 'pending' && !isInitiator && (
