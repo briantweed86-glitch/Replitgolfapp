@@ -472,23 +472,41 @@ export default function Profile() {
   const myTeam = teams.find(t => t.playerIds.includes(currentUser.id));
   
   const calculateTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
-    const courseId = round.courseId;
-    const roundScores = MOCK_SCORES.filter(s => s.courseId === courseId);
-    
     let totalScore = 0;
+    const course = MOCK_COURSES.find(c => c.id === round.courseId);
     
     for (let i = 1; i <= 18; i++) {
-        const p1Score = roundScores.find(s => s.playerId === team.playerIds[0] && s.holeNumber === i)?.strokes || 0;
-        const p2Score = roundScores.find(s => s.playerId === team.playerIds[1] && s.holeNumber === i)?.strokes || 0;
+        // Get scores for all players in the team
+        const playerScores = team.playerIds.map(pid => {
+             const key = `${round.id}-${pid}-${i}`;
+             return scores[key];
+        });
 
-        if (round.gameType === '2v2') {
-            totalScore += Math.min(p1Score, p2Score);
-        } else if (round.gameType === 'Captains Choice') {
-            totalScore += Math.min(p1Score, p2Score);
-        } else if (round.gameType === 'Two Ball') {
-             totalScore += (p1Score + p2Score);
+        // Determine hole par for defaults if needed (though we usually just skip or sum what we have)
+        // If we want a "Live" score that assumes Par for unplayed holes to keep leaderboard realistic:
+        const holePar = course?.holes.find(h => h.number === i)?.par || 4;
+
+        // Logic: If NO ONE has played the hole, should we count it?
+        // If we count 0, early rounds look like they are winning.
+        // Let's count PAR for unplayed holes to give a "Projected" score for the leaderboard.
+        
+        const validScores = playerScores.filter(s => s !== undefined) as number[];
+        
+        // If no one on the team has a score for this hole yet, add Par * TeamSize (for aggregate) or Par (for best ball)
+        // actually, let's just use what we have or project. 
+        // Simple approach: Use Par if undefined.
+        
+        const effectiveScores = playerScores.map(s => s !== undefined ? s : holePar);
+        
+        if (round.gameType === '2v2' || round.gameType === 'Captains Choice') {
+            // Best Ball / Scramble (Min score of team)
+            totalScore += Math.min(...effectiveScores);
+        } else if (round.gameType === 'Two Ball' || round.gameType === 'Stroke Play') {
+            // Aggregate (Sum of all players)
+             totalScore += effectiveScores.reduce((sum, s) => sum + s, 0);
         } else {
-             totalScore += (p1Score + p2Score);
+             // Default to Aggregate
+             totalScore += effectiveScores.reduce((sum, s) => sum + s, 0);
         }
     }
     return totalScore;
