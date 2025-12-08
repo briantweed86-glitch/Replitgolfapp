@@ -36,13 +36,23 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, addFunds, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
   // Fund Adding State
   const [addFundsOpen, setAddFundsOpen] = useState(false);
   const [amountToAdd, setAmountToAdd] = useState('10');
+  
+  // Get pending deposits for current user
+  const myPendingDeposits = deposits
+    .filter(d => d.playerId === currentUser.id && d.status === 'pending')
+    .reduce((sum, d) => sum + d.amount, 0);
+
+  // Get all pending deposits for Admin
+  const allPendingDeposits = deposits
+    .filter(d => d.status === 'pending')
+    .sort((a, b) => b.timestamp - a.timestamp);
 
   // Tab State
   const [tabPlayerId, setTabPlayerId] = useState<string>('');
@@ -72,12 +82,20 @@ export default function Profile() {
           return;
       }
       
-      addFunds(currentUser.id, amount);
+      requestDeposit(currentUser.id, amount);
       setAddFundsOpen(false);
       setAmountToAdd('10');
       toast({
-          title: "Funds Added",
-          description: `$${amount} has been added to your betting wallet.`,
+          title: "Deposit Requested",
+          description: `$${amount} sent to Banker for confirmation.`,
+      });
+  };
+
+  const handleConfirmDeposit = (depositId: string, playerName: string, amount: number) => {
+      confirmDeposit(depositId);
+      toast({
+          title: "Deposit Confirmed",
+          description: `Confirmed $${amount} for ${playerName}.`,
       });
   };
 
@@ -567,6 +585,65 @@ export default function Profile() {
            </Card>
         </div>
         
+        {/* Banker Section (Admin Only) */}
+        {isAdmin && (
+            <Card className="border-border shadow-sm mb-8 bg-slate-900 text-slate-100">
+                <CardHeader className="bg-slate-800 pb-4 border-b border-slate-700">
+                    <div className="flex justify-between items-center">
+                        <div className="flex items-center gap-2">
+                            <ShieldCheck size={20} className="text-yellow-500" />
+                            <CardTitle className="text-slate-100">The Banker</CardTitle>
+                        </div>
+                        <Badge variant="outline" className="text-slate-300 border-slate-600">
+                            {allPendingDeposits.length} Pending
+                        </Badge>
+                    </div>
+                </CardHeader>
+                <CardContent className="p-0">
+                    {allPendingDeposits.length > 0 ? (
+                        <div className="divide-y divide-slate-700">
+                            {allPendingDeposits.map(deposit => {
+                                const player = MOCK_PLAYERS.find(p => p.id === deposit.playerId);
+                                return (
+                                    <div key={deposit.id} className="p-4 flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <Avatar className="h-8 w-8 border border-slate-600">
+                                                <AvatarFallback className="bg-slate-700 text-slate-300 font-bold text-xs">
+                                                    {player?.avatar}
+                                                </AvatarFallback>
+                                            </Avatar>
+                                            <div>
+                                                <div className="font-bold text-sm text-slate-200">{player?.name}</div>
+                                                <div className="text-xs text-slate-400">
+                                                    {new Date(deposit.timestamp).toLocaleTimeString()}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <div className="font-bold text-lg text-yellow-500">
+                                                ${deposit.amount.toFixed(2)}
+                                            </div>
+                                            <Button 
+                                                size="sm" 
+                                                className="bg-green-600 hover:bg-green-700 text-white border-none"
+                                                onClick={() => handleConfirmDeposit(deposit.id, player?.name || 'Player', deposit.amount)}
+                                            >
+                                                Confirm
+                                            </Button>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    ) : (
+                        <div className="p-8 text-center text-slate-500 italic text-sm">
+                            No pending deposit requests.
+                        </div>
+                    )}
+                </CardContent>
+            </Card>
+        )}
+
         {/* Bank / Betting Ledger */}
         <Card className="border-border shadow-sm mb-8">
             <CardHeader className="bg-muted/30 pb-4">
@@ -576,6 +653,14 @@ export default function Profile() {
                         <CardTitle>Wallet, Bets & Tab</CardTitle>
                     </div>
                     <div className="flex items-center gap-2">
+                        {myPendingDeposits > 0 && (
+                            <div className="flex flex-col items-end mr-2">
+                                <span className="text-[10px] uppercase text-yellow-600 font-bold animate-pulse">Pending</span>
+                                <Badge variant="outline" className="text-sm px-2 py-0 bg-yellow-50 text-yellow-700 border-yellow-200">
+                                    ${myPendingDeposits.toFixed(2)}
+                                </Badge>
+                            </div>
+                        )}
                         <div className="flex flex-col items-end mr-2">
                             <span className="text-[10px] uppercase text-muted-foreground font-bold">Balance</span>
                             <Badge variant="outline" className="text-lg px-3 py-1 bg-background">

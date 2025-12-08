@@ -13,12 +13,23 @@ export interface Bet {
   result?: 'initiator_won' | 'target_won' | 'push'; // derived from scores later
 }
 
+export interface Deposit {
+  id: string;
+  playerId: string;
+  amount: number;
+  status: 'pending' | 'confirmed';
+  timestamp: number;
+}
+
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
   funds: Record<string, number>; // playerId -> current wallet balance
   lifetimeDeposits: Record<string, number>; // playerId -> total amount deposited
-  addFunds: (playerId: string, amount: number) => void;
+  deposits: Deposit[];
+  requestDeposit: (playerId: string, amount: number) => void;
+  confirmDeposit: (depositId: string) => void;
+  addFunds: (playerId: string, amount: number) => void; // Keeping for compatibility but deprecated
   updateRoundGameType: (roundId: string, gameType: string) => void;
   updateTeamName: (teamId: string, name: string) => void;
   setTeams: (teams: Team[]) => void;
@@ -66,6 +77,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [funds, setFunds] = useState<Record<string, number>>({});
   const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
+  const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
@@ -89,15 +101,52 @@ export function DataProvider({ children }: { children: ReactNode }) {
     'r4': 'pending'
   });
 
+  const requestDeposit = (playerId: string, amount: number) => {
+      const newDeposit: Deposit = {
+          id: `dep-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+          playerId,
+          amount,
+          status: 'pending',
+          timestamp: Date.now()
+      };
+      setDeposits(prev => [...prev, newDeposit]);
+  };
+
+  const confirmDeposit = (depositId: string) => {
+      let depositToConfirm: Deposit | undefined;
+      
+      setDeposits(prev => prev.map(d => {
+          if (d.id === depositId && d.status === 'pending') {
+              depositToConfirm = d;
+              return { ...d, status: 'confirmed' };
+          }
+          return d;
+      }));
+      
+      // Need to find it from the state we just had access to, or cheat slightly and find it again in current state
+      // Actually, since setDeposits is async, we can't rely on finding it in the next line if we update state.
+      // But we can find it in the current `deposits` array before setting state.
+      const found = deposits.find(d => d.id === depositId && d.status === 'pending');
+      
+      if (found) {
+          setFunds(prev => ({
+              ...prev,
+              [found.playerId]: (prev[found.playerId] || 0) + found.amount
+          }));
+          setLifetimeDeposits(prev => ({
+              ...prev,
+              [found.playerId]: (prev[found.playerId] || 0) + found.amount
+          }));
+      }
+  };
+
   const addFunds = (playerId: string, amount: number) => {
-    setFunds(prev => ({
-        ...prev,
-        [playerId]: (prev[playerId] || 0) + amount
-    }));
-    setLifetimeDeposits(prev => ({
-        ...prev,
-        [playerId]: (prev[playerId] || 0) + amount
-    }));
+    // Legacy direct add, redirect to requestDeposit if we want consistency, 
+    // or keep as "Admin Force Add" vs "User Request".
+    // For this prompt, user said "Players are only able to bet with their funds once the banker has clicked confirmed."
+    // So all adds should go through requestDeposit ideally.
+    // But let's keep addFunds for direct manipulation if needed, but the UI will switch to requestDeposit.
+    requestDeposit(playerId, amount);
   };
 
   const startRound = (roundId: string) => {
@@ -408,6 +457,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       teams, 
       funds,
       lifetimeDeposits,
+      deposits,
+      requestDeposit,
+      confirmDeposit,
       addFunds,
       scores,
       driveDistances,
