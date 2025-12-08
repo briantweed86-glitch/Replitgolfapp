@@ -47,6 +47,7 @@ export default function Profile() {
   // Tab State
   const [tabPlayerId, setTabPlayerId] = useState<string>('');
   const [tabAmount, setTabAmount] = useState('');
+  const [tabDirection, setTabDirection] = useState<'i_owe' | 'owes_me'>('i_owe');
 
   // Local state for form editing
   const [formData, setFormData] = useState({
@@ -80,8 +81,10 @@ export default function Profile() {
 
   const handleAddTab = () => {
       const amount = parseFloat(tabAmount);
+      const targetPlayerName = MOCK_PLAYERS.find(p => p.id === tabPlayerId)?.name;
+      
       if (!tabPlayerId) {
-          toast({ title: "Select Player", description: "Please select a player to owe.", variant: "destructive" });
+          toast({ title: "Select Player", description: "Please select a player.", variant: "destructive" });
           return;
       }
       if (isNaN(amount) || amount <= 0) {
@@ -89,13 +92,22 @@ export default function Profile() {
           return;
       }
 
-      addManualDebt(currentUser.id, tabPlayerId, amount);
+      if (tabDirection === 'i_owe') {
+          addManualDebt(currentUser.id, tabPlayerId, amount);
+          toast({
+              title: "Tab Added",
+              description: `You now owe $${amount} to ${targetPlayerName}.`,
+          });
+      } else {
+          addManualDebt(tabPlayerId, currentUser.id, amount);
+          toast({
+              title: "Tab Added",
+              description: `${targetPlayerName} now owes you $${amount}.`,
+          });
+      }
+
       setTabAmount('');
       setTabPlayerId('');
-      toast({
-          title: "Tab Added",
-          description: `You now owe $${amount} to ${MOCK_PLAYERS.find(p => p.id === tabPlayerId)?.name}.`,
-      });
   };
 
   const handlePayTab = (targetId: string, amount: number) => {
@@ -647,7 +659,24 @@ export default function Profile() {
                         <div className="p-4 space-y-4">
                             {/* Add Tab Form */}
                             <div className="p-3 bg-secondary/20 rounded-lg border border-border space-y-3">
-                                <div className="text-xs font-medium uppercase text-muted-foreground">Add to Tab (I Owe)</div>
+                                <div className="flex items-center justify-between">
+                                    <div className="text-xs font-medium uppercase text-muted-foreground">Add to Tab</div>
+                                    <div className="flex bg-muted rounded p-0.5">
+                                        <button 
+                                            className={`px-2 py-0.5 text-[10px] rounded-sm transition-colors ${tabDirection === 'i_owe' ? 'bg-background shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'}`}
+                                            onClick={() => setTabDirection('i_owe')}
+                                        >
+                                            I Owe
+                                        </button>
+                                        <button 
+                                            className={`px-2 py-0.5 text-[10px] rounded-sm transition-colors ${tabDirection === 'owes_me' ? 'bg-background shadow-sm text-foreground font-bold' : 'text-muted-foreground hover:text-foreground'}`}
+                                            onClick={() => setTabDirection('owes_me')}
+                                        >
+                                            Owes Me
+                                        </button>
+                                    </div>
+                                </div>
+                                
                                 <div className="flex gap-2">
                                     <Select value={tabPlayerId} onValueChange={setTabPlayerId}>
                                         <SelectTrigger className="h-8 text-xs w-[140px]">
