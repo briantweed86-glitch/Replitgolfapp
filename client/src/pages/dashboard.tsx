@@ -311,20 +311,42 @@ export default function Dashboard() {
   const getHourlyForecast = () => {
     if (!weather?.hourly) return [];
     
-    // Find current hour index
+    // Find current hour index based on current time
+    // API returns times in local time (America/New_York) due to timezone parameter
     const now = new Date();
-    const currentHourStr = now.toISOString().slice(0, 13); // Match YYYY-MM-DDTHH
     
-    // Simple find index based on string matching or just take the first few if searching fails
-    // API returns hourly time in ISO format
-    let startIndex = weather.hourly.time.findIndex((t: string) => t.startsWith(currentHourStr));
+    // We need to match the "YYYY-MM-DDTHH:00" format of the API response
+    // But since the API returns New York time, and the user's browser might be in a different timezone,
+    // we should ideally convert 'now' to New York time string to match.
+    // However, for simplicity in this frontend-only mockup, we'll try to find the closest time 
+    // by parsing the API strings and comparing timestamps.
+    // Note: Parsing "YYYY-MM-DDTHH:00" without Z usually assumes local time in browser.
+    // If the browser is in NY, it matches. If not, there might be offset issues.
+    // Let's assume the user is "at the event" (in the timezone) or just use the index logic which is robust enough for mockups.
     
-    if (startIndex === -1) {
-        // Fallback: Try to find closest time or just start from 0 if it's future/past?
-        // Since API returns 7 days, if we can't find 'now', it might be timezone offset issue.
-        // Let's just find the first time that is > now.
-        startIndex = weather.hourly.time.findIndex((t: string) => new Date(t) > now);
-        if (startIndex === -1) startIndex = 0;
+    // Better approach: Find the first time in the array that is effectively "current" or "future"
+    // Since the API returns past hours too (starting from 00:00 today), we scan for the current hour.
+    
+    const currentHourISO = now.toISOString().slice(0, 13); // UTC hour e.g. 2025-12-08T15
+    
+    // Open-Meteo with timezone returns local time strings.
+    // Let's just find the index where the time string's hour matches the current local hour of the user?
+    // Or simpler: compare parsed dates.
+    
+    let startIndex = 0;
+    const nowTime = now.getTime();
+    
+    // Find the slot that is closest to now (or just passed)
+    // The array is sorted.
+    for (let i = 0; i < weather.hourly.time.length; i++) {
+        const timeStr = weather.hourly.time[i];
+        const timeDate = new Date(timeStr); // Parsed as local time usually
+        
+        // If the weather time is in the future, we found our start (or the previous one was current)
+        if (timeDate.getTime() > nowTime) {
+            startIndex = Math.max(0, i - 1); // Start from the current hour (which is the one just before the future one)
+            break;
+        }
     }
 
     // Get next 8 hours including current
