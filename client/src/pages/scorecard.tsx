@@ -1144,7 +1144,7 @@ function NumberPickerDialog({
   const [open, setOpen] = useState(false);
   
   // Create array of numbers
-  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
+  const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   
   // Scroll to value on open
   useEffect(() => {
