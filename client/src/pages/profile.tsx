@@ -38,7 +38,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -180,7 +180,12 @@ export default function Profile() {
       }
       
       payManualDebt(currentUser.id, targetId, amount);
-      toast({ title: "Tab Paid", description: `Paid $${amount} from your winnings.` });
+      toast({ title: "Payment Initiated", description: `Sent payment request of $${amount} for confirmation.` });
+  };
+  
+  const handleConfirmPayment = (debtorId: string, amount: number) => {
+      confirmDebtPayment(debtorId, currentUser.id);
+      toast({ title: "Payment Confirmed", description: `Confirmed receipt of $${amount}. Debt cleared.` });
   };
   
   // --- Bank / Betting Logic ---
@@ -1024,6 +1029,8 @@ export default function Profile() {
                                                 .map(([key, amount]) => {
                                                     const targetId = key.split('-')[1];
                                                     const player = MOCK_PLAYERS.find(p => p.id === targetId);
+                                                    const pendingAmount = pendingDebtPayments[key] || 0;
+                                                    
                                                     return (
                                                         <div key={key} className="p-2 rounded bg-red-500/10 border border-red-500/20 flex items-center justify-between">
                                                             <div className="flex items-center gap-2">
@@ -1034,14 +1041,20 @@ export default function Profile() {
                                                             </div>
                                                             <div className="flex items-center gap-2">
                                                                 <span className="font-bold text-xs text-red-500">-${amount.toFixed(2)}</span>
-                                                                <Button 
-                                                                    size="sm" 
-                                                                    variant="outline" 
-                                                                    className="h-6 px-2 text-[10px] border-red-500/30 hover:bg-red-500/20 text-red-500"
-                                                                    onClick={() => handlePayTab(targetId, amount)}
-                                                                >
-                                                                    Pay
-                                                                </Button>
+                                                                {pendingAmount > 0 ? (
+                                                                     <Badge variant="outline" className="text-[9px] px-1 h-5 bg-yellow-100 text-yellow-700 border-yellow-200">
+                                                                         Pending Confirmation
+                                                                     </Badge>
+                                                                ) : (
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        variant="outline" 
+                                                                        className="h-6 px-2 text-[10px] border-red-500/30 hover:bg-red-500/20 text-red-500"
+                                                                        onClick={() => handlePayTab(targetId, amount)}
+                                                                    >
+                                                                        Pay
+                                                                    </Button>
+                                                                )}
                                                             </div>
                                                         </div>
                                                     );
@@ -1064,15 +1077,35 @@ export default function Profile() {
                                                 .map(([key, amount]) => {
                                                     const debtorId = key.split('-')[0];
                                                     const player = MOCK_PLAYERS.find(p => p.id === debtorId);
+                                                    const pendingAmount = pendingDebtPayments[key] || 0;
+                                                    
                                                     return (
                                                         <div key={key} className="p-2 rounded bg-green-500/10 border border-green-500/20 flex items-center justify-between">
                                                             <div className="flex items-center gap-2">
                                                                 <Avatar className="h-6 w-6">
                                                                     <AvatarFallback className="text-[10px]">{player?.avatar}</AvatarFallback>
                                                                 </Avatar>
-                                                                <div className="text-xs font-medium">{player?.name}</div>
+                                                                <div className="flex flex-col">
+                                                                    <div className="text-xs font-medium">{player?.name}</div>
+                                                                    {pendingAmount > 0 && (
+                                                                        <span className="text-[10px] text-yellow-600 font-bold animate-pulse">
+                                                                            Waiting for confirmation
+                                                                        </span>
+                                                                    )}
+                                                                </div>
                                                             </div>
-                                                            <span className="font-bold text-xs text-green-600">+${amount.toFixed(2)}</span>
+                                                            <div className="flex items-center gap-2">
+                                                                <span className="font-bold text-xs text-green-600">+${amount.toFixed(2)}</span>
+                                                                {pendingAmount > 0 && (
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        className="h-6 px-2 text-[10px] bg-green-600 hover:bg-green-700 text-white"
+                                                                        onClick={() => handleConfirmPayment(debtorId, pendingAmount)}
+                                                                    >
+                                                                        Confirm Pay (${pendingAmount})
+                                                                    </Button>
+                                                                )}
+                                                            </div>
                                                         </div>
                                                     );
                                                 })}

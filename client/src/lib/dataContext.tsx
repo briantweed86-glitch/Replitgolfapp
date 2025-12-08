@@ -80,6 +80,8 @@ interface DataContextType {
   addManualDebt: (fromId: string, toId: string, amount: number) => void;
   addTabTransaction: (initiatorId: string, involvedPlayerIds: string[], totalAmount: number, categories: string[]) => void;
   payManualDebt: (fromId: string, toId: string, amount: number) => void;
+  confirmDebtPayment: (fromId: string, toId: string) => void;
+  pendingDebtPayments: Record<string, number>; // "fromId-toId" -> amount pending confirmation
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -102,6 +104,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [activeCourseId, setActiveCourseId] = useState('norman');
   const [settlements, setSettlements] = useState<Record<string, number>>({});
   const [manualDebts, setManualDebts] = useState<Record<string, number>>({});
+  const [pendingDebtPayments, setPendingDebtPayments] = useState<Record<string, number>>({});
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
@@ -389,21 +392,35 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const payManualDebt = (fromId: string, toId: string, amount: number) => {
-    // 1. Deduct from wallet
-    setFunds(prev => ({
+    // New Logic: Just mark as pending payment, do NOT deduct yet.
+    setPendingDebtPayments(prev => ({
         ...prev,
-        [fromId]: (prev[fromId] || 0) - amount
+        [`${fromId}-${toId}`]: (prev[`${fromId}-${toId}`] || 0) + amount
     }));
+  };
 
-    // 2. Reduce Debt
-    setManualDebts(prev => ({
-        ...prev,
-        [`${fromId}-${toId}`]: Math.max(0, (prev[`${fromId}-${toId}`] || 0) - amount)
-    }));
+  const confirmDebtPayment = (fromId: string, toId: string) => {
+      const pendingAmount = pendingDebtPayments[`${fromId}-${toId}`] || 0;
+      if (pendingAmount <= 0) return;
 
-    // 3. Record as settlement (optional, but good for tracking history if needed, 
-    // but maybe confusing if mixed with betting settlements. Let's keep separate or just modify debt)
-    // For now, just reducing debt is enough as per "pay down the 'Owe' fund".
+      // 1. Deduct from Payer's wallet (Now we deduct)
+      setFunds(prev => ({
+          ...prev,
+          [fromId]: (prev[fromId] || 0) - pendingAmount
+      }));
+
+      // 2. Reduce Debt
+      setManualDebts(prev => ({
+          ...prev,
+          [`${fromId}-${toId}`]: Math.max(0, (prev[`${fromId}-${toId}`] || 0) - pendingAmount)
+      }));
+      
+      // 3. Clear Pending
+      setPendingDebtPayments(prev => {
+          const next = { ...prev };
+          delete next[`${fromId}-${toId}`];
+          return next;
+      });
   };
 
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
@@ -541,7 +558,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       manualDebts,
       addManualDebt,
       addTabTransaction,
-      payManualDebt
+      payManualDebt,
+      pendingDebtPayments,
+      confirmDebtPayment
     }}>
       {children}
     </DataContext.Provider>
