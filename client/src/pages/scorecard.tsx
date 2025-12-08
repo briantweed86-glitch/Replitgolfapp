@@ -1143,11 +1143,8 @@ function NumberPickerDialog({
 }) {
   const [open, setOpen] = useState(false);
   
-  // Create array of numbers (reversed for intuitive scrolling - High numbers at top if we want reverse)
-  // User said "Change the scroll direction". 
-  // Standard list: 1, 2, 3... (1 at top).
-  // If they want to change direction, maybe they want max at top?
-  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
+  // Create array of numbers
+  const options = Array.from({ length: max - min + 1 }, (_, i) => min + i);
   
   // Scroll to value on open
   useEffect(() => {
