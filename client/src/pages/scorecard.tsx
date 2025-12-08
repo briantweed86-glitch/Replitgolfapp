@@ -829,7 +829,15 @@ export default function Scorecard() {
                 );
             })
           ) : (
-          MOCK_PLAYERS.map(player => {
+          (() => {
+              // Sort players: Current User First, then others
+              const sortedPlayers = [...MOCK_PLAYERS].sort((a, b) => {
+                  if (a.id === currentUser.id) return -1;
+                  if (b.id === currentUser.id) return 1;
+                  return 0;
+              });
+
+              return sortedPlayers.map(player => {
             const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const score = scores[scoreKey];
             const scoreDiff = score ? score - currentHole.par : 0;
@@ -1106,6 +1114,7 @@ export default function Scorecard() {
               </Card>
             );
           })
+          })()
           )}
         </div>
 
