@@ -98,6 +98,7 @@ export default function RoundSetup() {
     miniGameSettings, 
     updateMiniGameSetting,
     pairings,
+    setPairings,
     startRound
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
@@ -119,6 +120,7 @@ export default function RoundSetup() {
       setSelectedGameType(value);
       updateRoundGameType(activeRoundId, value);
       setSelectedPlayerIds([]);
+      setPairings(activeRoundId, []);
   };
   
   const handlePlayerToggle = (id: string) => {
