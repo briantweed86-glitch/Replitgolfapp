@@ -23,8 +23,17 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
   const isAdmin = true; 
   const [isExpanded, setIsExpanded] = useState(true); // Default to expanded in the dialog
   
+  const t1 = teams.find(t => t.id === 't1');
+  const t2 = teams.find(t => t.id === 't2');
+  
+  // Calculate total players involved in these teams (fallback to MOCK_PLAYERS if teams are empty in setup mode)
+  // But since we are in a wizard flow now, we should trust the team content.
+  const totalPlayers = (t1?.playerIds.length || 0) + (t2?.playerIds.length || 0);
+  
   // Calculate needed matches based on players count (4 players per match for 2v2)
-  const numMatches = Math.ceil(MOCK_PLAYERS.length / 4);
+  // If no players are assigned yet (e.g. direct access), fallback to MOCK_PLAYERS length to show slots
+  const playerCount = totalPlayers > 0 ? totalPlayers : MOCK_PLAYERS.length;
+  const numMatches = Math.max(1, Math.ceil(playerCount / 4));
 
   // Local state for pairings
   // Each pairing has t1: [p1, p2] and t2: [p1, p2]
@@ -38,6 +47,9 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
 
   // Load existing pairings
   useEffect(() => {
+    // Only reset if we have pairings or if the number of matches changed significantly
+    // We want to preserve state if just re-rendering
+    
     const roundPairings = pairings[roundId];
     if (roundPairings && roundPairings.length > 0) {
       const newMatches = Array.from({ length: numMatches }).map(() => ({
@@ -54,6 +66,17 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
         }
       });
       setMatches(newMatches);
+    } else {
+        // Initialize empty matches if size changed and no existing pairings
+        setMatches(prev => {
+            if (prev.length !== numMatches) {
+                 return Array.from({ length: numMatches }).map(() => ({
+                    t1: [undefined, undefined], 
+                    t2: [undefined, undefined]
+                  }));
+            }
+            return prev;
+        });
     }
   }, [pairings, roundId, numMatches]);
 
@@ -111,9 +134,6 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
       return newMatches;
     });
   };
-
-  const t1 = teams.find(t => t.id === 't1');
-  const t2 = teams.find(t => t.id === 't2');
 
   const handleRandomize = () => {
     if (!t1 || !t2) return;
