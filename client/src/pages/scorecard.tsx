@@ -534,14 +534,9 @@ export default function Scorecard() {
                       <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
                         <div 
                             className={cn(
-                                "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
+                                "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border relative",
                                 scoreColor
                             )}
-                            onClick={(e) => {
-                               if (!canEdit) return;
-                               e.stopPropagation();
-                               if (score === undefined) setTeamScore(team.id, currentHole.par);
-                            }}
                         >
                           {score !== undefined ? score : '-'}
                         </div>
@@ -709,15 +704,9 @@ export default function Scorecard() {
                   <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
                     <div 
                         className={cn(
-                            "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
+                            "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border relative",
                             scoreColor
                         )}
-                        onClick={(e) => {
-                           if (!canEdit) return;
-                           e.stopPropagation();
-                           // If empty, set to Par. If clicked again, do nothing (or maybe toggle clear? User asked to select par)
-                           if (score === undefined) updateGlobalScore(scoreKey, currentHole.par);
-                        }}
                     >
                       {(isLongestDrive || isClosestPin) && (
                           <div className="absolute -top-2 -right-2 bg-green-600 text-white rounded-full p-0.5 shadow-sm border border-white z-10">
