@@ -50,7 +50,9 @@ export default function Scorecard() {
     roundStatus,
     funds,
     tournamentSetup,
-    updateRoundGameType
+    updateRoundGameType,
+    finishRound,
+    startRound
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
@@ -396,20 +398,23 @@ export default function Scorecard() {
       const currentRoundIndex = rounds.findIndex(r => r.id === activeRoundId);
       if (currentRoundIndex > 0) {
           const prevRound = rounds[currentRoundIndex - 1];
-          // Check if previous round has scores for all 18 holes for current user
-          let isComplete = true;
-          for (let h = 1; h <= 18; h++) {
-               const key = `${prevRound.id}-${currentUser.id}-${h}`;
-               if (scores[key] === undefined) {
-                   isComplete = false;
-                   break;
-               }
-          }
-          if (!isComplete) {
+          // Check if previous round is completed
+          if (roundStatus[prevRound.id] !== 'completed') {
               previousRoundInProgressName = prevRound.name;
           }
       }
   }
+  
+  // Check if current round is complete (all 18 holes scored)
+  const isCurrentRoundComplete = React.useMemo(() => {
+     for (let h = 1; h <= 18; h++) {
+         const key = `${currentRound.id}-${currentUser.id}-${h}`;
+         if (scores[key] === undefined) return false;
+     }
+     return true;
+  }, [scores, currentRound.id, currentUser.id]);
+
+  const isCurrentRoundLocked = roundStatus[activeRoundId] === 'completed';
 
   return (
     <Layout>
@@ -509,7 +514,20 @@ export default function Scorecard() {
                       <div className="font-bold text-lg text-white/90 mb-1">
                           {previousRoundInProgressName} still in progress
                       </div>
-                      <p className="text-xs text-white/70">Complete previous round to score</p>
+                      <p className="text-xs text-white/70">Complete and save previous round to unlock</p>
+                  </div>
+              ) : isCurrentRoundLocked ? (
+                  <div className="text-center py-2 w-full">
+                      <div className="font-bold text-lg text-white/90 mb-2">
+                          Round Completed
+                      </div>
+                      <Button 
+                        onClick={() => startRound(activeRoundId)}
+                        variant="outline"
+                        className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
+                      >
+                        Edit Scores
+                      </Button>
                   </div>
               ) : (
                   <>
@@ -598,11 +616,28 @@ export default function Scorecard() {
                               {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
                           </div>
                       </div>
-                      {isRoundStarted ? null : (
-                          <div className="flex items-center shrink-0">
+                      <div className="flex items-center shrink-0">
+                          {!isRoundStarted ? (
                               <span className="text-xs text-muted-foreground italic">Pending Start</span>
-                          </div>
-                      )}
+                          ) : isCurrentRoundComplete && !isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
+                              <Button 
+                                size="sm" 
+                                onClick={() => finishRound(activeRoundId)}
+                                className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
+                              >
+                                Save Round
+                              </Button>
+                          ) : isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
+                              <Button 
+                                size="sm" 
+                                variant="outline"
+                                onClick={() => startRound(activeRoundId)}
+                                className="h-7 text-xs border-primary text-primary hover:bg-primary/5"
+                              >
+                                Edit Scores
+                              </Button>
+                          ) : null}
+                      </div>
                     </div>
                     
                     {/* Green Strip: Score & Holes */}
@@ -753,11 +788,28 @@ export default function Scorecard() {
                           </div>
                       )}
                   </div>
-                  {isRoundStarted ? null : (
-                      <div className="flex items-center shrink-0">
+                  <div className="flex items-center shrink-0">
+                      {!isRoundStarted ? (
                           <span className="text-xs text-muted-foreground italic">Pending Start</span>
-                      </div>
-                  )}
+                      ) : isCurrentRoundComplete && !isCurrentRoundLocked && player.id === currentUser.id ? (
+                          <Button 
+                            size="sm" 
+                            onClick={() => finishRound(activeRoundId)}
+                            className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
+                          >
+                            Save Round
+                          </Button>
+                      ) : isCurrentRoundLocked && player.id === currentUser.id ? (
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => startRound(activeRoundId)}
+                            className="h-7 text-xs border-primary text-primary hover:bg-primary/5"
+                          >
+                            Edit Scores
+                          </Button>
+                      ) : null}
+                  </div>
                 </div>
 
                 {/* Green Strip: Stats + Scrollable Holes */}
