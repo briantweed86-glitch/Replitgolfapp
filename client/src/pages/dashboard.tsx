@@ -1245,49 +1245,6 @@ export default function Dashboard() {
         </div>
 
 
-        {/* Betting Leaderboard */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-               <div className="h-5 w-5 rounded-full bg-green-100 flex items-center justify-center text-green-700">
-                  <span className="font-bold text-xs">$</span>
-               </div>
-               <h2 className="text-lg font-serif font-semibold">Betting Scoreboard</h2>
-            </div>
-          </div>
-          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-0 divide-y divide-border">
-              {sortedBettingLeaders.map(({ player, score, isAddict, isScared }, index) => {
-                const isPositive = score >= 0;
-                return (
-                  <div key={player.id} className="flex items-center justify-between p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
-                          {player.avatar}
-                        </div>
-                        <span className="text-sm font-medium text-foreground">
-                          {player.name}
-                          {isAddict && <span className="ml-1 text-[10px] text-amber-600 font-bold">(Gambling Addict)</span>}
-                          {isScared && <span className="ml-1 text-[10px] text-blue-500 font-bold">(Scared Money)</span>}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm">
-                      <span className={cn("font-bold", isPositive ? "text-green-600" : "text-red-600")}>
-                        {score < 0 ? '-' : ''}${Math.abs(score).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-              {sortedBettingLeaders.length === 0 && (
-                  <div className="p-4 text-center text-muted-foreground text-sm">No active bets yet. Enable Betting in Games tab.</div>
-              )}
-            </CardContent>
-          </Card>
-        </div>
 
 
       </div>
