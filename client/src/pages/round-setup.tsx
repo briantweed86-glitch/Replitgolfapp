@@ -139,40 +139,32 @@ export default function RoundSetup() {
         </div>
         
         <div className="space-y-4">
-            {/* Select Course Card */}
-            <div className="p-6 bg-card rounded-xl border shadow-sm flex items-center justify-between">
-                <div className="flex flex-col">
-                    <h2 className="text-lg font-bold">Select Course</h2>
-                    <p className="text-sm text-muted-foreground">Choose one of the 4 courses</p>
-                </div>
-                <div className="w-[200px]">
-                    <Select value={selectedCourseId} onValueChange={handleCourseChange}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select Course" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {MOCK_COURSES.map(course => (
-                                <SelectItem key={course.id} value={course.id}>
-                                    {course.name}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
-
-            {/* Round Settings (Visible after Course Selection) */}
-            {selectedCourseId && (
-                <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
+            {/* Round Settings Card (Unified) */}
+            <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex items-center gap-3 pt-2">
                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
                             1
                         </div>
-                        <span className="font-bold">Round Settings</span>
+                        <span className="font-bold">Round Setup</span>
                     </div>
                     
-                    <div className="flex flex-col gap-3 w-full">
+                    <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                         <div className="w-full space-y-3">
+                            {/* Course Selection */}
+                            <Select value={selectedCourseId} onValueChange={handleCourseChange}>
+                                <SelectTrigger className="bg-background">
+                                    <SelectValue placeholder="Select Course" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {MOCK_COURSES.map(course => (
+                                        <SelectItem key={course.id} value={course.id}>
+                                            {course.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+
                             {/* Game Type Selection */}
                             <Select 
                                 value={selectedGameType} 
@@ -233,83 +225,83 @@ export default function RoundSetup() {
                         )}
                     </div>
                 </div>
-            )}
             
-            {/* Mini Games Configuration Area */}
-            {selectedCourseId && selectedGameType && currentMiniGameSettings.master && miniGamesExpanded && (
-                <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
-                    {MINI_GAMES.map(game => {
-                        const isActive = currentMiniGameSettings.games[game.id]?.enabled || false;
-                        const isExpanded = expandedMiniGames[game.id];
-                        
-                        return (
-                            <Card 
-                                key={game.id} 
-                                className={`border-border shadow-sm transition-all overflow-hidden bg-card ${isActive ? 'opacity-100' : 'opacity-60'} ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : ''}`}
-                            >
-                                <CardContent className="p-0">
-                                    <div className="flex">
-                                        <div 
-                                            className={`w-20 flex items-center justify-center ${isActive ? game.color : 'bg-muted text-muted-foreground'} shrink-0 cursor-pointer transition-colors`}
-                                            onClick={() => toggleMiniGameExpand(game.id)}
-                                        >
-                                            {game.icon}
-                                        </div>
-                                        <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
-                                            <div className="flex justify-between items-start mb-1">
-                                                <h3 className="font-bold text-base text-foreground truncate cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>{game.title}</h3>
-                                                <Switch 
-                                                    checked={isActive} 
-                                                    onCheckedChange={(checked) => toggleMiniGameActive(game.id, checked)}
-                                                    className="scale-75 origin-right"
-                                                />
+                {/* Mini Games Configuration Area */}
+                {selectedCourseId && selectedGameType && currentMiniGameSettings.master && miniGamesExpanded && (
+                    <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
+                        {MINI_GAMES.map(game => {
+                            const isActive = currentMiniGameSettings.games[game.id]?.enabled || false;
+                            const isExpanded = expandedMiniGames[game.id];
+                            
+                            return (
+                                <Card 
+                                    key={game.id} 
+                                    className={`border-border shadow-sm transition-all overflow-hidden bg-card ${isActive ? 'opacity-100' : 'opacity-60'} ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                                >
+                                    <CardContent className="p-0">
+                                        <div className="flex">
+                                            <div 
+                                                className={`w-20 flex items-center justify-center ${isActive ? game.color : 'bg-muted text-muted-foreground'} shrink-0 cursor-pointer transition-colors`}
+                                                onClick={() => toggleMiniGameExpand(game.id)}
+                                            >
+                                                {game.icon}
                                             </div>
-                                            <p className="text-xs text-muted-foreground mb-2 line-clamp-1 cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>{game.description}</p>
-                                            
-                                            {isActive && (
-                                                <div className="flex items-center justify-between mt-auto cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>
-                                                    <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-secondary-foreground">
-                                                        {game.holes}
-                                                    </span>
-                                                    {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
+                                            <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
+                                                <div className="flex justify-between items-start mb-1">
+                                                    <h3 className="font-bold text-base text-foreground truncate cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>{game.title}</h3>
+                                                    <Switch 
+                                                        checked={isActive} 
+                                                        onCheckedChange={(checked) => toggleMiniGameActive(game.id, checked)}
+                                                        className="scale-75 origin-right"
+                                                    />
                                                 </div>
-                                            )}
+                                                <p className="text-xs text-muted-foreground mb-2 line-clamp-1 cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>{game.description}</p>
+                                                
+                                                {isActive && (
+                                                    <div className="flex items-center justify-between mt-auto cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>
+                                                        <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-secondary-foreground">
+                                                            {game.holes}
+                                                        </span>
+                                                        {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
-                                    </div>
 
-                                    {/* Expanded Content: Participants */}
-                                    {isActive && isExpanded && (
-                                        <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
-                                            <div className="space-y-3">
-                                                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    {MOCK_PLAYERS.map(player => {
-                                                        const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || MOCK_PLAYERS.map(p => p.id);
-                                                        const isSelected = currentParticipants.includes(player.id);
-                                                        
-                                                        return (
-                                                            <div 
-                                                                key={player.id} 
-                                                                className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
-                                                                onClick={() => toggleParticipant(game.id, player.id)}
-                                                            >
-                                                                <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
-                                                                    {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                        {/* Expanded Content: Participants */}
+                                        {isActive && isExpanded && (
+                                            <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
+                                                <div className="space-y-3">
+                                                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        {MOCK_PLAYERS.map(player => {
+                                                            const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || MOCK_PLAYERS.map(p => p.id);
+                                                            const isSelected = currentParticipants.includes(player.id);
+                                                            
+                                                            return (
+                                                                <div 
+                                                                    key={player.id} 
+                                                                    className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                                                                    onClick={() => toggleParticipant(game.id, player.id)}
+                                                                >
+                                                                    <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                                                        {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                                                    </div>
+                                                                    <span className="text-sm font-medium">{player.name}</span>
                                                                 </div>
-                                                                <span className="text-sm font-medium">{player.name}</span>
-                                                            </div>
-                                                        );
-                                                    })}
+                                                            );
+                                                        })}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    )}
-                                </CardContent>
-                            </Card>
-                        );
-                    })}
-                </div>
-            )}
+                                        )}
+                                    </CardContent>
+                                </Card>
+                            );
+                        })}
+                    </div>
+                )}
+            </div>
             
             {/* Start Round Button */}
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
