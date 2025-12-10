@@ -22,7 +22,9 @@ export default function PlayGolf() {
 
   const endTournament = () => {
     if (confirm("Are you sure you want to end the current tournament?")) {
-        setTournamentSetup(prev => ({ ...prev, status: 'completed' }));
+        setTournamentSetup(prev => ({ ...prev, status: 'setup' }));
+        // Also reset the active round so it doesn't persist as "Round in Progress"
+        restartRound(activeRoundId);
     }
   };
 
