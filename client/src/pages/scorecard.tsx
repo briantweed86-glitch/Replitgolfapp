@@ -384,8 +384,8 @@ export default function Scorecard() {
                      </Button>
 
                      <div className="flex flex-col items-center">
-                         <h2 className="text-xs uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
-                         <span className="text-6xl font-serif font-bold leading-none">#{currentHole.number}</span>
+                         <h2 className="text-sm uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
+                         <span className="text-8xl font-serif font-bold leading-none">#{currentHole.number}</span>
                      </div>
 
                      <Button 
