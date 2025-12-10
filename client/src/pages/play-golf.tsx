@@ -1,8 +1,11 @@
 import React from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { Flag, Trophy, Play, Settings, ClipboardList, XCircle } from 'lucide-react';
+import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
+import { useUser } from '@/lib/userContext';
+import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
+import { toast } from 'sonner';
 import {
   Dialog,
   DialogContent,
@@ -14,11 +17,43 @@ import { Button } from '@/components/ui/button';
 
 export default function PlayGolf() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup, roundStatus, restartRound, activeRoundId } = useData();
+  const { 
+    tournamentSetup, 
+    setTournamentSetup, 
+    roundStatus, 
+    restartRound, 
+    activeRoundId,
+    invitations,
+    respondToInvitation,
+    setActiveRoundId
+  } = useData();
+  const { currentUser } = useUser();
 
   const isTournamentActive = tournamentSetup.status === 'active';
   // Check if round 'r1' is active and NOT part of a tournament
   const isRoundActive = !isTournamentActive && roundStatus[activeRoundId] === 'active';
+
+  // Check for pending invitations
+  const pendingInvites = Object.keys(invitations).filter(roundId => {
+      // Must be active round and pending for current user
+      return roundStatus[roundId] === 'active' && invitations[roundId]?.[currentUser.id] === 'pending';
+  });
+
+  const handleAcceptInvite = (roundId: string) => {
+      respondToInvitation(roundId, currentUser.id, 'accepted');
+      setActiveRoundId(roundId);
+      toast.success("Invitation Accepted! Loading game...", {
+          icon: <CheckCircle className="h-5 w-5 text-green-500" />
+      });
+      setTimeout(() => {
+          setLocation('/scorecard');
+      }, 1000);
+  };
+
+  const handleDeclineInvite = (roundId: string) => {
+      respondToInvitation(roundId, currentUser.id, 'declined');
+      toast.info("Invitation declined");
+  };
 
   const endTournament = () => {
     if (confirm("Are you sure you want to end the current tournament?")) {
@@ -39,6 +74,50 @@ export default function PlayGolf() {
       <div className="p-6">
         <h1 className="text-2xl font-bold mb-6">Play Golf</h1>
         
+        {/* Invitations Section */}
+        {pendingInvites.length > 0 && (
+            <div className="mb-8 space-y-4">
+                <h2 className="text-lg font-bold text-muted-foreground flex items-center gap-2">
+                    <Mail className="h-5 w-5" />
+                    Pending Invites
+                </h2>
+                {pendingInvites.map(roundId => {
+                    // For mockup purposes, assuming roundId matches one of our mock rounds or we'd need to lookup round details
+                    // In real app, invitations would have full round details.
+                    // Let's assume MOCK_ROUNDS has it or try to fallback.
+                    // For now, let's just show a generic "Game Invitation" card
+                    
+                    return (
+                        <div key={roundId} className="bg-card border border-border p-4 rounded-xl shadow-sm animate-in slide-in-from-top-2">
+                            <div className="flex justify-between items-start mb-4">
+                                <div>
+                                    <h3 className="font-bold text-lg">Game Invitation</h3>
+                                    <p className="text-sm text-muted-foreground">You've been invited to play a round</p>
+                                </div>
+                                <div className="h-2 w-2 bg-blue-500 rounded-full animate-pulse" />
+                            </div>
+                            
+                            <div className="flex gap-3">
+                                <Button 
+                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2"
+                                    onClick={() => handleAcceptInvite(roundId)}
+                                >
+                                    <CheckCircle size={16} /> Accept
+                                </Button>
+                                <Button 
+                                    variant="outline" 
+                                    className="flex-1 text-destructive border-destructive/20 hover:bg-destructive/10 gap-2"
+                                    onClick={() => handleDeclineInvite(roundId)}
+                                >
+                                    <X size={16} /> Decline
+                                </Button>
+                            </div>
+                        </div>
+                    );
+                })}
+            </div>
+        )}
+
         <div className="grid grid-cols-1 gap-6 mt-6">
             {/* Round Section */}
             {isTournamentActive ? (

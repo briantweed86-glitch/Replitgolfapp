@@ -2,14 +2,28 @@ import React from 'react';
 import { Link, useLocation } from 'wouter';
 import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag } from 'lucide-react';
 import bgPattern from '@assets/generated_images/subtle_topographic_map_pattern.png';
+import { useData } from '@/lib/dataContext';
+import { useUser } from '@/lib/userContext';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { invitations, roundStatus } = useData();
+  const { currentUser } = useUser();
+
+  // Calculate pending invitations count
+  const pendingInvitesCount = Object.keys(invitations).reduce((count, roundId) => {
+    // Check if the round is still active/valid
+    if (roundStatus[roundId] !== 'active') return count;
+    
+    // Check if user has a pending invite for this round
+    const status = invitations[roundId]?.[currentUser.id];
+    return status === 'pending' ? count + 1 : count;
+  }, 0);
 
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
-    { icon: Flag, label: 'Play Golf', path: '/play' },
+    { icon: Flag, label: 'Play Golf', path: '/play', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: User, label: 'Profile', path: '/profile' },
   ];
@@ -38,8 +52,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
             const isActive = location === item.path;
             return (
               <Link key={item.path} href={item.path}>
-                <a className={`flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all duration-300 ${isActive ? 'text-primary scale-110 font-medium' : 'text-muted-foreground hover:text-primary/70'}`}>
-                  <item.icon size={24} strokeWidth={isActive ? 2.5 : 2} className="mb-1" />
+                <a className={`relative flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all duration-300 ${isActive ? 'text-primary scale-110 font-medium' : 'text-muted-foreground hover:text-primary/70'}`}>
+                  <div className="relative">
+                    <item.icon size={24} strokeWidth={isActive ? 2.5 : 2} className="mb-1" />
+                    {item.badge && (
+                      <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full animate-pulse shadow-sm border border-background">
+                        {item.badge}
+                      </span>
+                    )}
+                  </div>
                   <span className="text-[10px] tracking-wide">{item.label}</span>
                 </a>
               </Link>
