@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Maximize2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon } from 'lucide-react';
 import { toast } from "sonner";
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -15,7 +15,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogTrigger, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
 import { useUser } from '@/lib/userContext';
 import { useData, BetType } from '@/lib/dataContext';
@@ -368,7 +368,7 @@ export default function Scorecard() {
 
           {/* Current Hole Main Info */}
           <div className="px-6 mt-2 mb-6">
-             <div className="flex justify-between items-start mb-4">
+             <div className="flex justify-between items-start">
                  <div>
                      <h2 className="text-xs uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
                      <div className="flex items-baseline gap-3">
@@ -387,41 +387,6 @@ export default function Scorecard() {
                      </div>
                  </div>
              </div>
-
-             {/* Hole Image (If available) */}
-             {currentHole.image && (
-                 <Dialog>
-                     <DialogTrigger asChild>
-                         <div className="w-full h-32 rounded-xl overflow-hidden mb-4 relative group cursor-pointer border border-white/10 shadow-lg">
-                             <img 
-                                src={currentHole.image} 
-                                alt={`Hole ${currentHole.number}`} 
-                                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-                             />
-                             <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                                 <Maximize2 className="text-white opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-md" size={24} />
-                             </div>
-                             <div className="absolute bottom-2 left-2 px-2 py-1 bg-black/40 backdrop-blur-md rounded text-[10px] text-white font-medium uppercase tracking-wider">
-                                 Tap to enlarge
-                             </div>
-                         </div>
-                     </DialogTrigger>
-                     <DialogContent className="max-w-4xl p-0 bg-black border-none overflow-hidden max-h-[90vh]">
-                         <DialogTitle className="sr-only">Hole {currentHole.number} Image</DialogTitle>
-                         <div className="relative w-full h-full flex items-center justify-center">
-                             <img 
-                                src={currentHole.image} 
-                                alt={`Hole ${currentHole.number} Full View`} 
-                                className="w-full h-full object-contain max-h-[85vh]"
-                             />
-                             <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/80 to-transparent text-white">
-                                 <h3 className="text-xl font-serif font-bold">Hole #{currentHole.number}</h3>
-                                 <p className="text-sm opacity-80">Par {currentHole.par} • {currentHole.yardage} Yards</p>
-                             </div>
-                         </div>
-                     </DialogContent>
-                 </Dialog>
-             )}
           </div>
 
           {/* Active Player Controls (My Score) */}
