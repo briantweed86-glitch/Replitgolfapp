@@ -55,6 +55,48 @@ const MINI_GAMES = [
   }
 ];
 
+function SelectPlayersContent() {
+    // Local state for this dialog session
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    
+    // In a real app, we might want to sync this with a global "round players" context
+    // For now, let's keep it local to demonstrate the UI behavior as requested
+    
+    const togglePlayer = (id: string) => {
+        setSelectedIds(prev => 
+            prev.includes(id) 
+                ? prev.filter(pid => pid !== id)
+                : [...prev, id]
+        );
+    };
+
+    return (
+        <div className="space-y-4">
+            <h2 className="text-lg font-bold">Select Players</h2>
+            <div className="grid grid-cols-2 gap-2">
+                {MOCK_PLAYERS.map(player => {
+                    const isSelected = selectedIds.includes(player.id); 
+                    return (
+                        <div 
+                            key={player.id} 
+                            onClick={() => togglePlayer(player.id)}
+                            className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                        >
+                            <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                            </div>
+                            <span className="text-sm font-medium">{player.name}</span>
+                        </div>
+                    );
+                })}
+            </div>
+            <DialogTrigger asChild>
+                <Button className="w-full">Confirm Selection ({selectedIds.length})</Button>
+            </DialogTrigger>
+        </div>
+    );
+}
+
 export default function RoundSetup() {
   const [, setLocation] = useLocation();
   const { 
@@ -188,29 +230,7 @@ export default function RoundSetup() {
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-md">
-                                    <div className="space-y-4">
-                                        <h2 className="text-lg font-bold">Select Players</h2>
-                                        <div className="grid grid-cols-2 gap-2">
-                                            {MOCK_PLAYERS.map(player => {
-                                                // Assuming we select all by default or have a state for round players
-                                                // For this mockup, let's just show visual selection state
-                                                // In a real app we'd need a 'selectedPlayers' state
-                                                const isSelected = true; 
-                                                return (
-                                                    <div 
-                                                        key={player.id} 
-                                                        className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
-                                                    >
-                                                        <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
-                                                            {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
-                                                        </div>
-                                                        <span className="text-sm font-medium">{player.name}</span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                        <Button className="w-full">Confirm Selection</Button>
-                                    </div>
+                                    <SelectPlayersContent />
                                 </DialogContent>
                             </Dialog>
 
