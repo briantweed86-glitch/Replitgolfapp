@@ -26,6 +26,7 @@ export default function TournamentRounds() {
   const [miniGameConfigs, setMiniGameConfigs] = useState<Record<number, boolean>>({});
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
   const [selectedParticipants, setSelectedParticipants] = useState<Record<string, string[]>>({});
+  const [activeMiniGames, setActiveMiniGames] = useState<Record<string, boolean>>({});
 
   // Reset configs when number of rounds changes
   useEffect(() => {
@@ -62,9 +63,26 @@ export default function TournamentRounds() {
           [index]: enabled
       }));
   };
+  
+  const toggleMiniGameActive = (roundIdx: number, gameId: string, enabled: boolean) => {
+      const key = `${roundIdx}-${gameId}`;
+      setActiveMiniGames(prev => ({
+          ...prev,
+          [key]: enabled
+      }));
+      
+      // If turning on, maybe default expand?
+      // If turning off, maybe collapse?
+      if (!enabled) {
+          setExpandedMiniGames(prev => ({ ...prev, [key]: false }));
+      }
+  };
 
   const toggleMiniGameExpand = (roundIdx: number, gameId: string) => {
       const key = `${roundIdx}-${gameId}`;
+      // Only expand if active
+      if (!activeMiniGames[key]) return;
+      
       setExpandedMiniGames(prev => ({
           ...prev,
           [key]: !prev[key]
@@ -202,45 +220,55 @@ export default function TournamentRounds() {
                                 {roundConfigs[idx] && miniGameConfigs[idx] && (
                                     <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
                                         {MINI_GAMES.map(game => {
-                                            const isExpanded = expandedMiniGames[`${idx}-${game.id}`];
+                                            const key = `${idx}-${game.id}`;
+                                            const isActive = activeMiniGames[key] || false;
+                                            const isExpanded = expandedMiniGames[key];
                                             
                                             return (
                                                 <Card 
                                                     key={game.id} 
-                                                    className={`border-border shadow-sm transition-all overflow-hidden bg-card ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                                                    className={`border-border shadow-sm transition-all overflow-hidden bg-card ${isActive ? 'opacity-100' : 'opacity-60'} ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : ''}`}
                                                 >
                                                     <CardContent className="p-0">
-                                                        <div 
-                                                            className="flex cursor-pointer"
-                                                            onClick={() => toggleMiniGameExpand(idx, game.id)}
-                                                        >
-                                                            <div className={`w-20 flex items-center justify-center ${game.color} shrink-0`}>
+                                                        <div className="flex">
+                                                            <div 
+                                                                className={`w-20 flex items-center justify-center ${isActive ? game.color : 'bg-muted text-muted-foreground'} shrink-0 cursor-pointer transition-colors`}
+                                                                onClick={() => toggleMiniGameExpand(idx, game.id)}
+                                                            >
                                                                 {game.icon}
                                                             </div>
                                                             <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
-                                                                <div className="flex justify-between items-start">
-                                                                    <h3 className="font-bold text-base text-foreground mb-1 truncate">{game.title}</h3>
+                                                                <div className="flex justify-between items-start mb-1">
+                                                                    <h3 className="font-bold text-base text-foreground truncate cursor-pointer" onClick={() => toggleMiniGameExpand(idx, game.id)}>{game.title}</h3>
+                                                                    <Switch 
+                                                                        checked={isActive} 
+                                                                        onCheckedChange={(checked) => toggleMiniGameActive(idx, game.id, checked)}
+                                                                        className="scale-75 origin-right"
+                                                                    />
                                                                 </div>
-                                                                <p className="text-xs text-muted-foreground mb-2 line-clamp-1">{game.description}</p>
-                                                                <div className="flex items-center justify-between mt-auto">
-                                                                    <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-secondary-foreground">
-                                                                        {game.holes}
-                                                                    </span>
-                                                                    {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
-                                                                </div>
+                                                                <p className="text-xs text-muted-foreground mb-2 line-clamp-1 cursor-pointer" onClick={() => toggleMiniGameExpand(idx, game.id)}>{game.description}</p>
+                                                                
+                                                                {isActive && (
+                                                                    <div className="flex items-center justify-between mt-auto cursor-pointer" onClick={() => toggleMiniGameExpand(idx, game.id)}>
+                                                                        <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-secondary-foreground">
+                                                                            {game.holes}
+                                                                        </span>
+                                                                        {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
+                                                                    </div>
+                                                                )}
                                                             </div>
                                                         </div>
 
                                                         {/* Expanded Content: Participants & Sliders */}
-                                                        {isExpanded && (
+                                                        {isActive && isExpanded && (
                                                             <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
                                                                 {/* Participants Section */}
                                                                 <div className="space-y-3">
                                                                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
                                                                     <div className="grid grid-cols-2 gap-2">
                                                                         {MOCK_PLAYERS.map(player => {
-                                                                            const key = `${idx}-${game.id}`;
-                                                                            const isSelected = selectedParticipants[key]?.includes(player.id);
+                                                                            const pKey = `${idx}-${game.id}`;
+                                                                            const isSelected = selectedParticipants[pKey]?.includes(player.id);
                                                                             
                                                                             return (
                                                                                 <div 
