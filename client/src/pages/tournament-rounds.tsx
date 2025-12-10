@@ -14,7 +14,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
-import { MOCK_PLAYERS } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
@@ -28,6 +28,7 @@ export default function TournamentRounds() {
   
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
+  const roundCourses = tournamentSetup.roundCourses;
   const miniGameConfigs = tournamentSetup.miniGameConfigs;
   const expandedMiniGames = tournamentSetup.expandedMiniGames;
   const selectedParticipants = tournamentSetup.selectedParticipants;
@@ -45,10 +46,12 @@ export default function TournamentRounds() {
       
       setTournamentSetup(prev => {
         const newRoundConfigs: Record<number, string> = {};
+        const newRoundCourses: Record<number, string> = {};
         const newMiniGameConfigs: Record<number, boolean> = {};
         
         for (let i = 0; i < num; i++) {
             if (prev.roundConfigs[i]) newRoundConfigs[i] = prev.roundConfigs[i];
+            if (prev.roundCourses[i]) newRoundCourses[i] = prev.roundCourses[i];
             if (prev.miniGameConfigs[i] !== undefined) newMiniGameConfigs[i] = prev.miniGameConfigs[i];
             else newMiniGameConfigs[i] = false;
         }
@@ -57,8 +60,15 @@ export default function TournamentRounds() {
             ...prev,
             rounds: val,
             roundConfigs: newRoundConfigs,
+            roundCourses: newRoundCourses,
             miniGameConfigs: newMiniGameConfigs
         };
+      });
+  };
+
+  const updateRoundCourse = (index: number, courseId: string) => {
+      updateSetup({
+          roundCourses: { ...roundCourses, [index]: courseId }
       });
   };
 
@@ -323,7 +333,25 @@ export default function TournamentRounds() {
                                         <span className="font-bold">Round {idx + 1}</span>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
-                                        <div className="w-full">
+                                        <div className="w-full space-y-3">
+                                            {/* Course Selection */}
+                                            <Select 
+                                                value={roundCourses[idx]} 
+                                                onValueChange={(val) => updateRoundCourse(idx, val)}
+                                            >
+                                                <SelectTrigger className="bg-background">
+                                                    <SelectValue placeholder="Select Course" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {MOCK_COURSES.map(course => (
+                                                        <SelectItem key={course.id} value={course.id}>
+                                                            {course.name}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+
+                                            {/* Game Type Selection */}
                                             <Select 
                                                 value={roundConfigs[idx]} 
                                                 onValueChange={(val) => updateGameType(idx, val)}

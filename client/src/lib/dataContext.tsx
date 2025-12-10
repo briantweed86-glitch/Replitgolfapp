@@ -109,6 +109,7 @@ interface DataContextType {
 export interface TournamentSetup {
   rounds: string;
   roundConfigs: Record<number, string>;
+  roundCourses: Record<number, string>;
   miniGameConfigs: Record<number, boolean>;
   activeMiniGames: Record<string, boolean>;
   selectedParticipants: Record<string, string[]>;
@@ -144,6 +145,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [tournamentSetup, setTournamentSetup] = useState<TournamentSetup>({
     rounds: "",
     roundConfigs: {},
+    roundCourses: {},
     miniGameConfigs: {},
     activeMiniGames: {},
     selectedParticipants: {},
