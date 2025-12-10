@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -25,7 +25,7 @@ const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup } = useData();
+  const { tournamentSetup, setTournamentSetup, pairings } = useData();
   
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
@@ -373,8 +373,17 @@ export default function TournamentRounds() {
                                             {roundConfigs[idx] && ['2v2', 'Two Ball'].includes(roundConfigs[idx]) && (
                                                 <Dialog>
                                                     <DialogTrigger asChild>
-                                                        <Button variant="outline" size="sm" className="w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5">
-                                                            <Users size={14} /> Matchups
+                                                        <Button variant="outline" size="sm" className={cn(
+                                                            "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
+                                                            pairings[`r${idx + 1}`]?.length > 0 && "bg-primary/10 border-primary/50 text-primary"
+                                                        )}>
+                                                            <Users size={14} /> 
+                                                            Matchups
+                                                            {pairings[`r${idx + 1}`]?.length > 0 && (
+                                                                <span className="ml-auto bg-primary text-primary-foreground text-[10px] w-5 h-5 flex items-center justify-center rounded-full">
+                                                                    <Check size={12} strokeWidth={3} />
+                                                                </span>
+                                                            )}
                                                         </Button>
                                                     </DialogTrigger>
                                                     <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
