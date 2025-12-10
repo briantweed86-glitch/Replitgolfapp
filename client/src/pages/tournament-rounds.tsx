@@ -3,6 +3,7 @@ import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
 import { ArrowLeft, Trophy } from 'lucide-react';
+import { Switch } from "@/components/ui/switch";
 import {
   Select,
   SelectContent,
@@ -18,6 +19,7 @@ export default function TournamentRounds() {
   const [, setLocation] = useLocation();
   const [rounds, setRounds] = useState<string | undefined>(undefined);
   const [roundConfigs, setRoundConfigs] = useState<Record<number, string>>({});
+  const [miniGameConfigs, setMiniGameConfigs] = useState<Record<number, boolean>>({});
 
   // Reset configs when number of rounds changes
   useEffect(() => {
@@ -31,6 +33,15 @@ export default function TournamentRounds() {
             }
             return newConfigs;
         });
+        setMiniGameConfigs(prev => {
+            const newConfigs: Record<number, boolean> = {};
+            for (let i = 0; i < num; i++) {
+                // Default to false (off) if not set, or preserve existing
+                if (prev[i] !== undefined) newConfigs[i] = prev[i];
+                else newConfigs[i] = false;
+            }
+            return newConfigs;
+        });
     }
   }, [rounds]);
 
@@ -38,6 +49,13 @@ export default function TournamentRounds() {
       setRoundConfigs(prev => ({
           ...prev,
           [index]: type
+      }));
+  };
+
+  const updateMiniGame = (index: number, enabled: boolean) => {
+      setMiniGameConfigs(prev => ({
+          ...prev,
+          [index]: enabled
       }));
   };
 
@@ -89,22 +107,34 @@ export default function TournamentRounds() {
                                     </div>
                                     <span className="font-bold">Round {idx + 1}</span>
                                 </div>
-                                <div className="w-full sm:w-[240px]">
-                                    <Select 
-                                        value={roundConfigs[idx]} 
-                                        onValueChange={(val) => updateGameType(idx, val)}
-                                    >
-                                        <SelectTrigger className="bg-background">
-                                            <SelectValue placeholder="Select Game Type" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {GAME_TYPES.map(type => (
-                                                <SelectItem key={type} value={type}>
-                                                    {type}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
+                                <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full sm:w-auto">
+                                    <div className="w-full sm:w-[200px]">
+                                        <Select 
+                                            value={roundConfigs[idx]} 
+                                            onValueChange={(val) => updateGameType(idx, val)}
+                                        >
+                                            <SelectTrigger className="bg-background">
+                                                <SelectValue placeholder="Select Game Type" />
+                                            </SelectTrigger>
+                                            <SelectContent>
+                                                {GAME_TYPES.map(type => (
+                                                    <SelectItem key={type} value={type}>
+                                                        {type}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectContent>
+                                        </Select>
+                                    </div>
+                                    
+                                    {roundConfigs[idx] && (
+                                        <div className="flex items-center justify-between sm:justify-end gap-3 min-w-[140px] pl-2 border-l border-border/50">
+                                            <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
+                                            <Switch 
+                                                checked={miniGameConfigs[idx] || false}
+                                                onCheckedChange={(checked) => updateMiniGame(idx, checked)}
+                                            />
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         ))}
