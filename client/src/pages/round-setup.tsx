@@ -37,13 +37,13 @@ export default function RoundSetup() {
             {/* Select Course Card */}
             <div className="p-6 bg-card rounded-xl border shadow-sm flex items-center justify-between">
                 <div className="flex flex-col">
-                    <h2 className="text-lg font-bold">Select a course</h2>
+                    <h2 className="text-lg font-bold">Select Course</h2>
                     <p className="text-sm text-muted-foreground">Choose one of the 4 courses</p>
                 </div>
                 <div className="w-[200px]">
                     <Select value={selectedCourseId} onValueChange={handleCourseChange}>
                         <SelectTrigger>
-                            <SelectValue placeholder="Select course" />
+                            <SelectValue placeholder="Select Course" />
                         </SelectTrigger>
                         <SelectContent>
                             {MOCK_COURSES.map(course => (
