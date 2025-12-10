@@ -400,7 +400,7 @@ export default function RoundSetup() {
                 <Button 
                     className="w-full h-12 text-lg font-bold gap-2" 
                     size="lg"
-                    disabled={!selectedCourseId || !selectedGameType}
+                    disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
                     onClick={handleStartRound}
                 >
                     <Trophy size={18} />
