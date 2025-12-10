@@ -697,7 +697,7 @@ export default function Scorecard() {
                        </div>
                        <div className="flex justify-between items-center text-xs w-full">
                            <span className="text-green-800/70 font-medium uppercase tracking-wider text-[10px]">Gross</span>
-                           <span className="text-muted-foreground font-medium text-[10px]">{score !== undefined ? score : '-'}</span>
+                           <span className="text-muted-foreground font-medium text-[10px]">{totalPlayedPar === 0 ? '-' : totalCurrentScore}</span>
                        </div>
                    </div>
 
