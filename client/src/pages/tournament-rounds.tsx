@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
+import { useUser } from '@/lib/userContext';
 import { PairingSetup } from '@/components/pairing-setup';
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
@@ -35,8 +36,11 @@ export default function TournamentRounds() {
     updateRoundGameType,
     startRound,
     restartRound,
-    activeRoundId
+    activeRoundId,
+    invitePlayer,
+    respondToInvitation
   } = useData();
+  const { currentUser } = useUser();
   
   const isTournamentActive = tournamentSetup.status === 'active';
 
@@ -611,6 +615,20 @@ export default function TournamentRounds() {
 
                         // Mark first round as active
                         startRound(firstRoundId);
+
+                        // Invite all players in teams
+                        const allPlayers = teams.flatMap(t => t.playerIds);
+                        // Filter out duplicates
+                        const uniquePlayers = Array.from(new Set(allPlayers));
+                        
+                        uniquePlayers.forEach(pid => {
+                             if (pid !== currentUser.id) {
+                                  invitePlayer(firstRoundId, pid);
+                             } else {
+                                  // Auto accept for creator
+                                  respondToInvitation(firstRoundId, pid, 'accepted');
+                             }
+                        });
 
                         // Redirect to scorecard
                         setLocation('/scorecard');

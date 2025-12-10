@@ -51,8 +51,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           {navItems.map((item) => {
             const isActive = location === item.path;
             return (
-              <Link key={item.path} href={item.path}>
-                <a className={`relative flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all duration-300 ${isActive ? 'text-primary scale-110 font-medium' : 'text-muted-foreground hover:text-primary/70'}`}>
+              <Link key={item.path} href={item.path} className={`relative flex flex-col items-center justify-center w-16 h-14 rounded-xl transition-all duration-300 ${isActive ? 'text-primary scale-110 font-medium' : 'text-muted-foreground hover:text-primary/70'}`}>
                   <div className="relative">
                     <item.icon size={24} strokeWidth={isActive ? 2.5 : 2} className="mb-1" />
                     {item.badge && (
@@ -62,7 +61,6 @@ export default function Layout({ children }: { children: React.ReactNode }) {
                     )}
                   </div>
                   <span className="text-[10px] tracking-wide">{item.label}</span>
-                </a>
               </Link>
             );
           })}
