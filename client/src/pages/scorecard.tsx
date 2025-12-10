@@ -438,41 +438,43 @@ export default function Scorecard() {
           </div>
 
           {/* Active Player Controls (My Score) */}
-          <div className="mx-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-inner flex flex-col items-center justify-center relative">
+          <div className="mx-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-inner flex flex-col items-center justify-center">
               <div className="font-bold text-lg mb-2 text-white/90">Score</div>
                   
-              <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
-                  <Button 
-                    onClick={() => updateScore(currentUser.id, -1)}
-                    className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
-                    variant="ghost"
-                  >
-                    <span className="text-xl font-bold">-</span>
-                  </Button>
-                  <button 
-                    onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par)}
-                    className="text-3xl font-bold w-12 text-center font-mono cursor-pointer hover:scale-110 transition-transform active:scale-95 text-white"
-                  >
-                      {currentUserHoleScore || '-'}
-                  </button>
-                  <Button 
-                    onClick={() => updateScore(currentUser.id, 1)}
-                    className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
-                  >
-                    <span className="text-xl">+</span>
-                  </Button>
-              </div>
+              <div className="w-full relative flex justify-center items-center">
+                  <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
+                      <Button 
+                        onClick={() => updateScore(currentUser.id, -1)}
+                        className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
+                        variant="ghost"
+                      >
+                        <span className="text-xl font-bold">-</span>
+                      </Button>
+                      <button 
+                        onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par)}
+                        className="text-3xl font-bold w-12 text-center font-mono cursor-pointer hover:scale-110 transition-transform active:scale-95 text-white"
+                      >
+                          {currentUserHoleScore || '-'}
+                      </button>
+                      <Button 
+                        onClick={() => updateScore(currentUser.id, 1)}
+                        className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
+                      >
+                        <span className="text-xl">+</span>
+                      </Button>
+                  </div>
 
-              {/* Clear Score X Button - Positioned absolutely to the right */}
-              <div className="absolute right-4 top-1/2 transform -translate-y-1/2">
-                  <Button
-                    onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, undefined)}
-                    className="h-8 w-8 rounded-full bg-red-500/20 hover:bg-red-500/30 text-red-300 border border-red-500/30"
-                    variant="ghost"
-                    size="icon"
-                  >
-                    <X size={14} />
-                  </Button>
+                  {/* Clear Score X Button */}
+                  <div className="absolute right-0">
+                      <Button
+                        onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, undefined)}
+                        className="h-8 w-8 rounded-full text-white/70 hover:text-white hover:bg-white/10"
+                        variant="ghost"
+                        size="icon"
+                      >
+                        <X size={16} />
+                      </Button>
+                  </div>
               </div>
           </div>
         </div>
