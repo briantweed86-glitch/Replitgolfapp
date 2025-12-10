@@ -23,7 +23,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { icon: LayoutDashboard, label: 'Dashboard', path: '/' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
-    { icon: Flag, label: 'Play Golf', path: '/play', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
+    { icon: Flag, label: 'Starter', path: '/play', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: User, label: 'Profile', path: '/profile' },
   ];

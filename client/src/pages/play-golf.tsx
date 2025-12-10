@@ -72,7 +72,7 @@ export default function PlayGolf() {
   return (
     <Layout>
       <div className="p-6">
-        <h1 className="text-2xl font-bold mb-6">Play Golf</h1>
+        <h1 className="text-2xl font-bold mb-6">Starter</h1>
         
         {/* Invitations Section */}
         {pendingInvites.length > 0 && (
