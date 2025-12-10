@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { MOCK_ROUNDS, MOCK_TEAMS, Team, Round, Match } from './mockData';
+import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match } from './mockData';
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random';
 
@@ -193,10 +193,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (prev[roundId]) return prev;
         const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
         // Default all known players to active for this round
-        // We can just set it when they interact, or iterate players.
-        // For now, let's assume 'active' is default if undefined, or set explicitly.
-        MOCK_ROUNDS.find(r => r.id === roundId)?.playerIds?.forEach(pid => {
-            initialStatus[pid] = 'active';
+        MOCK_PLAYERS.forEach(player => {
+            initialStatus[player.id] = 'active';
         });
         return { ...prev, [roundId]: initialStatus };
     });
@@ -778,7 +776,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       payBetDebt,
       confirmBetPayment,
       tournamentSetup,
-      setTournamentSetup
+      setTournamentSetup,
+      playerRoundStatus,
+      roundHistory,
+      archiveRound
     }}>
       {children}
     </DataContext.Provider>

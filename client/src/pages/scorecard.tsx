@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
+import { Link } from 'wouter';
 import { useUser } from '@/lib/userContext';
 import { useData, BetType } from '@/lib/dataContext';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
