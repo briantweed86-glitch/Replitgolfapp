@@ -364,7 +364,7 @@ export default function Scorecard() {
                   <DropdownMenuContent align="start">{rounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
                 
-                <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-bold">
+                <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
                   {currentCourse.name}
                 </span>
              </div>
@@ -379,7 +379,7 @@ export default function Scorecard() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">{tees.map(t=><DropdownMenuItem key={t} onClick={()=>setCurrentTee(t)}><div className={`w-2 h-2 rounded-full ${teeColors[t]} mr-2`}/>{t}</DropdownMenuItem>)}</DropdownMenuContent>
                  </DropdownMenu>
-                 <span className="text-white/60 text-xs font-bold tracking-wider italic">{totalYardage}</span>
+                 <span className="text-white/60 text-xs font-black tracking-wider italic">{totalYardage}</span>
              </div>
           </div>
 
