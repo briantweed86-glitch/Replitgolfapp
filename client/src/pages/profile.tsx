@@ -39,7 +39,7 @@ import { useData } from '@/lib/dataContext';
 
 export default function Profile() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -448,6 +448,40 @@ export default function Profile() {
 
   const myTeamPoints = myTeam ? teamPoints.find(t => t.id === myTeam.id)?.points || 0 : 0;
 
+  // --- New Stats Calculation (Round History Based) ---
+  const myHistory = roundHistory[currentUser.id] || [];
+  
+  const getRoundDetails = (roundId: string) => {
+    const round = rounds.find(r => r.id === roundId);
+    if (!round) return null;
+    const course = MOCK_COURSES.find(c => c.id === round.courseId);
+    return { round, course };
+  };
+
+  const strokePlayHistory = myHistory.filter(h => {
+    const details = getRoundDetails(h.roundId);
+    return details?.round.gameType === 'Stroke Play';
+  });
+
+  const averageScore = strokePlayHistory.length > 0
+    ? Math.round(strokePlayHistory.reduce((acc, curr) => acc + curr.totalScore, 0) / strokePlayHistory.length)
+    : '-';
+
+  const averageScoreToPar = strokePlayHistory.length > 0
+    ? (() => {
+        const totalDiff = strokePlayHistory.reduce((acc, h) => {
+             const details = getRoundDetails(h.roundId);
+             if (!details || !details.course) return acc;
+             const coursePar = details.course.holes.reduce((sum, hole) => sum + hole.par, 0);
+             return acc + (h.totalScore - coursePar);
+        }, 0);
+        const avg = Math.round(totalDiff / strokePlayHistory.length);
+        return avg > 0 ? `+${avg}` : avg === 0 ? 'E' : `${avg}`;
+    })()
+    : '-';
+
+  const roundsPlayed = myHistory.length;
+
   // --- Individual Score Calculation ---
   const captainsChoiceCourseIds = rounds
     .filter(r => r.gameType === 'Captains Choice')
@@ -572,8 +606,8 @@ export default function Profile() {
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Award size={20} />
                 </div>
-                <p className="text-2xl font-bold text-foreground">{myTeamPoints}</p>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">Team Pts</p>
+                <p className="text-2xl font-bold text-foreground">{averageScore}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Avg Score</p>
              </CardContent>
            </Card>
            <Card className="bg-card border-border shadow-sm">
@@ -581,8 +615,8 @@ export default function Profile() {
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <TrendingDown size={20} />
                 </div>
-                <p className="text-2xl font-bold text-foreground">{individualTotalStrokes}</p>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">Ind. Score</p>
+                <p className="text-2xl font-bold text-foreground">{averageScoreToPar}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Avg to Par</p>
              </CardContent>
            </Card>
            <Card className="col-span-2 bg-card border-border shadow-sm">
@@ -590,8 +624,8 @@ export default function Profile() {
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Calendar size={20} />
                 </div>
-                <p className="text-2xl font-bold text-foreground">{rounds.length}</p>
-                <p className="text-xs text-muted-foreground uppercase tracking-wider">Rounds</p>
+                <p className="text-2xl font-bold text-foreground">{roundsPlayed}</p>
+                <p className="text-xs text-muted-foreground uppercase tracking-wider">Rounds Played</p>
              </CardContent>
            </Card>
         </div>
