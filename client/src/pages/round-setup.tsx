@@ -65,6 +65,8 @@ const MINI_GAMES = [
   }
 ];
 
+import { useUser } from '@/lib/userContext';
+
 function SelectPlayersContent({ 
     selectedIds, 
     onToggle, 
@@ -74,33 +76,73 @@ function SelectPlayersContent({
     onToggle: (id: string) => void,
     onSave: () => void 
 }) {
+    const { currentUser } = useUser();
+    
+    // Squad Logic
+    const squadIds = currentUser.squad || [];
+    const squadPlayers = MOCK_PLAYERS.filter(p => squadIds.includes(p.id));
+    const otherPlayers = MOCK_PLAYERS.filter(p => !squadIds.includes(p.id) && p.id !== currentUser.id);
+
     return (
         <div className="space-y-4">
             <h2 className="text-lg font-bold">Select Players</h2>
-            <div className="grid grid-cols-2 gap-2">
-                {MOCK_PLAYERS.map(player => {
-                    const isSelected = selectedIds.includes(player.id); 
-                    return (
-                        <div 
-                            key={player.id} 
-                            onClick={() => onToggle(player.id)}
-                            className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
-                        >
-                            <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
-                                {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+            
+            {/* Squad Section */}
+            {squadPlayers.length > 0 && (
+                <div className="space-y-2">
+                    <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
+                        <Users size={12} /> My Squad
+                    </h3>
+                    <div className="grid grid-cols-2 gap-2">
+                        {squadPlayers.map(player => {
+                            const isSelected = selectedIds.includes(player.id); 
+                            return (
+                                <div 
+                                    key={player.id} 
+                                    onClick={() => onToggle(player.id)}
+                                    className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                                >
+                                    <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                        {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                    </div>
+                                    <span className="text-sm font-medium">{player.name}</span>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+
+            {/* Other Players Section */}
+            <div className="space-y-2">
+                 <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Other Players</h3>
+                 <div className="grid grid-cols-2 gap-2">
+                    {otherPlayers.map(player => {
+                        const isSelected = selectedIds.includes(player.id); 
+                        return (
+                            <div 
+                                key={player.id} 
+                                onClick={() => onToggle(player.id)}
+                                className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                            >
+                                <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                    {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                </div>
+                                <span className="text-sm font-medium">{player.name}</span>
                             </div>
-                            <span className="text-sm font-medium">{player.name}</span>
-                        </div>
-                    );
-                })}
+                        );
+                    })}
+                </div>
             </div>
-            <Button className="w-full" onClick={onSave}>Save</Button>
+            
+            <Button className="w-full" onClick={onSave}>Save Selection</Button>
         </div>
     );
 }
 
 export default function RoundSetup() {
   const [, setLocation] = useLocation();
+  const { currentUser } = useUser();
   const { 
     setActiveCourseId, 
     updateRoundGameType, 
@@ -111,7 +153,9 @@ export default function RoundSetup() {
     setPairings,
     startRound,
     roundStatus,
-    restartRound
+    restartRound,
+    invitePlayer,
+    respondToInvitation
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -190,6 +234,17 @@ export default function RoundSetup() {
   const handleStartRound = () => {
     if (selectedCourseId) {
         startRound(activeRoundId);
+        
+        // Invite Selected Players
+        selectedPlayerIds.forEach(pid => {
+            if (pid !== currentUser.id) {
+                invitePlayer(activeRoundId, pid);
+            }
+        });
+        
+        // Auto-accept for Creator
+        respondToInvitation(activeRoundId, currentUser.id, 'accepted');
+
         setLocation('/scorecard');
     }
   };

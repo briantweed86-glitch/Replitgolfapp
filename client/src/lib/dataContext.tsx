@@ -112,6 +112,11 @@ interface DataContextType {
   payBetDebt: (fromId: string, toId: string, amount: number) => void;
   confirmBetPayment: (fromId: string, toId: string) => void;
   
+  // Invitations
+  invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
+  invitePlayer: (roundId: string, playerId: string) => void;
+  respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => void;
+
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;
   setTournamentSetup: React.Dispatch<React.SetStateAction<TournamentSetup>>;
@@ -153,6 +158,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [pendingDebtPayments, setPendingDebtPayments] = useState<Record<string, number>>({});
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
+  const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
+
+  const invitePlayer = (roundId: string, playerId: string) => {
+    setInvitations(prev => ({
+        ...prev,
+        [roundId]: {
+            ...(prev[roundId] || {}),
+            [playerId]: 'pending'
+        }
+    }));
+  };
+
+  const respondToInvitation = (roundId: string, playerId: string, response: 'accepted' | 'declined') => {
+    setInvitations(prev => ({
+        ...prev,
+        [roundId]: {
+            ...(prev[roundId] || {}),
+            [playerId]: response
+        }
+    }));
+  };
+
   // Tournament Setup State
   const [tournamentSetup, setTournamentSetup] = useState<TournamentSetup>({
     rounds: "",
@@ -189,11 +216,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const startRound = (roundId: string) => {
     setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+    
     // Initialize player statuses for this round if not exists
     setPlayerRoundStatus(prev => {
         if (prev[roundId]) return prev;
         const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
-        // Default all known players to active for this round
+        // Default all known players to active for this round (Legacy/Fallback)
+        // In new flow, we rely on invitations, but keeping this for compatibility
         MOCK_PLAYERS.forEach(player => {
             initialStatus[player.id] = 'active';
         });

@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock } from 'lucide-react';
 import { toast } from "sonner";
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -56,7 +56,9 @@ export default function Scorecard() {
     startRound,
     archiveRound,
     playerRoundStatus,
-    resumeRound
+    resumeRound,
+    invitations,
+    respondToInvitation
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
@@ -426,6 +428,86 @@ export default function Scorecard() {
 
   const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
   const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
+
+  // Check Invitation Status
+  const myInvitationStatus = invitations[activeRoundId]?.[currentUser.id];
+  const isInvited = myInvitationStatus === 'pending';
+  const isDeclined = myInvitationStatus === 'declined';
+  // If undefined (e.g. legacy round or just created without invites), treat as accepted/active for now unless strict mode
+  // But for the requested feature, we assume strict invitation flow.
+  // Let's assume 'undefined' means accepted for legacy, but if invitations exist for the round, we check.
+  
+  const hasAnyInvitations = invitations[activeRoundId] && Object.keys(invitations[activeRoundId]).length > 0;
+  const showInvitationScreen = isInvited; // Only show if explicitly pending
+  
+  if (isDeclined) {
+      return (
+          <Layout>
+              <div className="flex flex-col items-center justify-center h-[80vh] px-6 text-center">
+                  <XCircle className="h-16 w-16 text-destructive mb-4" />
+                  <h2 className="text-2xl font-bold mb-2">Round Declined</h2>
+                  <p className="text-muted-foreground mb-6">You have declined the invitation to this round.</p>
+                  <Link href="/">
+                      <Button variant="outline">Back to Home</Button>
+                  </Link>
+              </div>
+          </Layout>
+      );
+  }
+
+  if (showInvitationScreen) {
+      return (
+          <Layout>
+              <div className="flex flex-col items-center justify-center h-[80vh] px-6 text-center max-w-md mx-auto">
+                  <div className="bg-primary/10 p-4 rounded-full mb-6 relative">
+                    <Mail className="h-12 w-12 text-primary" />
+                    <span className="absolute top-0 right-0 h-4 w-4 bg-red-500 rounded-full border-2 border-background animate-pulse" />
+                  </div>
+                  
+                  <h2 className="text-3xl font-black mb-2 tracking-tight">Game Invite</h2>
+                  <p className="text-muted-foreground mb-1 text-lg">
+                      You've been invited to play
+                  </p>
+                  <div className="bg-card border border-border/50 p-4 rounded-xl w-full my-6 shadow-sm">
+                      <div className="font-serif font-bold text-xl text-primary mb-1">{currentCourse.name}</div>
+                      <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-3">
+                          <span className="font-medium">{currentRound.gameType}</span>
+                          <span>•</span>
+                          <span>18 Holes</span>
+                      </div>
+                      <div className="flex -space-x-2 justify-center overflow-hidden py-1">
+                           {/* Show other participants if known */}
+                           {Object.keys(invitations[activeRoundId] || {}).map(pid => {
+                               const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                               if (!p) return null;
+                               return (
+                                   <div key={pid} className="inline-block h-8 w-8 rounded-full ring-2 ring-background bg-muted flex items-center justify-center text-[10px] font-bold">
+                                       {p.avatar}
+                                   </div>
+                               );
+                           })}
+                      </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 w-full">
+                      <Button 
+                        variant="outline" 
+                        className="h-12 text-base font-bold border-destructive/30 text-destructive hover:bg-destructive/10"
+                        onClick={() => respondToInvitation(activeRoundId, currentUser.id, 'declined')}
+                      >
+                          Decline
+                      </Button>
+                      <Button 
+                        className="h-12 text-base font-bold bg-primary text-primary-foreground hover:bg-primary/90 shadow-lg shadow-primary/20"
+                        onClick={() => respondToInvitation(activeRoundId, currentUser.id, 'accepted')}
+                      >
+                          Accept & Play
+                      </Button>
+                  </div>
+              </div>
+          </Layout>
+      );
+  }
 
   return (
     <Layout>
