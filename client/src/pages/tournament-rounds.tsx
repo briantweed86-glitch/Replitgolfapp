@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -19,6 +19,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
+import { PairingSetup } from '@/components/pairing-setup';
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
@@ -367,6 +368,20 @@ export default function TournamentRounds() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+                                            
+                                            {/* Matchups Button (Conditionally Rendered) */}
+                                            {roundConfigs[idx] && ['2v2', 'Two Ball'].includes(roundConfigs[idx]) && (
+                                                <Dialog>
+                                                    <DialogTrigger asChild>
+                                                        <Button variant="outline" size="sm" className="w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5">
+                                                            <Users size={14} /> Matchups
+                                                        </Button>
+                                                    </DialogTrigger>
+                                                    <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+                                                        <PairingSetup roundId={`r${idx + 1}`} />
+                                                    </DialogContent>
+                                                </Dialog>
+                                            )}
                                         </div>
                                         
                                         {roundConfigs[idx] && (
