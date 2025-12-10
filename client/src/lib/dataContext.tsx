@@ -91,6 +91,7 @@ interface DataContextType {
   startRound: (roundId: string) => void;
   finishRound: (roundId: string, playerId?: string) => void;
   archiveRound: (roundId: string, playerId: string) => void;
+  resumeRound: (roundId: string, playerId: string) => void;
   restartRound: (roundId: string) => void;
   
   // Betting
@@ -259,6 +260,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
           [playerId]: [...(prev[playerId] || []), historyEntry]
       }));
   };
+
+  const resumeRound = (roundId: string, playerId: string) => {
+      setPlayerRoundStatus(prev => ({
+          ...prev,
+          [roundId]: {
+              ...(prev[roundId] || {}),
+              [playerId]: 'active'
+          }
+      }));
+  };
+
   const requestDeposit = (playerId: string, amount: number) => {
       const newDeposit: Deposit = {
           id: `dep-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
@@ -779,7 +791,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setTournamentSetup,
       playerRoundStatus,
       roundHistory,
-      archiveRound
+      archiveRound,
+      resumeRound
     }}>
       {children}
     </DataContext.Provider>

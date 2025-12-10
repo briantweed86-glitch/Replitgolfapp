@@ -55,7 +55,8 @@ export default function Scorecard() {
     finishRound,
     startRound,
     archiveRound,
-    playerRoundStatus
+    playerRoundStatus,
+    resumeRound
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
@@ -417,6 +418,12 @@ export default function Scorecard() {
      return true;
   }, [scores, currentRound.id, currentUser.id]);
 
+  // Calculate Total Gross Score (Strokes)
+  const totalGrossScore = currentHoles.reduce((acc, h) => {
+    const key = `${currentRound.id}-${currentUser.id}-${h.number}`;
+    return acc + (scores[key] || 0);
+  }, 0);
+
   const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
   const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
 
@@ -525,50 +532,64 @@ export default function Scorecard() {
                       <div className="font-bold text-lg text-white/90 mb-2">
                           Round Completed
                       </div>
-                      <Dialog>
-                        <DialogTrigger asChild>
-                            <Button 
-                                variant="outline"
-                                className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
-                            >
-                                Move Score to Round History
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent className="bg-[#1e2330] border-white/10 text-white">
-                            <div className="py-4">
-                                <h3 className="text-xl font-bold mb-2">Confirm Move to History</h3>
-                                <p className="text-white/70 mb-4">
-                                    Are you sure you want to archive this round? This will move the round data to your history and lock it from further editing.
-                                </p>
-                                <div className="bg-white/5 p-4 rounded-xl border border-white/10 mb-4">
-                                    <div className="flex justify-between items-center mb-2">
-                                        <span className="text-white/60 text-sm">Round</span>
-                                        <span className="font-bold">{currentRound.name}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center mb-2">
-                                        <span className="text-white/60 text-sm">Course</span>
-                                        <span className="font-bold">{currentCourse.name}</span>
-                                    </div>
-                                    <div className="flex justify-between items-center">
-                                        <span className="text-white/60 text-sm">Total Score</span>
-                                        <span className="font-bold text-emerald-400 text-lg">{currentUserRoundScore > 0 ? '+' : ''}{currentUserRoundScore}</span>
-                                    </div>
-                                </div>
-                                <div className="flex gap-3 justify-end">
-                                    <Button variant="ghost" className="text-white/70 hover:text-white">Cancel</Button>
-                                    <Button 
-                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                                        onClick={() => {
-                                            archiveRound(activeRoundId, currentUser.id);
-                                            toast.success("Round archived to history");
-                                        }}
-                                    >
-                                        Confirm & Archive
-                                    </Button>
-                                </div>
-                            </div>
-                        </DialogContent>
-                      </Dialog>
+                      <div className="flex gap-2">
+                        <Button 
+                            variant="outline"
+                            onClick={() => resumeRound(activeRoundId, currentUser.id)}
+                            className="flex-1 border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
+                        >
+                            Edit Scores
+                        </Button>
+                        <Dialog>
+                          <DialogTrigger asChild>
+                              <Button 
+                                  variant="outline"
+                                  className="flex-1 border-white/20 hover:bg-white/10 text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-500 font-bold"
+                              >
+                                  Save & Archive
+                              </Button>
+                          </DialogTrigger>
+                          <DialogContent className="bg-[#1e2330] border-white/10 text-white">
+                              <div className="py-4">
+                                  <h3 className="text-xl font-bold mb-2">Confirm Move to History</h3>
+                                  <p className="text-white/70 mb-4">
+                                      Are you sure you want to archive this round? This will move the round data to your history and lock it from further editing.
+                                  </p>
+                                  <div className="bg-white/5 p-4 rounded-xl border border-white/10 mb-4">
+                                      <div className="flex justify-between items-center mb-2">
+                                          <span className="text-white/60 text-sm">Round</span>
+                                          <span className="font-bold">{currentRound.name}</span>
+                                      </div>
+                                      <div className="flex justify-between items-center mb-2">
+                                          <span className="text-white/60 text-sm">Course</span>
+                                          <span className="font-bold">{currentCourse.name}</span>
+                                      </div>
+                                      <div className="flex justify-between items-center">
+                                          <span className="text-white/60 text-sm">Total Score</span>
+                                          <div className="text-right">
+                                              <span className="font-bold text-white text-lg block">{totalGrossScore}</span>
+                                              <span className={cn("text-xs font-bold", currentUserRoundScore > 0 ? "text-red-400" : "text-emerald-400")}>
+                                                  {currentUserRoundScore === 0 ? 'E' : (currentUserRoundScore > 0 ? `+${currentUserRoundScore}` : currentUserRoundScore)}
+                                              </span>
+                                          </div>
+                                      </div>
+                                  </div>
+                                  <div className="flex gap-3 justify-end">
+                                      <Button variant="ghost" className="text-white/70 hover:text-white">Cancel</Button>
+                                      <Button 
+                                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                          onClick={() => {
+                                              archiveRound(activeRoundId, currentUser.id);
+                                              toast.success("Round archived to history");
+                                          }}
+                                      >
+                                          Confirm & Archive
+                                      </Button>
+                                  </div>
+                              </div>
+                          </DialogContent>
+                        </Dialog>
+                      </div>
                   </div>
               ) : isRoundArchived ? (
                   <div className="text-center py-2 w-full">
