@@ -169,6 +169,22 @@ export default function TournamentRounds() {
 
   const isComplete = rounds && Object.keys(roundConfigs).length === parseInt(rounds);
 
+  const areMatchupsSet = () => {
+    if (!rounds) return true;
+    const numRounds = parseInt(rounds);
+    for (let i = 0; i < numRounds; i++) {
+        const gameType = roundConfigs[i];
+        if (gameType === '2v2' || gameType === 'Two Ball') {
+            const roundId = `r${i + 1}`;
+            const roundPairings = pairings[roundId];
+            if (!roundPairings || roundPairings.length === 0) {
+                return false;
+            }
+        }
+    }
+    return true;
+  };
+
   const MINI_GAMES = [
     {
       id: 'longest-drive',
@@ -517,7 +533,7 @@ export default function TournamentRounds() {
             <Button 
                 className="w-full h-12 text-lg font-bold gap-2" 
                 size="lg"
-                disabled={!isComplete}
+                disabled={!isComplete || !areMatchupsSet()}
                 onClick={() => {
                     // Start tournament
                     updateSetup({ status: 'active' });
