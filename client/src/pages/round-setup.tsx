@@ -2,8 +2,18 @@ import React, { useState } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft } from 'lucide-react';
-import { MOCK_COURSES } from '@/lib/mockData';
+import { 
+  ArrowLeft, 
+  MoveRight, 
+  Target, 
+  AlertCircle, 
+  ChevronDown, 
+  ChevronUp, 
+  Users, 
+  Check,
+  Trophy 
+} from 'lucide-react';
+import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
   Select,
   SelectContent,
@@ -12,12 +22,56 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useData } from '@/lib/dataContext';
+import { Switch } from "@/components/ui/switch";
+import { Card, CardContent } from '@/components/ui/card';
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { PairingSetup } from '@/components/pairing-setup';
+import { cn } from '@/lib/utils';
+
+const MINI_GAMES = [
+  {
+    id: 'longest-drive',
+    title: 'Longest Drive',
+    description: 'Track who hits the furthest drive on all Par 5s.',
+    icon: <MoveRight className="h-8 w-8 text-blue-500" />,
+    color: 'bg-blue-500/10 text-blue-600',
+    holes: 'All Par 5s',
+  },
+  {
+    id: 'closest-pin',
+    title: 'Closest to Pin',
+    description: 'Measure distance to the hole on all Par 3s.',
+    icon: <Target className="h-8 w-8 text-red-500" />,
+    color: 'bg-red-500/10 text-red-600',
+    holes: 'All Par 3s',
+  },
+  {
+    id: 'lost-balls',
+    title: 'Lost Balls',
+    description: 'Track lost balls during the round.',
+    icon: <AlertCircle className="h-8 w-8 text-orange-500" />,
+    color: 'bg-orange-500/10 text-orange-600',
+    holes: 'All Holes',
+  }
+];
 
 export default function RoundSetup() {
   const [, setLocation] = useLocation();
-  const { setActiveCourseId, updateRoundGameType, activeRoundId } = useData();
+  const { 
+    setActiveCourseId, 
+    updateRoundGameType, 
+    activeRoundId, 
+    miniGameSettings, 
+    updateMiniGameSetting,
+    pairings,
+    startRound
+  } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
+  
+  // Local state for UI expansion
+  const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
+  const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
@@ -29,9 +83,54 @@ export default function RoundSetup() {
       updateRoundGameType(activeRoundId, value);
   };
 
+  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+
+  const toggleMasterMiniGame = (enabled: boolean) => {
+      updateMiniGameSetting(activeRoundId, 'master', enabled);
+      if (enabled) {
+          setMiniGamesExpanded(true);
+      }
+  };
+
+  const toggleMiniGameActive = (gameId: string, enabled: boolean) => {
+      updateMiniGameSetting(activeRoundId, gameId, enabled);
+      if (enabled) {
+          setExpandedMiniGames(prev => ({ ...prev, [gameId]: true }));
+      } else {
+          setExpandedMiniGames(prev => ({ ...prev, [gameId]: false }));
+      }
+  };
+
+  const toggleMiniGameExpand = (gameId: string) => {
+      if (!currentMiniGameSettings.games[gameId]?.enabled) return;
+      setExpandedMiniGames(prev => ({ ...prev, [gameId]: !prev[gameId] }));
+  };
+
+  const toggleParticipant = (gameId: string, playerId: string) => {
+      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || MOCK_PLAYERS.map(p => p.id);
+      let newParticipants;
+      
+      if (currentParticipants.includes(playerId)) {
+          newParticipants = currentParticipants.filter(id => id !== playerId);
+      } else {
+          newParticipants = [...currentParticipants, playerId];
+      }
+      
+      // We need to pass all args to updateMiniGameSetting
+      const setting = currentMiniGameSettings.games[gameId] || { enabled: true, startHole: 1 };
+      updateMiniGameSetting(activeRoundId, gameId, true, setting.startHole, newParticipants);
+  };
+
+  const handleStartRound = () => {
+    if (selectedCourseId) {
+        startRound(activeRoundId);
+        setLocation('/scorecard');
+    }
+  };
+
   return (
     <Layout>
-      <div className="p-6">
+      <div className="p-6 pb-32">
         <div className="flex items-center gap-4 mb-6">
             <Button variant="ghost" size="icon" onClick={() => setLocation('/play')}>
                 <ArrowLeft size={24} />
@@ -62,30 +161,167 @@ export default function RoundSetup() {
                 </div>
             </div>
 
-            {/* Select Game Type Card */}
-            <div className="p-6 bg-card rounded-xl border shadow-sm flex items-center justify-between">
-                <div className="flex flex-col">
-                    <h2 className="text-lg font-bold">Game Type</h2>
-                    <p className="text-sm text-muted-foreground">Choose game format</p>
+            {/* Round Settings (Visible after Course Selection) */}
+            {selectedCourseId && (
+                <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex items-center gap-3 pt-2">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                            1
+                        </div>
+                        <span className="font-bold">Round Settings</span>
+                    </div>
+                    
+                    <div className="flex flex-col gap-3 w-full">
+                        <div className="w-full space-y-3">
+                            {/* Game Type Selection */}
+                            <Select 
+                                value={selectedGameType} 
+                                onValueChange={handleGameTypeChange}
+                            >
+                                <SelectTrigger className="bg-background">
+                                    <SelectValue placeholder="Select Game Type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'].map(type => (
+                                        <SelectItem key={type} value={type}>
+                                            {type}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                            
+                            {/* Matchups Button (Conditionally Rendered) */}
+                            {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button variant="outline" size="sm" className={cn(
+                                            "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
+                                            pairings[activeRoundId]?.length >= Math.ceil(MOCK_PLAYERS.length / 4) && "bg-primary/10 border-primary/50 text-primary"
+                                        )}>
+                                            <Users size={14} /> 
+                                            Set Matchups
+                                            {pairings[activeRoundId]?.length >= Math.ceil(MOCK_PLAYERS.length / 4) && (
+                                                <span className="ml-auto bg-primary text-primary-foreground text-[10px] w-5 h-5 flex items-center justify-center rounded-full">
+                                                    <Check size={12} strokeWidth={3} />
+                                                </span>
+                                            )}
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+                                        <PairingSetup roundId={activeRoundId} />
+                                    </DialogContent>
+                                </Dialog>
+                            )}
+                        </div>
+                        
+                        {selectedGameType && (
+                            <div className="flex items-center justify-between px-1 mt-2">
+                                <div 
+                                    className="flex items-center gap-1 cursor-pointer select-none"
+                                    onClick={() => setMiniGamesExpanded(!miniGamesExpanded)}
+                                >
+                                    <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
+                                    {currentMiniGameSettings.master && (
+                                        miniGamesExpanded ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />
+                                    )}
+                                </div>
+                                <Switch 
+                                    checked={currentMiniGameSettings.master}
+                                    onCheckedChange={toggleMasterMiniGame}
+                                />
+                            </div>
+                        )}
+                    </div>
                 </div>
-                <div className="w-[200px]">
-                    <Select value={selectedGameType} onValueChange={handleGameTypeChange}>
-                        <SelectTrigger>
-                            <SelectValue placeholder="Select Game" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'].map(game => (
-                                <SelectItem key={game} value={game}>
-                                    {game}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-            </div>
+            )}
+            
+            {/* Mini Games Configuration Area */}
+            {selectedCourseId && selectedGameType && currentMiniGameSettings.master && miniGamesExpanded && (
+                <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
+                    {MINI_GAMES.map(game => {
+                        const isActive = currentMiniGameSettings.games[game.id]?.enabled || false;
+                        const isExpanded = expandedMiniGames[game.id];
+                        
+                        return (
+                            <Card 
+                                key={game.id} 
+                                className={`border-border shadow-sm transition-all overflow-hidden bg-card ${isActive ? 'opacity-100' : 'opacity-60'} ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                            >
+                                <CardContent className="p-0">
+                                    <div className="flex">
+                                        <div 
+                                            className={`w-20 flex items-center justify-center ${isActive ? game.color : 'bg-muted text-muted-foreground'} shrink-0 cursor-pointer transition-colors`}
+                                            onClick={() => toggleMiniGameExpand(game.id)}
+                                        >
+                                            {game.icon}
+                                        </div>
+                                        <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
+                                            <div className="flex justify-between items-start mb-1">
+                                                <h3 className="font-bold text-base text-foreground truncate cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>{game.title}</h3>
+                                                <Switch 
+                                                    checked={isActive} 
+                                                    onCheckedChange={(checked) => toggleMiniGameActive(game.id, checked)}
+                                                    className="scale-75 origin-right"
+                                                />
+                                            </div>
+                                            <p className="text-xs text-muted-foreground mb-2 line-clamp-1 cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>{game.description}</p>
+                                            
+                                            {isActive && (
+                                                <div className="flex items-center justify-between mt-auto cursor-pointer" onClick={() => toggleMiniGameExpand(game.id)}>
+                                                    <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-secondary-foreground">
+                                                        {game.holes}
+                                                    </span>
+                                                    {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
 
-            <div className="p-6 bg-card rounded-xl border shadow-sm">
-                <p className="text-muted-foreground">More round setup options will go here.</p>
+                                    {/* Expanded Content: Participants */}
+                                    {isActive && isExpanded && (
+                                        <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
+                                            <div className="space-y-3">
+                                                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
+                                                <div className="grid grid-cols-2 gap-2">
+                                                    {MOCK_PLAYERS.map(player => {
+                                                        const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || MOCK_PLAYERS.map(p => p.id);
+                                                        const isSelected = currentParticipants.includes(player.id);
+                                                        
+                                                        return (
+                                                            <div 
+                                                                key={player.id} 
+                                                                className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                                                                onClick={() => toggleParticipant(game.id, player.id)}
+                                                            >
+                                                                <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                                                    {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                                                </div>
+                                                                <span className="text-sm font-medium">{player.name}</span>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
+                        );
+                    })}
+                </div>
+            )}
+            
+            {/* Start Round Button */}
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
+                <Button 
+                    className="w-full h-12 text-lg font-bold gap-2" 
+                    size="lg"
+                    disabled={!selectedCourseId || !selectedGameType}
+                    onClick={handleStartRound}
+                >
+                    <Trophy size={18} />
+                    Start Round
+                </Button>
             </div>
         </div>
       </div>
