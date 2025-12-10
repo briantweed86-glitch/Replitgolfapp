@@ -510,8 +510,9 @@ export default function TournamentRounds() {
                 size="lg"
                 disabled={!isComplete}
                 onClick={() => {
-                    // Logic to start tournament would go here
-                    // For now, redirect to dashboard or scorecard
+                    // Start tournament
+                    updateSetup({ status: 'active' });
+                    // Redirect to scorecard
                     setLocation('/scorecard');
                 }}
             >

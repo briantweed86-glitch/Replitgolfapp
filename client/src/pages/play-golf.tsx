@@ -1,10 +1,28 @@
 import React from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { Flag, Trophy } from 'lucide-react';
+import { Flag, Trophy, Play, Settings, ClipboardList, XCircle } from 'lucide-react';
+import { useData } from '@/lib/dataContext';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
 
 export default function PlayGolf() {
   const [, setLocation] = useLocation();
+  const { tournamentSetup, setTournamentSetup } = useData();
+
+  const isTournamentActive = tournamentSetup.status === 'active';
+
+  const endTournament = () => {
+    if (confirm("Are you sure you want to end the current tournament?")) {
+        setTournamentSetup(prev => ({ ...prev, status: 'completed' }));
+    }
+  };
 
   return (
     <Layout>
@@ -25,18 +43,82 @@ export default function PlayGolf() {
                 </div>
             </button>
 
-            <button 
-                onClick={() => setLocation('/play/tournament-setup')}
-                className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
-            >
-                <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
-                    <Trophy size={32} fill="currentColor" />
-                </div>
-                <div>
-                    <h2 className="text-xl font-bold mb-1">Tournament Setup</h2>
-                    <p className="text-sm text-muted-foreground">Organize a multi-group competition</p>
-                </div>
-            </button>
+            {isTournamentActive ? (
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <button 
+                            className="flex flex-col items-center justify-center p-8 bg-amber-50 rounded-2xl border border-amber-200 shadow-sm hover:shadow-md hover:bg-amber-100/80 transition-all gap-4 text-center group relative overflow-hidden"
+                        >
+                            <div className="absolute top-3 right-3 animate-pulse">
+                                <span className="relative flex h-3 w-3">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-3 w-3 bg-amber-500"></span>
+                                </span>
+                            </div>
+                            
+                            <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform shadow-sm">
+                                <Play size={32} fill="currentColor" className="ml-1" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold mb-1 text-amber-900">Tournament in Progress</h2>
+                                <p className="text-sm text-amber-700/80">Click to manage active tournament</p>
+                            </div>
+                        </button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2 text-xl">
+                                <Trophy className="text-amber-500" />
+                                Active Tournament
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <Button 
+                                onClick={() => setLocation('/scorecard')}
+                                className="w-full h-14 text-lg justify-start gap-3 relative overflow-hidden" 
+                                size="lg"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent" />
+                                <ClipboardList className="h-6 w-6" />
+                                Go to Scorecard
+                            </Button>
+                            
+                            <Button 
+                                onClick={() => setLocation('/play/tournament-setup')} 
+                                variant="outline" 
+                                className="w-full h-12 justify-start gap-3"
+                            >
+                                <Settings className="h-5 w-5" />
+                                Tournament Settings
+                            </Button>
+
+                            <div className="h-px bg-border my-2" />
+
+                            <Button 
+                                onClick={endTournament}
+                                variant="destructive" 
+                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                            >
+                                <XCircle className="h-5 w-5" />
+                                End Tournament
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            ) : (
+                <button 
+                    onClick={() => setLocation('/play/tournament-setup')}
+                    className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
+                >
+                    <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
+                        <Trophy size={32} fill="currentColor" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold mb-1">Tournament Setup</h2>
+                        <p className="text-sm text-muted-foreground">Organize a multi-group competition</p>
+                    </div>
+                </button>
+            )}
         </div>
       </div>
     </Layout>
