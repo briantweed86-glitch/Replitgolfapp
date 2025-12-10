@@ -25,7 +25,7 @@ import { useData } from '@/lib/dataContext';
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
-import { PairingSetup } from '@/components/pairing-setup';
+import { MatchupWizard } from '@/components/matchup-wizard';
 import { cn } from '@/lib/utils';
 
 const MINI_GAMES = [
@@ -104,6 +104,7 @@ export default function RoundSetup() {
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
+  const [isMatchupDialogOpen, setIsMatchupDialogOpen] = useState(false);
   
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
@@ -251,7 +252,7 @@ export default function RoundSetup() {
 
                             {/* Matchups Button (Conditionally Rendered) */}
                             {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (
-                                <Dialog>
+                                <Dialog open={isMatchupDialogOpen} onOpenChange={setIsMatchupDialogOpen}>
                                     <DialogTrigger asChild>
                                         <Button variant="outline" size="sm" className={cn(
                                             "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
@@ -267,7 +268,11 @@ export default function RoundSetup() {
                                         </Button>
                                     </DialogTrigger>
                                     <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-                                        <PairingSetup roundId={activeRoundId} />
+                                        <MatchupWizard 
+                                            selectedPlayerIds={selectedPlayerIds} 
+                                            roundId={activeRoundId} 
+                                            onClose={() => setIsMatchupDialogOpen(false)}
+                                        />
                                     </DialogContent>
                                 </Dialog>
                             )}
