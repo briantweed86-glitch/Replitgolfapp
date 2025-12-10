@@ -23,25 +23,30 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
   const isAdmin = true; 
   const [isExpanded, setIsExpanded] = useState(true); // Default to expanded in the dialog
   
-  // Local state for the 4 pairings (2v2)
+  // Calculate needed matches based on players count (4 players per match for 2v2)
+  const numMatches = Math.ceil(MOCK_PLAYERS.length / 4);
+
+  // Local state for pairings
   // Each pairing has t1: [p1, p2] and t2: [p1, p2]
   const [matches, setMatches] = useState<Array<{
     t1: [string | undefined, string | undefined], 
     t2: [string | undefined, string | undefined]
-  }>>([
-    { t1: [undefined, undefined], t2: [undefined, undefined] },
-    { t1: [undefined, undefined], t2: [undefined, undefined] },
-    { t1: [undefined, undefined], t2: [undefined, undefined] },
-    { t1: [undefined, undefined], t2: [undefined, undefined] },
-  ]);
+  }>>(() => Array.from({ length: numMatches }).map(() => ({
+    t1: [undefined, undefined], 
+    t2: [undefined, undefined]
+  })));
 
   // Load existing pairings
   useEffect(() => {
     const roundPairings = pairings[roundId];
     if (roundPairings && roundPairings.length > 0) {
-      const newMatches = [...matches];
+      const newMatches = Array.from({ length: numMatches }).map(() => ({
+        t1: [undefined, undefined] as [string | undefined, string | undefined],
+        t2: [undefined, undefined] as [string | undefined, string | undefined]
+      }));
+
       roundPairings.forEach((p, idx) => {
-        if (idx < 4) {
+        if (idx < numMatches) {
           newMatches[idx] = {
             t1: [p.team1PlayerIds[0], p.team1PlayerIds[1]],
             t2: [p.team2PlayerIds[0], p.team2PlayerIds[1]]
@@ -50,7 +55,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
       });
       setMatches(newMatches);
     }
-  }, [pairings, roundId]);
+  }, [pairings, roundId, numMatches]);
 
   const handleSelect = (matchIndex: number, team: 't1' | 't2', playerIndex: 0 | 1, playerId: string | undefined) => {
     setMatches(prev => {
@@ -126,24 +131,16 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
     const t1Shuffled = shuffle(t1.playerIds);
     const t2Shuffled = shuffle(t2.playerIds);
 
-    setMatches([
-      {
-        t1: [t1Shuffled[0], t1Shuffled[1]],
-        t2: [t2Shuffled[0], t2Shuffled[1]]
-      },
-      {
-        t1: [t1Shuffled[2], t1Shuffled[3]],
-        t2: [t2Shuffled[2], t2Shuffled[3]]
-      },
-      {
-        t1: [t1Shuffled[0], t1Shuffled[2]],
-        t2: [t2Shuffled[0], t2Shuffled[2]]
-      },
-      {
-        t1: [t1Shuffled[1], t1Shuffled[3]],
-        t2: [t2Shuffled[1], t2Shuffled[3]]
-      }
-    ]);
+    const newMatches = Array.from({ length: numMatches }).map((_, idx) => {
+        const p1Index = idx * 2;
+        const p2Index = idx * 2 + 1;
+        return {
+            t1: [t1Shuffled[p1Index], t1Shuffled[p2Index]] as [string | undefined, string | undefined],
+            t2: [t2Shuffled[p1Index], t2Shuffled[p2Index]] as [string | undefined, string | undefined]
+        };
+    });
+
+    setMatches(newMatches);
   };
 
   const handleSave = () => {
