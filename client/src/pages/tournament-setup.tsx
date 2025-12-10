@@ -346,9 +346,7 @@ export default function TournamentSetup() {
                 size="lg"
                 disabled={!allPlayersAssigned}
                 onClick={() => {
-                    // Navigate to next step? Or start tournament?
-                    // For now, maybe just go back to Play or Dashboard
-                    setLocation('/play');
+                    setLocation('/play/tournament-rounds');
                 }}
               >
                 Next

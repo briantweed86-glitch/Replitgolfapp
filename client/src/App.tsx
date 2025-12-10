@@ -15,6 +15,7 @@ import MiniGames from "@/pages/minigames";
 import PlayGolf from "@/pages/play-golf";
 import RoundSetup from "@/pages/round-setup";
 import TournamentSetup from "@/pages/tournament-setup";
+import TournamentRounds from "@/pages/tournament-rounds";
 import { UserProvider } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
@@ -31,6 +32,7 @@ function Router() {
       <Route path="/play" component={PlayGolf} />
       <Route path="/play/round-setup" component={RoundSetup} />
       <Route path="/play/tournament-setup" component={TournamentSetup} />
+      <Route path="/play/tournament-rounds" component={TournamentRounds} />
       <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>
