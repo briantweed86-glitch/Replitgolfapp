@@ -402,7 +402,7 @@ export default function Scorecard() {
                      </Button>
 
                      <div className="flex flex-col items-center">
-                         <h2 className="text-sm uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
+                         <h2 className="text-sm uppercase tracking-widest text-white/60 font-bold mb-1">Hole</h2>
                          <span className="text-3xl font-bold leading-none">{currentHole.number}</span>
                      </div>
 
@@ -691,20 +691,6 @@ export default function Scorecard() {
 
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
-                {/* Clear Button - Absolute positioned outside/edge */}
-                {canEdit && score !== undefined && (
-                   <button
-                      onClick={(e) => {
-                          e.stopPropagation();
-                          updateGlobalScore(scoreKey, undefined);
-                      }}
-                      className="absolute top-1 right-1 text-muted-foreground hover:text-destructive p-1 rounded-full z-20"
-                      title="Clear Score"
-                   >
-                      <X size={14} />
-                   </button>
-                )}
-
                 <div 
                   className="flex items-center p-2 pr-4 cursor-default hover:bg-secondary/5 transition-colors"
                 >
