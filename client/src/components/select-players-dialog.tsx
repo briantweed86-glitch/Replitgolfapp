@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MOCK_PLAYERS } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
-import { Users, Check } from 'lucide-react';
+import { Users, Check, Search } from 'lucide-react';
 import { useUser } from '@/lib/userContext';
+import { Input } from '@/components/ui/input';
 
 export function SelectPlayersContent({ 
     selectedIds, 
@@ -16,6 +17,7 @@ export function SelectPlayersContent({
     alreadyAssignedIds?: string[]
 }) {
     const { currentUser } = useUser();
+    const [searchQuery, setSearchQuery] = useState('');
     
     // Squad Logic
     const squadIds = currentUser.squad || [];
@@ -24,8 +26,16 @@ export function SelectPlayersContent({
     // But allow selecting from 'selectedIds' (which are candidates to be added)
     const availablePlayers = MOCK_PLAYERS.filter(p => !alreadyAssignedIds.includes(p.id));
 
-    const squadPlayers = availablePlayers.filter(p => squadIds.includes(p.id));
-    const otherPlayers = availablePlayers.filter(p => !squadIds.includes(p.id) && p.id !== currentUser.id);
+    // Apply Search Filter
+    const filteredPlayers = availablePlayers.filter(p => {
+        const query = searchQuery.toLowerCase();
+        const matchName = p.name.toLowerCase().includes(query);
+        const matchUsername = p.username?.toLowerCase().includes(query);
+        return matchName || matchUsername;
+    });
+
+    const squadPlayers = filteredPlayers.filter(p => squadIds.includes(p.id));
+    const otherPlayers = filteredPlayers.filter(p => !squadIds.includes(p.id) && p.id !== currentUser.id);
 
     // Current user should usually be handled by caller, but if they are available and not current user...
     // Actually, in tournament setup, current user starts in pool. So they are "already assigned".
@@ -34,6 +44,16 @@ export function SelectPlayersContent({
     return (
         <div className="space-y-4">
             <h2 className="text-lg font-bold">Add Players</h2>
+            
+            <div className="relative">
+                <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input 
+                    placeholder="Search name or @username..." 
+                    className="pl-8" 
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                />
+            </div>
             
             {/* Squad Section */}
             {squadPlayers.length > 0 && (
@@ -54,6 +74,7 @@ export function SelectPlayersContent({
                                         {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
                                     </div>
                                     <span className="text-sm font-medium">{player.name}</span>
+                                    {player.username && <span className="text-xs text-muted-foreground ml-1">{player.username}</span>}
                                 </div>
                             );
                         })}
@@ -77,12 +98,13 @@ export function SelectPlayersContent({
                                     {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
                                 </div>
                                 <span className="text-sm font-medium">{player.name}</span>
+                                {player.username && <span className="text-xs text-muted-foreground ml-1">{player.username}</span>}
                             </div>
                         );
                     })}
                     {otherPlayers.length === 0 && squadPlayers.length === 0 && (
                         <div className="col-span-2 text-center text-sm text-muted-foreground py-4">
-                            No more players available to add.
+                            {searchQuery ? 'No players found matching your search.' : 'No more players available to add.'}
                         </div>
                     )}
                 </div>
