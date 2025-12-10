@@ -564,7 +564,8 @@ export default function TournamentRounds() {
                                     </div>
                                 )}
                             </div>
-                        ))}
+                        );
+                        })}
                     </div>
                 )}
             </div>
