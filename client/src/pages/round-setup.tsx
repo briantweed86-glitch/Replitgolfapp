@@ -36,7 +36,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { MatchupWizard } from '@/components/matchup-wizard';
+import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+
 import { SelectPlayersContent } from '@/components/select-players-dialog';
 
 const MINI_GAMES = [
@@ -159,6 +161,54 @@ export default function RoundSetup() {
       updateMiniGameSetting(activeRoundId, gameId, true, setting.startHole, newParticipants);
   };
 
+  const assignTeamRound = (playerId: string, teamIndex: number) => {
+      const currentMatches = pairings[activeRoundId] || [];
+      // Use existing match or create new default one
+      const match = currentMatches[0] || { 
+          id: `match-${Date.now()}`, 
+          roundId: activeRoundId, 
+          team1PlayerIds: [], 
+          team2PlayerIds: [] 
+      };
+      
+      let newTeam1 = [...match.team1PlayerIds];
+      let newTeam2 = [...match.team2PlayerIds];
+      
+      // Remove from both first
+      newTeam1 = newTeam1.filter(id => id !== playerId);
+      newTeam2 = newTeam2.filter(id => id !== playerId);
+      
+      // Add to target
+      if (teamIndex === 0) {
+          newTeam1.push(playerId);
+      } else {
+          newTeam2.push(playerId);
+      }
+      
+      // Auto-fill Logic
+      const totalPlayers = selectedPlayerIds.length;
+      const half = Math.ceil(totalPlayers / 2);
+      const assignedCount = newTeam1.length + newTeam2.length;
+      
+      // Check auto-fill
+      if (assignedCount < totalPlayers) {
+         if (teamIndex === 0 && newTeam1.length >= half) {
+             // Fill rest to Team 2
+             const unassigned = selectedPlayerIds.filter(pid => !newTeam1.includes(pid) && !newTeam2.includes(pid));
+             newTeam2.push(...unassigned);
+             toast.success("Remaining players auto-assigned to Team 2");
+         } else if (teamIndex === 1 && newTeam2.length >= half) {
+             // Fill rest to Team 1
+             const unassigned = selectedPlayerIds.filter(pid => !newTeam1.includes(pid) && !newTeam2.includes(pid));
+             newTeam1.push(...unassigned);
+             toast.success("Remaining players auto-assigned to Team 1");
+         }
+      }
+
+      const updatedMatch = { ...match, team1PlayerIds: newTeam1, team2PlayerIds: newTeam2 };
+      setPairings(activeRoundId, [updatedMatch]);
+  };
+
   const handleStartRound = () => {
     if (selectedCourseId) {
         startRound(activeRoundId);
@@ -252,6 +302,61 @@ export default function RoundSetup() {
                                     />
                                 </DialogContent>
                             </Dialog>
+
+                            {/* Selected Players List with Quick Assign */}
+                            {selectedPlayerIds.length > 0 && (
+                                <div className="space-y-2 animate-in slide-in-from-top-2">
+                                    <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex justify-between items-center">
+                                        <span>Selected Players</span>
+                                        {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
+                                            <span className="text-[10px] text-primary">Assign Teams</span>
+                                        )}
+                                    </div>
+                                    <div className="grid grid-cols-1 gap-2">
+                                        {selectedPlayerIds.map(pid => {
+                                            const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                            if(!p) return null;
+                                            
+                                            // Check current assignment
+                                            const match = pairings[activeRoundId]?.[0];
+                                            const team1 = match?.team1PlayerIds || [];
+                                            const team2 = match?.team2PlayerIds || [];
+                                            
+                                            const isTeam1 = team1.includes(pid);
+                                            const isTeam2 = team2.includes(pid);
+                                            
+                                            return (
+                                                <div key={pid} className="flex items-center justify-between p-2 rounded border bg-card/50">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
+                                                            {p.avatar}
+                                                        </div>
+                                                        <span className="text-sm font-medium">{p.name}</span>
+                                                    </div>
+                                                    
+                                                    {/* Only show 1/2 if it's a team game */}
+                                                    {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
+                                                        <div className="flex gap-1">
+                                                             <Button 
+                                                                size="sm" 
+                                                                variant={isTeam1 ? "default" : "outline"}
+                                                                className={cn("h-6 w-6 p-0 rounded-full text-xs transition-all", isTeam1 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:border-primary hover:text-primary")}
+                                                                onClick={() => assignTeamRound(pid, 0)}
+                                                             >1</Button>
+                                                             <Button 
+                                                                size="sm" 
+                                                                variant={isTeam2 ? "default" : "outline"}
+                                                                className={cn("h-6 w-6 p-0 rounded-full text-xs transition-all", isTeam2 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:border-primary hover:text-primary")}
+                                                                onClick={() => assignTeamRound(pid, 1)}
+                                                             >2</Button>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Matchups Button (Conditionally Rendered) */}
                             {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (

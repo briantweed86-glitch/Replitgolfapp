@@ -44,14 +44,18 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { SelectPlayersContent } from '@/components/select-players-dialog';
 
+import { toast } from 'sonner';
+
 // --- Draggable Player Component ---
 interface DraggablePlayerProps {
   player: Player;
   id: string;
   disabled?: boolean;
+  onQuickAssign?: (teamIndex: number) => void;
+  showQuickAssign?: boolean;
 }
 
-function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
+function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign }: DraggablePlayerProps) {
   const {
     attributes,
     listeners,
@@ -86,7 +90,24 @@ function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
           <p className="font-bold text-sm leading-tight">{player.name}</p>
         </div>
       </div>
-      {!disabled && <GripVertical size={16} className="text-muted-foreground/50 group-hover:text-primary/50" />}
+      
+      <div className="flex items-center gap-2">
+        {showQuickAssign && onQuickAssign && (
+            <div className="flex gap-1 mr-1" onPointerDown={(e) => e.stopPropagation()}>
+                <button 
+                    className="w-6 h-6 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground text-xs font-bold border transition-colors"
+                    onClick={() => onQuickAssign(0)}
+                    title="Assign to Team 1"
+                >1</button>
+                <button 
+                    className="w-6 h-6 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground text-xs font-bold border transition-colors"
+                    onClick={() => onQuickAssign(1)}
+                    title="Assign to Team 2"
+                >2</button>
+            </div>
+        )}
+        {!disabled && <GripVertical size={16} className="text-muted-foreground/50 group-hover:text-primary/50" />}
+      </div>
     </div>
   );
 }
@@ -182,6 +203,65 @@ export default function TournamentSetup() {
       return id;
     }
     return Object.keys(items).find((key) => items[key].includes(id));
+  };
+
+  const handleQuickAssign = (playerId: string, teamIndex: number) => {
+      if (teamIndex >= teams.length) return;
+      const targetTeamId = teams[teamIndex].id;
+      
+      // Find where player is currently (should be pool, but could be other team)
+      const currentContainer = findContainer(playerId);
+      
+      if (currentContainer === targetTeamId) return; // Already there
+      
+      // Update items
+      setItems(prev => {
+          const newItems = { ...prev };
+          
+          // Remove from old
+          if (currentContainer && newItems[currentContainer]) {
+              newItems[currentContainer] = newItems[currentContainer].filter(id => id !== playerId);
+          }
+          
+          // Add to new
+          newItems[targetTeamId] = [...(newItems[targetTeamId] || []), playerId];
+          
+          // Check Auto-fill Logic
+          // We assume 2 main teams for this quick assign feature
+          if (teams.length >= 2) {
+              const team1Id = teams[0].id;
+              const team2Id = teams[1].id;
+              
+              const t1Count = newItems[team1Id].length;
+              const t2Count = newItems[team2Id].length;
+              const poolCount = newItems.pool.length;
+              const total = t1Count + t2Count + poolCount;
+              const half = Math.ceil(total / 2);
+              
+              if (poolCount > 0) {
+                  if (t1Count >= half) {
+                      // Fill rest to Team 2
+                      newItems[team2Id] = [...newItems[team2Id], ...newItems.pool];
+                      newItems.pool = [];
+                      toast.success("Remaining players auto-assigned to Team 2");
+                  } else if (t2Count >= half) {
+                      // Fill rest to Team 1
+                      newItems[team1Id] = [...newItems[team1Id], ...newItems.pool];
+                      newItems.pool = [];
+                      toast.success("Remaining players auto-assigned to Team 1");
+                  }
+              }
+          }
+          
+          // Sync back to teams context immediately for responsiveness
+          const updatedTeams = teams.map(t => ({
+              ...t,
+              playerIds: newItems[t.id] || []
+          }));
+          setTeams(updatedTeams);
+
+          return newItems;
+      });
   };
 
   const handleDragStart = (event: DragStartEvent) => {
@@ -462,7 +542,15 @@ export default function TournamentSetup() {
                   {items.pool.map(playerId => {
                     const player = getPlayer(playerId);
                     if (!player) return null;
-                    return <DraggablePlayer key={playerId} id={playerId} player={player} />;
+                    return (
+                        <DraggablePlayer 
+                            key={playerId} 
+                            id={playerId} 
+                            player={player} 
+                            showQuickAssign={true}
+                            onQuickAssign={(idx) => handleQuickAssign(playerId, idx)}
+                        />
+                    );
                   })}
                   {items.pool.length === 0 && (
                     <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
