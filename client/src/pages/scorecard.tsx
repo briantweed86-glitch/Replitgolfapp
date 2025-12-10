@@ -49,7 +49,8 @@ export default function Scorecard() {
     settleBet,
     roundStatus,
     funds,
-    tournamentSetup
+    tournamentSetup,
+    updateRoundGameType
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
@@ -62,6 +63,34 @@ export default function Scorecard() {
   const isTournamentActive = tournamentSetup.status === 'active';
   const tournamentRoundCount = parseInt(tournamentSetup.rounds || "1");
   const visibleRounds = isTournamentActive ? rounds.slice(0, tournamentRoundCount) : [rounds[0]];
+
+  // Sync Course and Game Type when Round Changes (Tournament Mode)
+  useEffect(() => {
+    if (isTournamentActive) {
+      // Extract numeric index from round ID (r1 -> 0, r2 -> 1, etc.)
+      const roundIndex = parseInt(activeRoundId.replace('r', '')) - 1;
+      
+      // Get the course configured for this round
+      const tournamentCourseId = tournamentSetup.roundCourses[roundIndex];
+      
+      // Get the game type configured for this round
+      const tournamentGameType = tournamentSetup.roundConfigs[roundIndex];
+
+      // Update active course if it doesn't match
+      if (tournamentCourseId && tournamentCourseId !== activeCourseId) {
+          setActiveCourseId(tournamentCourseId);
+      }
+      
+      // Update round game type if it differs from what's in the rounds array
+      // This ensures we always have the correct game type even if we switch rounds
+      if (tournamentGameType) {
+          const currentRoundGameType = rounds.find(r => r.id === activeRoundId)?.gameType;
+          if (currentRoundGameType !== tournamentGameType) {
+              updateRoundGameType(activeRoundId, tournamentGameType);
+          }
+      }
+    }
+  }, [activeRoundId, isTournamentActive, tournamentSetup, activeCourseId, rounds, updateRoundGameType]);
 
   const handlePlaceBet = () => {
       if (selectedTargets.length === 0) {
