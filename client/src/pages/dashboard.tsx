@@ -887,20 +887,6 @@ export default function Dashboard() {
       </div>
 
       <div className="px-6 mt-4 relative z-30 space-y-6">
-        {/* Navigation Buttons */}
-        <div className="grid grid-cols-2 gap-4">
-             <Link href="/scorecard">
-                 <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-900/20 h-12">
-                    Current Game
-                 </Button>
-             </Link>
-             <Link href="/round-history">
-                 <Button variant="outline" className="w-full border-emerald-600/30 text-emerald-700 hover:bg-emerald-50 font-bold h-12 bg-white">
-                    Round History
-                 </Button>
-             </Link>
-        </div>
-
         {/* Team Leaderboard (Points) */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
