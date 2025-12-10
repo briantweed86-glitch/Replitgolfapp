@@ -143,9 +143,6 @@ export default function RoundSetup() {
             <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex items-center gap-3 pt-2">
-                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                            1
-                        </div>
                         <span className="font-bold">Round Setup</span>
                     </div>
                     
@@ -182,6 +179,41 @@ export default function RoundSetup() {
                                 </SelectContent>
                             </Select>
                             
+                            {/* Select Players Button (Always Visible) */}
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" className="w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5">
+                                        <Users size={14} /> 
+                                        Select Players
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-md">
+                                    <div className="space-y-4">
+                                        <h2 className="text-lg font-bold">Select Players</h2>
+                                        <div className="grid grid-cols-2 gap-2">
+                                            {MOCK_PLAYERS.map(player => {
+                                                // Assuming we select all by default or have a state for round players
+                                                // For this mockup, let's just show visual selection state
+                                                // In a real app we'd need a 'selectedPlayers' state
+                                                const isSelected = true; 
+                                                return (
+                                                    <div 
+                                                        key={player.id} 
+                                                        className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                                                    >
+                                                        <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                                            {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                                        </div>
+                                                        <span className="text-sm font-medium">{player.name}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        <Button className="w-full">Confirm Selection</Button>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+
                             {/* Matchups Button (Conditionally Rendered) */}
                             {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (
                                 <Dialog>
