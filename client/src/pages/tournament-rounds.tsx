@@ -219,7 +219,17 @@ export default function TournamentRounds() {
 
   const handleCancelTournament = () => {
     if (confirm("Are you sure you want to cancel the active tournament? All progress will be lost.")) {
-        setTournamentSetup(prev => ({ ...prev, status: 'setup' }));
+        setTournamentSetup({
+            rounds: "",
+            roundConfigs: {},
+            roundCourses: {},
+            miniGameConfigs: {},
+            activeMiniGames: {},
+            selectedParticipants: {},
+            expandedMiniGames: {},
+            roundMiniGamesExpanded: {},
+            status: 'setup'
+        });
         restartRound(activeRoundId);
         setLocation('/play');
     }
