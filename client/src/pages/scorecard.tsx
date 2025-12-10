@@ -420,7 +420,7 @@ export default function Scorecard() {
     <Layout>
       <div className="flex flex-col h-[calc(100vh-80px)]">
         {/* Expanded Header Area - "Current Hole" Section */}
-        {isRoundStarted ? (
+        {isRoundStarted || isTournamentActive ? (
         <div className="bg-primary text-primary-foreground rounded-b-[2.5rem] shadow-xl relative z-10 pb-8 transition-all duration-300">
           
           {/* Top Controls: Round & Tee (Compact Row) */}
