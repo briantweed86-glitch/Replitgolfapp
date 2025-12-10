@@ -14,9 +14,11 @@ import { Button } from '@/components/ui/button';
 
 export default function PlayGolf() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup } = useData();
+  const { tournamentSetup, setTournamentSetup, roundStatus, restartRound, activeRoundId } = useData();
 
   const isTournamentActive = tournamentSetup.status === 'active';
+  // Check if round 'r1' is active and NOT part of a tournament
+  const isRoundActive = !isTournamentActive && roundStatus[activeRoundId] === 'active';
 
   const endTournament = () => {
     if (confirm("Are you sure you want to end the current tournament?")) {
@@ -24,28 +26,90 @@ export default function PlayGolf() {
     }
   };
 
+  const cancelRound = () => {
+      if (confirm("Are you sure you want to cancel the current round? All progress will be lost.")) {
+          restartRound(activeRoundId);
+      }
+  };
+
   return (
     <Layout>
       <div className="p-6">
         <h1 className="text-2xl font-bold mb-6">Play Golf</h1>
         
-        {isTournamentActive ? (
-            <Dialog>
-                <div className="grid grid-cols-1 gap-6 mt-6">
+        <div className="grid grid-cols-1 gap-6 mt-6">
+            {/* Round Section */}
+            {isRoundActive ? (
+                <Dialog>
                     <DialogTrigger asChild>
                         <button 
-                            className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
+                            className="flex flex-col items-center justify-center p-8 bg-green-50 rounded-2xl border border-green-200 shadow-sm hover:shadow-md hover:bg-green-100/80 transition-all gap-4 text-center group relative overflow-hidden"
                         >
-                            <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform">
-                                <Flag size={32} fill="currentColor" />
+                            <div className="absolute top-3 right-3 animate-pulse">
+                                <span className="relative flex h-3 w-3">
+                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                  <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500"></span>
+                                </span>
+                            </div>
+                            
+                            <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform shadow-sm">
+                                <Play size={32} fill="currentColor" className="ml-1" />
                             </div>
                             <div>
-                                <h2 className="text-xl font-bold mb-1">Round Setup</h2>
-                                <p className="text-sm text-muted-foreground">Start a casual round with friends</p>
+                                <h2 className="text-xl font-bold mb-1 text-green-900">Round in Progress</h2>
+                                <p className="text-sm text-green-700/80">Click to manage active round</p>
                             </div>
                         </button>
                     </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2 text-xl">
+                                <Flag className="text-green-500" />
+                                Active Round
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <Button 
+                                onClick={() => setLocation('/scorecard')}
+                                className="w-full h-14 text-lg justify-start gap-3 relative overflow-hidden" 
+                                size="lg"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent" />
+                                <ClipboardList className="h-6 w-6" />
+                                Go to Scorecard
+                            </Button>
+                            
+                            <div className="h-px bg-border my-2" />
 
+                            <Button 
+                                onClick={cancelRound}
+                                variant="destructive" 
+                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                            >
+                                <XCircle className="h-5 w-5" />
+                                Cancel Round
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            ) : (
+                <button 
+                    onClick={() => setLocation('/play/round-setup')}
+                    className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
+                >
+                    <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform">
+                        <Flag size={32} fill="currentColor" />
+                    </div>
+                    <div>
+                        <h2 className="text-xl font-bold mb-1">Round Setup</h2>
+                        <p className="text-sm text-muted-foreground">Start a casual round with friends</p>
+                    </div>
+                </button>
+            )}
+
+            {/* Tournament Section */}
+            {isTournamentActive ? (
+                <Dialog>
                     <DialogTrigger asChild>
                         <button 
                             className="flex flex-col items-center justify-center p-8 bg-amber-50 rounded-2xl border border-amber-200 shadow-sm hover:shadow-md hover:bg-amber-100/80 transition-all gap-4 text-center group relative overflow-hidden"
@@ -66,63 +130,47 @@ export default function PlayGolf() {
                             </div>
                         </button>
                     </DialogTrigger>
-                </div>
-                
-                <DialogContent className="sm:max-w-md">
-                    <DialogHeader>
-                        <DialogTitle className="flex items-center gap-2 text-xl">
-                            <Trophy className="text-amber-500" />
-                            Active Tournament
-                        </DialogTitle>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <Button 
-                            onClick={() => setLocation('/scorecard')}
-                            className="w-full h-14 text-lg justify-start gap-3 relative overflow-hidden" 
-                            size="lg"
-                        >
-                            <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent" />
-                            <ClipboardList className="h-6 w-6" />
-                            Go to Scorecard
-                        </Button>
-                        
-                        <Button 
-                            onClick={() => setLocation('/play/tournament-rounds')} 
-                            variant="outline" 
-                            className="w-full h-12 justify-start gap-3"
-                        >
-                            <Settings className="h-5 w-5" />
-                            Tournament Settings
-                        </Button>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2 text-xl">
+                                <Trophy className="text-amber-500" />
+                                Active Tournament
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <Button 
+                                onClick={() => setLocation('/scorecard')}
+                                className="w-full h-14 text-lg justify-start gap-3 relative overflow-hidden" 
+                                size="lg"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent" />
+                                <ClipboardList className="h-6 w-6" />
+                                Go to Scorecard
+                            </Button>
+                            
+                            <Button 
+                                onClick={() => setLocation('/play/tournament-rounds')} 
+                                variant="outline" 
+                                className="w-full h-12 justify-start gap-3"
+                            >
+                                <Settings className="h-5 w-5" />
+                                Tournament Settings
+                            </Button>
 
-                        <div className="h-px bg-border my-2" />
+                            <div className="h-px bg-border my-2" />
 
-                        <Button 
-                            onClick={endTournament}
-                            variant="destructive" 
-                            className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
-                        >
-                            <XCircle className="h-5 w-5" />
-                            End Tournament
-                        </Button>
-                    </div>
-                </DialogContent>
-            </Dialog>
-        ) : (
-            <div className="grid grid-cols-1 gap-6 mt-6">
-                <button 
-                    onClick={() => setLocation('/play/round-setup')}
-                    className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
-                >
-                    <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform">
-                        <Flag size={32} fill="currentColor" />
-                    </div>
-                    <div>
-                        <h2 className="text-xl font-bold mb-1">Round Setup</h2>
-                        <p className="text-sm text-muted-foreground">Start a casual round with friends</p>
-                    </div>
-                </button>
-
+                            <Button 
+                                onClick={endTournament}
+                                variant="destructive" 
+                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                            >
+                                <XCircle className="h-5 w-5" />
+                                End Tournament
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            ) : (
                 <button 
                     onClick={() => setLocation('/play/tournament-setup')}
                     className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
@@ -135,8 +183,8 @@ export default function PlayGolf() {
                         <p className="text-sm text-muted-foreground">Organize a multi-group competition</p>
                     </div>
                 </button>
-            </div>
-        )}
+            )}
+        </div>
       </div>
     </Layout>
   );
