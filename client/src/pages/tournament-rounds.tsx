@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -16,6 +16,8 @@ import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { MOCK_PLAYERS } from '@/lib/mockData';
 import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import { cn } from '@/lib/utils';
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
@@ -184,7 +186,117 @@ export default function TournamentRounds() {
                 {/* Expanded Round Configs */}
                 {rounds && (
                     <div className="mt-8 pt-6 border-t border-border space-y-4 animate-in fade-in slide-in-from-top-2">
-                        <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">Round Settings</h3>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Round Settings</h3>
+                            <Dialog>
+                                <DialogTrigger asChild>
+                                    <Button variant="outline" size="sm" className="gap-2 h-8 text-xs">
+                                        <FileText size={14} /> Games Summary
+                                    </Button>
+                                </DialogTrigger>
+                                <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center gap-2">
+                                            <Trophy size={18} className="text-accent-foreground" />
+                                            <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
+                                        </div>
+                                        <DialogClose asChild>
+                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                                                <X size={18} />
+                                            </Button>
+                                        </DialogClose>
+                                    </div>
+                                    
+                                    <div className="space-y-4">
+                                       {/* Game Types (was Daily Games) */}
+                                       <div>
+                                          <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
+                                             <Calendar size={14} /> Game Types
+                                          </h3>
+                                          <div className="grid gap-2">
+                                             <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                                <div className="flex justify-between items-baseline mb-1">
+                                                   <span className="text-sm font-bold">2v2 Matches</span>
+                                                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                                   Teams compete in match play. Best ball of partners vs Best ball of opponents.
+                                                   <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                                                </p>
+                                             </div>
+                                             <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                                <div className="flex justify-between items-baseline mb-1">
+                                                   <span className="text-sm font-bold">Two Ball</span>
+                                                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                                   Best score of the pair counts against the best score of the opposing pair.
+                                                   <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                                                </p>
+                                             </div>
+                                             <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                                <div className="flex justify-between items-baseline mb-1">
+                                                   <span className="text-sm font-bold">Captains Choice</span>
+                                                   <span className="text-[10px] bg-orange-500/10 text-orange-600 px-1.5 py-0.5 rounded-full font-bold">Scramble</span>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                                   4-player Scramble. All players tee off, pick best shot, play from there.
+                                                   <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
+                                                </p>
+                                             </div>
+                                             <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                                <div className="flex justify-between items-baseline mb-1">
+                                                   <span className="text-sm font-bold">Stroke Play</span>
+                                                   <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
+                                                </div>
+                                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                                   Standard individual play. Every shot counts.
+                                                   <br/><span className="font-medium text-foreground">No Team Points Awarded</span>
+                                                </p>
+                                             </div>
+                                          </div>
+                                       </div>
+                        
+                                       {/* Mini Games */}
+                                       <div>
+                                          <h3 className="text-sm font-bold text-accent-foreground mb-2 flex items-center gap-1">
+                                             <Target size={14} /> Mini Games Breakdown
+                                          </h3>
+                                          <div className="grid grid-cols-2 gap-2">
+                                             <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                                                <span className="text-xs font-bold text-foreground">Longest Drive</span>
+                                                <div className="flex justify-between items-end mt-1">
+                                                   <span className="text-[10px] text-muted-foreground">Par 5s Only</span>
+                                                   <span className="text-sm font-bold text-green-600">+1.0</span>
+                                                </div>
+                                             </div>
+                                             <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                                                <span className="text-xs font-bold text-foreground">Closest to Pin</span>
+                                                <div className="flex justify-between items-end mt-1">
+                                                   <span className="text-[10px] text-muted-foreground">Par 3s Only</span>
+                                                   <span className="text-sm font-bold text-green-600">+3.0</span>
+                                                </div>
+                                             </div>
+                                             <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
+                                                <div className="flex justify-between items-start">
+                                                   <span className="text-xs font-bold text-red-900">Lost Ball</span>
+                                                   <span className="text-sm font-bold text-red-600">-0.25</span>
+                                                </div>
+                                                <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball</span>
+                                             </div>
+                                             <div className="bg-green-50 p-2 rounded-md border border-green-100 flex flex-col justify-between">
+                                                <div className="flex justify-between items-start">
+                                                   <span className="text-xs font-bold text-green-900">Betting</span>
+                                                   <span className="text-sm font-bold text-green-600">Custom</span>
+                                                </div>
+                                                <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
+                                             </div>
+                                          </div>
+                                       </div>
+                                    </div>
+                                </DialogContent>
+                            </Dialog>
+                        </div>
                         {Array.from({ length: parseInt(rounds) }).map((_, idx) => (
                             <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
                                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
