@@ -48,7 +48,8 @@ export default function Scorecard() {
     respondToBet,
     settleBet,
     roundStatus,
-    funds
+    funds,
+    tournamentSetup
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
@@ -56,6 +57,11 @@ export default function Scorecard() {
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
   const [isBettingDialogOpen, setIsBettingDialogOpen] = useState(false);
   const [isCreatingBet, setIsCreatingBet] = useState(false);
+
+  // Tournament logic for Round Dropdown
+  const isTournamentActive = tournamentSetup.status === 'active';
+  const tournamentRoundCount = parseInt(tournamentSetup.rounds || "1");
+  const visibleRounds = isTournamentActive ? rounds.slice(0, tournamentRoundCount) : [rounds[0]];
 
   const handlePlaceBet = () => {
       if (selectedTargets.length === 0) {
@@ -357,12 +363,12 @@ export default function Scorecard() {
           <div className="px-6 pt-6 pb-2 flex justify-between items-center opacity-90">
              <div className="flex gap-2 items-center">
                 <DropdownMenu>
-                  <DropdownMenuTrigger asChild disabled={!isAdmin}>
+                  <DropdownMenuTrigger asChild disabled={!isTournamentActive}>
                     <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
                       {currentRound.name}
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">{rounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
+                  <DropdownMenuContent align="start">{visibleRounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
                 
                 <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
