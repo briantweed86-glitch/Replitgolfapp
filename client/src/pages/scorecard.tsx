@@ -581,6 +581,22 @@ export default function Scorecard() {
                                           onClick={() => {
                                               archiveRound(activeRoundId, currentUser.id);
                                               toast.success("Round archived to history");
+                                              
+                                              // Logic to "refresh" to setup state for next round or empty state
+                                              if (isTournamentActive) {
+                                                  // Find next pending round
+                                                  const currentRoundIndex = visibleRounds.findIndex(r => r.id === activeRoundId);
+                                                  if (currentRoundIndex !== -1 && currentRoundIndex < visibleRounds.length - 1) {
+                                                      setActiveRoundId(visibleRounds[currentRoundIndex + 1].id);
+                                                  }
+                                              } else {
+                                                  // Single Round Mode: Resetting to a "setup" state means clearing context?
+                                                  // For mockup purposes, let's switch to next round ID to simulate "fresh start"
+                                                  if (activeRoundId === 'r1') setActiveRoundId('r2');
+                                                  else if (activeRoundId === 'r2') setActiveRoundId('r3');
+                                                  else if (activeRoundId === 'r3') setActiveRoundId('r4');
+                                                  else setActiveRoundId('r1'); // Loop back
+                                              }
                                           }}
                                       >
                                           Confirm & Archive
