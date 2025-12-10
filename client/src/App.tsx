@@ -12,6 +12,7 @@ import Teams from "@/pages/teams";
 import Profile from "@/pages/profile";
 import Media from "@/pages/media";
 import MiniGames from "@/pages/minigames";
+import PlayGolf from "@/pages/play-golf";
 import { UserProvider } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
@@ -25,6 +26,7 @@ function Router() {
       <Route path="/minigames" component={MiniGames} />
       <Route path="/teams" component={Teams} />
       <Route path="/media" component={Media} />
+      <Route path="/play" component={PlayGolf} />
       <Route path="/profile" component={Profile} />
       <Route component={NotFound} />
     </Switch>
