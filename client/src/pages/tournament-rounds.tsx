@@ -25,7 +25,7 @@ const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup, pairings, teams } = useData();
+  const { tournamentSetup, setTournamentSetup, pairings, teams, activeRoundId, roundStatus } = useData();
   
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
@@ -35,6 +35,50 @@ export default function TournamentRounds() {
   const selectedParticipants = tournamentSetup.selectedParticipants;
   const activeMiniGames = tournamentSetup.activeMiniGames;
   const roundMiniGamesExpanded = tournamentSetup.roundMiniGamesExpanded;
+
+  // Filter players to only those in teams if teams are set up
+  const tournamentPlayerIds = React.useMemo(() => {
+      if (teams && teams.length > 0 && teams.some(t => t.playerIds.length > 0)) {
+          return teams.flatMap(t => t.playerIds);
+      }
+      return MOCK_PLAYERS.map(p => p.id);
+  }, [teams]);
+  
+  const availablePlayers = React.useMemo(() => {
+      return MOCK_PLAYERS.filter(p => tournamentPlayerIds.includes(p.id));
+  }, [tournamentPlayerIds]);
+
+  // Determine if a round is active or completed to disable editing
+  // Assuming activeRoundId is like 'r1', 'r2', etc.
+  const getRoundStatus = (index: number) => {
+      const roundId = `r${index + 1}`;
+      const isActive = activeRoundId === roundId && roundStatus[roundId] === 'active';
+      const isCompleted = roundStatus[roundId] === 'completed';
+      
+      // If round 1 is active, index 0 is active.
+      // If activeRoundId is 'r2', round 1 (index 0) is likely completed or passed.
+      // The requirement is "edit settings on future rounds only".
+      // So if 'r1' is active, 'r1' settings should be disabled. 'r2' enabled.
+      // If 'r2' is active, 'r1' and 'r2' disabled. 'r3' enabled.
+      
+      // Check if this round or any later round is active/completed?
+      // Actually, if 'r2' is active, 'r1' is definitely past.
+      
+      // Let's check if the current round ID is <= active round ID (lexicographically works for r1, r2...)
+      // But better: if activeRoundId exists, find its index.
+      
+      if (!activeRoundId) return false; // No round active, all editable? Or maybe all future?
+      
+      // Parse active index
+      const activeIdx = parseInt(activeRoundId.replace('r', '')) - 1;
+      
+      // If round index < activeIdx, it's past.
+      // If round index == activeIdx, it's current (active).
+      // User said "edit settings on future rounds only". So current round is NOT future.
+      // Future means index > activeIdx.
+      
+      return index <= activeIdx;
+  };
 
   // Helper to update specific parts of tournament setup
   const updateSetup = (updates: Partial<typeof tournamentSetup>) => {
@@ -330,14 +374,26 @@ export default function TournamentRounds() {
                                 </DialogContent>
                             </Dialog>
                         </div>
-                        {Array.from({ length: parseInt(rounds) }).map((_, idx) => (
-                            <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
+                        {Array.from({ length: parseInt(rounds) }).map((_, idx) => {
+                            const isLocked = getRoundStatus(idx);
+                            
+                            return (
+                            <div key={idx} className={cn(
+                                "flex flex-col gap-4 p-4 rounded-lg border transition-all duration-200",
+                                isLocked ? "bg-muted/40 border-border/30 opacity-80" : "bg-secondary/20 border-border/50"
+                            )}>
                                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                                     <div className="flex items-center gap-3 pt-2">
-                                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                                        <div className={cn(
+                                            "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm transition-colors",
+                                            isLocked ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
+                                        )}>
                                             {idx + 1}
                                         </div>
-                                        <span className="font-bold">Round {idx + 1}</span>
+                                        <div className="flex flex-col">
+                                            <span className="font-bold">Round {idx + 1}</span>
+                                            {isLocked && <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">Locked</span>}
+                                        </div>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                                         <div className="w-full space-y-3">
@@ -345,6 +401,7 @@ export default function TournamentRounds() {
                                             <Select 
                                                 value={roundCourses[idx]} 
                                                 onValueChange={(val) => updateRoundCourse(idx, val)}
+                                                disabled={isLocked}
                                             >
                                                 <SelectTrigger className="bg-background">
                                                     <SelectValue placeholder="Select Course" />
@@ -362,6 +419,7 @@ export default function TournamentRounds() {
                                             <Select 
                                                 value={roundConfigs[idx]} 
                                                 onValueChange={(val) => updateGameType(idx, val)}
+                                                disabled={isLocked}
                                             >
                                                 <SelectTrigger className="bg-background">
                                                     <SelectValue placeholder="Select Game Type" />
@@ -379,7 +437,11 @@ export default function TournamentRounds() {
                                             {roundConfigs[idx] && ['2v2', 'Two Ball'].includes(roundConfigs[idx]) && (
                                                 <Dialog>
                                                     <DialogTrigger asChild>
-                                                        <Button variant="outline" size="sm" className={cn(
+                                                        <Button 
+                                                            variant="outline" 
+                                                            size="sm" 
+                                                            disabled={isLocked}
+                                                            className={cn(
                                                             "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
                                                             pairings[`r${idx + 1}`]?.length >= Math.ceil(MOCK_PLAYERS.length / 4) && "bg-primary/10 border-primary/50 text-primary"
                                                         )}>
@@ -413,6 +475,7 @@ export default function TournamentRounds() {
                                                 <Switch 
                                                     checked={miniGameConfigs[idx] || false}
                                                     onCheckedChange={(checked) => updateMiniGame(idx, checked)}
+                                                    disabled={isLocked}
                                                 />
                                             </div>
                                         )}
@@ -447,6 +510,7 @@ export default function TournamentRounds() {
                                                                         checked={isActive} 
                                                                         onCheckedChange={(checked) => toggleMiniGameActive(idx, game.id, checked)}
                                                                         className="scale-75 origin-right"
+                                                                        disabled={isLocked}
                                                                     />
                                                                 </div>
                                                                 <p className="text-xs text-muted-foreground mb-2 line-clamp-1 cursor-pointer" onClick={() => toggleMiniGameExpand(idx, game.id)}>{game.description}</p>
@@ -469,18 +533,21 @@ export default function TournamentRounds() {
                                                                 <div className="space-y-3">
                                                                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
                                                                     <div className="grid grid-cols-2 gap-2">
-                                                                        {MOCK_PLAYERS.map(player => {
+                                                                        {availablePlayers.map(player => {
                                                                             const pKey = `${idx}-${game.id}`;
-                                                                            const isSelected = selectedParticipants[pKey]?.includes(player.id);
+                                                                            const isSelected = selectedParticipants[pKey]?.includes(player.id) ?? true; // Default to true if not set (conceptually) but code below handles state
+                                                                            // Actually check against selectedParticipants or default to all available
+                                                                            const currentSelected = selectedParticipants[pKey] || tournamentPlayerIds;
+                                                                            const isPlayerSelected = currentSelected.includes(player.id);
                                                                             
                                                                             return (
                                                                                 <div 
                                                                                     key={player.id} 
-                                                                                    className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
-                                                                                    onClick={() => toggleParticipant(idx, game.id, player.id)}
+                                                                                    className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isPlayerSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'} ${isLocked ? 'pointer-events-none opacity-80' : ''}`}
+                                                                                    onClick={() => !isLocked && toggleParticipant(idx, game.id, player.id)}
                                                                                 >
-                                                                                    <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
-                                                                                        {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                                                                    <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isPlayerSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                                                                        {isPlayerSelected && <div className="h-2 w-2 bg-white rounded-full" />}
                                                                                     </div>
                                                                                     <span className="text-sm font-medium">{player.name}</span>
                                                                                 </div>
