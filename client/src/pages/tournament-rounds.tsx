@@ -51,33 +51,25 @@ export default function TournamentRounds() {
   // Determine if a round is active or completed to disable editing
   // Assuming activeRoundId is like 'r1', 'r2', etc.
   const getRoundStatus = (index: number) => {
+      // Logic:
+      // 1. Past rounds are locked.
+      // 2. Active/Current round is locked ONLY if play has started (active) or it's completed.
+      // 3. Future rounds are editable.
+
+      if (activeRoundId) {
+          const activeIdx = parseInt(activeRoundId.replace('r', '')) - 1;
+          // If round is strictly previous to active round, it's locked.
+          if (index < activeIdx) return true;
+      }
+
       const roundId = `r${index + 1}`;
-      const isActive = activeRoundId === roundId && roundStatus[roundId] === 'active';
-      const isCompleted = roundStatus[roundId] === 'completed';
+      const status = roundStatus[roundId];
       
-      // If round 1 is active, index 0 is active.
-      // If activeRoundId is 'r2', round 1 (index 0) is likely completed or passed.
-      // The requirement is "edit settings on future rounds only".
-      // So if 'r1' is active, 'r1' settings should be disabled. 'r2' enabled.
-      // If 'r2' is active, 'r1' and 'r2' disabled. 'r3' enabled.
+      // If specific round status is active or completed, it's locked.
+      // If it's 'pending', it's still editable.
+      if (status === 'active' || status === 'completed') return true;
       
-      // Check if this round or any later round is active/completed?
-      // Actually, if 'r2' is active, 'r1' is definitely past.
-      
-      // Let's check if the current round ID is <= active round ID (lexicographically works for r1, r2...)
-      // But better: if activeRoundId exists, find its index.
-      
-      if (!activeRoundId) return false; // No round active, all editable? Or maybe all future?
-      
-      // Parse active index
-      const activeIdx = parseInt(activeRoundId.replace('r', '')) - 1;
-      
-      // If round index < activeIdx, it's past.
-      // If round index == activeIdx, it's current (active).
-      // User said "edit settings on future rounds only". So current round is NOT future.
-      // Future means index > activeIdx.
-      
-      return index <= activeIdx;
+      return false;
   };
 
   // Helper to update specific parts of tournament setup
