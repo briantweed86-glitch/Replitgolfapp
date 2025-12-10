@@ -444,31 +444,77 @@ export default function TournamentSetup() {
           
           <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <p className="text-muted-foreground">Add players to the pool, then drag them to organize teams.</p>
-            <div className="flex gap-2">
-                <Dialog open={isAddPlayerOpen} onOpenChange={setIsAddPlayerOpen}>
-                    <DialogContent>
-                        <SelectPlayersContent 
-                            selectedIds={pendingAddIds}
-                            onToggle={handleTogglePending}
-                            onSave={handleAddPlayers}
-                            alreadyAssignedIds={trackedIds}
-                        />
-                    </DialogContent>
-                </Dialog>
-                
-                <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={handleClearTeams}
-                    className="gap-2 text-destructive hover:text-destructive"
-                >
-                    <Trash2 size={14} /> Clear
-                </Button>
+          </div>
+          
+          {/* Unassigned / Bench Area */}
+          <div className="mt-8 mb-8">
+            <div className="flex items-center justify-between mb-4">
+               <div className="flex items-center gap-2">
+                   <UserIcon size={18} className="text-muted-foreground" />
+                   <h2 className="font-bold text-lg text-muted-foreground">Player Pool</h2>
+                   <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{items.pool.length} Players</span>
+               </div>
+               <div className="flex gap-2">
+                    <Dialog open={isAddPlayerOpen} onOpenChange={setIsAddPlayerOpen}>
+                        <DialogContent>
+                            <SelectPlayersContent 
+                                selectedIds={pendingAddIds}
+                                onToggle={handleTogglePending}
+                                onSave={handleAddPlayers}
+                                alreadyAssignedIds={trackedIds}
+                            />
+                        </DialogContent>
+                    </Dialog>
+                    <Button size="sm" onClick={() => setIsAddPlayerOpen(true)} className="gap-1 h-8">
+                        <Plus size={14} /> Add Players
+                    </Button>
+                    <Button 
+                        variant="outline" 
+                        size="sm" 
+                        onClick={handleClearTeams}
+                        className="gap-2 text-destructive hover:text-destructive h-8"
+                    >
+                        <Trash2 size={14} /> Clear
+                    </Button>
+               </div>
             </div>
+            
+            <DroppableContainer 
+              id="pool" 
+              items={items.pool} 
+              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px]"
+            >
+              <SortableContext 
+                 id="pool" 
+                 items={items.pool} 
+                 strategy={horizontalListSortingStrategy}
+              >
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  {items.pool.map(playerId => {
+                    const player = getPlayer(playerId);
+                    if (!player) return null;
+                    return (
+                        <DraggablePlayer 
+                            key={playerId} 
+                            id={playerId} 
+                            player={player} 
+                            showQuickAssign={true}
+                            onQuickAssign={(idx) => handleQuickAssign(playerId, idx)}
+                        />
+                    );
+                  })}
+                  {items.pool.length === 0 && (
+                    <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
+                      All players assigned to teams
+                    </div>
+                  )}
+                </div>
+              </SortableContext>
+            </DroppableContainer>
           </div>
 
           {/* Teams Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-24">
             {teams.map((team, index) => (
               <DroppableContainer
                 key={team.id}
@@ -513,53 +559,6 @@ export default function TournamentSetup() {
                 </Card>
               </DroppableContainer>
             ))}
-          </div>
-
-          {/* Unassigned / Bench Area */}
-          <div className="mt-8 mb-24">
-            <div className="flex items-center justify-between mb-4">
-               <div className="flex items-center gap-2">
-                   <UserIcon size={18} className="text-muted-foreground" />
-                   <h2 className="font-bold text-lg text-muted-foreground">Player Pool</h2>
-                   <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{items.pool.length} Players</span>
-               </div>
-               <Button size="sm" onClick={() => setIsAddPlayerOpen(true)} className="gap-1 h-8">
-                   <Plus size={14} /> Add Players
-               </Button>
-            </div>
-            
-            <DroppableContainer 
-              id="pool" 
-              items={items.pool} 
-              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px]"
-            >
-              <SortableContext 
-                 id="pool" 
-                 items={items.pool} 
-                 strategy={horizontalListSortingStrategy}
-              >
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {items.pool.map(playerId => {
-                    const player = getPlayer(playerId);
-                    if (!player) return null;
-                    return (
-                        <DraggablePlayer 
-                            key={playerId} 
-                            id={playerId} 
-                            player={player} 
-                            showQuickAssign={true}
-                            onQuickAssign={(idx) => handleQuickAssign(playerId, idx)}
-                        />
-                    );
-                  })}
-                  {items.pool.length === 0 && (
-                    <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
-                      All players assigned to teams
-                    </div>
-                  )}
-                </div>
-              </SortableContext>
-            </DroppableContainer>
           </div>
           
           {/* Next Button */}

@@ -247,37 +247,7 @@ export default function RoundSetup() {
                     
                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                         <div className="w-full space-y-3">
-                            {/* Course Selection */}
-                            <Select value={selectedCourseId} onValueChange={handleCourseChange}>
-                                <SelectTrigger className="bg-background">
-                                    <SelectValue placeholder="Select Course" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {MOCK_COURSES.map(course => (
-                                        <SelectItem key={course.id} value={course.id}>
-                                            {course.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
 
-                            {/* Game Type Selection */}
-                            <Select 
-                                value={selectedGameType} 
-                                onValueChange={handleGameTypeChange}
-                            >
-                                <SelectTrigger className="bg-background">
-                                    <SelectValue placeholder="Select Game Type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'].map(type => (
-                                        <SelectItem key={type} value={type}>
-                                            {type}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                            
                             {/* Select Players Button (Always Visible) */}
                             <Dialog open={isPlayerDialogOpen} onOpenChange={setIsPlayerDialogOpen}>
                                 <DialogTrigger asChild>
@@ -357,6 +327,38 @@ export default function RoundSetup() {
                                     </div>
                                 </div>
                             )}
+
+                            {/* Course Selection */}
+                            <Select value={selectedCourseId} onValueChange={handleCourseChange}>
+                                <SelectTrigger className="bg-background">
+                                    <SelectValue placeholder="Select Course" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {MOCK_COURSES.map(course => (
+                                        <SelectItem key={course.id} value={course.id}>
+                                            {course.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+
+                            {/* Game Type Selection */}
+                            <Select 
+                                value={selectedGameType} 
+                                onValueChange={handleGameTypeChange}
+                            >
+                                <SelectTrigger className="bg-background">
+                                    <SelectValue placeholder="Select Game Type" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'].map(type => (
+                                        <SelectItem key={type} value={type}>
+                                            {type}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+
 
                             {/* Matchups Button (Conditionally Rendered) */}
                             {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (
