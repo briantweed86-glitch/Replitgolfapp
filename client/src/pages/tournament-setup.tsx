@@ -346,9 +346,6 @@ export default function TournamentSetup() {
                       <Button className="w-full gap-2" onClick={() => setLocation('/scorecard')}>
                           Go to Round <ArrowLeft className="h-4 w-4 rotate-180" />
                       </Button>
-                      <Button variant="outline" className="w-full" onClick={() => setShowRoundInProgress(false)}>
-                          Edit Tournament
-                      </Button>
                       <Button variant="outline" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" onClick={() => setShowCancelConfirm(true)}>
                           Cancel Round
                       </Button>
