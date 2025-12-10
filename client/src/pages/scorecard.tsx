@@ -530,18 +530,7 @@ export default function Scorecard() {
                         </div>
                       </div>
                       
-                      {isRoundStarted ? (
-                      <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <div 
-                            className={cn(
-                                "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border relative",
-                                scoreColor
-                            )}
-                        >
-                          {score !== undefined ? score : '-'}
-                        </div>
-                      </div>
-                      ) : (
+                      {isRoundStarted ? null : (
                           <div className="flex items-center shrink-0 pr-2">
                               <span className="text-xs text-muted-foreground italic">Pending Start</span>
                           </div>
@@ -700,23 +689,7 @@ export default function Scorecard() {
                     </div>
                   </div>
                   
-                  {isRoundStarted ? (
-                  <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <div 
-                        className={cn(
-                            "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border relative",
-                            scoreColor
-                        )}
-                    >
-                      {(isLongestDrive || isClosestPin) && (
-                          <div className="absolute -top-2 -right-2 bg-green-600 text-white rounded-full p-0.5 shadow-sm border border-white z-10">
-                              <Trophy size={10} />
-                          </div>
-                      )}
-                      {score !== undefined ? score : '-'}
-                    </div>
-                  </div>
-                  ) : (
+                  {isRoundStarted ? null : (
                       <div className="flex items-center shrink-0 pr-2">
                           <span className="text-xs text-muted-foreground italic">Pending Start</span>
                       </div>
