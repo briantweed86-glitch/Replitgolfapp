@@ -54,6 +54,24 @@ export default function Scorecard() {
   const [betAmount, setBetAmount] = useState('5');
   const [selectedBetType, setSelectedBetType] = useState<BetType>('hole_score');
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
+  const [isBettingDialogOpen, setIsBettingDialogOpen] = useState(false);
+  const [isCreatingBet, setIsCreatingBet] = useState(false);
+
+  const handlePlaceBet = () => {
+      if (selectedTargets.length === 0) {
+          toast.error("Select at least one opponent");
+          return;
+      }
+      const amount = parseFloat(betAmount);
+      
+      selectedTargets.forEach(targetId => {
+          placeBet(activeRoundId, currentHole.number, currentUser.id, targetId, amount, selectedBetType);
+      });
+      
+      setIsCreatingBet(false);
+      setSelectedTargets([]);
+      toast.success("Bets placed successfully!");
+  };
 
   // Round Status Check
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
@@ -459,30 +477,110 @@ export default function Scorecard() {
                    </div>
                    
                    {isMiniGamesMasterEnabled && isBettingParticipating ? (
-                       <Dialog>
+                       <Dialog open={isBettingDialogOpen} onOpenChange={(open) => {
+                           setIsBettingDialogOpen(open);
+                           if (!open) setIsCreatingBet(false);
+                       }}>
                            <DialogTrigger asChild>
                                <Button size="sm" variant="ghost" className="h-7 bg-green-600/20 text-green-300 hover:bg-green-600/30 hover:text-green-200 text-xs px-3 border border-green-500/30">
                                    {activeBets.length > 0 ? `${activeBets.length} Active` : 'Place Bet'}
                                </Button>
                            </DialogTrigger>
                            <DialogContent className="max-w-sm">
-                               <div className="space-y-4">
-                                   <h3 className="font-bold text-lg">Hole {currentHole.number} Betting</h3>
-                                   {activeBets.length === 0 ? (
-                                       <div className="text-center py-6 text-muted-foreground">
-                                           No active bets for this hole.
-                                           <Button className="mt-4 w-full" onClick={() => {/* Logic to start bet */}}>Start New Bet</Button>
+                               {isCreatingBet ? (
+                                   <div className="space-y-4">
+                                       <div className="flex items-center justify-between border-b border-border pb-2">
+                                           <h3 className="font-bold text-lg">New Bet</h3>
+                                           <Button variant="ghost" size="sm" onClick={() => setIsCreatingBet(false)}>Cancel</Button>
                                        </div>
-                                   ) : (
-                                       <div className="space-y-2">
-                                           {activeBets.map(bet => (
-                                               <div key={bet.id} className="p-3 bg-secondary rounded text-sm">
-                                                   {bet.type} - ${bet.amount} ({bet.status})
+                                       
+                                       <div className="space-y-3">
+                                           <div className="space-y-1">
+                                               <Label>Bet Type</Label>
+                                               <RadioGroup value={selectedBetType} onValueChange={(v) => setSelectedBetType(v as BetType)} className="flex gap-2">
+                                                   <div className="flex items-center space-x-2 border rounded p-2 flex-1 cursor-pointer hover:bg-accent">
+                                                       <RadioGroupItem value="hole_score" id="type-score" />
+                                                       <Label htmlFor="type-score" className="cursor-pointer">Score</Label>
+                                                   </div>
+                                                   <div className="flex items-center space-x-2 border rounded p-2 flex-1 cursor-pointer hover:bg-accent">
+                                                       <RadioGroupItem value="drive" id="type-drive" />
+                                                       <Label htmlFor="type-drive" className="cursor-pointer">Drive</Label>
+                                                   </div>
+                                               </RadioGroup>
+                                           </div>
+
+                                           <div className="space-y-1">
+                                               <Label>Amount ($)</Label>
+                                               <div className="flex gap-2">
+                                                   {['1', '5', '10', '20'].map(amt => (
+                                                       <Button 
+                                                           key={amt} 
+                                                           variant={betAmount === amt ? "default" : "outline"} 
+                                                           size="sm"
+                                                           onClick={() => setBetAmount(amt)}
+                                                           className="flex-1"
+                                                       >
+                                                           ${amt}
+                                                       </Button>
+                                                   ))}
                                                </div>
-                                           ))}
+                                           </div>
+
+                                           <div className="space-y-1">
+                                               <Label>Opponents</Label>
+                                               <ScrollArea className="h-32 border rounded p-2">
+                                                   <div className="space-y-2">
+                                                       {MOCK_PLAYERS.filter(p => p.id !== currentUser.id).map(player => (
+                                                           <div key={player.id} className="flex items-center space-x-2">
+                                                               <Checkbox 
+                                                                   id={`target-${player.id}`} 
+                                                                   checked={selectedTargets.includes(player.id)}
+                                                                   onCheckedChange={(checked) => {
+                                                                       if (checked) setSelectedTargets([...selectedTargets, player.id]);
+                                                                       else setSelectedTargets(selectedTargets.filter(id => id !== player.id));
+                                                                   }}
+                                                               />
+                                                               <Label htmlFor={`target-${player.id}`} className="flex items-center gap-2 cursor-pointer">
+                                                                   <span>{player.avatar}</span>
+                                                                   <span>{player.name}</span>
+                                                               </Label>
+                                                           </div>
+                                                       ))}
+                                                   </div>
+                                               </ScrollArea>
+                                           </div>
+
+                                           <Button className="w-full mt-2" onClick={handlePlaceBet}>
+                                               Confirm Bet (${betAmount} x {selectedTargets.length})
+                                           </Button>
                                        </div>
-                                   )}
-                               </div>
+                                   </div>
+                               ) : (
+                                   <div className="space-y-4">
+                                       <h3 className="font-bold text-lg">Hole {currentHole.number} Betting</h3>
+                                       {activeBets.length === 0 ? (
+                                           <div className="text-center py-6 text-muted-foreground">
+                                               No active bets for this hole.
+                                               <Button className="mt-4 w-full" onClick={() => setIsCreatingBet(true)}>Start New Bet</Button>
+                                           </div>
+                                       ) : (
+                                           <div className="space-y-2">
+                                               {activeBets.map(bet => (
+                                                   <div key={bet.id} className="p-3 bg-secondary rounded text-sm flex justify-between items-center">
+                                                       <span>{bet.type === 'hole_score' ? 'Score' : bet.type} - ${bet.amount}</span>
+                                                       <span className={cn(
+                                                           "text-xs px-2 py-0.5 rounded-full capitalize",
+                                                           bet.status === 'pending' ? "bg-yellow-100 text-yellow-700" :
+                                                           bet.status === 'accepted' ? "bg-green-100 text-green-700" :
+                                                           "bg-gray-100 text-gray-700"
+                                                       )}>{bet.status}</span>
+                                                   </div>
+                                               ))}
+                                               <Button className="mt-4 w-full" onClick={() => setIsCreatingBet(true)}>Place Another Bet</Button>
+                                           </div>
+                                       )}
+                                   </div>
+                               )}
                            </DialogContent>
                        </Dialog>
                    ) : (
