@@ -108,6 +108,7 @@ export default function Scorecard() {
   // Get holes for the selected tee
   const currentHoles = currentCourse.tees[currentTee];
   const currentHole = currentHoles[currentHoleIndex];
+  const totalYardage = currentHoles.reduce((acc, h) => acc + h.yardage, 0);
 
   // Calculate Current User Round Score
   const currentUserRoundScore = currentHoles.reduce((acc, h) => {
@@ -368,15 +369,18 @@ export default function Scorecard() {
                 </span>
              </div>
              
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
-                    <div className={`w-1.5 h-1.5 rounded-full ${teeColors[currentTee]}`}></div>
-                    {currentTee}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">{tees.map(t=><DropdownMenuItem key={t} onClick={()=>setCurrentTee(t)}><div className={`w-2 h-2 rounded-full ${teeColors[t]} mr-2`}/>{t}</DropdownMenuItem>)}</DropdownMenuContent>
-             </DropdownMenu>
+             <div className="flex gap-3 items-center">
+                 <span className="text-white/60 text-xs font-bold tracking-wider">{totalYardage}</span>
+                 <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
+                        <div className={`w-1.5 h-1.5 rounded-full ${teeColors[currentTee]}`}></div>
+                        {currentTee}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">{tees.map(t=><DropdownMenuItem key={t} onClick={()=>setCurrentTee(t)}><div className={`w-2 h-2 rounded-full ${teeColors[t]} mr-2`}/>{t}</DropdownMenuItem>)}</DropdownMenuContent>
+                 </DropdownMenu>
+             </div>
           </div>
 
           {/* Current Hole Main Info */}
