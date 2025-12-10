@@ -221,17 +221,20 @@ export default function RoundSetup() {
                         <Trophy size={24} />
                     </div>
                     <div className="space-y-2">
-                        <h3 className="text-lg font-bold">Round in Progress</h3>
+                        <h3 className="text-lg font-bold">Tournament in Progress</h3>
                         <p className="text-sm text-muted-foreground">
-                            You currently have an active round. Would you like to continue scoring or cancel it?
+                            You currently have an active tournament round. Would you like to continue scoring, edit settings, or cancel it?
                         </p>
                     </div>
                     <div className="flex flex-col w-full gap-2 pt-2">
                         <Button className="w-full gap-2" onClick={() => setLocation('/scorecard')}>
-                            Go to Round <ArrowLeft className="h-4 w-4 rotate-180" />
+                            Go to Scorecard <ArrowLeft className="h-4 w-4 rotate-180" />
+                        </Button>
+                        <Button variant="outline" className="w-full" onClick={() => setShowRoundInProgress(false)}>
+                            Edit Round Settings
                         </Button>
                         <Button variant="outline" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" onClick={() => setShowCancelConfirm(true)}>
-                            Cancel Round
+                            Cancel Tournament
                         </Button>
                     </div>
                 </div>
@@ -243,12 +246,12 @@ export default function RoundSetup() {
                 <AlertDialogHeader>
                     <AlertDialogTitle>Are you sure?</AlertDialogTitle>
                     <AlertDialogDescription>
-                        This will cancel the current round and clear all scores. This action cannot be undone.
+                        This will cancel the current tournament and clear all scores. This action cannot be undone.
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                    <AlertDialogCancel>Keep Round</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleCancelRound} className="bg-red-600 hover:bg-red-700">Yes, Cancel Round</AlertDialogAction>
+                    <AlertDialogCancel>Keep Tournament</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCancelRound} className="bg-red-600 hover:bg-red-700">Yes, Cancel Tournament</AlertDialogAction>
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>
