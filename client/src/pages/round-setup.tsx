@@ -15,8 +15,8 @@ import { useData } from '@/lib/dataContext';
 
 export default function RoundSetup() {
   const [, setLocation] = useLocation();
-  const { setActiveCourseId, activeCourseId } = useData();
-  const [selectedCourseId, setSelectedCourseId] = useState(activeCourseId);
+  const { setActiveCourseId } = useData();
+  const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
