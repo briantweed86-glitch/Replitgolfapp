@@ -200,11 +200,6 @@ export default function TournamentRounds() {
                                             <Trophy size={18} className="text-accent-foreground" />
                                             <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
                                         </div>
-                                        <DialogClose asChild>
-                                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                                                <X size={18} />
-                                            </Button>
-                                        </DialogClose>
                                     </div>
                                     
                                     <div className="space-y-4">
