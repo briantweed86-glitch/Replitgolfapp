@@ -816,6 +816,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       pendingBetPayments,
       payBetDebt,
       confirmBetPayment,
+      // Invitations
+      invitations,
+      invitePlayer,
+      respondToInvitation,
       tournamentSetup,
       setTournamentSetup,
       playerRoundStatus,

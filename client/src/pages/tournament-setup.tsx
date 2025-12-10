@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -42,6 +42,7 @@ import {
   horizontalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { SelectPlayersContent } from '@/components/select-players-dialog';
 
 // --- Draggable Player Component ---
 interface DraggablePlayerProps {
@@ -118,16 +119,25 @@ function DroppableContainer({ id, items, title, children, className, disabled }:
 
 export default function TournamentSetup() {
   const [, setLocation] = useLocation();
-  const { isAdmin } = useUser();
+  const { isAdmin, currentUser } = useUser();
   const { teams, setTeams, updateTeamName, activeRoundId, roundStatus, restartRound } = useData();
   
+  // Dialog State
+  const [isAddPlayerOpen, setIsAddPlayerOpen] = useState(false);
+  const [pendingAddIds, setPendingAddIds] = useState<string[]>([]);
+
   // We need a map of items for dnd-kit
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
-    // Calculate unassigned players
+    // START EMPTY (Only Current User)
+    // User requested "add a player then assign".
+    // So Pool starts with just Current User (creator) if not assigned, or empty if assigned.
+    
     const assignedIds = teams.flatMap(t => t.playerIds);
-    const poolIds = MOCK_PLAYERS
-      .filter(p => !assignedIds.includes(p.id))
-      .map(p => p.id);
+    let poolIds: string[] = [];
+    
+    if (!assignedIds.includes(currentUser.id)) {
+        poolIds = [currentUser.id];
+    }
 
     return {
       pool: poolIds,
@@ -136,6 +146,29 @@ export default function TournamentSetup() {
   });
 
   const [activeId, setActiveId] = useState<string | null>(null);
+
+  const handleAddPlayers = () => {
+      // Add pending players to pool
+      setItems(prev => ({
+          ...prev,
+          pool: [...prev.pool, ...pendingAddIds]
+      }));
+      setPendingAddIds([]);
+      setIsAddPlayerOpen(false);
+  };
+
+  const handleTogglePending = (id: string) => {
+      setPendingAddIds(prev => 
+          prev.includes(id) ? prev.filter(pid => pid !== id) : [...prev, id]
+      );
+  };
+
+  // Get all currently tracked IDs (pool + teams) to exclude from add list
+  const trackedIds = [
+      ...items.pool,
+      ...Object.keys(items).filter(k => k !== 'pool').flatMap(k => items[k])
+  ];
+
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -291,10 +324,11 @@ export default function TournamentSetup() {
   };
 
   const handleClearTeams = () => {
-      const allPlayerIds = MOCK_PLAYERS.map(p => p.id);
+      // Clear teams but KEEP current user in pool
+      // Actually, per "require add", maybe we clear everything except current user?
       
       const newItems: { [key: string]: string[] } = {
-          pool: allPlayerIds,
+          pool: [currentUser.id], // Reset to just me
       };
       
       teams.forEach(t => {
@@ -329,16 +363,19 @@ export default function TournamentSetup() {
           </div>
           
           <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <p className="text-muted-foreground">Drag and drop players to organize teams.</p>
+            <p className="text-muted-foreground">Add players to the pool, then drag them to organize teams.</p>
             <div className="flex gap-2">
-                <Button 
-                    variant="outline" 
-                    size="sm" 
-                    onClick={handleRandomize}
-                    className="gap-2"
-                >
-                    <Shuffle size={14} /> Randomize
-                </Button>
+                <Dialog open={isAddPlayerOpen} onOpenChange={setIsAddPlayerOpen}>
+                    <DialogContent>
+                        <SelectPlayersContent 
+                            selectedIds={pendingAddIds}
+                            onToggle={handleTogglePending}
+                            onSave={handleAddPlayers}
+                            alreadyAssignedIds={trackedIds}
+                        />
+                    </DialogContent>
+                </Dialog>
+                
                 <Button 
                     variant="outline" 
                     size="sm" 
@@ -400,10 +437,15 @@ export default function TournamentSetup() {
 
           {/* Unassigned / Bench Area */}
           <div className="mt-8 mb-24">
-            <div className="flex items-center gap-2 mb-4">
-               <UserIcon size={18} className="text-muted-foreground" />
-               <h2 className="font-bold text-lg text-muted-foreground">Player Pool</h2>
-               <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{items.pool.length} Players</span>
+            <div className="flex items-center justify-between mb-4">
+               <div className="flex items-center gap-2">
+                   <UserIcon size={18} className="text-muted-foreground" />
+                   <h2 className="font-bold text-lg text-muted-foreground">Player Pool</h2>
+                   <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{items.pool.length} Players</span>
+               </div>
+               <Button size="sm" onClick={() => setIsAddPlayerOpen(true)} className="gap-1 h-8">
+                   <Plus size={14} /> Add Players
+               </Button>
             </div>
             
             <DroppableContainer 
