@@ -256,11 +256,11 @@ export default function RoundSetup() {
                                     <DialogTrigger asChild>
                                         <Button variant="outline" size="sm" className={cn(
                                             "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
-                                            pairings[activeRoundId]?.length >= Math.ceil(MOCK_PLAYERS.length / 4) && "bg-primary/10 border-primary/50 text-primary"
+                                            pairings[activeRoundId]?.length > 0 && "bg-primary/10 border-primary/50 text-primary"
                                         )}>
                                             <Users size={14} /> 
                                             Set Matchups
-                                            {pairings[activeRoundId]?.length >= Math.ceil(MOCK_PLAYERS.length / 4) && (
+                                            {pairings[activeRoundId]?.length > 0 && (
                                                 <span className="ml-auto bg-primary text-primary-foreground text-[10px] w-5 h-5 flex items-center justify-center rounded-full">
                                                     <Check size={12} strokeWidth={3} />
                                                 </span>
