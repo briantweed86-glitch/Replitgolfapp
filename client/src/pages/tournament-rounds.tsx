@@ -247,7 +247,7 @@ export default function TournamentRounds() {
                                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
                                                 </div>
                                                 <p className="text-xs text-muted-foreground leading-relaxed">
-                                                   Teams compete in match play. Best ball of partners vs Best ball of opponents.
+                                                   Total score of the pair on each hole vs the total score of the other pair. The pair with the lowest total score at the end of the round will win a point for their team.
                                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
                                                 </p>
                                              </div>
