@@ -117,6 +117,7 @@ export default function RoundSetup() {
   const handleGameTypeChange = (value: string) => {
       setSelectedGameType(value);
       updateRoundGameType(activeRoundId, value);
+      setSelectedPlayerIds([]);
   };
   
   const handlePlayerToggle = (id: string) => {
