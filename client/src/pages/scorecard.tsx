@@ -687,14 +687,10 @@ export default function Scorecard() {
             })
           ) : (
           (() => {
-              // Sort players: Current User First, then others
-              const sortedPlayers = [...MOCK_PLAYERS].sort((a, b) => {
-                  if (a.id === currentUser.id) return -1;
-                  if (b.id === currentUser.id) return 1;
-                  return 0;
-              });
+              // Only show Current User scorecard
+              const playersToShow = [currentUser];
 
-              return sortedPlayers.map(player => {
+              return playersToShow.map(player => {
             const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
             const score = scores[scoreKey];
             const scoreDiff = score ? score - currentHole.par : 0;
