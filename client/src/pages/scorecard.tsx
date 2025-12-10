@@ -458,12 +458,12 @@ export default function Scorecard() {
           <div className="px-6 mt-2 mb-6">
              <div className="flex flex-col items-center mb-6">
                  {/* Navigation & Hole Number */}
-                 <div className="flex items-center justify-between w-full mb-6">
+                 <div className="grid grid-cols-3 w-full mb-6 items-center">
                      <Button 
                         variant="ghost" 
                         onClick={handlePrevHole}
                         disabled={currentHoleIndex === 0}
-                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl"
+                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-start"
                      >
                         <ChevronLeft size={32} />
                         {currentHoleIndex > 0 && (
@@ -471,7 +471,7 @@ export default function Scorecard() {
                         )}
                      </Button>
 
-                     <div className="flex flex-col items-center">
+                     <div className="flex flex-col items-center justify-self-center">
                          <h2 className="text-sm uppercase tracking-widest text-white/90 font-black mb-1">Hole</h2>
                          <span className="text-3xl font-bold leading-none">{currentHole.number}</span>
                      </div>
@@ -480,7 +480,7 @@ export default function Scorecard() {
                         variant="ghost" 
                         onClick={handleNextHole}
                         disabled={currentHoleIndex === 17}
-                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl"
+                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-end"
                      >
                         <ChevronRight size={32} />
                         {currentHoleIndex < 17 && (
