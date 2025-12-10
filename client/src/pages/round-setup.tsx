@@ -422,7 +422,7 @@ export default function RoundSetup() {
                                                 <div className="space-y-3">
                                                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
                                                     <div className="grid grid-cols-2 gap-2">
-                                                        {(selectedPlayerIds.length > 0 ? MOCK_PLAYERS.filter(p => selectedPlayerIds.includes(p.id)) : MOCK_PLAYERS).map(player => {
+                                                        {MOCK_PLAYERS.map(player => {
                                                             const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
                                                             const isSelected = currentParticipants.includes(player.id);
                                                             

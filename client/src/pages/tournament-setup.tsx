@@ -74,7 +74,7 @@ function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
       {...listeners}
       className={cn(
         "flex items-center justify-between p-2 rounded-lg border bg-card group touch-none",
-        disabled ? "cursor-default opacity-60" : "cursor-grab active:cursor-grabbing hover:border-primary/50"
+        disabled ? "cursor-default opacity-80" : "cursor-grab active:cursor-grabbing hover:border-primary/50"
       )}
     >
       <div className="flex items-center gap-3">
@@ -263,9 +263,6 @@ export default function TournamentSetup() {
   const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
   const allPlayersAssigned = items.pool.length === 0;
-  
-  // Disable DnD if round is active
-  const isRoundActive = roundStatus[activeRoundId] === 'active';
 
   const handleRandomize = () => {
     // Collect all player IDs
@@ -342,15 +339,12 @@ export default function TournamentSetup() {
                   <div className="space-y-2">
                       <h3 className="text-lg font-bold">Round in Progress</h3>
                       <p className="text-sm text-muted-foreground">
-                          You currently have an active round. Would you like to continue scoring, cancel it, or edit future round settings?
+                          You currently have an active round. Would you like to continue scoring or cancel it?
                       </p>
                   </div>
                   <div className="flex flex-col w-full gap-2 pt-2">
                       <Button className="w-full gap-2" onClick={() => setLocation('/scorecard')}>
                           Go to Round <ArrowLeft className="h-4 w-4 rotate-180" />
-                      </Button>
-                      <Button variant="secondary" className="w-full gap-2" onClick={() => setLocation('/play/tournament-rounds')}>
-                          Edit Tournament Settings
                       </Button>
                       <Button variant="outline" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" onClick={() => setShowCancelConfirm(true)}>
                           Cancel Round
@@ -398,7 +392,6 @@ export default function TournamentSetup() {
                     size="sm" 
                     onClick={handleRandomize}
                     className="gap-2"
-                    disabled={isRoundActive}
                 >
                     <Shuffle size={14} /> Randomize
                 </Button>
@@ -407,7 +400,6 @@ export default function TournamentSetup() {
                     size="sm" 
                     onClick={handleClearTeams}
                     className="gap-2 text-destructive hover:text-destructive"
-                    disabled={isRoundActive}
                 >
                     <Trash2 size={14} /> Clear
                 </Button>
@@ -447,7 +439,7 @@ export default function TournamentSetup() {
                         {items[team.id].map(playerId => {
                           const player = getPlayer(playerId);
                           if (!player) return null;
-                          return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={isRoundActive} />;
+                          return <DraggablePlayer key={playerId} id={playerId} player={player} />;
                         })}
                         {items[team.id].length === 0 && (
                            <div className="h-full border-2 border-dashed border-border/50 rounded-lg flex items-center justify-center text-xs text-muted-foreground/50 min-h-[80px]">
@@ -484,7 +476,7 @@ export default function TournamentSetup() {
                   {items.pool.map(playerId => {
                     const player = getPlayer(playerId);
                     if (!player) return null;
-                    return <DraggablePlayer key={playerId} id={playerId} player={player} disabled={isRoundActive} />;
+                    return <DraggablePlayer key={playerId} id={playerId} player={player} />;
                   })}
                   {items.pool.length === 0 && (
                     <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
