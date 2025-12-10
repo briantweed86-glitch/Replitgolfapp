@@ -119,16 +119,6 @@ export default function RoundSetup() {
   const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
   const [isMatchupDialogOpen, setIsMatchupDialogOpen] = useState(false);
   
-  // Round In Progress State
-  const [showRoundInProgress, setShowRoundInProgress] = useState(false);
-  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-
-  useEffect(() => {
-    if (roundStatus[activeRoundId] === 'active') {
-        setShowRoundInProgress(true);
-    }
-  }, [roundStatus, activeRoundId]);
-  
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
@@ -204,58 +194,9 @@ export default function RoundSetup() {
     }
   };
 
-  const handleCancelRound = () => {
-      restartRound(activeRoundId);
-      setShowCancelConfirm(false);
-      setShowRoundInProgress(false);
-      setLocation('/play');
-  };
-
   return (
     <Layout>
       <div className="p-6 pb-32">
-        <Dialog open={showRoundInProgress} onOpenChange={(open) => { if(!open) setLocation('/play'); }}>
-            <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
-                <div className="flex flex-col items-center text-center space-y-4 py-4">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
-                        <Trophy size={24} />
-                    </div>
-                    <div className="space-y-2">
-                        <h3 className="text-lg font-bold">Tournament in Progress</h3>
-                        <p className="text-sm text-muted-foreground">
-                            You currently have an active tournament round. Would you like to continue scoring, edit settings, or cancel it?
-                        </p>
-                    </div>
-                    <div className="flex flex-col w-full gap-2 pt-2">
-                        <Button className="w-full gap-2" onClick={() => setLocation('/scorecard')}>
-                            Go to Scorecard <ArrowLeft className="h-4 w-4 rotate-180" />
-                        </Button>
-                        <Button variant="outline" className="w-full" onClick={() => setShowRoundInProgress(false)}>
-                            Edit Round Settings
-                        </Button>
-                        <Button variant="outline" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" onClick={() => setShowCancelConfirm(true)}>
-                            Cancel Tournament
-                        </Button>
-                    </div>
-                </div>
-            </DialogContent>
-        </Dialog>
-
-        <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
-            <AlertDialogContent>
-                <AlertDialogHeader>
-                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-                    <AlertDialogDescription>
-                        This will cancel the current tournament and clear all scores. This action cannot be undone.
-                    </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                    <AlertDialogCancel>Keep Tournament</AlertDialogCancel>
-                    <AlertDialogAction onClick={handleCancelRound} className="bg-red-600 hover:bg-red-700">Yes, Cancel Tournament</AlertDialogAction>
-                </AlertDialogFooter>
-            </AlertDialogContent>
-        </AlertDialog>
-
         <div className="flex items-center gap-4 mb-6">
             <Button variant="ghost" size="icon" onClick={() => setLocation('/play')}>
                 <ArrowLeft size={24} />
