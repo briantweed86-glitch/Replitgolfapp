@@ -617,7 +617,7 @@ export default function Scorecard() {
                           </div>
                       </div>
                       <div className="flex items-center shrink-0">
-                          {!isRoundStarted ? (
+                          {!isRoundStarted && previousRoundInProgressName ? (
                               <span className="text-xs text-muted-foreground italic">Pending Start</span>
                           ) : isCurrentRoundComplete && !isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
                               <Button 
@@ -789,7 +789,7 @@ export default function Scorecard() {
                       )}
                   </div>
                   <div className="flex items-center shrink-0">
-                      {!isRoundStarted ? (
+                      {!isRoundStarted && previousRoundInProgressName ? (
                           <span className="text-xs text-muted-foreground italic">Pending Start</span>
                       ) : isCurrentRoundComplete && !isCurrentRoundLocked && player.id === currentUser.id ? (
                           <Button 
