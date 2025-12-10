@@ -373,12 +373,14 @@ export default function Scorecard() {
                  <div className="flex items-center justify-between w-full mb-6">
                      <Button 
                         variant="ghost" 
-                        size="icon"
                         onClick={handlePrevHole}
                         disabled={currentHoleIndex === 0}
-                        className="text-white/70 hover:text-white hover:bg-white/10"
+                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl"
                      >
                         <ChevronLeft size={32} />
+                        {currentHoleIndex > 0 && (
+                            <span className="text-xs font-medium uppercase tracking-wider">Hole {currentHole.number - 1}</span>
+                        )}
                      </Button>
 
                      <div className="flex flex-col items-center">
@@ -388,11 +390,14 @@ export default function Scorecard() {
 
                      <Button 
                         variant="ghost" 
-                        size="icon"
                         onClick={handleNextHole}
-                        className="text-white/70 hover:text-white hover:bg-white/10"
+                        disabled={currentHoleIndex === 17}
+                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl"
                      >
                         <ChevronRight size={32} />
+                        {currentHoleIndex < 17 && (
+                            <span className="text-xs font-medium uppercase tracking-wider">Hole {currentHole.number + 1}</span>
+                        )}
                      </Button>
                  </div>
 
