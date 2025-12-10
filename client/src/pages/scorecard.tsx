@@ -448,6 +448,47 @@ export default function Scorecard() {
                       </Button>
                   </div>
               </div>
+              
+              {/* Betting - Restored */}
+              <div className="mt-4 bg-black/20 rounded-xl p-2.5 flex items-center justify-between border border-white/5">
+                   <div className="flex items-center gap-2">
+                       <div className="bg-green-500/20 p-1 rounded-full text-green-400">
+                           <span className="text-xs font-bold">$</span>
+                       </div>
+                       <span className="text-xs font-bold uppercase opacity-80">Active Bets</span>
+                   </div>
+                   
+                   {isMiniGamesMasterEnabled && isBettingParticipating ? (
+                       <Dialog>
+                           <DialogTrigger asChild>
+                               <Button size="sm" variant="ghost" className="h-7 bg-green-600/20 text-green-300 hover:bg-green-600/30 hover:text-green-200 text-xs px-3 border border-green-500/30">
+                                   {activeBets.length > 0 ? `${activeBets.length} Active` : 'Place Bet'}
+                               </Button>
+                           </DialogTrigger>
+                           <DialogContent className="max-w-sm">
+                               <div className="space-y-4">
+                                   <h3 className="font-bold text-lg">Hole {currentHole.number} Betting</h3>
+                                   {activeBets.length === 0 ? (
+                                       <div className="text-center py-6 text-muted-foreground">
+                                           No active bets for this hole.
+                                           <Button className="mt-4 w-full" onClick={() => {/* Logic to start bet */}}>Start New Bet</Button>
+                                       </div>
+                                   ) : (
+                                       <div className="space-y-2">
+                                           {activeBets.map(bet => (
+                                               <div key={bet.id} className="p-3 bg-secondary rounded text-sm">
+                                                   {bet.type} - ${bet.amount} ({bet.status})
+                                               </div>
+                                           ))}
+                                       </div>
+                                   )}
+                               </div>
+                           </DialogContent>
+                       </Dialog>
+                   ) : (
+                       <span className="text-xs opacity-50 italic">Betting Locked</span>
+                   )}
+              </div>
           </div>
         </div>
 
