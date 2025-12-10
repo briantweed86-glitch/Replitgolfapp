@@ -23,8 +23,6 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 
-import holeMapImage from '@assets/generated_images/2d_golf_hole_layout_map.png';
-
 export default function Scorecard() {
   const { isAdmin, currentUser } = useUser();
   const { 
@@ -405,19 +403,7 @@ export default function Scorecard() {
 
                      <div className="flex flex-col items-center">
                          <h2 className="text-sm uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
-                         <span className="text-3xl font-bold leading-none mb-2">{currentHole.number}</span>
-                         
-                         {/* Hole Map Image */}
-                         <div className="w-32 h-32 bg-white/10 rounded-lg overflow-hidden border border-white/20 mb-2 flex items-center justify-center relative group cursor-pointer shadow-lg">
-                             <img 
-                                 src={holeMapImage} 
-                                 alt={`Hole ${currentHole.number} Map`} 
-                                 className="w-full h-full object-cover opacity-90 group-hover:opacity-100 transition-all duration-500 hover:scale-110"
-                             />
-                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                                  <span className="text-[10px] font-bold text-white uppercase tracking-wider border border-white/50 px-2 py-1 rounded backdrop-blur-sm">View Map</span>
-                             </div>
-                         </div>
+                         <span className="text-3xl font-bold leading-none">{currentHole.number}</span>
                      </div>
 
                      <Button 
