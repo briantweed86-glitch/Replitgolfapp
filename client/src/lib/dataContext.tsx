@@ -100,6 +100,20 @@ interface DataContextType {
   pendingBetPayments: Record<string, number>; // "fromId-toId" -> amount pending confirmation for bets
   payBetDebt: (fromId: string, toId: string, amount: number) => void;
   confirmBetPayment: (fromId: string, toId: string) => void;
+  
+  // Tournament Setup Persistence
+  tournamentSetup: TournamentSetup;
+  setTournamentSetup: React.Dispatch<React.SetStateAction<TournamentSetup>>;
+}
+
+export interface TournamentSetup {
+  rounds: string;
+  roundConfigs: Record<number, string>;
+  miniGameConfigs: Record<number, boolean>;
+  activeMiniGames: Record<string, boolean>;
+  selectedParticipants: Record<string, string[]>;
+  expandedMiniGames: Record<string, boolean>;
+  roundMiniGamesExpanded: Record<number, boolean>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -125,6 +139,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [manualDebts, setManualDebts] = useState<Record<string, number>>({});
   const [pendingDebtPayments, setPendingDebtPayments] = useState<Record<string, number>>({});
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
+  
+  // Tournament Setup State
+  const [tournamentSetup, setTournamentSetup] = useState<TournamentSetup>({
+    rounds: "",
+    roundConfigs: {},
+    miniGameConfigs: {},
+    activeMiniGames: {},
+    selectedParticipants: {},
+    expandedMiniGames: {},
+    roundMiniGamesExpanded: {}
+  });
   
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
@@ -660,7 +685,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       confirmDebtPayment,
       pendingBetPayments,
       payBetDebt,
-      confirmBetPayment
+      confirmBetPayment,
+      tournamentSetup,
+      setTournamentSetup
     }}>
       {children}
     </DataContext.Provider>

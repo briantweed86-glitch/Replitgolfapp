@@ -18,105 +18,126 @@ import { MOCK_PLAYERS } from '@/lib/mockData';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
+import { useData } from '@/lib/dataContext';
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
-  const [rounds, setRounds] = useState<string | undefined>(undefined);
-  const [roundConfigs, setRoundConfigs] = useState<Record<number, string>>({});
-  const [miniGameConfigs, setMiniGameConfigs] = useState<Record<number, boolean>>({});
-  const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
-  const [selectedParticipants, setSelectedParticipants] = useState<Record<string, string[]>>({});
-  const [activeMiniGames, setActiveMiniGames] = useState<Record<string, boolean>>({});
-  const [roundMiniGamesExpanded, setRoundMiniGamesExpanded] = useState<Record<number, boolean>>({});
+  const { tournamentSetup, setTournamentSetup } = useData();
+  
+  const rounds = tournamentSetup.rounds || undefined;
+  const roundConfigs = tournamentSetup.roundConfigs;
+  const miniGameConfigs = tournamentSetup.miniGameConfigs;
+  const expandedMiniGames = tournamentSetup.expandedMiniGames;
+  const selectedParticipants = tournamentSetup.selectedParticipants;
+  const activeMiniGames = tournamentSetup.activeMiniGames;
+  const roundMiniGamesExpanded = tournamentSetup.roundMiniGamesExpanded;
 
-  // Reset configs when number of rounds changes
-  useEffect(() => {
-    if (rounds) {
-        const num = parseInt(rounds);
-        setRoundConfigs(prev => {
-            const newConfigs: Record<number, string> = {};
-            for (let i = 0; i < num; i++) {
-                if (prev[i]) newConfigs[i] = prev[i];
-            }
-            return newConfigs;
-        });
-        setMiniGameConfigs(prev => {
-            const newConfigs: Record<number, boolean> = {};
-            for (let i = 0; i < num; i++) {
-                if (prev[i] !== undefined) newConfigs[i] = prev[i];
-                else newConfigs[i] = false;
-            }
-            return newConfigs;
-        });
-    }
-  }, [rounds]);
+  // Helper to update specific parts of tournament setup
+  const updateSetup = (updates: Partial<typeof tournamentSetup>) => {
+    setTournamentSetup(prev => ({ ...prev, ...updates }));
+  };
+
+  const handleSetRounds = (val: string) => {
+      // When rounds change, we need to adjust the configs
+      const num = parseInt(val);
+      
+      setTournamentSetup(prev => {
+        const newRoundConfigs: Record<number, string> = {};
+        const newMiniGameConfigs: Record<number, boolean> = {};
+        
+        for (let i = 0; i < num; i++) {
+            if (prev.roundConfigs[i]) newRoundConfigs[i] = prev.roundConfigs[i];
+            if (prev.miniGameConfigs[i] !== undefined) newMiniGameConfigs[i] = prev.miniGameConfigs[i];
+            else newMiniGameConfigs[i] = false;
+        }
+        
+        return {
+            ...prev,
+            rounds: val,
+            roundConfigs: newRoundConfigs,
+            miniGameConfigs: newMiniGameConfigs
+        };
+      });
+  };
 
   const updateGameType = (index: number, type: string) => {
-      setRoundConfigs(prev => ({
-          ...prev,
-          [index]: type
-      }));
+      updateSetup({
+          roundConfigs: { ...roundConfigs, [index]: type }
+      });
   };
 
   const updateMiniGame = (index: number, enabled: boolean) => {
-      setMiniGameConfigs(prev => ({
-          ...prev,
-          [index]: enabled
-      }));
-      // Auto expand if enabled
+      const newMiniGameConfigs = { ...miniGameConfigs, [index]: enabled };
+      const newRoundMiniGamesExpanded = { ...roundMiniGamesExpanded };
+      
       if (enabled) {
-          setRoundMiniGamesExpanded(prev => ({ ...prev, [index]: true }));
+          newRoundMiniGamesExpanded[index] = true;
       }
+      
+      updateSetup({
+          miniGameConfigs: newMiniGameConfigs,
+          roundMiniGamesExpanded: newRoundMiniGamesExpanded
+      });
   };
 
   const toggleRoundMiniGamesExpand = (index: number) => {
-      setRoundMiniGamesExpanded(prev => ({ ...prev, [index]: !prev[index] }));
+      updateSetup({
+          roundMiniGamesExpanded: { ...roundMiniGamesExpanded, [index]: !roundMiniGamesExpanded[index] }
+      });
   };
   
   const toggleMiniGameActive = (roundIdx: number, gameId: string, enabled: boolean) => {
       const key = `${roundIdx}-${gameId}`;
-      setActiveMiniGames(prev => ({
-          ...prev,
-          [key]: enabled
-      }));
-      
-      // If turning on, maybe default expand?
-      // If turning off, maybe collapse?
+      const newActiveMiniGames = { ...activeMiniGames, [key]: enabled };
+      const newExpandedMiniGames = { ...expandedMiniGames };
+
       if (!enabled) {
-          setExpandedMiniGames(prev => ({ ...prev, [key]: false }));
+          newExpandedMiniGames[key] = false;
       }
+      
+      updateSetup({
+          activeMiniGames: newActiveMiniGames,
+          expandedMiniGames: newExpandedMiniGames
+      });
   };
 
   const toggleMiniGameExpand = (roundIdx: number, gameId: string) => {
       const key = `${roundIdx}-${gameId}`;
-      // Only expand if active
       if (!activeMiniGames[key]) return;
       
-      setExpandedMiniGames(prev => ({
-          ...prev,
-          [key]: !prev[key]
-      }));
+      const newExpandedMiniGames = { 
+          ...expandedMiniGames,
+          [key]: !expandedMiniGames[key]
+      };
+      
+      let newSelectedParticipants = { ...selectedParticipants };
       
       // Initialize participants if not set (select all by default)
       if (!selectedParticipants[key]) {
-          setSelectedParticipants(prev => ({
-              ...prev,
-              [key]: MOCK_PLAYERS.map(p => p.id)
-          }));
+          newSelectedParticipants[key] = MOCK_PLAYERS.map(p => p.id);
       }
+      
+      updateSetup({
+          expandedMiniGames: newExpandedMiniGames,
+          selectedParticipants: newSelectedParticipants
+      });
   };
 
   const toggleParticipant = (roundIdx: number, gameId: string, playerId: string) => {
       const key = `${roundIdx}-${gameId}`;
-      setSelectedParticipants(prev => {
-          const current = prev[key] || [];
-          if (current.includes(playerId)) {
-              return { ...prev, [key]: current.filter(id => id !== playerId) };
-          } else {
-              return { ...prev, [key]: [...current, playerId] };
-          }
+      const current = selectedParticipants[key] || [];
+      let newParticipants;
+      
+      if (current.includes(playerId)) {
+          newParticipants = current.filter(id => id !== playerId);
+      } else {
+          newParticipants = [...current, playerId];
+      }
+      
+      updateSetup({
+          selectedParticipants: { ...selectedParticipants, [key]: newParticipants }
       });
   };
 
@@ -168,7 +189,7 @@ export default function TournamentRounds() {
                         <p className="text-sm text-muted-foreground">Select total rounds (1-4)</p>
                     </div>
                     <div className="w-[200px]">
-                        <Select value={rounds} onValueChange={setRounds}>
+                        <Select value={rounds} onValueChange={handleSetRounds}>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select Rounds" />
                             </SelectTrigger>
@@ -294,15 +315,15 @@ export default function TournamentRounds() {
                         </div>
                         {Array.from({ length: parseInt(rounds) }).map((_, idx) => (
                             <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
-                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                                    <div className="flex items-center gap-3">
+                                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                                    <div className="flex items-center gap-3 pt-2">
                                         <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
                                             {idx + 1}
                                         </div>
                                         <span className="font-bold">Round {idx + 1}</span>
                                     </div>
-                                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full sm:w-auto">
-                                        <div className="w-full sm:w-[200px]">
+                                    <div className="flex flex-col gap-3 w-full sm:w-[250px]">
+                                        <div className="w-full">
                                             <Select 
                                                 value={roundConfigs[idx]} 
                                                 onValueChange={(val) => updateGameType(idx, val)}
@@ -321,7 +342,7 @@ export default function TournamentRounds() {
                                         </div>
                                         
                                         {roundConfigs[idx] && (
-                                            <div className="flex items-center justify-between sm:justify-end gap-3 min-w-[140px] pl-2 border-l border-border/50">
+                                            <div className="flex items-center justify-between px-1">
                                                 <div 
                                                     className="flex items-center gap-1 cursor-pointer select-none"
                                                     onClick={() => toggleRoundMiniGamesExpand(idx)}
