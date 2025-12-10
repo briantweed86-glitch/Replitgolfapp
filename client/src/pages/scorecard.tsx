@@ -429,26 +429,23 @@ export default function Scorecard() {
                       <span className="font-bold text-lg">My Score</span>
                   </div>
                   
-                  <div className="flex-1 ml-4 overflow-x-auto no-scrollbar pb-1 mask-linear-fade">
-                    <div className="flex items-center gap-2 pr-4">
-                      {Array.from({ length: currentHole.par * 2 }, (_, i) => i + 1).map(score => (
-                        <button
-                          key={score}
-                          onClick={() => {
-                            const key = `${currentRound.id}-${currentUser.id}-${currentHole.number}`;
-                            updateGlobalScore(key, score);
-                          }}
-                          className={cn(
-                            "h-10 w-10 rounded-full flex items-center justify-center text-lg font-bold shrink-0 transition-all border",
-                            currentUserHoleScore === score
-                              ? "bg-white text-primary border-white shadow-md scale-105"
-                              : "bg-black/20 text-white border-white/10 hover:bg-white/10"
-                          )}
-                        >
-                          {score}
-                        </button>
-                      ))}
-                    </div>
+                  <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
+                      <Button 
+                        onClick={() => updateScore(currentUser.id, -1)}
+                        className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
+                        variant="ghost"
+                      >
+                        <span className="text-xl font-bold">-</span>
+                      </Button>
+                      <span className="text-3xl font-bold w-12 text-center font-mono">
+                          {currentUserHoleScore || '-'}
+                      </span>
+                      <Button 
+                        onClick={() => updateScore(currentUser.id, 1)}
+                        className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
+                      >
+                        <span className="text-xl">+</span>
+                      </Button>
                   </div>
               </div>
 
