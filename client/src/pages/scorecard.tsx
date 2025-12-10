@@ -356,21 +356,21 @@ export default function Scorecard() {
              <div className="flex gap-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild disabled={!isAdmin}>
-                    <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-[10px] gap-1.5 px-2">
+                    <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
                       {currentRound.name}
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start"><DropdownMenuLabel>Select Round</DropdownMenuLabel>{rounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
+                  <DropdownMenuContent align="start">{rounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
                 
-                <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-[10px]">
+                <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-bold">
                   {currentCourse.name}
                 </span>
              </div>
              
              <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-[10px] gap-1.5 px-2">
+                  <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
                     <div className={`w-1.5 h-1.5 rounded-full ${teeColors[currentTee]}`}></div>
                     {currentTee}
                   </Button>
