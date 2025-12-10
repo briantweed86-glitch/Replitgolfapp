@@ -25,6 +25,7 @@ export default function TournamentRounds() {
   const [roundConfigs, setRoundConfigs] = useState<Record<number, string>>({});
   const [miniGameConfigs, setMiniGameConfigs] = useState<Record<number, boolean>>({});
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
+  const [selectedParticipants, setSelectedParticipants] = useState<Record<string, string[]>>({});
 
   // Reset configs when number of rounds changes
   useEffect(() => {
@@ -68,6 +69,26 @@ export default function TournamentRounds() {
           ...prev,
           [key]: !prev[key]
       }));
+      
+      // Initialize participants if not set (select all by default)
+      if (!selectedParticipants[key]) {
+          setSelectedParticipants(prev => ({
+              ...prev,
+              [key]: MOCK_PLAYERS.map(p => p.id)
+          }));
+      }
+  };
+
+  const toggleParticipant = (roundIdx: number, gameId: string, playerId: string) => {
+      const key = `${roundIdx}-${gameId}`;
+      setSelectedParticipants(prev => {
+          const current = prev[key] || [];
+          if (current.includes(playerId)) {
+              return { ...prev, [key]: current.filter(id => id !== playerId) };
+          } else {
+              return { ...prev, [key]: [...current, playerId] };
+          }
+      });
   };
 
   const isComplete = rounds && Object.keys(roundConfigs).length === parseInt(rounds);
@@ -216,28 +237,25 @@ export default function TournamentRounds() {
                                                                 {/* Participants Section */}
                                                                 <div className="space-y-3">
                                                                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
-                                                                    <div className="flex flex-wrap gap-2">
-                                                                        {MOCK_PLAYERS.map(player => (
-                                                                            <div key={player.id} className="flex items-center gap-2 bg-background p-1.5 pr-3 rounded-full border border-border">
-                                                                                <Checkbox id={`p-${idx}-${game.id}-${player.id}`} defaultChecked className="h-4 w-4 rounded-full" />
-                                                                                <div className="h-5 w-5 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold border border-border/50">
-                                                                                    {player.avatar}
+                                                                    <div className="grid grid-cols-2 gap-2">
+                                                                        {MOCK_PLAYERS.map(player => {
+                                                                            const key = `${idx}-${game.id}`;
+                                                                            const isSelected = selectedParticipants[key]?.includes(player.id);
+                                                                            
+                                                                            return (
+                                                                                <div 
+                                                                                    key={player.id} 
+                                                                                    className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
+                                                                                    onClick={() => toggleParticipant(idx, game.id, player.id)}
+                                                                                >
+                                                                                    <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
+                                                                                        {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
+                                                                                    </div>
+                                                                                    <span className="text-sm font-medium">{player.name}</span>
                                                                                 </div>
-                                                                                <Label htmlFor={`p-${idx}-${game.id}-${player.id}`} className="text-xs font-medium cursor-pointer">
-                                                                                    {player.name.split(' ')[0]}
-                                                                                </Label>
-                                                                            </div>
-                                                                        ))}
+                                                                            );
+                                                                        })}
                                                                     </div>
-                                                                </div>
-
-                                                                {/* Sliders Section */}
-                                                                <div className="space-y-4">
-                                                                    <div className="flex items-center justify-between">
-                                                                        <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Wager / Value</h4>
-                                                                        <span className="text-sm font-bold font-mono bg-primary/10 text-primary px-2 py-0.5 rounded">$5.00</span>
-                                                                    </div>
-                                                                    <Slider defaultValue={[5]} max={100} step={1} className="w-full" />
                                                                 </div>
                                                             </div>
                                                         )}
