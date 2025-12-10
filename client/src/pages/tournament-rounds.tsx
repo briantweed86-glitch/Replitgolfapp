@@ -27,6 +27,7 @@ export default function TournamentRounds() {
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
   const [selectedParticipants, setSelectedParticipants] = useState<Record<string, string[]>>({});
   const [activeMiniGames, setActiveMiniGames] = useState<Record<string, boolean>>({});
+  const [roundMiniGamesExpanded, setRoundMiniGamesExpanded] = useState<Record<number, boolean>>({});
 
   // Reset configs when number of rounds changes
   useEffect(() => {
@@ -62,6 +63,14 @@ export default function TournamentRounds() {
           ...prev,
           [index]: enabled
       }));
+      // Auto expand if enabled
+      if (enabled) {
+          setRoundMiniGamesExpanded(prev => ({ ...prev, [index]: true }));
+      }
+  };
+
+  const toggleRoundMiniGamesExpand = (index: number) => {
+      setRoundMiniGamesExpanded(prev => ({ ...prev, [index]: !prev[index] }));
   };
   
   const toggleMiniGameActive = (roundIdx: number, gameId: string, enabled: boolean) => {
@@ -206,7 +215,15 @@ export default function TournamentRounds() {
                                         
                                         {roundConfigs[idx] && (
                                             <div className="flex items-center justify-between sm:justify-end gap-3 min-w-[140px] pl-2 border-l border-border/50">
-                                                <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
+                                                <div 
+                                                    className="flex items-center gap-1 cursor-pointer select-none"
+                                                    onClick={() => toggleRoundMiniGamesExpand(idx)}
+                                                >
+                                                    <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
+                                                    {miniGameConfigs[idx] && (
+                                                        roundMiniGamesExpanded[idx] ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />
+                                                    )}
+                                                </div>
                                                 <Switch 
                                                     checked={miniGameConfigs[idx] || false}
                                                     onCheckedChange={(checked) => updateMiniGame(idx, checked)}
@@ -217,7 +234,7 @@ export default function TournamentRounds() {
                                 </div>
                                 
                                 {/* Mini Games Configuration Area */}
-                                {roundConfigs[idx] && miniGameConfigs[idx] && (
+                                {roundConfigs[idx] && miniGameConfigs[idx] && roundMiniGamesExpanded[idx] && (
                                     <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
                                         {MINI_GAMES.map(game => {
                                             const key = `${idx}-${game.id}`;
