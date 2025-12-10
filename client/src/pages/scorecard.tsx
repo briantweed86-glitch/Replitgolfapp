@@ -271,6 +271,15 @@ export default function Scorecard() {
   };
 
   const updateScore = (playerId: string, delta: number) => {
+    // Determine if it's Captains Choice
+    if (currentRound.gameType === 'Captains Choice') {
+        const team = teams.find(t => t.playerIds.includes(playerId));
+        if (team) {
+            updateTeamScore(team.id, delta);
+            return;
+        }
+    }
+
     const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
     const currentScore = scores[key] || currentHole.par;
     // If undefined, start from par + delta (e.g. Par + 1 for +, Par - 1 for -)
@@ -526,7 +535,7 @@ export default function Scorecard() {
         {/* Scoring List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
           {currentRound.gameType === 'Captains Choice' ? (
-            teams.map(team => {
+            teams.filter(team => isAdmin || team.playerIds.includes(currentUser.id)).map(team => {
                 const firstPlayerId = team.playerIds[0];
                 const scoreKey = `${currentRound.id}-${firstPlayerId}-${currentHole.number}`;
                 const score = scores[scoreKey];
@@ -538,6 +547,7 @@ export default function Scorecard() {
                 else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; 
                 else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
+                // Allow any team member (or admin) to edit
                 const canEdit = isAdmin || team.playerIds.includes(currentUser.id);
                 
                 // Always expanded logic
