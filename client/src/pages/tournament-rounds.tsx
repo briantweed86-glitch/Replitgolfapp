@@ -25,7 +25,16 @@ const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup, pairings, teams } = useData();
+  const { 
+    tournamentSetup, 
+    setTournamentSetup, 
+    pairings, 
+    teams,
+    setActiveRoundId,
+    setActiveCourseId,
+    updateRoundGameType,
+    startRound
+  } = useData();
   
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
@@ -512,6 +521,26 @@ export default function TournamentRounds() {
                 onClick={() => {
                     // Start tournament
                     updateSetup({ status: 'active' });
+
+                    // Initialize first round state to match scorecard expectations
+                    const firstRoundId = 'r1';
+                    setActiveRoundId(firstRoundId);
+
+                    // Set course for first round
+                    const firstRoundCourseId = roundCourses[0];
+                    if (firstRoundCourseId) {
+                        setActiveCourseId(firstRoundCourseId);
+                    }
+
+                    // Set game type for first round
+                    const firstRoundGameType = roundConfigs[0];
+                    if (firstRoundGameType) {
+                        updateRoundGameType(firstRoundId, firstRoundGameType);
+                    }
+
+                    // Mark first round as active
+                    startRound(firstRoundId);
+
                     // Redirect to scorecard
                     setLocation('/scorecard');
                 }}
