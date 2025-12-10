@@ -15,12 +15,18 @@ import { useData } from '@/lib/dataContext';
 
 export default function RoundSetup() {
   const [, setLocation] = useLocation();
-  const { setActiveCourseId } = useData();
+  const { setActiveCourseId, updateRoundGameType, activeRoundId } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
+  const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
       setActiveCourseId(value);
+  };
+
+  const handleGameTypeChange = (value: string) => {
+      setSelectedGameType(value);
+      updateRoundGameType(activeRoundId, value);
   };
 
   return (
@@ -49,6 +55,28 @@ export default function RoundSetup() {
                             {MOCK_COURSES.map(course => (
                                 <SelectItem key={course.id} value={course.id}>
                                     {course.name}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+
+            {/* Select Game Type Card */}
+            <div className="p-6 bg-card rounded-xl border shadow-sm flex items-center justify-between">
+                <div className="flex flex-col">
+                    <h2 className="text-lg font-bold">Game Type</h2>
+                    <p className="text-sm text-muted-foreground">Choose game format</p>
+                </div>
+                <div className="w-[200px]">
+                    <Select value={selectedGameType} onValueChange={handleGameTypeChange}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select Game" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'].map(game => (
+                                <SelectItem key={game} value={game}>
+                                    {game}
                                 </SelectItem>
                             ))}
                         </SelectContent>
