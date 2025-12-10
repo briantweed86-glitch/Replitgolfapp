@@ -441,10 +441,7 @@ export default function Scorecard() {
           <div className="mx-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-inner">
               <div className="flex justify-between items-center mb-5">
                   <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold border border-white/30">
-                          {currentUser.avatar}
-                      </div>
-                      <span className="font-bold text-lg">My Score</span>
+                      <span className="font-bold text-lg">Score</span>
                   </div>
                   
                   <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
@@ -455,9 +452,12 @@ export default function Scorecard() {
                       >
                         <span className="text-xl font-bold">-</span>
                       </Button>
-                      <span className="text-3xl font-bold w-12 text-center font-mono">
+                      <button 
+                        onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par)}
+                        className="text-3xl font-bold w-12 text-center font-mono cursor-pointer hover:scale-110 transition-transform active:scale-95"
+                      >
                           {currentUserHoleScore || '-'}
-                      </span>
+                      </button>
                       <Button 
                         onClick={() => updateScore(currentUser.id, 1)}
                         className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
