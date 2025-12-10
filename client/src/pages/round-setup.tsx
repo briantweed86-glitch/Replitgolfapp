@@ -55,21 +55,15 @@ const MINI_GAMES = [
   }
 ];
 
-function SelectPlayersContent() {
-    // Local state for this dialog session
-    const [selectedIds, setSelectedIds] = useState<string[]>([]);
-    
-    // In a real app, we might want to sync this with a global "round players" context
-    // For now, let's keep it local to demonstrate the UI behavior as requested
-    
-    const togglePlayer = (id: string) => {
-        setSelectedIds(prev => 
-            prev.includes(id) 
-                ? prev.filter(pid => pid !== id)
-                : [...prev, id]
-        );
-    };
-
+function SelectPlayersContent({ 
+    selectedIds, 
+    onToggle, 
+    onSave 
+}: { 
+    selectedIds: string[], 
+    onToggle: (id: string) => void,
+    onSave: () => void 
+}) {
     return (
         <div className="space-y-4">
             <h2 className="text-lg font-bold">Select Players</h2>
@@ -79,7 +73,7 @@ function SelectPlayersContent() {
                     return (
                         <div 
                             key={player.id} 
-                            onClick={() => togglePlayer(player.id)}
+                            onClick={() => onToggle(player.id)}
                             className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
                         >
                             <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
@@ -90,9 +84,7 @@ function SelectPlayersContent() {
                     );
                 })}
             </div>
-            <DialogTrigger asChild>
-                <Button className="w-full">Confirm Selection ({selectedIds.length})</Button>
-            </DialogTrigger>
+            <Button className="w-full" onClick={onSave}>Save</Button>
         </div>
     );
 }
@@ -110,6 +102,8 @@ export default function RoundSetup() {
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+  const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
   
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
@@ -123,6 +117,14 @@ export default function RoundSetup() {
   const handleGameTypeChange = (value: string) => {
       setSelectedGameType(value);
       updateRoundGameType(activeRoundId, value);
+  };
+  
+  const handlePlayerToggle = (id: string) => {
+      setSelectedPlayerIds(prev => 
+          prev.includes(id) 
+              ? prev.filter(pid => pid !== id)
+              : [...prev, id]
+      );
   };
 
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
@@ -222,15 +224,27 @@ export default function RoundSetup() {
                             </Select>
                             
                             {/* Select Players Button (Always Visible) */}
-                            <Dialog>
+                            <Dialog open={isPlayerDialogOpen} onOpenChange={setIsPlayerDialogOpen}>
                                 <DialogTrigger asChild>
-                                    <Button variant="outline" size="sm" className="w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5">
+                                    <Button variant="outline" size="sm" className={cn(
+                                        "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
+                                        selectedPlayerIds.length > 0 && "bg-primary/10 border-primary/50 text-primary"
+                                    )}>
                                         <Users size={14} /> 
                                         Select Players
+                                        {selectedPlayerIds.length > 0 && (
+                                            <span className="ml-auto bg-primary text-primary-foreground text-[10px] w-5 h-5 flex items-center justify-center rounded-full">
+                                                <Check size={12} strokeWidth={3} />
+                                            </span>
+                                        )}
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-md">
-                                    <SelectPlayersContent />
+                                    <SelectPlayersContent 
+                                        selectedIds={selectedPlayerIds}
+                                        onToggle={handlePlayerToggle}
+                                        onSave={() => setIsPlayerDialogOpen(false)}
+                                    />
                                 </DialogContent>
                             </Dialog>
 
