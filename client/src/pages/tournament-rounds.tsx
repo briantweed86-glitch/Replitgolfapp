@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -48,6 +48,34 @@ export default function TournamentRounds() {
   const selectedParticipants = tournamentSetup.selectedParticipants;
   const activeMiniGames = tournamentSetup.activeMiniGames;
   const roundMiniGamesExpanded = tournamentSetup.roundMiniGamesExpanded;
+
+  // Track initial state to detect changes
+  const [initialState, setInitialState] = useState<string>('');
+  
+  useEffect(() => {
+    // Capture initial state on mount
+    const stateToTrack = {
+        rounds: tournamentSetup.rounds,
+        roundConfigs: tournamentSetup.roundConfigs,
+        roundCourses: tournamentSetup.roundCourses,
+        miniGameConfigs: tournamentSetup.miniGameConfigs,
+        activeMiniGames: tournamentSetup.activeMiniGames,
+        selectedParticipants: tournamentSetup.selectedParticipants
+    };
+    setInitialState(JSON.stringify(stateToTrack));
+  }, []); // Run only once on mount
+
+  const hasChanges = () => {
+    const currentState = {
+        rounds: tournamentSetup.rounds,
+        roundConfigs: tournamentSetup.roundConfigs,
+        roundCourses: tournamentSetup.roundCourses,
+        miniGameConfigs: tournamentSetup.miniGameConfigs,
+        activeMiniGames: tournamentSetup.activeMiniGames,
+        selectedParticipants: tournamentSetup.selectedParticipants
+    };
+    return JSON.stringify(currentState) !== initialState;
+  };
 
   // Helper to update specific parts of tournament setup
   const updateSetup = (updates: Partial<typeof tournamentSetup>) => {
@@ -195,6 +223,10 @@ export default function TournamentRounds() {
         restartRound(activeRoundId);
         setLocation('/play');
     }
+  };
+
+  const handleSaveChanges = () => {
+      setLocation('/play');
   };
 
   const MINI_GAMES = [
@@ -580,15 +612,27 @@ export default function TournamentRounds() {
             )}
 
             {isTournamentActive && (
-                <Button 
-                    variant="destructive"
-                    className="w-full h-12 text-lg font-bold gap-2" 
-                    size="lg"
-                    onClick={handleCancelTournament}
-                >
-                    <X size={18} />
-                    Cancel Tournament
-                </Button>
+                <>
+                    <Button 
+                        className="w-full h-12 text-lg font-bold gap-2 bg-green-600 hover:bg-green-700 text-white" 
+                        size="lg"
+                        disabled={!hasChanges()}
+                        onClick={handleSaveChanges}
+                    >
+                        <Save size={18} />
+                        Save Changes
+                    </Button>
+                    
+                    <Button 
+                        variant="destructive"
+                        className="w-full h-12 text-lg font-bold gap-2" 
+                        size="lg"
+                        onClick={handleCancelTournament}
+                    >
+                        <X size={18} />
+                        Cancel Tournament
+                    </Button>
+                </>
             )}
         </div>
       </div>
