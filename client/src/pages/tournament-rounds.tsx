@@ -197,7 +197,7 @@ export default function TournamentRounds() {
                 <div className="flex items-center justify-between">
                     <div className="flex flex-col">
                         <h2 className="text-lg font-bold">Number of Rounds</h2>
-                        <p className="text-sm text-muted-foreground">Select total rounds (1-4)</p>
+                        <p className="text-sm text-muted-foreground">Select total rounds</p>
                     </div>
                     <div className="w-[200px]">
                         <Select value={rounds} onValueChange={handleSetRounds}>
