@@ -356,14 +356,14 @@ export default function Scorecard() {
              <div className="flex gap-2">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild disabled={!isAdmin}>
-                    <Button variant="ghost" size="sm" className="text-primary-foreground hover:bg-white/10 h-8 px-2 text-sm font-medium">
-                      {currentRound.name} {isAdmin && <ChevronDown size={12} className="ml-1" />}
+                    <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-[10px] gap-1.5 px-2">
+                      {currentRound.name} {isAdmin && <ChevronDown size={12} />}
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start"><DropdownMenuLabel>Select Round</DropdownMenuLabel>{rounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
                 
-                <span className="flex items-center text-primary-foreground/80 h-8 px-2 text-xs">
+                <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-[10px]">
                   {currentCourse.name}
                 </span>
              </div>
