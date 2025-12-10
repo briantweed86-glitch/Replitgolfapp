@@ -509,36 +509,36 @@ export default function Scorecard() {
                 const isExpanded = true; 
 
                 return (
-                  <Card key={team.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
-                    <div 
-                      className="flex items-center p-2 pr-4 cursor-default hover:bg-secondary/5 transition-colors"
-                    >
-                      <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0 border border-border">
+                  <Card key={team.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
+                    {/* Top Row: Name & Avatar */}
+                    <div className="flex items-center p-3 pb-1">
+                      <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0 border border-border">
                          {team.name.substring(0, 2).toUpperCase()}
                       </div>
-                      <div className="flex-1 min-w-0 mr-4">
-                        <div className="flex items-center mb-1">
-                          <div className="flex flex-col">
-                            <span className="font-bold text-foreground text-sm">{team.name}</span>
-                            <span className="text-[10px] text-muted-foreground truncate">
-                                {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
-                            </span>
+                      <div className="flex-1 min-w-0">
+                          <div className="font-bold text-foreground text-sm">{team.name}</div>
+                          <div className="text-[10px] text-muted-foreground truncate">
+                              {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                             <p className="text-xs text-muted-foreground">Score: {score || '-'}</p>
-                        </div>
                       </div>
-                      
                       {isRoundStarted ? null : (
-                          <div className="flex items-center shrink-0 pr-2">
+                          <div className="flex items-center shrink-0">
                               <span className="text-xs text-muted-foreground italic">Pending Start</span>
                           </div>
                       )}
                     </div>
                     
-                    <div className="bg-secondary/20 border-t border-border/50 p-3 overflow-x-auto">
-                            <div className="flex gap-2 min-w-max">
+                    {/* Green Strip: Score & Holes */}
+                    <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden mt-2">
+                        {/* Score Stat */}
+                        <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
+                            <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                            <span className="text-xl font-bold text-foreground">{score !== undefined ? score : '-'}</span>
+                        </div>
+
+                        {/* Scrollable Holes */}
+                        <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
+                            <div className="flex gap-2 pr-2">
                             {currentHoles.map((h, idx) => {
                             const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
                             const hScore = scores[hScoreKey];
@@ -553,7 +553,7 @@ export default function Scorecard() {
                                 else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
                                 else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
                             } else {
-                                bgClass = "bg-white/50 border-transparent";
+                                bgClass = "bg-white/60 border-transparent";
                             }
 
                             return (
@@ -561,9 +561,9 @@ export default function Scorecard() {
                                     key={h.number} 
                                     onClick={() => setCurrentHoleIndex(idx)}
                                     className={cn(
-                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer hover:bg-secondary/50 transition-colors",
+                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
                                         bgClass,
-                                        isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
+                                        isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
                                     )}
                                 >
                                     <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
@@ -572,6 +572,7 @@ export default function Scorecard() {
                             );
                             })}
                             </div>
+                        </div>
                     </div>
                   </Card>
                 );
@@ -661,47 +662,90 @@ export default function Scorecard() {
             const isPositiveBalance = totalDisplayBalance >= 0;
 
             return (
-              <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
-                <div 
-                  className="flex items-center p-2 pr-4 cursor-default hover:bg-secondary/5 transition-colors"
-                >
-                  <div className="h-12 w-12 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-4 shrink-0">
+              <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
+                {/* Top Row: Avatar + Name */}
+                <div className="flex items-center p-3 pb-1">
+                  <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0">
                     {player.avatar}
                   </div>
-                  <div className="flex-1 min-w-0 mr-4">
-                    <div className="flex items-center mb-1">
-                      <div className="flex gap-3 text-xs items-center">
-                        <span className="font-bold text-primary whitespace-nowrap">
-                          Score: <span className="text-foreground">{scoreDisplay}</span>
-                        </span>
-                        <span className="font-bold text-accent-foreground whitespace-nowrap">
-                          Proj: <span className="text-foreground">{projectedDisplay}</span>
-                        </span>
-                        {isParticipatingInBetting && (
-                          <span className={cn("ml-1 font-bold px-1.5 py-0.5 rounded bg-secondary whitespace-nowrap", isPositiveBalance ? "text-green-600" : "text-red-600")}>
-                             ${Math.abs(totalDisplayBalance).toFixed(2)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-xs text-muted-foreground">Gross: {score ? score : '-'}</p>
-                    </div>
+                  <div className="flex-1 min-w-0">
+                      <div className="font-bold text-foreground text-sm">{player.name}</div>
+                      {isParticipatingInBetting && (
+                          <div className={cn("text-xs font-medium", isPositiveBalance ? "text-green-600" : "text-red-600")}>
+                             {isPositiveBalance ? '+' : ''}${Math.abs(totalDisplayBalance).toFixed(2)}
+                          </div>
+                      )}
                   </div>
-                  
                   {isRoundStarted ? null : (
-                      <div className="flex items-center shrink-0 pr-2">
+                      <div className="flex items-center shrink-0">
                           <span className="text-xs text-muted-foreground italic">Pending Start</span>
                       </div>
                   )}
                 </div>
 
-                {/* Expanded Hole-by-Hole Scores & Drive/Pin Distance Input */}
+                {/* Green Strip: Stats + Scrollable Holes */}
+                <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden h-16 mt-2">
+                   {/* Stats Block */}
+                   <div className="flex flex-col justify-center gap-1 pr-4 mr-2 border-r border-green-200/50 shrink-0 min-w-[90px]">
+                       <div className="flex justify-between items-center text-xs w-full">
+                           <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Score</span>
+                           <span className="font-bold text-foreground">{scoreDisplay}</span>
+                       </div>
+                       <div className="flex justify-between items-center text-xs w-full">
+                           <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Proj</span>
+                           <span className="font-bold text-foreground">{projectedDisplay}</span>
+                       </div>
+                       <div className="flex justify-between items-center text-xs w-full">
+                           <span className="text-green-800/70 font-medium uppercase tracking-wider text-[10px]">Gross</span>
+                           <span className="text-muted-foreground font-medium text-[10px]">{score !== undefined ? score : '-'}</span>
+                       </div>
+                   </div>
+
+                   {/* Scrollable Holes */}
+                   <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full">
+                       <div className="flex gap-2 px-1">
+                            {currentHoles.map((h, idx) => {
+                            const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
+                            const hScore = scores[hScoreKey];
+                            const isCurrent = idx === currentHoleIndex;
+                            
+                            let bgClass = "bg-white";
+                            let textClass = "text-muted-foreground";
+                            
+                            if (hScore) {
+                                const diff = hScore - h.par;
+                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                            } else {
+                                bgClass = "bg-white/60 border-transparent";
+                            }
+
+                            return (
+                                <div 
+                                    key={h.number} 
+                                    onClick={() => setCurrentHoleIndex(idx)}
+                                    className={cn(
+                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
+                                        bgClass,
+                                        isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
+                                    )}
+                                >
+                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                    <span className={textClass}>{hScore || '-'}</span>
+                                </div>
+                            );
+                            })}
+                       </div>
+                   </div>
+                </div>
+
+                {/* Expanded Drive/Pin Distance Input */}
                 {isRoundStarted && (
-                <div className="bg-secondary/20 border-t border-border/50 p-3 space-y-3">
+                <div className="bg-white p-3 space-y-3">
                      {/* Longest Drive Input for Par 5s */}
                      {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
-                        <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                        <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                             <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                 <Trophy size={12} className="text-green-600" /> Drive Distance
                             </span>
@@ -721,7 +765,7 @@ export default function Scorecard() {
 
                      {/* Closest to Pin Input for Par 3s */}
                      {currentHole.par === 3 && isGameEnabledForHole('closest-pin') && (
-                        <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                        <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                             <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                 <Target size={12} className="text-red-600" /> Pin Distance
                             </span>
@@ -741,7 +785,7 @@ export default function Scorecard() {
 
                      {/* Lost Balls Input - Any Hole */}
                      {isGameEnabledForHole('lost-balls') && (
-                     <div className="bg-white/50 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                     <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                         <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                             <AlertOctagon size={12} className="text-amber-600" /> Lost Balls
                         </span>
@@ -758,43 +802,6 @@ export default function Scorecard() {
                         </div>
                      </div>
                      )}
-
-                     <div className="overflow-x-auto">
-                        <div className="flex gap-2 min-w-max">
-                            {currentHoles.map((h, idx) => {
-                            const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
-                            const hScore = scores[hScoreKey];
-                            const isCurrent = idx === currentHoleIndex;
-                            
-                            let bgClass = "bg-white";
-                            let textClass = "text-muted-foreground";
-                            
-                            if (hScore) {
-                                const diff = hScore - h.par;
-                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                            } else {
-                                bgClass = "bg-white/50 border-transparent";
-                            }
-
-                            return (
-                                <div 
-                                    key={h.number} 
-                                    onClick={() => setCurrentHoleIndex(idx)}
-                                    className={cn(
-                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer hover:bg-secondary/50 transition-colors",
-                                        bgClass,
-                                        isCurrent ? "ring-2 ring-primary ring-offset-1" : ""
-                                    )}
-                                >
-                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                    <span className={textClass}>{hScore || '-'}</span>
-                                </div>
-                            );
-                            })}
-                        </div>
-                     </div>
                 </div>
                 )}
               </Card>
