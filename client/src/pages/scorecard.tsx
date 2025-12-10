@@ -1060,14 +1060,14 @@ export default function Scorecard() {
                             <AlertOctagon size={12} className="text-amber-600" /> Lost Balls
                         </span>
                         <div className="flex items-center gap-2">
-                            <Input 
-                                type="number" 
-                                placeholder="0" 
-                                className="h-7 w-20 text-right text-xs"
-                                value={lostBallCount || ''}
-                                onChange={(e) => handleLostBallsChange(player.id, e.target.value)}
+                            <NumberPickerDialog 
+                                title="Lost Balls"
+                                value={lostBallCount}
+                                onChange={(val) => handleLostBallsChange(player.id, val.toString())}
+                                min={1}
+                                max={12}
+                                unit="balls"
                                 disabled={!canEdit}
-                                min={0}
                             />
                         </div>
                      </div>
