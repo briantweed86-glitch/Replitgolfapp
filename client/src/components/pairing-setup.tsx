@@ -12,6 +12,8 @@ import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { MOCK_PLAYERS, Match } from '@/lib/mockData';
 
+import { DialogClose } from '@/components/ui/dialog';
+
 // Helper to get player object
 const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
@@ -374,10 +376,12 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
         </div>
         ))}
         
-        <div className="flex justify-end pt-4">
-            <Button className="w-full sm:w-auto" size="sm" onClick={handleSave}>
-                <Save size={14} className="mr-2" /> Save Pairings
-            </Button>
+        <div className="flex justify-center pt-4">
+            <DialogClose asChild>
+                <Button className="w-full sm:w-1/2" size="sm" onClick={handleSave}>
+                    <Save size={14} className="mr-2" /> Save Pairings
+                </Button>
+            </DialogClose>
         </div>
     </div>
   );
