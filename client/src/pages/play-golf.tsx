@@ -87,7 +87,7 @@ export default function PlayGolf() {
                         </Button>
                         
                         <Button 
-                            onClick={() => setLocation('/play/tournament-setup')} 
+                            onClick={() => setLocation('/play/tournament-rounds')} 
                             variant="outline" 
                             className="w-full h-12 justify-start gap-3"
                         >
