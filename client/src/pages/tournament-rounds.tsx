@@ -17,6 +17,16 @@ import { Label } from "@/components/ui/label";
 import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { PairingSetup } from '@/components/pairing-setup';
@@ -25,8 +35,30 @@ const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup, pairings, teams, activeRoundId, roundStatus } = useData();
+  const { tournamentSetup, setTournamentSetup, pairings, teams, activeRoundId, roundStatus, restartRound } = useData();
   
+  const [showRoundInProgress, setShowRoundInProgress] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+
+  useEffect(() => {
+    // Check if any round is active
+    const isActive = Object.values(roundStatus).some(status => status === 'active');
+    if (isActive) {
+        setShowRoundInProgress(true);
+    }
+  }, [roundStatus]);
+
+  const handleCancelRound = () => {
+      // Find the active round
+      const activeId = Object.keys(roundStatus).find(key => roundStatus[key] === 'active');
+      if (activeId) {
+          restartRound(activeId);
+      }
+      setShowCancelConfirm(false);
+      setShowRoundInProgress(false);
+      setLocation('/play/tournament-setup');
+  };
+
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
   const roundCourses = tournamentSetup.roundCourses;
@@ -226,6 +258,45 @@ export default function TournamentRounds() {
   return (
     <Layout>
       <div className="p-6 pb-32">
+        <Dialog open={showRoundInProgress} onOpenChange={(open) => { if(!open) setLocation('/play/tournament-setup'); }}>
+            <DialogContent className="sm:max-w-md" onPointerDownOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}>
+                <div className="flex flex-col items-center text-center space-y-4 py-4">
+                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                        <Trophy size={24} />
+                    </div>
+                    <div className="space-y-2">
+                        <h3 className="text-lg font-bold">Round in Progress</h3>
+                        <p className="text-sm text-muted-foreground">
+                            You currently have an active round. Would you like to continue scoring or cancel it?
+                        </p>
+                    </div>
+                    <div className="flex flex-col w-full gap-2 pt-2">
+                        <Button className="w-full gap-2" onClick={() => setLocation('/scorecard')}>
+                            Go to Round <ArrowLeft className="h-4 w-4 rotate-180" />
+                        </Button>
+                        <Button variant="outline" className="w-full text-red-600 hover:text-red-700 hover:bg-red-50 border-red-200" onClick={() => setShowCancelConfirm(true)}>
+                            Cancel Round
+                        </Button>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+
+        <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        This will cancel the current round and clear all scores. This action cannot be undone.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Keep Round</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleCancelRound} className="bg-red-600 hover:bg-red-700">Yes, Cancel Round</AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+
         <div className="flex items-center gap-4 mb-6">
             <Button variant="ghost" size="icon" onClick={() => setLocation('/play/tournament-setup')}>
                 <ArrowLeft size={24} />
