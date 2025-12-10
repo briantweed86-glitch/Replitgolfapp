@@ -370,7 +370,6 @@ export default function Scorecard() {
              </div>
              
              <div className="flex gap-3 items-center">
-                 <span className="text-white/60 text-xs font-bold tracking-wider">{totalYardage}</span>
                  <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
@@ -380,6 +379,7 @@ export default function Scorecard() {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">{tees.map(t=><DropdownMenuItem key={t} onClick={()=>setCurrentTee(t)}><div className={`w-2 h-2 rounded-full ${teeColors[t]} mr-2`}/>{t}</DropdownMenuItem>)}</DropdownMenuContent>
                  </DropdownMenu>
+                 <span className="text-white/60 text-xs font-bold tracking-wider italic">{totalYardage}</span>
              </div>
           </div>
 
