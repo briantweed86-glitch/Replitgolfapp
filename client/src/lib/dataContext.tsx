@@ -79,8 +79,18 @@ interface DataContextType {
   miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[] }> }>;
   updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number, participants?: string[]) => void;
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
+  playerRoundStatus: Record<string, Record<string, 'active' | 'completed' | 'archived'>>;
+  roundHistory: Record<string, Array<{
+    roundId: string;
+    roundNumber: number;
+    courseName: string;
+    date: number;
+    totalScore: number;
+    scores: Record<number, number>;
+  }>>;
   startRound: (roundId: string) => void;
-  finishRound: (roundId: string) => void;
+  finishRound: (roundId: string, playerId?: string) => void;
+  archiveRound: (roundId: string, playerId: string) => void;
   restartRound: (roundId: string) => void;
   
   // Betting
@@ -166,6 +176,91 @@ export function DataProvider({ children }: { children: ReactNode }) {
     'r4': 'pending'
   });
 
+  const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
+  const [roundHistory, setRoundHistory] = useState<Record<string, Array<{
+    roundId: string;
+    roundNumber: number;
+    courseName: string;
+    date: number;
+    totalScore: number;
+    scores: Record<number, number>;
+  }>>>({});
+
+  const startRound = (roundId: string) => {
+    setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+    // Initialize player statuses for this round if not exists
+    setPlayerRoundStatus(prev => {
+        if (prev[roundId]) return prev;
+        const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
+        // Default all known players to active for this round
+        // We can just set it when they interact, or iterate players.
+        // For now, let's assume 'active' is default if undefined, or set explicitly.
+        MOCK_ROUNDS.find(r => r.id === roundId)?.playerIds?.forEach(pid => {
+            initialStatus[pid] = 'active';
+        });
+        return { ...prev, [roundId]: initialStatus };
+    });
+  };
+
+  const finishRound = (roundId: string, playerId?: string) => {
+    if (playerId) {
+        // Individual completion
+        setPlayerRoundStatus(prev => ({
+            ...prev,
+            [roundId]: {
+                ...(prev[roundId] || {}),
+                [playerId]: 'completed'
+            }
+        }));
+    } else {
+        // Global completion (legacy support or admin action)
+        setRoundStatus(prev => ({ ...prev, [roundId]: 'completed' }));
+    }
+  };
+
+  const archiveRound = (roundId: string, playerId: string) => {
+      // 1. Mark as archived
+      setPlayerRoundStatus(prev => ({
+          ...prev,
+          [roundId]: {
+              ...(prev[roundId] || {}),
+              [playerId]: 'archived'
+          }
+      }));
+
+      // 2. Add to history
+      const round = rounds.find(r => r.id === roundId);
+      const course = MOCK_COURSES.find(c => c.id === round?.courseId);
+      
+      // Calculate score
+      let totalScore = 0;
+      const playerScores: Record<number, number> = {};
+      
+      if (course) {
+          course.holes.forEach(h => {
+              const key = `${roundId}-${playerId}-${h.number}`;
+              const score = scores[key];
+              if (score) {
+                  totalScore += score;
+                  playerScores[h.number] = score;
+              }
+          });
+      }
+
+      const historyEntry = {
+          roundId,
+          roundNumber: parseInt(round?.name.replace(/\D/g, '') || '0'), // Extract number from "Round 1"
+          courseName: course?.name || 'Unknown Course',
+          date: Date.now(),
+          totalScore,
+          scores: playerScores
+      };
+
+      setRoundHistory(prev => ({
+          ...prev,
+          [playerId]: [...(prev[playerId] || []), historyEntry]
+      }));
+  };
   const requestDeposit = (playerId: string, amount: number) => {
       const newDeposit: Deposit = {
           id: `dep-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
@@ -212,14 +307,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // So all adds should go through requestDeposit ideally.
     // But let's keep addFunds for direct manipulation if needed, but the UI will switch to requestDeposit.
     requestDeposit(playerId, amount);
-  };
-
-  const startRound = (roundId: string) => {
-    setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
-  };
-
-  const finishRound = (roundId: string) => {
-    setRoundStatus(prev => ({ ...prev, [roundId]: 'completed' }));
   };
 
   const restartRound = (roundId: string) => {

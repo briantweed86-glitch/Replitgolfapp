@@ -19,12 +19,15 @@ import TournamentRounds from "@/pages/tournament-rounds";
 import { UserProvider } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
+import RoundHistory from "@/pages/round-history";
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/scorecard" component={Scorecard} />
+      <Route path="/round-history" component={RoundHistory} />
       <Route path="/games" component={Games} />
       <Route path="/minigames" component={MiniGames} />
       <Route path="/teams" component={Teams} />

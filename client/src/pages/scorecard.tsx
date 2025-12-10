@@ -52,7 +52,9 @@ export default function Scorecard() {
     tournamentSetup,
     updateRoundGameType,
     finishRound,
-    startRound
+    startRound,
+    archiveRound,
+    playerRoundStatus
   } = useData();
 
   const [betAmount, setBetAmount] = useState('5');
@@ -414,7 +416,8 @@ export default function Scorecard() {
      return true;
   }, [scores, currentRound.id, currentUser.id]);
 
-  const isCurrentRoundLocked = roundStatus[activeRoundId] === 'completed';
+  const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
+  const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
 
   return (
     <Layout>
@@ -516,18 +519,69 @@ export default function Scorecard() {
                       </div>
                       <p className="text-xs text-white/70">Complete and save previous round to unlock</p>
                   </div>
-              ) : isCurrentRoundLocked ? (
+              ) : isCurrentRoundLocked && !isRoundArchived ? (
                   <div className="text-center py-2 w-full">
                       <div className="font-bold text-lg text-white/90 mb-2">
                           Round Completed
                       </div>
-                      <Button 
-                        onClick={() => startRound(activeRoundId)}
-                        variant="outline"
-                        className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
-                      >
-                        Edit Scores
-                      </Button>
+                      <Dialog>
+                        <DialogTrigger asChild>
+                            <Button 
+                                variant="outline"
+                                className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
+                            >
+                                Move Score to Round History
+                            </Button>
+                        </DialogTrigger>
+                        <DialogContent className="bg-[#1e2330] border-white/10 text-white">
+                            <div className="py-4">
+                                <h3 className="text-xl font-bold mb-2">Confirm Move to History</h3>
+                                <p className="text-white/70 mb-4">
+                                    Are you sure you want to archive this round? This will move the round data to your history and lock it from further editing.
+                                </p>
+                                <div className="bg-white/5 p-4 rounded-xl border border-white/10 mb-4">
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-white/60 text-sm">Round</span>
+                                        <span className="font-bold">{currentRound.name}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-white/60 text-sm">Course</span>
+                                        <span className="font-bold">{currentCourse.name}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-white/60 text-sm">Total Score</span>
+                                        <span className="font-bold text-emerald-400 text-lg">{currentUserRoundScore > 0 ? '+' : ''}{currentUserRoundScore}</span>
+                                    </div>
+                                </div>
+                                <div className="flex gap-3 justify-end">
+                                    <Button variant="ghost" className="text-white/70 hover:text-white">Cancel</Button>
+                                    <Button 
+                                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                        onClick={() => {
+                                            archiveRound(activeRoundId, currentUser.id);
+                                            toast.success("Round archived to history");
+                                        }}
+                                    >
+                                        Confirm & Archive
+                                    </Button>
+                                </div>
+                            </div>
+                        </DialogContent>
+                      </Dialog>
+                  </div>
+              ) : isRoundArchived ? (
+                  <div className="text-center py-2 w-full">
+                      <div className="font-bold text-lg text-white/90 mb-2">
+                          Round Archived
+                      </div>
+                      <Link href="/round-history">
+                        <Button 
+                            variant="outline"
+                            className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
+                        >
+                            View in History
+                        </Button>
+                      </Link>
                   </div>
               ) : (
                   <>
@@ -794,20 +848,16 @@ export default function Scorecard() {
                       ) : isCurrentRoundComplete && !isCurrentRoundLocked && player.id === currentUser.id ? (
                           <Button 
                             size="sm" 
-                            onClick={() => finishRound(activeRoundId)}
+                            onClick={() => finishRound(activeRoundId, currentUser.id)}
                             className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
                           >
                             Save Round
                           </Button>
                       ) : isCurrentRoundLocked && player.id === currentUser.id ? (
-                          <Button 
-                            size="sm" 
-                            variant="outline"
-                            onClick={() => startRound(activeRoundId)}
-                            className="h-7 text-xs border-primary text-primary hover:bg-primary/5"
-                          >
-                            Edit Scores
-                          </Button>
+                         // If locked/completed, we don't show edit anymore here, as logic moved to top green box
+                         <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                             <Lock size={12} /> Saved
+                         </span>
                       ) : null}
                   </div>
                 </div>
