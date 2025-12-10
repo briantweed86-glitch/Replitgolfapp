@@ -363,14 +363,9 @@ export default function Scorecard() {
                   <DropdownMenuContent align="start"><DropdownMenuLabel>Select Round</DropdownMenuLabel>{rounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
                 </DropdownMenu>
                 
-                <DropdownMenu>
-                   <DropdownMenuTrigger asChild disabled={!isAdmin}>
-                    <Button variant="ghost" size="sm" className="text-primary-foreground/80 hover:bg-white/10 h-8 px-2 text-xs">
-                      {currentCourse.name}
-                    </Button>
-                   </DropdownMenuTrigger>
-                   <DropdownMenuContent align="start">{MOCK_COURSES.map(c => <DropdownMenuItem key={c.id} onClick={()=>setActiveCourseId(c.id)}>{c.name}</DropdownMenuItem>)}</DropdownMenuContent>
-                </DropdownMenu>
+                <span className="flex items-center text-primary-foreground/80 h-8 px-2 text-xs">
+                  {currentCourse.name}
+                </span>
              </div>
              
              <DropdownMenu>
