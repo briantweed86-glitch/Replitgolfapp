@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -11,7 +11,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useData } from '@/lib/dataContext';
+import { Card, CardContent } from '@/components/ui/card';
+import { Slider } from "@/components/ui/slider";
+import { Label } from "@/components/ui/label";
+import { MOCK_PLAYERS } from '@/lib/mockData';
+import { Checkbox } from "@/components/ui/checkbox";
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
@@ -20,6 +24,7 @@ export default function TournamentRounds() {
   const [rounds, setRounds] = useState<string | undefined>(undefined);
   const [roundConfigs, setRoundConfigs] = useState<Record<number, string>>({});
   const [miniGameConfigs, setMiniGameConfigs] = useState<Record<number, boolean>>({});
+  const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
 
   // Reset configs when number of rounds changes
   useEffect(() => {
@@ -28,7 +33,6 @@ export default function TournamentRounds() {
         setRoundConfigs(prev => {
             const newConfigs: Record<number, string> = {};
             for (let i = 0; i < num; i++) {
-                // Preserve existing if available, else default? Or just undefined.
                 if (prev[i]) newConfigs[i] = prev[i];
             }
             return newConfigs;
@@ -36,7 +40,6 @@ export default function TournamentRounds() {
         setMiniGameConfigs(prev => {
             const newConfigs: Record<number, boolean> = {};
             for (let i = 0; i < num; i++) {
-                // Default to false (off) if not set, or preserve existing
                 if (prev[i] !== undefined) newConfigs[i] = prev[i];
                 else newConfigs[i] = false;
             }
@@ -59,7 +62,42 @@ export default function TournamentRounds() {
       }));
   };
 
+  const toggleMiniGameExpand = (roundIdx: number, gameId: string) => {
+      const key = `${roundIdx}-${gameId}`;
+      setExpandedMiniGames(prev => ({
+          ...prev,
+          [key]: !prev[key]
+      }));
+  };
+
   const isComplete = rounds && Object.keys(roundConfigs).length === parseInt(rounds);
+
+  const MINI_GAMES = [
+    {
+      id: 'longest-drive',
+      title: 'Longest Drive',
+      description: 'Track who hits the furthest drive on all Par 5s.',
+      icon: <MoveRight className="h-8 w-8 text-blue-500" />,
+      color: 'bg-blue-500/10 text-blue-600',
+      holes: 'All Par 5s',
+    },
+    {
+      id: 'closest-pin',
+      title: 'Closest to Pin',
+      description: 'Measure distance to the hole on all Par 3s.',
+      icon: <Target className="h-8 w-8 text-red-500" />,
+      color: 'bg-red-500/10 text-red-600',
+      holes: 'All Par 3s',
+    },
+    {
+      id: 'lost-balls',
+      title: 'Lost Balls',
+      description: 'Track lost balls during the round.',
+      icon: <AlertCircle className="h-8 w-8 text-orange-500" />,
+      color: 'bg-orange-500/10 text-orange-600',
+      holes: 'All Holes',
+    }
+  ];
 
   return (
     <Layout>
@@ -100,42 +138,115 @@ export default function TournamentRounds() {
                     <div className="mt-8 pt-6 border-t border-border space-y-4 animate-in fade-in slide-in-from-top-2">
                         <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">Round Settings</h3>
                         {Array.from({ length: parseInt(rounds) }).map((_, idx) => (
-                            <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
-                                <div className="flex items-center gap-3">
-                                    <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                                        {idx + 1}
-                                    </div>
-                                    <span className="font-bold">Round {idx + 1}</span>
-                                </div>
-                                <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full sm:w-auto">
-                                    <div className="w-full sm:w-[200px]">
-                                        <Select 
-                                            value={roundConfigs[idx]} 
-                                            onValueChange={(val) => updateGameType(idx, val)}
-                                        >
-                                            <SelectTrigger className="bg-background">
-                                                <SelectValue placeholder="Select Game Type" />
-                                            </SelectTrigger>
-                                            <SelectContent>
-                                                {GAME_TYPES.map(type => (
-                                                    <SelectItem key={type} value={type}>
-                                                        {type}
-                                                    </SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
-                                    </div>
-                                    
-                                    {roundConfigs[idx] && (
-                                        <div className="flex items-center justify-between sm:justify-end gap-3 min-w-[140px] pl-2 border-l border-border/50">
-                                            <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
-                                            <Switch 
-                                                checked={miniGameConfigs[idx] || false}
-                                                onCheckedChange={(checked) => updateMiniGame(idx, checked)}
-                                            />
+                            <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
+                                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                                            {idx + 1}
                                         </div>
-                                    )}
+                                        <span className="font-bold">Round {idx + 1}</span>
+                                    </div>
+                                    <div className="flex flex-col sm:flex-row sm:items-center gap-4 w-full sm:w-auto">
+                                        <div className="w-full sm:w-[200px]">
+                                            <Select 
+                                                value={roundConfigs[idx]} 
+                                                onValueChange={(val) => updateGameType(idx, val)}
+                                            >
+                                                <SelectTrigger className="bg-background">
+                                                    <SelectValue placeholder="Select Game Type" />
+                                                </SelectTrigger>
+                                                <SelectContent>
+                                                    {GAME_TYPES.map(type => (
+                                                        <SelectItem key={type} value={type}>
+                                                            {type}
+                                                        </SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                        </div>
+                                        
+                                        {roundConfigs[idx] && (
+                                            <div className="flex items-center justify-between sm:justify-end gap-3 min-w-[140px] pl-2 border-l border-border/50">
+                                                <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
+                                                <Switch 
+                                                    checked={miniGameConfigs[idx] || false}
+                                                    onCheckedChange={(checked) => updateMiniGame(idx, checked)}
+                                                />
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
+                                
+                                {/* Mini Games Configuration Area */}
+                                {roundConfigs[idx] && miniGameConfigs[idx] && (
+                                    <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
+                                        {MINI_GAMES.map(game => {
+                                            const isExpanded = expandedMiniGames[`${idx}-${game.id}`];
+                                            
+                                            return (
+                                                <Card 
+                                                    key={game.id} 
+                                                    className={`border-border shadow-sm transition-all overflow-hidden bg-card ${isExpanded ? 'ring-2 ring-primary ring-offset-2' : ''}`}
+                                                >
+                                                    <CardContent className="p-0">
+                                                        <div 
+                                                            className="flex cursor-pointer"
+                                                            onClick={() => toggleMiniGameExpand(idx, game.id)}
+                                                        >
+                                                            <div className={`w-20 flex items-center justify-center ${game.color} shrink-0`}>
+                                                                {game.icon}
+                                                            </div>
+                                                            <div className="flex-1 p-3 flex flex-col justify-center min-w-0">
+                                                                <div className="flex justify-between items-start">
+                                                                    <h3 className="font-bold text-base text-foreground mb-1 truncate">{game.title}</h3>
+                                                                </div>
+                                                                <p className="text-xs text-muted-foreground mb-2 line-clamp-1">{game.description}</p>
+                                                                <div className="flex items-center justify-between mt-auto">
+                                                                    <span className="text-[10px] font-bold uppercase tracking-wider bg-secondary px-2 py-0.5 rounded text-secondary-foreground">
+                                                                        {game.holes}
+                                                                    </span>
+                                                                    {isExpanded ? <ChevronUp size={16} className="text-primary" /> : <ChevronDown size={16} className="text-muted-foreground" />}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        {/* Expanded Content: Participants & Sliders */}
+                                                        {isExpanded && (
+                                                            <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
+                                                                {/* Participants Section */}
+                                                                <div className="space-y-3">
+                                                                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
+                                                                    <div className="flex flex-wrap gap-2">
+                                                                        {MOCK_PLAYERS.map(player => (
+                                                                            <div key={player.id} className="flex items-center gap-2 bg-background p-1.5 pr-3 rounded-full border border-border">
+                                                                                <Checkbox id={`p-${idx}-${game.id}-${player.id}`} defaultChecked className="h-4 w-4 rounded-full" />
+                                                                                <div className="h-5 w-5 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold border border-border/50">
+                                                                                    {player.avatar}
+                                                                                </div>
+                                                                                <Label htmlFor={`p-${idx}-${game.id}-${player.id}`} className="text-xs font-medium cursor-pointer">
+                                                                                    {player.name.split(' ')[0]}
+                                                                                </Label>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+
+                                                                {/* Sliders Section */}
+                                                                <div className="space-y-4">
+                                                                    <div className="flex items-center justify-between">
+                                                                        <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Wager / Value</h4>
+                                                                        <span className="text-sm font-bold font-mono bg-primary/10 text-primary px-2 py-0.5 rounded">$5.00</span>
+                                                                    </div>
+                                                                    <Slider defaultValue={[5]} max={100} step={1} className="w-full" />
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </CardContent>
+                                                </Card>
+                                            );
+                                        })}
+                                    </div>
+                                )}
                             </div>
                         ))}
                     </div>
