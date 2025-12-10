@@ -16,6 +16,7 @@ export interface Player {
   username?: string; // New username field
   image?: string; // URL for profile picture
   email?: string;
+  squad?: string[]; // List of player IDs in their squad
 }
 
 export interface Hole {
@@ -42,14 +43,14 @@ export interface Score {
 }
 
 export const MOCK_PLAYERS: Player[] = [
-  { id: '1', name: 'Brian Tweed', handicap: 8, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com' },
-  { id: '2', name: 'Tyler Guenther', handicap: 10, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com' },
-  { id: '3', name: 'Matt Weissenborn', handicap: 12, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com' },
-  { id: '4', name: 'Hunter Tweed', handicap: 5, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com' },
-  { id: '5', name: 'Chris Belson', handicap: 15, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com' },
-  { id: '6', name: 'Stuart Tweed', handicap: 9, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com' },
-  { id: '7', name: 'Jay Macklin', handicap: 18, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com' },
-  { id: '8', name: 'Steve Barth', handicap: 14, team: 'europe', avatar: 'SB', username: '@steveb', email: 'steve@example.com' },
+  { id: '1', name: 'Brian Tweed', handicap: 8, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['3', '5'] },
+  { id: '2', name: 'Tyler Guenther', handicap: 10, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['4', '6'] },
+  { id: '3', name: 'Matt Weissenborn', handicap: 12, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1'] },
+  { id: '4', name: 'Hunter Tweed', handicap: 5, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['2'] },
+  { id: '5', name: 'Chris Belson', handicap: 15, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1'] },
+  { id: '6', name: 'Stuart Tweed', handicap: 9, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['2'] },
+  { id: '7', name: 'Jay Macklin', handicap: 18, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: [] },
+  { id: '8', name: 'Steve Barth', handicap: 14, team: 'europe', avatar: 'SB', username: '@steveb', email: 'steve@example.com', squad: [] },
 ];
 
 // Global Teams (2 teams of 4)

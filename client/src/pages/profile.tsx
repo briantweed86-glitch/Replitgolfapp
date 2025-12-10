@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -519,6 +519,50 @@ export default function Profile() {
     .filter(s => s.playerId === currentUser.id && !captainsChoiceCourseIds.includes(s.courseId || ''))
     .reduce((sum, s) => sum + s.strokes, 0);
 
+  // --- Squad Logic ---
+  const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  
+  const squadMembers = (currentUser.squad || []).map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
+  
+  const availablePlayers = MOCK_PLAYERS.filter(p => 
+      p.id !== currentUser.id && 
+      !(currentUser.squad || []).includes(p.id) &&
+      (p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.username || '').toLowerCase().includes(searchQuery.toLowerCase()))
+  );
+
+  const handleAddToSquad = (playerId: string) => {
+      const currentSquad = currentUser.squad || [];
+      const newSquad = [...currentSquad, playerId];
+      
+      setCurrentUser({
+          ...currentUser,
+          squad: newSquad
+      });
+      
+      toast({
+          title: "Squad Updated",
+          description: `${MOCK_PLAYERS.find(p => p.id === playerId)?.name} added to your squad.`,
+      });
+      setInviteDialogOpen(false);
+      setSearchQuery('');
+  };
+
+  const handleRemoveFromSquad = (playerId: string) => {
+      const currentSquad = currentUser.squad || [];
+      const newSquad = currentSquad.filter(id => id !== playerId);
+      
+      setCurrentUser({
+          ...currentUser,
+          squad: newSquad
+      });
+      
+      toast({
+          title: "Squad Updated",
+          description: "Player removed from your squad.",
+      });
+  };
+
   return (
     <Layout>
       <div className="p-6 pt-8">
@@ -670,6 +714,109 @@ export default function Profile() {
              </CardContent>
            </Card>
         </div>
+
+        {/* Squad Section */}
+        <div className="mb-24">
+            <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+                    <Users className="text-primary" size={24} />
+                    My Squad
+                </h2>
+                <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button size="sm" className="h-8 rounded-full bg-primary text-primary-foreground text-xs font-bold shadow-md hover:bg-primary/90">
+                            <UserPlus size={14} className="mr-1" /> Add Friend
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md bg-card border-border">
+                        <DialogHeader>
+                            <DialogTitle>Add to Squad</DialogTitle>
+                            <DialogDescription>
+                                Search for players to invite to your squad.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="py-4">
+                            <div className="relative mb-4">
+                                <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                                <Input
+                                    placeholder="Search by name or username..."
+                                    className="pl-9"
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                />
+                            </div>
+                            <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                                {availablePlayers.length === 0 ? (
+                                    <p className="text-center text-muted-foreground text-sm py-8">No players found.</p>
+                                ) : (
+                                    availablePlayers.map(player => (
+                                        <div key={player.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border/50">
+                                            <div className="flex items-center gap-3">
+                                                <Avatar className="h-10 w-10 border border-border">
+                                                    <AvatarImage src={player.image} />
+                                                    <AvatarFallback className="text-xs font-bold">{player.avatar}</AvatarFallback>
+                                                </Avatar>
+                                                <div>
+                                                    <p className="font-bold text-sm text-foreground">{player.name}</p>
+                                                    <p className="text-xs text-muted-foreground">{player.username}</p>
+                                                </div>
+                                            </div>
+                                            <Button size="sm" variant="secondary" onClick={() => handleAddToSquad(player.id)} className="h-8 text-xs font-bold">
+                                                Add
+                                            </Button>
+                                        </div>
+                                    ))
+                                )}
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+                {squadMembers.length === 0 ? (
+                    <div className="text-center py-8 bg-muted/20 rounded-xl border border-dashed border-border">
+                        <Users className="h-10 w-10 text-muted-foreground/30 mx-auto mb-2" />
+                        <p className="text-sm text-muted-foreground font-medium">Your squad is empty.</p>
+                        <p className="text-xs text-muted-foreground/70 mb-4">Invite friends to track stats together.</p>
+                        <Button variant="outline" size="sm" onClick={() => setInviteDialogOpen(true)}>Find Players</Button>
+                    </div>
+                ) : (
+                    squadMembers.map(member => (
+                        <div key={member.id} className="bg-card p-3 rounded-xl border border-border shadow-sm flex items-center justify-between group">
+                            <div className="flex items-center gap-3">
+                                <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
+                                    <AvatarImage src={member.image} />
+                                    <AvatarFallback className="font-bold text-primary bg-primary/10">{member.avatar}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <p className="font-bold text-foreground leading-tight">{member.name}</p>
+                                    <p className="text-xs text-muted-foreground font-medium">{member.username}</p>
+                                    <div className="flex items-center gap-2 mt-1">
+                                         <Badge variant="outline" className="text-[10px] h-4 px-1 py-0 border-primary/20 text-primary bg-primary/5">
+                                            HCP {member.handicap}
+                                         </Badge>
+                                    </div>
+                                </div>
+                            </div>
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                                        <ChevronDown size={16} />
+                                    </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                    <DropdownMenuItem className="text-destructive focus:text-destructive cursor-pointer" onClick={() => handleRemoveFromSquad(member.id)}>
+                                        <X className="mr-2 h-4 w-4" /> Remove from Squad
+                                    </DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </div>
+                    ))
+                )}
+            </div>
+        </div>
+
       </div>
     </Layout>
   );
