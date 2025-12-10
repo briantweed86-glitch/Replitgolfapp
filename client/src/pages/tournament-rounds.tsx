@@ -33,9 +33,13 @@ export default function TournamentRounds() {
     setActiveRoundId,
     setActiveCourseId,
     updateRoundGameType,
-    startRound
+    startRound,
+    restartRound,
+    activeRoundId
   } = useData();
   
+  const isTournamentActive = tournamentSetup.status === 'active';
+
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
   const roundCourses = tournamentSetup.roundCourses;
@@ -183,6 +187,14 @@ export default function TournamentRounds() {
         }
     }
     return true;
+  };
+
+  const handleCancelTournament = () => {
+    if (confirm("Are you sure you want to cancel the active tournament? All progress will be lost.")) {
+        setTournamentSetup(prev => ({ ...prev, status: 'setup' }));
+        restartRound(activeRoundId);
+        setLocation('/play');
+    }
   };
 
   const MINI_GAMES = [
@@ -528,42 +540,56 @@ export default function TournamentRounds() {
             </div>
         </div>
 
-        {/* Start Tournament Button */}
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
-            <Button 
-                className="w-full h-12 text-lg font-bold gap-2" 
-                size="lg"
-                disabled={!isComplete || !areMatchupsSet()}
-                onClick={() => {
-                    // Start tournament
-                    updateSetup({ status: 'active' });
+        {/* Start/Cancel Tournament Buttons */}
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20 space-y-3">
+            {!isTournamentActive && (
+                <Button 
+                    className="w-full h-12 text-lg font-bold gap-2" 
+                    size="lg"
+                    disabled={!isComplete || !areMatchupsSet()}
+                    onClick={() => {
+                        // Start tournament
+                        updateSetup({ status: 'active' });
 
-                    // Initialize first round state to match scorecard expectations
-                    const firstRoundId = 'r1';
-                    setActiveRoundId(firstRoundId);
+                        // Initialize first round state to match scorecard expectations
+                        const firstRoundId = 'r1';
+                        setActiveRoundId(firstRoundId);
 
-                    // Set course for first round
-                    const firstRoundCourseId = roundCourses[0];
-                    if (firstRoundCourseId) {
-                        setActiveCourseId(firstRoundCourseId);
-                    }
+                        // Set course for first round
+                        const firstRoundCourseId = roundCourses[0];
+                        if (firstRoundCourseId) {
+                            setActiveCourseId(firstRoundCourseId);
+                        }
 
-                    // Set game type for first round
-                    const firstRoundGameType = roundConfigs[0];
-                    if (firstRoundGameType) {
-                        updateRoundGameType(firstRoundId, firstRoundGameType);
-                    }
+                        // Set game type for first round
+                        const firstRoundGameType = roundConfigs[0];
+                        if (firstRoundGameType) {
+                            updateRoundGameType(firstRoundId, firstRoundGameType);
+                        }
 
-                    // Mark first round as active
-                    startRound(firstRoundId);
+                        // Mark first round as active
+                        startRound(firstRoundId);
 
-                    // Redirect to scorecard
-                    setLocation('/scorecard');
-                }}
-            >
-                <Trophy size={18} />
-                Start Tournament
-            </Button>
+                        // Redirect to scorecard
+                        setLocation('/scorecard');
+                    }}
+                >
+                    <Trophy size={18} />
+                    Start Tournament
+                </Button>
+            )}
+
+            {isTournamentActive && (
+                <Button 
+                    variant="destructive"
+                    className="w-full h-12 text-lg font-bold gap-2" 
+                    size="lg"
+                    onClick={handleCancelTournament}
+                >
+                    <X size={18} />
+                    Cancel Tournament
+                </Button>
+            )}
         </div>
       </div>
     </Layout>
