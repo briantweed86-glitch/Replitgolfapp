@@ -350,6 +350,7 @@ export default function Scorecard() {
     <Layout>
       <div className="flex flex-col h-[calc(100vh-80px)]">
         {/* Expanded Header Area - "Current Hole" Section */}
+        {isRoundStarted ? (
         <div className="bg-primary text-primary-foreground rounded-b-[2.5rem] shadow-xl relative z-10 pb-8 transition-all duration-300">
           
           {/* Top Controls: Round & Tee (Compact Row) */}
@@ -477,6 +478,15 @@ export default function Scorecard() {
               </div>
           </div>
         </div>
+        ) : (
+        <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-xl relative z-10 pb-6 pt-6 px-6 transition-all duration-300">
+             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-inner flex flex-col items-center justify-center text-center">
+                 <Trophy className="text-white/80 mb-3 h-10 w-10" />
+                 <h2 className="text-xl font-bold mb-1">Setup a Round or Tournament</h2>
+                 <p className="text-sm text-white/70">Go to Play Golf to start your game</p>
+             </div>
+        </div>
+        )}
 
         {/* Scoring List */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
