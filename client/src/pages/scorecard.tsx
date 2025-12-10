@@ -354,7 +354,7 @@ export default function Scorecard() {
           
           {/* Top Controls: Round & Tee (Compact Row) */}
           <div className="px-6 pt-6 pb-2 flex justify-between items-center opacity-90">
-             <div className="flex gap-2">
+             <div className="flex gap-2 items-center">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild disabled={!isAdmin}>
                     <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
