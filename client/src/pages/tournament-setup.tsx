@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -236,6 +236,70 @@ export default function TournamentSetup() {
 
   const allPlayersAssigned = items.pool.length === 0;
 
+  const handleRandomize = () => {
+    // Collect all player IDs
+    const allPlayerIds = MOCK_PLAYERS.map(p => p.id);
+    
+    // Shuffle array
+    const shuffled = [...allPlayerIds].sort(() => Math.random() - 0.5);
+    
+    // Distribute to teams (max 4 per team)
+    const newItems: { [key: string]: string[] } = { pool: [] };
+    
+    // Clear existing team assignments in newItems
+    teams.forEach(t => {
+        newItems[t.id] = [];
+    });
+    
+    let currentTeamIndex = 0;
+    
+    shuffled.forEach(playerId => {
+        const teamId = teams[currentTeamIndex].id;
+        
+        // If team is full (4 players), move to next team
+        if (newItems[teamId].length >= 4) {
+            currentTeamIndex++;
+        }
+        
+        // If we ran out of teams, put remaining in pool
+        if (currentTeamIndex >= teams.length) {
+            newItems.pool.push(playerId);
+        } else {
+            newItems[teams[currentTeamIndex].id].push(playerId);
+        }
+    });
+    
+    setItems(newItems);
+    
+    // Sync back to teams context
+    const updatedTeams = teams.map(t => ({
+      ...t,
+      playerIds: newItems[t.id] || []
+    }));
+    setTeams(updatedTeams);
+  };
+
+  const handleClearTeams = () => {
+      const allPlayerIds = MOCK_PLAYERS.map(p => p.id);
+      
+      const newItems: { [key: string]: string[] } = {
+          pool: allPlayerIds,
+      };
+      
+      teams.forEach(t => {
+          newItems[t.id] = [];
+      });
+      
+      setItems(newItems);
+      
+      // Sync back to teams context
+      const updatedTeams = teams.map(t => ({
+          ...t,
+          playerIds: []
+      }));
+      setTeams(updatedTeams);
+  };
+
   return (
     <Layout>
       <DndContext
@@ -253,8 +317,26 @@ export default function TournamentSetup() {
             <h1 className="text-2xl font-bold">Tournament Setup</h1>
           </div>
           
-          <div className="mb-8">
+          <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <p className="text-muted-foreground">Drag and drop players to organize teams.</p>
+            <div className="flex gap-2">
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handleRandomize}
+                    className="gap-2"
+                >
+                    <Shuffle size={14} /> Randomize
+                </Button>
+                <Button 
+                    variant="outline" 
+                    size="sm" 
+                    onClick={handleClearTeams}
+                    className="gap-2 text-destructive hover:text-destructive"
+                >
+                    <Trash2 size={14} /> Clear
+                </Button>
+            </div>
           </div>
 
           {/* Teams Grid */}
