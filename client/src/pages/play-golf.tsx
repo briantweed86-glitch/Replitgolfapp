@@ -170,6 +170,52 @@ export default function PlayGolf() {
                         </div>
                     </DialogContent>
                 </Dialog>
+            ) : isRoundActive ? (
+                <Dialog>
+                    <DialogTrigger asChild>
+                        <button 
+                            className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
+                        >
+                            <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 group-hover:scale-110 transition-transform">
+                                <Trophy size={32} fill="currentColor" />
+                            </div>
+                            <div>
+                                <h2 className="text-xl font-bold mb-1">Tournament Setup</h2>
+                                <p className="text-sm text-muted-foreground">Organize a multi-group competition</p>
+                            </div>
+                        </button>
+                    </DialogTrigger>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2 text-xl">
+                                <Flag className="text-green-500" />
+                                Active Round
+                            </DialogTitle>
+                        </DialogHeader>
+                        <div className="grid gap-4 py-4">
+                            <Button 
+                                onClick={() => setLocation('/scorecard')}
+                                className="w-full h-14 text-lg justify-start gap-3 relative overflow-hidden" 
+                                size="lg"
+                            >
+                                <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-transparent" />
+                                <ClipboardList className="h-6 w-6" />
+                                Go to Scorecard
+                            </Button>
+                            
+                            <div className="h-px bg-border my-2" />
+
+                            <Button 
+                                onClick={cancelRound}
+                                variant="destructive" 
+                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                            >
+                                <XCircle className="h-5 w-5" />
+                                Cancel Round
+                            </Button>
+                        </div>
+                    </DialogContent>
+                </Dialog>
             ) : (
                 <button 
                     onClick={() => setLocation('/play/tournament-setup')}
