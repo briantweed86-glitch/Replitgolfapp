@@ -368,23 +368,48 @@ export default function Scorecard() {
 
           {/* Current Hole Main Info */}
           <div className="px-6 mt-2 mb-6">
-             <div className="flex justify-between items-start">
-                 <div>
-                     <h2 className="text-xs uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
-                     <div className="flex items-baseline gap-3">
-                        <span className="text-4xl font-serif font-bold">#{currentHole.number}</span>
-                        <div className="flex gap-3 text-sm font-medium opacity-80">
-                            <span>Par {currentHole.par}</span>
-                            <span>{currentHole.yardage}yds</span>
-                            <span>HCP {currentHole.handicap}</span>
-                        </div>
+             <div className="flex flex-col items-center mb-6">
+                 {/* Navigation & Hole Number */}
+                 <div className="flex items-center justify-between w-full mb-6">
+                     <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={handlePrevHole}
+                        disabled={currentHoleIndex === 0}
+                        className="text-white/70 hover:text-white hover:bg-white/10"
+                     >
+                        <ChevronLeft size={32} />
+                     </Button>
+
+                     <div className="flex flex-col items-center">
+                         <h2 className="text-xs uppercase tracking-widest text-white/60 font-bold mb-1">Current Hole</h2>
+                         <span className="text-6xl font-serif font-bold leading-none">#{currentHole.number}</span>
                      </div>
+
+                     <Button 
+                        variant="ghost" 
+                        size="icon"
+                        onClick={handleNextHole}
+                        className="text-white/70 hover:text-white hover:bg-white/10"
+                     >
+                        <ChevronRight size={32} />
+                     </Button>
                  </div>
-                 <div className="bg-white/10 rounded-xl p-3 text-center min-w-[5rem] backdrop-blur-sm border border-white/10">
-                     <div className="text-[10px] uppercase tracking-wider opacity-70 font-bold">Total</div>
-                     <div className={cn("text-2xl font-bold leading-none mt-1", currentUserRoundScore < 0 ? "text-green-300" : currentUserRoundScore > 0 ? "text-red-200" : "text-white")}>
-                         {roundScoreText}
-                     </div>
+
+                 {/* Stats Row */}
+                 <div className="grid grid-cols-3 gap-8 w-full px-4">
+                    <div className="flex flex-col items-center">
+                        <span className="text-3xl font-bold">{currentHole.par}</span>
+                        <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">Par</span>
+                    </div>
+                    <div className="flex flex-col items-center border-x border-white/10">
+                        <span className="text-3xl font-bold">{currentHole.yardage}</span>
+                        <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">Yards</span>
+                    </div>
+                    <div className="flex flex-col items-center">
+                        <span className="text-3xl font-bold">{currentHole.handicap}</span>
+                        <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">HCP</span>
+                    </div>
                  </div>
              </div>
           </div>
@@ -514,30 +539,6 @@ export default function Scorecard() {
                   </div>
               </div>
           </div>
-        </div>
-
-        {/* Navigation Controls */}
-        <div className="bg-card border-b border-border px-4 py-3 flex justify-between items-center -mt-6 pt-8 rounded-t-[2rem] relative z-0">
-           <Button 
-            variant="ghost" 
-            onClick={handlePrevHole}
-            disabled={currentHoleIndex === 0}
-            className="text-muted-foreground hover:text-primary"
-           >
-             <ChevronLeft className="mr-1" size={20} /> Prev
-           </Button>
-           
-           <div className="flex flex-col items-center">
-               <span className="text-xs font-medium text-muted-foreground uppercase tracking-widest">Scorecard</span>
-           </div>
-           
-           <Button 
-            variant="ghost" 
-            onClick={handleNextHole}
-            className="text-muted-foreground hover:text-primary"
-           >
-             Next <ChevronRight className="ml-1" size={20} />
-           </Button>
         </div>
 
         {/* Scoring List */}
