@@ -532,17 +532,6 @@ export default function Scorecard() {
                       
                       {isRoundStarted ? (
                       <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
-                        <button 
-                          onClick={() => canEdit && updateTeamScore(team.id, -1)}
-                          disabled={!canEdit}
-                          className={cn(
-                            "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
-                            canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
-                          )}
-                        >
-                          -
-                        </button>
-                        
                         <div 
                             className={cn(
                                 "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
@@ -556,17 +545,6 @@ export default function Scorecard() {
                         >
                           {score !== undefined ? score : '-'}
                         </div>
-
-                        <button 
-                          onClick={() => canEdit && updateTeamScore(team.id, 1)}
-                          disabled={!canEdit}
-                          className={cn(
-                            "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
-                            canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
-                          )}
-                        >
-                          +
-                        </button>
                       </div>
                       ) : (
                           <div className="flex items-center shrink-0 pr-2">
@@ -729,17 +707,6 @@ export default function Scorecard() {
                   
                   {isRoundStarted ? (
                   <div className="flex items-center gap-3 shrink-0" onClick={(e) => e.stopPropagation()}>
-                    <button 
-                      onClick={() => canEdit && updateScore(player.id, -1)}
-                      disabled={!canEdit}
-                      className={cn(
-                        "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
-                        canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
-                      )}
-                    >
-                      -
-                    </button>
-                    
                     <div 
                         className={cn(
                             "h-10 w-10 rounded-xl flex items-center justify-center text-lg font-bold border cursor-pointer relative",
@@ -759,17 +726,6 @@ export default function Scorecard() {
                       )}
                       {score !== undefined ? score : '-'}
                     </div>
-
-                    <button 
-                      onClick={() => canEdit && updateScore(player.id, 1)}
-                      disabled={!canEdit}
-                      className={cn(
-                        "h-10 w-10 rounded-full bg-muted flex items-center justify-center text-muted-foreground transition-colors text-xl font-medium",
-                        canEdit ? "hover:bg-accent hover:text-accent-foreground cursor-pointer" : "opacity-30 cursor-not-allowed"
-                      )}
-                    >
-                      +
-                    </button>
                   </div>
                   ) : (
                       <div className="flex items-center shrink-0 pr-2">
