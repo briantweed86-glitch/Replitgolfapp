@@ -163,7 +163,13 @@ export default function RoundSetup() {
   };
 
   const toggleMiniGameActive = (gameId: string, enabled: boolean) => {
-      updateMiniGameSetting(activeRoundId, gameId, enabled);
+      // Default participants should be ONLY the selected players for the round
+      // If no players are selected (e.g. empty selection), it might default to empty or MOCK_PLAYERS based on preference, 
+      // but user asked for "selected players".
+      
+      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id);
+      
+      updateMiniGameSetting(activeRoundId, gameId, enabled, 1, defaultParticipants);
       if (enabled) {
           setExpandedMiniGames(prev => ({ ...prev, [gameId]: true }));
       } else {
@@ -177,7 +183,7 @@ export default function RoundSetup() {
   };
 
   const toggleParticipant = (gameId: string, playerId: string) => {
-      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || MOCK_PLAYERS.map(p => p.id);
+      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
       let newParticipants;
       
       if (currentParticipants.includes(playerId)) {
@@ -417,7 +423,7 @@ export default function RoundSetup() {
                                                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
                                                     <div className="grid grid-cols-2 gap-2">
                                                         {MOCK_PLAYERS.map(player => {
-                                                            const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || MOCK_PLAYERS.map(p => p.id);
+                                                            const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
                                                             const isSelected = currentParticipants.includes(player.id);
                                                             
                                                             return (

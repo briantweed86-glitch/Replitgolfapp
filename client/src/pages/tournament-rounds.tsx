@@ -25,7 +25,7 @@ const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
-  const { tournamentSetup, setTournamentSetup, pairings } = useData();
+  const { tournamentSetup, setTournamentSetup, pairings, teams } = useData();
   
   const rounds = tournamentSetup.rounds || undefined;
   const roundConfigs = tournamentSetup.roundConfigs;
@@ -125,9 +125,15 @@ export default function TournamentRounds() {
       
       let newSelectedParticipants = { ...selectedParticipants };
       
-      // Initialize participants if not set (select all by default)
+      // Initialize participants if not set (select all by default if needed, BUT user asked for selected players only)
+      // In tournament mode, we assume all players are participating unless specific team selection logic is implemented per round.
+      // However, the prompt says "only want the selected players to be selected by default".
+      // In tournament setup, players are assigned to teams. All players in teams are "selected".
+      // So we should use all players currently in teams.
+      
       if (!selectedParticipants[key]) {
-          newSelectedParticipants[key] = MOCK_PLAYERS.map(p => p.id);
+          const allAssignedPlayers = teams.flatMap(t => t.playerIds);
+          newSelectedParticipants[key] = allAssignedPlayers.length > 0 ? allAssignedPlayers : MOCK_PLAYERS.map(p => p.id);
       }
       
       updateSetup({
