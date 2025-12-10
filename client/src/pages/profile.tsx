@@ -74,7 +74,8 @@ export default function Profile() {
     name: currentUser.name,
     handicap: currentUser.handicap,
     email: currentUser.email || '',
-    image: currentUser.image
+    image: currentUser.image,
+    username: currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`
   });
   
   const currentFunds = funds[currentUser.id] || 0;
@@ -339,7 +340,8 @@ export default function Profile() {
       name: currentUser.name,
       handicap: currentUser.handicap,
       email: currentUser.email || '',
-      image: currentUser.image
+      image: currentUser.image,
+      username: currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`
      });
   }, [currentUser]);
 
@@ -369,6 +371,31 @@ export default function Profile() {
   };
 
   const handleSave = () => {
+    // Check for duplicate username
+    const requestedUsername = formData.username.startsWith('@') ? formData.username : `@${formData.username}`;
+    
+    // Check if any OTHER player has this username
+    // Note: Since MOCK_PLAYERS is static, we check against it.
+    // In a real app we'd check against DB.
+    // Also we need to make sure we aren't flagging ourselves if we didn't change it.
+    
+    // We need to check against MOCK_PLAYERS but assume the 'currentUser' in that array might be outdated if we haven't synced it back yet,
+    // but actually for this prototype checking MOCK_PLAYERS is the best approximation.
+    
+    const isDuplicate = MOCK_PLAYERS.some(p => 
+        p.id !== currentUser.id && 
+        (p.username?.toLowerCase() === requestedUsername.toLowerCase())
+    );
+
+    if (isDuplicate) {
+        toast({
+            title: "Username Taken",
+            description: "This username is already in use by another player.",
+            variant: "destructive"
+        });
+        return;
+    }
+
     // In a real app, we'd call an API update here.
     // For now, we just update the local context state.
     // Note: This won't persist across refreshes since MOCK_PLAYERS is static,
@@ -378,7 +405,8 @@ export default function Profile() {
       name: formData.name,
       handicap: formData.handicap,
       email: formData.email,
-      image: formData.image
+      image: formData.image,
+      username: requestedUsername
     });
     setIsEditing(false);
     toast({
@@ -575,6 +603,16 @@ export default function Profile() {
                     className="bg-white/10 border-white/20 text-white placeholder:text-white/50 text-center font-bold"
                   />
                 </div>
+                <div className="space-y-1">
+                  <Label htmlFor="username" className="text-primary-foreground/80 text-xs uppercase tracking-wider">Username</Label>
+                  <Input 
+                    id="username" 
+                    name="username" 
+                    value={formData.username} 
+                    onChange={handleInputChange} 
+                    className="bg-white/10 border-white/20 text-white placeholder:text-white/50 text-center font-bold"
+                  />
+                </div>
                 <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4">
                   <Save className="mr-2 h-4 w-4" /> Save Changes
                 </Button>
@@ -582,6 +620,9 @@ export default function Profile() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
+                <div className="bg-white/20 px-3 py-1 rounded-full inline-block mb-2">
+                    <p className="text-sm font-bold text-white tracking-wide">{currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}</p>
+                </div>
                 <p className="text-sm opacity-70 flex items-center gap-1">
                    {myTeam ? myTeam.name : 'No Team Assigned'}
                 </p>
