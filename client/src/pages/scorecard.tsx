@@ -441,12 +441,8 @@ export default function Scorecard() {
           <div className="mx-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-inner flex flex-col items-center justify-center">
               <div className="font-bold text-lg mb-2 text-white/90">Score</div>
                   
-              <div className="grid grid-cols-3 gap-8 w-full px-4 items-center">
-                  {/* Empty Left Column to balance Grid */}
-                  <div></div>
-
-                  {/* Center Column - Score Controls */}
-                  <div className="flex items-center justify-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1 min-w-max mx-auto">
+              <div className="w-full relative flex justify-center items-center">
+                  <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
                       <Button 
                         onClick={() => updateScore(currentUser.id, -1)}
                         className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
@@ -468,8 +464,8 @@ export default function Scorecard() {
                       </Button>
                   </div>
 
-                  {/* Right Column - Clear Score X Button (Aligned with HCP) */}
-                  <div className="flex flex-col items-center">
+                  {/* Clear Score X Button */}
+                  <div className="absolute right-0">
                       <Button
                         onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, undefined)}
                         className="h-8 w-8 rounded-full text-white/70 hover:text-white hover:bg-white/10"
@@ -695,6 +691,20 @@ export default function Scorecard() {
 
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative">
+                {/* Clear Button - Absolute positioned outside/edge */}
+                {canEdit && score !== undefined && (
+                   <button
+                      onClick={(e) => {
+                          e.stopPropagation();
+                          updateGlobalScore(scoreKey, undefined);
+                      }}
+                      className="absolute top-1 right-1 text-muted-foreground hover:text-destructive p-1 rounded-full z-20"
+                      title="Clear Score"
+                   >
+                      <X size={14} />
+                   </button>
+                )}
+
                 <div 
                   className="flex items-center p-2 pr-4 cursor-default hover:bg-secondary/5 transition-colors"
                 >
