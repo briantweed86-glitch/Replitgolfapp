@@ -557,12 +557,7 @@ export default function Profile() {
         </Card>
 
         {/* Navigation Buttons */}
-        <div className="grid grid-cols-2 gap-4 mb-8">
-             <Link href="/scorecard">
-                 <Button className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-lg shadow-emerald-900/20 h-12">
-                    Current Game
-                 </Button>
-             </Link>
+        <div className="grid grid-cols-1 gap-4 mb-8">
              <Link href="/round-history">
                  <Button variant="outline" className="w-full border-emerald-600/30 text-emerald-700 hover:bg-emerald-50 font-bold h-12 bg-white">
                     Round History
