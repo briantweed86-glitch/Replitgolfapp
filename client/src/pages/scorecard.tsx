@@ -19,7 +19,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
 import { Link } from 'wouter';
 import { useUser } from '@/lib/userContext';
-import { useData, BetType } from '@/lib/dataContext';
+import { useData } from '@/lib/dataContext';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -44,10 +44,6 @@ export default function Scorecard() {
     setActiveCourseId,
     teams,
     miniGameSettings,
-    bettingState,
-    placeBet,
-    respondToBet,
-    settleBet,
     roundStatus,
     funds,
     tournamentSetup,
@@ -60,12 +56,6 @@ export default function Scorecard() {
     invitations,
     respondToInvitation
   } = useData();
-
-  const [betAmount, setBetAmount] = useState('5');
-  const [selectedBetType, setSelectedBetType] = useState<BetType>('hole_score');
-  const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
-  const [isBettingDialogOpen, setIsBettingDialogOpen] = useState(false);
-  const [isCreatingBet, setIsCreatingBet] = useState(false);
 
   // Tournament logic for Round Dropdown
   const isTournamentActive = tournamentSetup.status === 'active';
@@ -99,22 +89,6 @@ export default function Scorecard() {
       }
     }
   }, [activeRoundId, isTournamentActive, tournamentSetup, activeCourseId, rounds, updateRoundGameType]);
-
-  const handlePlaceBet = () => {
-      if (selectedTargets.length === 0) {
-          toast.error("Select at least one opponent");
-          return;
-      }
-      const amount = parseFloat(betAmount);
-      
-      selectedTargets.forEach(targetId => {
-          placeBet(activeRoundId, currentHole.number, currentUser.id, targetId, amount, selectedBetType);
-      });
-      
-      setIsCreatingBet(false);
-      setSelectedTargets([]);
-      toast.success("Bets placed successfully!");
-  };
 
   // Round Status Check
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
@@ -172,48 +146,6 @@ export default function Scorecard() {
   const currentUserDriveDist = driveDistances[currentUserDriveKey];
   const currentUserPinDist = closestPinDistances[currentUserDriveKey]; // Key is same format
   const currentUserLostBalls = lostBalls[currentUserDriveKey]; // Key is same format
-
-  // Betting State for current round (Moved here to access currentHole)
-  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
-  const isBettingParticipating = !!roundBettingState.participants[currentUser.id];
-  const activeBets = roundBettingState.bets.filter(b => b.holeNumber === currentHole.number);
-
-  // Calculate Betting Balances (Only for Active Round)
-  const bettingBalances: Record<string, number> = {};
-  const rState = bettingState[activeRoundId];
-  
-  if (rState) {
-      // Initialize with 0 for this round (Funds are separate)
-      Object.keys(rState.participants).forEach((pid) => {
-          bettingBalances[pid] = 0;
-      });
-      
-      // Process bets for this round
-      rState.bets.forEach(bet => {
-          if (bet.status === 'rejected') {
-              bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + 0.5;
-              bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) - 0.5;
-          } else if (bet.status === 'accepted') {
-              const initiatorScore = scores[`${bet.roundId}-${bet.initiatorId}-${bet.holeNumber}`];
-              const targetScore = scores[`${bet.roundId}-${bet.targetId}-${bet.holeNumber}`];
-              
-              if (initiatorScore !== undefined && targetScore !== undefined) {
-                  const amount = bet.amount || 1;
-                  if (initiatorScore < targetScore) {
-                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) + amount;
-                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) - amount;
-                  } else if (initiatorScore > targetScore) {
-                      bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) + amount;
-                      bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) - amount;
-                  } else {
-                      // Tie
-                       bettingBalances[bet.targetId] = (bettingBalances[bet.targetId] || 0) + amount;
-                       bettingBalances[bet.initiatorId] = (bettingBalances[bet.initiatorId] || 0) - amount;
-                  }
-              }
-          }
-      });
-  }
 
   // Update global player hole tracking
   useEffect(() => {
@@ -940,13 +872,6 @@ export default function Scorecard() {
             // Always expanded logic
             const isExpanded = true; 
             
-            const isParticipatingInBetting = !!roundBettingState.participants[player.id];
-            const walletBalance = funds[player.id] || 0;
-            const currentRoundWinnings = bettingBalances[player.id] || 0;
-            const totalDisplayBalance = walletBalance + currentRoundWinnings;
-            
-            const isPositiveBalance = totalDisplayBalance >= 0;
-
             return (
               <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
                 {/* Top Row: Avatar + Name */}
@@ -956,11 +881,6 @@ export default function Scorecard() {
                   </div>
                   <div className="flex-1 min-w-0">
                       <div className="font-bold text-foreground text-sm">{player.name}</div>
-                      {isParticipatingInBetting && (
-                          <div className={cn("text-xs font-medium", isPositiveBalance ? "text-green-600" : "text-red-600")}>
-                             {isPositiveBalance ? '+' : ''}${Math.abs(totalDisplayBalance).toFixed(2)}
-                          </div>
-                      )}
                   </div>
                   <div className="flex items-center shrink-0">
                       {!isRoundStarted && previousRoundInProgressName ? (

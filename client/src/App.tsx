@@ -20,6 +20,7 @@ import { UserProvider } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
 import RoundHistory from "@/pages/round-history";
+import Bets from "@/pages/bets";
 
 function Router() {
   return (
@@ -28,6 +29,7 @@ function Router() {
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/scorecard" component={Scorecard} />
+      <Route path="/bets" component={Bets} />
       <Route path="/round-history" component={RoundHistory} />
       <Route path="/games" component={Games} />
       <Route path="/minigames" component={MiniGames} />

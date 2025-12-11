@@ -1,0 +1,519 @@
+import React, { useState } from 'react';
+import Layout from '@/components/layout';
+import { useData, BetType } from '@/lib/dataContext';
+import { useUser } from '@/lib/userContext';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Badge } from '@/components/ui/badge';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { toast } from "sonner";
+import { 
+  DollarSign, 
+  Trophy, 
+  Target, 
+  Flag, 
+  Users, 
+  History, 
+  PlusCircle, 
+  CheckCircle2, 
+  XCircle, 
+  AlertCircle,
+  Banknote,
+  Wallet,
+  Clock
+} from 'lucide-react';
+import { MOCK_PLAYERS } from '@/lib/mockData';
+import { cn } from '@/lib/utils';
+
+export default function Bets() {
+  const { currentUser } = useUser();
+  const { 
+    activeRoundId, 
+    rounds,
+    bettingState,
+    placeBet,
+    respondToBet,
+    funds,
+    requestDeposit,
+    scores
+  } = useData();
+
+  const [activeTab, setActiveTab] = useState('active');
+  const [isPlaceBetOpen, setIsPlaceBetOpen] = useState(false);
+  
+  // New Bet State
+  const [betAmount, setBetAmount] = useState('5');
+  const [selectedBetType, setSelectedBetType] = useState<BetType>('hole_score');
+  const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
+  const [selectedHole, setSelectedHole] = useState<number>(1); // Default to hole 1, or current hole if possible
+
+  const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+  const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
+
+  // Filter bets
+  const myBets = roundBettingState.bets.filter(b => 
+    b.initiatorId === currentUser.id || b.targetId === currentUser.id
+  );
+
+  const pendingBets = myBets.filter(b => b.status === 'pending' && b.targetId === currentUser.id);
+  const activeBets = myBets.filter(b => b.status === 'accepted');
+  const historyBets = myBets.filter(b => ['completed', 'rejected', 'void'].includes(b.status));
+  const pendingSentBets = myBets.filter(b => b.status === 'pending' && b.initiatorId === currentUser.id);
+
+  const handlePlaceBet = () => {
+    if (selectedTargets.length === 0) {
+      toast.error("Select at least one opponent");
+      return;
+    }
+    const amount = parseFloat(betAmount);
+    if (isNaN(amount) || amount <= 0) {
+      toast.error("Enter a valid amount");
+      return;
+    }
+
+    selectedTargets.forEach(targetId => {
+      placeBet(activeRoundId, selectedHole, currentUser.id, targetId, amount, selectedBetType);
+    });
+    
+    setIsPlaceBetOpen(false);
+    setSelectedTargets([]);
+    toast.success("Bets placed successfully!");
+  };
+
+  const toggleTarget = (playerId: string) => {
+    if (selectedTargets.includes(playerId)) {
+      setSelectedTargets(selectedTargets.filter(id => id !== playerId));
+    } else {
+      setSelectedTargets([...selectedTargets, playerId]);
+    }
+  };
+
+  // Calculate potential winnings/losses
+  const calculateStandings = () => {
+    let balance = 0;
+    // Simple estimation based on accepted bets result (if we had live scoring integration here)
+    // For now, just show wallet balance
+    return funds[currentUser.id] || 0;
+  };
+
+  return (
+    <Layout>
+      <div className="flex flex-col h-full bg-slate-50 min-h-[calc(100vh-80px)]">
+        
+        {/* Header Section */}
+        <div className="bg-white border-b border-border p-4 sticky top-0 z-10 shadow-sm">
+          <div className="flex justify-between items-center mb-4">
+            <div>
+              <h1 className="text-2xl font-black text-slate-800 flex items-center gap-2">
+                <Banknote className="text-emerald-600" /> Bets
+              </h1>
+              <p className="text-sm text-muted-foreground font-medium">
+                {currentRound.name} • Wallet
+              </p>
+            </div>
+            <div className="bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-xl flex flex-col items-end">
+              <span className="text-[10px] uppercase tracking-wider text-emerald-600 font-bold">Balance</span>
+              <span className="text-xl font-black text-emerald-700">${(funds[currentUser.id] || 0).toFixed(2)}</span>
+            </div>
+          </div>
+
+          <div className="flex gap-2">
+             <Dialog open={isPlaceBetOpen} onOpenChange={setIsPlaceBetOpen}>
+               <DialogTrigger asChild>
+                 <Button className="flex-1 bg-slate-900 text-white font-bold shadow-lg shadow-slate-900/20">
+                    <PlusCircle className="mr-2 h-4 w-4" /> Place Bet
+                 </Button>
+               </DialogTrigger>
+               <DialogContent className="max-h-[90vh] overflow-y-auto">
+                 <DialogHeader>
+                   <DialogTitle>Place New Bet</DialogTitle>
+                   <DialogDescription>Challenge other players in the current round.</DialogDescription>
+                 </DialogHeader>
+                 
+                 <div className="space-y-6 py-4">
+                    {/* Bet Type Selection */}
+                    <div className="space-y-3">
+                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Bet Type</Label>
+                        <RadioGroup 
+                            value={selectedBetType} 
+                            onValueChange={(val) => setSelectedBetType(val as BetType)}
+                            className="grid grid-cols-2 gap-2"
+                        >
+                            <div className={cn(
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                selectedBetType === 'hole_score' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
+                            )} onClick={() => setSelectedBetType('hole_score')}>
+                                <RadioGroupItem value="hole_score" id="type-score" className="sr-only" />
+                                <Flag className="mb-2 h-6 w-6 text-primary" />
+                                <span className="text-sm font-bold">Hole Score</span>
+                                <span className="text-[10px] text-muted-foreground">Low score wins</span>
+                            </div>
+
+                            <div className={cn(
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                selectedBetType === 'drive' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
+                            )} onClick={() => setSelectedBetType('drive')}>
+                                <RadioGroupItem value="drive" id="type-drive" className="sr-only" />
+                                <Trophy className="mb-2 h-6 w-6 text-amber-500" />
+                                <span className="text-sm font-bold">Longest Drive</span>
+                                <span className="text-[10px] text-muted-foreground">Par 5s only</span>
+                            </div>
+
+                            <div className={cn(
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                selectedBetType === 'closest_pin' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
+                            )} onClick={() => setSelectedBetType('closest_pin')}>
+                                <RadioGroupItem value="closest_pin" id="type-pin" className="sr-only" />
+                                <Target className="mb-2 h-6 w-6 text-red-500" />
+                                <span className="text-sm font-bold">Closest to Pin</span>
+                                <span className="text-[10px] text-muted-foreground">Par 3s only</span>
+                            </div>
+                        </RadioGroup>
+                    </div>
+
+                    {/* Amount */}
+                    <div className="space-y-3">
+                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Amount ($)</Label>
+                        <div className="flex gap-2">
+                             {[1, 5, 10, 20].map(amt => (
+                                 <Button 
+                                    key={amt} 
+                                    type="button" 
+                                    variant={betAmount === amt.toString() ? "default" : "outline"}
+                                    onClick={() => setBetAmount(amt.toString())}
+                                    className="flex-1 font-bold"
+                                 >
+                                     ${amt}
+                                 </Button>
+                             ))}
+                        </div>
+                        <div className="relative">
+                            <DollarSign className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+                            <Input 
+                                type="number" 
+                                value={betAmount} 
+                                onChange={(e) => setBetAmount(e.target.value)}
+                                className="pl-9 font-bold" 
+                            />
+                        </div>
+                    </div>
+
+                    {/* Hole Selection */}
+                    <div className="space-y-3">
+                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Number</Label>
+                        <Input 
+                            type="number" 
+                            min={1} 
+                            max={18} 
+                            value={selectedHole} 
+                            onChange={(e) => setSelectedHole(parseInt(e.target.value))}
+                            className="font-bold"
+                        />
+                    </div>
+
+                    {/* Opponents */}
+                    <div className="space-y-3">
+                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Opponents</Label>
+                        <div className="grid grid-cols-1 gap-2">
+                            {MOCK_PLAYERS.filter(p => p.id !== currentUser.id).map(player => (
+                                <div 
+                                    key={player.id}
+                                    className={cn(
+                                        "flex items-center p-2 rounded-lg border cursor-pointer transition-all",
+                                        selectedTargets.includes(player.id) ? "border-primary bg-primary/5 ring-1 ring-primary" : "border-border hover:bg-muted/50"
+                                    )}
+                                    onClick={() => toggleTarget(player.id)}
+                                >
+                                    <Checkbox 
+                                        checked={selectedTargets.includes(player.id)}
+                                        onCheckedChange={() => toggleTarget(player.id)}
+                                        className="mr-3"
+                                    />
+                                    <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center mr-3 text-xs font-bold">
+                                        {player.avatar}
+                                    </div>
+                                    <span className="font-bold text-sm">{player.name}</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                 </div>
+
+                 <DialogFooter>
+                    <Button onClick={handlePlaceBet} className="w-full font-bold text-lg h-12">
+                        Place Bet (${(parseFloat(betAmount) * selectedTargets.length).toFixed(2)})
+                    </Button>
+                 </DialogFooter>
+               </DialogContent>
+             </Dialog>
+             
+             <Button variant="outline" className="flex-1 font-bold border-slate-300 text-slate-700" onClick={() => requestDeposit(currentUser.id, 50)}>
+                 <Wallet className="mr-2 h-4 w-4" /> Add Funds
+             </Button>
+          </div>
+        </div>
+
+        {/* Content Tabs */}
+        <div className="flex-1 p-4">
+            <Tabs defaultValue="pending" value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <TabsList className="grid w-full grid-cols-3 mb-4 bg-white p-1 border border-border rounded-xl">
+                    <TabsTrigger value="pending" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white font-bold text-xs">
+                        Pending
+                        {pendingBets.length > 0 && (
+                            <span className="ml-1.5 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{pendingBets.length}</span>
+                        )}
+                    </TabsTrigger>
+                    <TabsTrigger value="active" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white font-bold text-xs">
+                        Active
+                        {activeBets.length > 0 && (
+                            <span className="ml-1.5 bg-emerald-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{activeBets.length}</span>
+                        )}
+                    </TabsTrigger>
+                    <TabsTrigger value="history" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white font-bold text-xs">History</TabsTrigger>
+                </TabsList>
+
+                {/* Pending Bets Tab */}
+                <TabsContent value="pending" className="space-y-4">
+                    {pendingBets.length === 0 && pendingSentBets.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-12 text-center">
+                            <div className="bg-slate-100 p-4 rounded-full mb-4">
+                                <AlertCircle className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-700">No Pending Bets</h3>
+                            <p className="text-sm text-muted-foreground max-w-[200px]">Challenges sent to you will appear here.</p>
+                        </div>
+                    ) : (
+                        <>
+                            {/* Received Requests */}
+                            {pendingBets.length > 0 && (
+                                <div className="space-y-3">
+                                    <h3 className="text-xs uppercase tracking-wider font-bold text-muted-foreground pl-1">Requests Received</h3>
+                                    {pendingBets.map(bet => {
+                                        const initiator = MOCK_PLAYERS.find(p => p.id === bet.initiatorId);
+                                        return (
+                                            <Card key={bet.id} className="overflow-hidden border-l-4 border-l-amber-400">
+                                                <div className="p-3">
+                                                    <div className="flex justify-between items-start mb-2">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold border border-slate-200">
+                                                                {initiator?.avatar}
+                                                            </div>
+                                                            <div>
+                                                                <div className="font-bold text-sm">{initiator?.name}</div>
+                                                                <div className="text-[10px] text-muted-foreground">Challenges you</div>
+                                                            </div>
+                                                        </div>
+                                                        <Badge variant="outline" className="font-mono font-bold text-emerald-600 bg-emerald-50 border-emerald-100">
+                                                            ${bet.amount}
+                                                        </Badge>
+                                                    </div>
+                                                    
+                                                    <div className="bg-slate-50 p-2 rounded-lg mb-3 flex items-center justify-between text-xs">
+                                                        <div className="flex items-center gap-2">
+                                                            {bet.type === 'hole_score' && <Flag size={14} className="text-primary" />}
+                                                            {bet.type === 'drive' && <Trophy size={14} className="text-amber-500" />}
+                                                            {bet.type === 'closest_pin' && <Target size={14} className="text-red-500" />}
+                                                            <span className="font-semibold capitalize">{bet.type.replace('_', ' ')}</span>
+                                                        </div>
+                                                        <span className="font-bold text-slate-600">Hole {bet.holeNumber}</span>
+                                                    </div>
+
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        <Button 
+                                                            size="sm" 
+                                                            variant="outline" 
+                                                            className="text-red-600 border-red-100 hover:bg-red-50 hover:text-red-700"
+                                                            onClick={() => respondToBet(bet.id, 'rejected')}
+                                                        >
+                                                            Decline
+                                                        </Button>
+                                                        <Button 
+                                                            size="sm" 
+                                                            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                                            onClick={() => respondToBet(bet.id, 'accepted')}
+                                                        >
+                                                            Accept
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            </Card>
+                                        );
+                                    })}
+                                </div>
+                            )}
+
+                            {/* Sent Requests */}
+                            {pendingSentBets.length > 0 && (
+                                <div className="space-y-3 pt-2">
+                                    <h3 className="text-xs uppercase tracking-wider font-bold text-muted-foreground pl-1">Requests Sent</h3>
+                                    {pendingSentBets.map(bet => {
+                                        const target = MOCK_PLAYERS.find(p => p.id === bet.targetId);
+                                        return (
+                                            <Card key={bet.id} className="overflow-hidden bg-muted/30">
+                                                <div className="p-3 flex items-center justify-between">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-xs font-bold border border-slate-200 opacity-70">
+                                                            {target?.avatar}
+                                                        </div>
+                                                        <div>
+                                                            <div className="font-bold text-sm text-muted-foreground">vs {target?.name}</div>
+                                                            <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                                                <span className="capitalize">{bet.type.replace('_', ' ')}</span>
+                                                                <span>•</span>
+                                                                <span>Hole {bet.holeNumber}</span>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex flex-col items-end">
+                                                        <Badge variant="outline" className="mb-1 font-mono text-xs opacity-70">${bet.amount}</Badge>
+                                                        <span className="text-[10px] text-amber-600 font-bold flex items-center">
+                                                            <Clock size={10} className="mr-1" /> Waiting
+                                                        </span>
+                                                    </div>
+                                                </div>
+                                            </Card>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </>
+                    )}
+                </TabsContent>
+
+                {/* Active Bets Tab */}
+                <TabsContent value="active" className="space-y-3">
+                    {activeBets.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-12 text-center">
+                            <div className="bg-slate-100 p-4 rounded-full mb-4">
+                                <Banknote className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-700">No Active Bets</h3>
+                            <p className="text-sm text-muted-foreground max-w-[200px]">Accepted bets will appear here until the hole is completed.</p>
+                        </div>
+                    ) : (
+                        activeBets.map(bet => {
+                            const isInitiator = bet.initiatorId === currentUser.id;
+                            const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
+                            const opponent = MOCK_PLAYERS.find(p => p.id === opponentId);
+                            
+                            return (
+                                <Card key={bet.id} className="overflow-hidden border-l-4 border-l-emerald-500 shadow-sm">
+                                    <div className="p-3">
+                                        <div className="flex justify-between items-start mb-3">
+                                            <div className="flex items-center gap-2">
+                                                <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold border border-slate-200">
+                                                    {opponent?.avatar}
+                                                </div>
+                                                <div>
+                                                    <div className="font-bold text-sm text-slate-800">vs {opponent?.name}</div>
+                                                    <div className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
+                                                        {bet.type === 'hole_score' && <Flag size={10} />}
+                                                        {bet.type === 'drive' && <Trophy size={10} />}
+                                                        {bet.type === 'closest_pin' && <Target size={10} />}
+                                                        <span className="capitalize">{bet.type.replace('_', ' ')}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="text-right">
+                                                <div className="font-black text-emerald-700 text-lg leading-none">${bet.amount}</div>
+                                                <span className="text-[9px] uppercase tracking-wider text-muted-foreground font-bold">At Stake</span>
+                                            </div>
+                                        </div>
+
+                                        <div className="bg-slate-50 rounded-lg p-2 flex items-center justify-between border border-slate-100">
+                                            <span className="text-xs font-bold text-slate-600">Hole {bet.holeNumber}</span>
+                                            <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider flex items-center gap-1">
+                                                <CheckCircle2 size={12} /> Live
+                                            </span>
+                                        </div>
+                                    </div>
+                                </Card>
+                            );
+                        })
+                    )}
+                </TabsContent>
+
+                {/* History Tab */}
+                <TabsContent value="history" className="space-y-3">
+                    {historyBets.length === 0 ? (
+                        <div className="flex flex-col items-center justify-center py-12 text-center">
+                            <div className="bg-slate-100 p-4 rounded-full mb-4">
+                                <History className="h-8 w-8 text-slate-400" />
+                            </div>
+                            <h3 className="text-lg font-bold text-slate-700">No History</h3>
+                            <p className="text-sm text-muted-foreground max-w-[200px]">Completed bets will appear here.</p>
+                        </div>
+                    ) : (
+                        historyBets.map(bet => {
+                            const isInitiator = bet.initiatorId === currentUser.id;
+                            const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
+                            const opponent = MOCK_PLAYERS.find(p => p.id === opponentId);
+                            
+                            // Determine outcome
+                            let outcome = 'tie';
+                            let outcomeColor = 'text-slate-500';
+                            let outcomeBg = 'bg-slate-100';
+                            
+                            if (bet.winnerId) {
+                                if (bet.winnerId === currentUser.id) {
+                                    outcome = 'won';
+                                    outcomeColor = 'text-emerald-600';
+                                    outcomeBg = 'bg-emerald-50';
+                                } else {
+                                    outcome = 'lost';
+                                    outcomeColor = 'text-red-600';
+                                    outcomeBg = 'bg-red-50';
+                                }
+                            }
+
+                            if (bet.status === 'rejected') {
+                                outcome = 'rejected';
+                                outcomeColor = 'text-slate-400';
+                                outcomeBg = 'bg-slate-50';
+                            }
+                            
+                            return (
+                                <Card key={bet.id} className="overflow-hidden opacity-80 hover:opacity-100 transition-opacity">
+                                    <div className="p-3 flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold border border-slate-200 grayscale">
+                                                {opponent?.avatar}
+                                            </div>
+                                            <div>
+                                                <div className="font-bold text-sm text-slate-700">vs {opponent?.name}</div>
+                                                <div className="text-[10px] text-muted-foreground flex items-center gap-1">
+                                                    <span className="capitalize">{bet.type.replace('_', ' ')}</span>
+                                                    <span>•</span>
+                                                    <span>Hole {bet.holeNumber}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <div className="flex flex-col items-end">
+                                            <Badge variant="outline" className={cn("mb-1 font-bold border-0", outcomeBg, outcomeColor)}>
+                                                {outcome === 'won' && `+$${bet.amount}`}
+                                                {outcome === 'lost' && `-$${bet.amount}`}
+                                                {outcome === 'tie' && `push`}
+                                                {outcome === 'rejected' && `declined`}
+                                            </Badge>
+                                            <span className="text-[9px] uppercase text-muted-foreground font-medium">{new Date(bet.createdAt).toLocaleDateString()}</span>
+                                        </div>
+                                    </div>
+                                </Card>
+                            );
+                        })
+                    )}
+                </TabsContent>
+            </Tabs>
+        </div>
+      </div>
+    </Layout>
+  );
+}
