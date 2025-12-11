@@ -342,7 +342,7 @@ export default function RoundSetup() {
                                                         <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
                                                             {p.avatar}
                                                         </div>
-                                                        <span className="text-sm font-medium">{p.name}</span>
+                                                        <span className="text-sm font-medium">{p.username || p.name}</span>
                                                     </div>
                                                     
                                                     {/* Only show 1/2 if it's a team game */}
@@ -510,7 +510,7 @@ export default function RoundSetup() {
                                                                     <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
                                                                         {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
                                                                     </div>
-                                                                    <span className="text-sm font-medium">{player.name}</span>
+                                                                    <span className="text-sm font-medium">{player.username || player.name}</span>
                                                                 </div>
                                                             );
                                                         })}

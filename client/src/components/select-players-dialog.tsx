@@ -73,8 +73,7 @@ export function SelectPlayersContent({
                                     <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
                                         {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
                                     </div>
-                                    <span className="text-sm font-medium">{player.name}</span>
-                                    {player.username && <span className="text-xs text-muted-foreground ml-1">{player.username}</span>}
+                                    <span className="text-sm font-medium">{player.username || player.name}</span>
                                 </div>
                             );
                         })}
@@ -97,8 +96,7 @@ export function SelectPlayersContent({
                                 <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
                                     {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
                                 </div>
-                                <span className="text-sm font-medium">{player.name}</span>
-                                {player.username && <span className="text-xs text-muted-foreground ml-1">{player.username}</span>}
+                                <span className="text-sm font-medium">{player.username || player.name}</span>
                             </div>
                         );
                     })}

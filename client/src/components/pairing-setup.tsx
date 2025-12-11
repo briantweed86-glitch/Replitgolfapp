@@ -278,7 +278,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
                                             disabled={isDisabled}
                                             className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
                                         >
-                                            {p.name}
+                                            {p.username || p.name}
                                         </SelectItem>
                                     );
                                 })}
@@ -320,7 +320,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
                                             disabled={isDisabled}
                                             className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
                                         >
-                                            {p.name}
+                                            {p.username || p.name}
                                         </SelectItem>
                                     );
                                 })}
@@ -382,7 +382,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
                                             disabled={isDisabled}
                                             className="text-red-700 focus:text-red-800 focus:bg-red-50"
                                         >
-                                            {p.name}
+                                            {p.username || p.name}
                                         </SelectItem>
                                     );
                                 })}
@@ -424,7 +424,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
                                             disabled={isDisabled}
                                             className="text-red-700 focus:text-red-800 focus:bg-red-50"
                                         >
-                                            {p.name}
+                                            {p.username || p.name}
                                         </SelectItem>
                                     );
                                 })}
