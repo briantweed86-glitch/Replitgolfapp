@@ -47,6 +47,8 @@ export default function Bets() {
 
   const [activeTab, setActiveTab] = useState('active');
   const [isPlaceBetOpen, setIsPlaceBetOpen] = useState(false);
+  const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
+  const [selectedDepositAmount, setSelectedDepositAmount] = useState<number | null>(null);
   
   // New Bet State
   const [betAmount, setBetAmount] = useState('5');
@@ -254,7 +256,10 @@ export default function Bets() {
                </DialogContent>
              </Dialog>
              
-             <Dialog>
+             <Dialog open={isAddFundsOpen} onOpenChange={(open) => {
+               setIsAddFundsOpen(open);
+               if (!open) setSelectedDepositAmount(null);
+             }}>
                <DialogTrigger asChild>
                  <Button variant="outline" className="flex-1 font-bold border-slate-300 text-slate-700">
                      <Wallet className="mr-2 h-4 w-4" /> Add Funds
@@ -262,24 +267,58 @@ export default function Bets() {
                </DialogTrigger>
                <DialogContent className="max-w-sm">
                  <DialogHeader>
-                   <DialogTitle>Add Funds</DialogTitle>
-                   <DialogDescription>Select an amount to deposit into your wallet.</DialogDescription>
+                   <DialogTitle>{selectedDepositAmount ? 'Confirm Deposit' : 'Add Funds'}</DialogTitle>
+                   <DialogDescription>
+                     {selectedDepositAmount 
+                       ? 'Please confirm the amount you wish to add.' 
+                       : 'Select an amount to deposit into your wallet.'}
+                   </DialogDescription>
                  </DialogHeader>
-                 <div className="grid grid-cols-2 gap-3 py-4">
-                    {[5, 10, 20, 50, 100].map(amount => (
-                      <Button
-                        key={amount}
-                        variant="outline"
-                        className="font-bold text-lg h-16 border-emerald-100 bg-emerald-50/50 hover:bg-emerald-100 hover:text-emerald-700 hover:border-emerald-200"
-                        onClick={() => {
-                          requestDeposit(currentUser.id, amount);
-                          toast.success(`Request to add $${amount} sent!`);
-                        }}
-                      >
-                        ${amount}
-                      </Button>
-                    ))}
-                 </div>
+                 
+                 {!selectedDepositAmount ? (
+                   <div className="grid grid-cols-2 gap-3 py-4">
+                      {[5, 10, 20, 50, 100].map(amount => (
+                        <Button
+                          key={amount}
+                          variant="outline"
+                          className="font-bold text-lg h-16 border-emerald-100 bg-emerald-50/50 hover:bg-emerald-100 hover:text-emerald-700 hover:border-emerald-200"
+                          onClick={() => setSelectedDepositAmount(amount)}
+                        >
+                          ${amount}
+                        </Button>
+                      ))}
+                   </div>
+                 ) : (
+                   <div className="py-4 space-y-6">
+                     <div className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-xl border border-slate-100">
+                       <span className="text-sm text-slate-500 font-medium mb-1">Deposit Amount</span>
+                       <span className="text-4xl font-black text-emerald-600">${selectedDepositAmount}</span>
+                     </div>
+                     
+                     <div className="flex gap-3">
+                       <Button 
+                         variant="outline" 
+                         className="flex-1" 
+                         onClick={() => setSelectedDepositAmount(null)}
+                       >
+                         Back
+                       </Button>
+                       <Button 
+                         className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                         onClick={() => {
+                           if (selectedDepositAmount) {
+                             requestDeposit(currentUser.id, selectedDepositAmount);
+                             toast.success(`Successfully added $${selectedDepositAmount} to your wallet!`);
+                             setIsAddFundsOpen(false);
+                             setSelectedDepositAmount(null);
+                           }
+                         }}
+                       >
+                         Confirm
+                       </Button>
+                     </div>
+                   </div>
+                 )}
                </DialogContent>
              </Dialog>
           </div>
