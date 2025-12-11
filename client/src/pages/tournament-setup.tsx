@@ -107,7 +107,7 @@ function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign,
                             size="sm" 
                             className="h-6 px-2 text-[10px] font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground gap-1"
                         >
-                            Assign <span className="opacity-50">▼</span>
+                            Team <span className="opacity-50">▼</span>
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">
