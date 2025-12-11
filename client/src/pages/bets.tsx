@@ -244,8 +244,9 @@ export default function Bets() {
                     {/* Hole Selection */}
                     <div className="space-y-3">
                         <div className="flex items-center gap-2">
-                            <RadioGroup value={selectedHole === 0 ? "round" : "hole"} onValueChange={(val) => {
+                            <RadioGroup value={selectedHole === 0 ? "round" : (selectedHole === -1 ? "tournament" : "hole")} onValueChange={(val) => {
                                 if (val === "round") setSelectedHole(0);
+                                else if (val === "tournament") setSelectedHole(-1);
                                 else setSelectedHole(1);
                             }} className="flex gap-4">
                                 <div className="flex items-center space-x-2">
@@ -256,9 +257,13 @@ export default function Bets() {
                                     <RadioGroupItem value="hole" id="scope-hole" />
                                     <Label htmlFor="scope-hole" className="font-bold">Hole Number</Label>
                                 </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="tournament" id="scope-tournament" />
+                                    <Label htmlFor="scope-tournament" className="font-bold">Tournament</Label>
+                                </div>
                             </RadioGroup>
                         </div>
-                        {selectedHole !== 0 && (
+                        {selectedHole > 0 && (
                             <Select
                                 value={selectedHole.toString()}
                                 onValueChange={(val) => setSelectedHole(parseInt(val))}
