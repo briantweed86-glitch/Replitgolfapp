@@ -429,6 +429,24 @@ export default function TournamentSetup() {
     setTeams(updatedTeams);
   };
 
+  const handleAddTeam = () => {
+    const newTeamId = `t${teams.length + 1}`;
+    const newTeam = {
+      id: newTeamId,
+      name: `Team ${teams.length + 1}`,
+      playerIds: []
+    };
+    
+    // Update local dnd items state
+    setItems(prev => ({
+        ...prev,
+        [newTeamId]: []
+    }));
+    
+    // Update context
+    setTeams([...teams, newTeam]);
+  };
+
   const handleClearTeams = () => {
       // Clear teams but KEEP current user in pool
       // Actually, per "require add", maybe we clear everything except current user?
@@ -600,7 +618,7 @@ export default function TournamentSetup() {
           </div>
 
           {/* Teams Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-24">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
             {teams.map((team, index) => (
               <DroppableContainer
                 key={team.id}
@@ -612,13 +630,38 @@ export default function TournamentSetup() {
                     "border-border shadow-sm transition-all h-full flex flex-col hover:shadow-md"
                 )}>
                   <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                    <Input 
-                      value={team.name} 
-                      onChange={(e) => updateTeamName(team.id, e.target.value)}
-                      placeholder="Team Name"
-                      className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
-                    />
-                    <Badge variant="secondary" className="bg-secondary text-primary">
+                    <div className="flex items-center w-full gap-2">
+                        <Input 
+                          value={team.name} 
+                          onChange={(e) => updateTeamName(team.id, e.target.value)}
+                          placeholder="Team Name"
+                          className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
+                        />
+                        {/* Allow deleting extra teams (beyond initial 2) */}
+                        {index >= 2 && (
+                            <Button 
+                                variant="ghost" 
+                                size="icon" 
+                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                                onClick={() => {
+                                    // Move players back to pool first
+                                    const teamPlayers = items[team.id] || [];
+                                    setItems(prev => {
+                                        const next = { ...prev };
+                                        delete next[team.id];
+                                        next.pool = [...prev.pool, ...teamPlayers];
+                                        return next;
+                                    });
+                                    
+                                    // Remove team
+                                    setTeams(teams.filter(t => t.id !== team.id));
+                                }}
+                            >
+                                <Trash2 size={14} />
+                            </Button>
+                        )}
+                    </div>
+                    <Badge variant="secondary" className="bg-secondary text-primary whitespace-nowrap ml-2">
                       {items[team.id]?.length}/4
                     </Badge>
                   </CardHeader>
@@ -645,6 +688,16 @@ export default function TournamentSetup() {
                 </Card>
               </DroppableContainer>
             ))}
+          </div>
+          
+          <div className="flex justify-center mb-24">
+              <Button 
+                variant="outline" 
+                className="gap-2 border-dashed border-2 w-full md:w-auto min-w-[200px]"
+                onClick={handleAddTeam}
+              >
+                <Plus size={16} /> Add Team
+              </Button>
           </div>
           
           {/* Next Button */}
