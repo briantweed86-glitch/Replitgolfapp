@@ -87,7 +87,7 @@ function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign 
           {player.avatar}
         </div>
         <div>
-          <p className="font-bold text-sm leading-tight">{player.name}</p>
+          <p className="font-bold text-sm leading-tight">{player.username || player.name}</p>
         </div>
       </div>
       
