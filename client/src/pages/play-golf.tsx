@@ -1,11 +1,12 @@
 import React from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X } from 'lucide-react';
+import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import { toast } from 'sonner';
+import { format } from 'date-fns';
 import {
   Dialog,
   DialogContent,
@@ -14,6 +15,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function PlayGolf() {
   const [, setLocation] = useLocation();
@@ -25,7 +28,8 @@ export default function PlayGolf() {
     activeRoundId,
     invitations,
     respondToInvitation,
-    setActiveRoundId
+    setActiveRoundId,
+    roundHistory
   } = useData();
   const { currentUser } = useUser();
 
@@ -38,6 +42,10 @@ export default function PlayGolf() {
       // Must be active round and pending for current user
       return roundStatus[roundId] === 'active' && invitations[roundId]?.[currentUser.id] === 'pending';
   });
+
+  // Get User History
+  const userHistory = roundHistory[currentUser.id] || [];
+  const sortedHistory = [...userHistory].sort((a, b) => b.date - a.date);
 
   const handleAcceptInvite = (roundId: string) => {
       respondToInvitation(roundId, currentUser.id, 'accepted');
@@ -71,7 +79,7 @@ export default function PlayGolf() {
 
   return (
     <Layout>
-      <div className="p-6">
+      <div className="p-6 pb-24">
         <h1 className="text-2xl font-bold mb-6">Starter</h1>
         
         {/* Invitations Section */}
@@ -82,11 +90,6 @@ export default function PlayGolf() {
                     Pending Invites
                 </h2>
                 {pendingInvites.map(roundId => {
-                    // For mockup purposes, assuming roundId matches one of our mock rounds or we'd need to lookup round details
-                    // In real app, invitations would have full round details.
-                    // Let's assume MOCK_ROUNDS has it or try to fallback.
-                    // For now, let's just show a generic "Game Invitation" card
-                    
                     return (
                         <div key={roundId} className="bg-card border border-border p-4 rounded-xl shadow-sm animate-in slide-in-from-top-2">
                             <div className="flex justify-between items-start mb-4">
@@ -118,7 +121,90 @@ export default function PlayGolf() {
             </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 mt-6">
+        {/* Current & Past Events Section */}
+        <div className="mb-8">
+            <h2 className="text-lg font-bold text-muted-foreground flex items-center gap-2 mb-4">
+                <Calendar className="h-5 w-5" />
+                Your Events
+            </h2>
+            
+            <div className="space-y-3">
+                {/* Active Tournament Card */}
+                {isTournamentActive && (
+                    <Card className="border-l-4 border-l-amber-500 overflow-hidden cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setLocation('/scorecard')}>
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-amber-100 flex items-center justify-center text-amber-600">
+                                    <Trophy size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold">Active Tournament</h3>
+                                    <p className="text-xs text-amber-600 font-medium flex items-center gap-1">
+                                        <Clock size={12} /> In Progress
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight size={16} className="text-muted-foreground" />
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Active Round Card */}
+                {isRoundActive && (
+                    <Card className="border-l-4 border-l-green-500 overflow-hidden cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setLocation('/scorecard')}>
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                                    <Flag size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold">Active Round</h3>
+                                    <p className="text-xs text-green-600 font-medium flex items-center gap-1">
+                                        <Clock size={12} /> In Progress
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight size={16} className="text-muted-foreground" />
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Past Rounds */}
+                {sortedHistory.length > 0 ? (
+                    sortedHistory.map((round, index) => (
+                        <Card key={`${round.roundId}-${index}`} className="overflow-hidden hover:bg-accent/50 transition-colors">
+                            <CardContent className="p-4 flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="h-10 w-10 rounded-full bg-secondary flex items-center justify-center text-muted-foreground">
+                                        <CheckCircle size={20} />
+                                    </div>
+                                    <div>
+                                        <h3 className="font-bold">{round.courseName}</h3>
+                                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                                            <span>{format(round.date, 'MMM d, yyyy')}</span>
+                                            <span>•</span>
+                                            <span>Score: <span className="font-bold text-foreground">{round.totalScore}</span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <Button variant="ghost" size="icon" className="h-8 w-8">
+                                    <ChevronRight size={16} />
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    ))
+                ) : (
+                    !isTournamentActive && !isRoundActive && (
+                        <div className="text-center p-6 border-2 border-dashed border-border rounded-xl">
+                            <p className="text-sm text-muted-foreground">No recent activity</p>
+                        </div>
+                    )
+                )}
+            </div>
+        </div>
+
+        <h2 className="text-lg font-bold text-muted-foreground mb-4">Start New</h2>
+        <div className="grid grid-cols-1 gap-6">
             {/* Round Section */}
             {isTournamentActive ? (
                 <Dialog>
