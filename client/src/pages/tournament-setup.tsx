@@ -46,16 +46,25 @@ import { SelectPlayersContent } from '@/components/select-players-dialog';
 
 import { toast } from 'sonner';
 
-// --- Draggable Player Component ---
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
 interface DraggablePlayerProps {
   player: Player;
   id: string;
   disabled?: boolean;
-  onQuickAssign?: (teamIndex: number) => void;
+  onQuickAssign?: (teamId: string) => void;
   showQuickAssign?: boolean;
+  teams?: { id: string; name: string }[];
 }
 
-function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign }: DraggablePlayerProps) {
+function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign, teams }: DraggablePlayerProps) {
   const {
     attributes,
     listeners,
@@ -92,18 +101,28 @@ function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign 
       </div>
       
       <div className="flex items-center gap-2">
-        {showQuickAssign && onQuickAssign && (
-            <div className="flex gap-1 mr-1" onPointerDown={(e) => e.stopPropagation()}>
-                <button 
-                    className="w-6 h-6 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground text-xs font-bold border transition-colors"
-                    onClick={() => onQuickAssign(0)}
-                    title="Assign to Team 1"
-                >1</button>
-                <button 
-                    className="w-6 h-6 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground text-xs font-bold border transition-colors"
-                    onClick={() => onQuickAssign(1)}
-                    title="Assign to Team 2"
-                >2</button>
+        {showQuickAssign && onQuickAssign && teams && (
+            <div className="mr-1" onPointerDown={(e) => e.stopPropagation()}>
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 px-2 text-[10px] font-medium border border-input bg-background hover:bg-accent hover:text-accent-foreground gap-1"
+                        >
+                            Assign <span className="opacity-50">▼</span>
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                        <DropdownMenuLabel>Move to...</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        {teams.map((team) => (
+                            <DropdownMenuItem key={team.id} onClick={() => onQuickAssign(team.id)}>
+                                {team.name}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
             </div>
         )}
         {!disabled && <GripVertical size={16} className="text-muted-foreground/50 group-hover:text-primary/50" />}
@@ -205,9 +224,7 @@ export default function TournamentSetup() {
     return Object.keys(items).find((key) => items[key].includes(id));
   };
 
-  const handleQuickAssign = (playerId: string, teamIndex: number) => {
-      if (teamIndex >= teams.length) return;
-      const targetTeamId = teams[teamIndex].id;
+  const handleQuickAssign = (playerId: string, targetTeamId: string) => {
       
       // Find where player is currently (should be pool, but could be other team)
       const currentContainer = findContainer(playerId);
@@ -499,7 +516,8 @@ export default function TournamentSetup() {
                             id={playerId} 
                             player={player} 
                             showQuickAssign={true}
-                            onQuickAssign={(idx) => handleQuickAssign(playerId, idx)}
+                            teams={teams}
+                            onQuickAssign={(teamId) => handleQuickAssign(playerId, teamId)}
                         />
                     );
                   })}
