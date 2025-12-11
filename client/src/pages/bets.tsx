@@ -392,8 +392,8 @@ export default function Bets() {
                 <TabsList className="grid w-full grid-cols-3 mb-4 bg-white p-1 border border-border rounded-xl">
                     <TabsTrigger value="pending" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white font-bold text-xs">
                         Pending
-                        {pendingBets.length > 0 && (
-                            <span className="ml-1.5 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{pendingBets.length}</span>
+                        {(pendingBets.length + pendingSentBets.length) > 0 && (
+                            <span className="ml-1.5 bg-red-500 text-white text-[9px] px-1.5 py-0.5 rounded-full">{pendingBets.length + pendingSentBets.length}</span>
                         )}
                     </TabsTrigger>
                     <TabsTrigger value="active" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white font-bold text-xs">
