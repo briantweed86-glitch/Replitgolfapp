@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -21,6 +21,10 @@ import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { PairingSetup } from '@/components/pairing-setup';
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format } from "date-fns";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
@@ -281,6 +285,75 @@ export default function TournamentRounds() {
         </div>
         
         <div className="space-y-4">
+            {/* Tournament Info Card */}
+            <div className="p-6 bg-card rounded-xl border shadow-sm transition-all duration-300">
+                <div className="space-y-4">
+                    <h2 className="text-lg font-bold flex items-center gap-2">
+                        <Trophy className="h-5 w-5 text-amber-500" />
+                        Event Details
+                    </h2>
+                    
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <Input 
+                            placeholder="Tournament Name" 
+                            value={tournamentSetup.eventName || ''} 
+                            onChange={(e) => updateSetup({ eventName: e.target.value })}
+                            className="bg-background"
+                        />
+                        
+                        <div className="grid grid-cols-2 gap-2">
+                            {/* Start Date */}
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left font-normal bg-background px-3",
+                                            !tournamentSetup.startDate && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <CalendarDays size={16} className="mr-2" />
+                                        {tournamentSetup.startDate ? format(tournamentSetup.startDate, "MMM d") : <span>Start</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <CalendarComponent
+                                        mode="single"
+                                        selected={tournamentSetup.startDate}
+                                        onSelect={(date) => updateSetup({ startDate: date })}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
+
+                            {/* End Date */}
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left font-normal bg-background px-3",
+                                            !tournamentSetup.endDate && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <CalendarDays size={16} className="mr-2" />
+                                        {tournamentSetup.endDate ? format(tournamentSetup.endDate, "MMM d") : <span>End</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <CalendarComponent
+                                        mode="single"
+                                        selected={tournamentSetup.endDate}
+                                        onSelect={(date) => updateSetup({ endDate: date })}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             {/* Number of Rounds Card */}
             <div className="p-6 bg-card rounded-xl border shadow-sm transition-all duration-300">
                 <div className="flex items-center justify-between">

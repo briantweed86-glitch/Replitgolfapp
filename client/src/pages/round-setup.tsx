@@ -11,7 +11,8 @@ import {
   ChevronUp, 
   Users, 
   Check,
-  Trophy 
+  Trophy,
+  Calendar
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
@@ -25,6 +26,10 @@ import { useData } from '@/lib/dataContext';
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format } from "date-fns";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -92,6 +97,10 @@ export default function RoundSetup() {
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
   const [isMatchupDialogOpen, setIsMatchupDialogOpen] = useState(false);
+  
+  // New State for Event Name and Date
+  const [eventName, setEventName] = useState("");
+  const [eventDate, setEventDate] = useState<Date | undefined>(new Date());
   
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
@@ -247,6 +256,38 @@ export default function RoundSetup() {
                     
                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                         <div className="w-full space-y-3">
+                            
+                            {/* Event Name */}
+                            <Input 
+                                placeholder="Event Name (Optional)" 
+                                value={eventName} 
+                                onChange={(e) => setEventName(e.target.value)}
+                                className="bg-background"
+                            />
+                            
+                            {/* Date Picker */}
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left font-normal bg-background",
+                                            !eventDate && "text-muted-foreground"
+                                        )}
+                                    >
+                                        <Calendar size={16} className="mr-2" />
+                                        {eventDate ? format(eventDate, "PPP") : <span>Pick a date</span>}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0">
+                                    <CalendarComponent
+                                        mode="single"
+                                        selected={eventDate}
+                                        onSelect={setEventDate}
+                                        initialFocus
+                                    />
+                                </PopoverContent>
+                            </Popover>
 
                             {/* Select Players Button (Always Visible) */}
                             <Dialog open={isPlayerDialogOpen} onOpenChange={setIsPlayerDialogOpen}>

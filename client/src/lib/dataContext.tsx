@@ -132,6 +132,9 @@ export interface TournamentSetup {
   expandedMiniGames: Record<string, boolean>;
   roundMiniGamesExpanded: Record<number, boolean>;
   status: 'setup' | 'active' | 'completed';
+  eventName?: string;
+  startDate?: Date;
+  endDate?: Date;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -190,7 +193,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     selectedParticipants: {},
     expandedMiniGames: {},
     roundMiniGamesExpanded: {},
-    status: 'setup'
+    status: 'setup',
+    eventName: '',
+    startDate: undefined,
+    endDate: undefined
   });
   
   // Mini Game Settings
