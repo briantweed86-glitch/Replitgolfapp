@@ -149,66 +149,60 @@ export default function Bets() {
                         <RadioGroup 
                             value={selectedBetType} 
                             onValueChange={(val) => setSelectedBetType(val as BetType)}
-                            className="grid grid-cols-2 gap-2"
+                            className="grid grid-cols-3 gap-1.5"
                         >
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
                                 selectedBetType === 'hole_score' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('hole_score')}>
                                 <RadioGroupItem value="hole_score" id="type-score" className="sr-only" />
-                                <Flag className="mb-2 h-6 w-6 text-primary" />
-                                <span className="text-sm font-bold">Hole Score</span>
-                                <span className="text-[10px] text-muted-foreground">Low score wins</span>
+                                <Flag className="mb-1 h-5 w-5 text-primary" />
+                                <span className="text-[10px] font-bold text-center leading-none">Hole Score</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
                                 selectedBetType === 'drive' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('drive')}>
                                 <RadioGroupItem value="drive" id="type-drive" className="sr-only" />
-                                <Trophy className="mb-2 h-6 w-6 text-amber-500" />
-                                <span className="text-sm font-bold">Longest Drive</span>
-                                <span className="text-[10px] text-muted-foreground">Par 5s only</span>
+                                <Trophy className="mb-1 h-5 w-5 text-amber-500" />
+                                <span className="text-[10px] font-bold text-center leading-none">Long Drive</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
                                 selectedBetType === 'closest_pin' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('closest_pin')}>
                                 <RadioGroupItem value="closest_pin" id="type-pin" className="sr-only" />
-                                <Target className="mb-2 h-6 w-6 text-red-500" />
-                                <span className="text-sm font-bold">Closest to Pin</span>
-                                <span className="text-[10px] text-muted-foreground">Par 3s only</span>
+                                <Target className="mb-1 h-5 w-5 text-red-500" />
+                                <span className="text-[10px] font-bold text-center leading-none">Closest Pin</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
                                 selectedBetType === 'birdie' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('birdie')}>
                                 <RadioGroupItem value="birdie" id="type-birdie" className="sr-only" />
-                                <Zap className="mb-2 h-6 w-6 text-yellow-500" />
-                                <span className="text-sm font-bold">Birdie</span>
-                                <span className="text-[10px] text-muted-foreground">Bet on Birdie</span>
+                                <Zap className="mb-1 h-5 w-5 text-yellow-500" />
+                                <span className="text-[10px] font-bold text-center leading-none">Birdie</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
                                 selectedBetType === 'par' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('par')}>
                                 <RadioGroupItem value="par" id="type-par" className="sr-only" />
-                                <Shield className="mb-2 h-6 w-6 text-blue-500" />
-                                <span className="text-sm font-bold">Par</span>
-                                <span className="text-[10px] text-muted-foreground">Bet on Par</span>
+                                <Shield className="mb-1 h-5 w-5 text-blue-500" />
+                                <span className="text-[10px] font-bold text-center leading-none">Par</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
                                 selectedBetType === 'green' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('green')}>
                                 <RadioGroupItem value="green" id="type-green" className="sr-only" />
-                                <MapPin className="mb-2 h-6 w-6 text-emerald-500" />
-                                <span className="text-sm font-bold">Green</span>
-                                <span className="text-[10px] text-muted-foreground">Hit Green in Reg</span>
+                                <MapPin className="mb-1 h-5 w-5 text-emerald-500" />
+                                <span className="text-[10px] font-bold text-center leading-none">Green</span>
                             </div>
                         </RadioGroup>
                     </div>
