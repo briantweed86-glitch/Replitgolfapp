@@ -255,7 +255,7 @@ export default function Bets() {
                                 </div>
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="hole" id="scope-hole" />
-                                    <Label htmlFor="scope-hole" className="font-bold">Hole Number</Label>
+                                    <Label htmlFor="scope-hole" className="font-bold">Hole</Label>
                                 </div>
                                 <div className="flex items-center space-x-2">
                                     <RadioGroupItem value="tournament" id="scope-tournament" />
