@@ -32,6 +32,7 @@ import {
   Shield,
   MapPin
 } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_PLAYERS } from '@/lib/mockData';
 import { cn } from '@/lib/utils';
 
@@ -243,14 +244,21 @@ export default function Bets() {
                     {/* Hole Selection */}
                     <div className="space-y-3">
                         <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Number</Label>
-                        <Input 
-                            type="number" 
-                            min={1} 
-                            max={18} 
-                            value={selectedHole} 
-                            onChange={(e) => setSelectedHole(parseInt(e.target.value))}
-                            className="font-bold"
-                        />
+                        <Select
+                            value={selectedHole.toString()}
+                            onValueChange={(val) => setSelectedHole(parseInt(val))}
+                        >
+                            <SelectTrigger className="font-bold">
+                                <SelectValue placeholder="Select hole" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
+                                    <SelectItem key={hole} value={hole.toString()} className="font-bold">
+                                        Hole {hole}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
                     </div>
 
                     {/* Opponents */}
