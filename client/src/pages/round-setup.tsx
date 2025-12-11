@@ -12,7 +12,8 @@ import {
   Users, 
   Check,
   Trophy,
-  Calendar
+  Calendar,
+  CalendarDays
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
@@ -101,6 +102,7 @@ export default function RoundSetup() {
   // New State for Event Name and Date
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState<Date | undefined>(new Date());
+  const [eventEndDate, setEventEndDate] = useState<Date | undefined>(new Date());
   
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
@@ -265,29 +267,56 @@ export default function RoundSetup() {
                                 className="bg-background"
                             />
                             
-                            {/* Date Picker */}
-                            <Popover>
-                                <PopoverTrigger asChild>
-                                    <Button
-                                        variant={"outline"}
-                                        className={cn(
-                                            "w-full justify-start text-left font-normal bg-background",
-                                            !eventDate && "text-muted-foreground"
-                                        )}
-                                    >
-                                        <Calendar size={16} className="mr-2" />
-                                        {eventDate ? format(eventDate, "PPP") : <span>Pick a date</span>}
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0">
-                                    <CalendarComponent
-                                        mode="single"
-                                        selected={eventDate}
-                                        onSelect={setEventDate}
-                                        initialFocus
-                                    />
-                                </PopoverContent>
-                            </Popover>
+                            {/* Date Pickers */}
+                            <div className="grid grid-cols-2 gap-2">
+                                {/* Start Date */}
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                                "w-full justify-start text-left font-normal bg-background px-3",
+                                                !eventDate && "text-muted-foreground"
+                                            )}
+                                        >
+                                            <CalendarDays size={16} className="mr-2" />
+                                            {eventDate ? format(eventDate, "MMM d") : <span>Start</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <CalendarComponent
+                                            mode="single"
+                                            selected={eventDate}
+                                            onSelect={setEventDate}
+                                            initialFocus
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+
+                                {/* End Date */}
+                                <Popover>
+                                    <PopoverTrigger asChild>
+                                        <Button
+                                            variant={"outline"}
+                                            className={cn(
+                                                "w-full justify-start text-left font-normal bg-background px-3",
+                                                !eventEndDate && "text-muted-foreground"
+                                            )}
+                                        >
+                                            <CalendarDays size={16} className="mr-2" />
+                                            {eventEndDate ? format(eventEndDate, "MMM d") : <span>End</span>}
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-auto p-0">
+                                        <CalendarComponent
+                                            mode="single"
+                                            selected={eventEndDate}
+                                            onSelect={setEventEndDate}
+                                            initialFocus
+                                        />
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
 
                             {/* Select Players Button (Always Visible) */}
                             <Dialog open={isPlayerDialogOpen} onOpenChange={setIsPlayerDialogOpen}>
