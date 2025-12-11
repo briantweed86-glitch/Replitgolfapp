@@ -13,7 +13,8 @@ import {
   Check,
   Trophy,
   Calendar,
-  CalendarDays
+  CalendarDays,
+  Clock
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
@@ -103,6 +104,8 @@ export default function RoundSetup() {
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState<Date | undefined>(new Date());
   const [eventEndDate, setEventEndDate] = useState<Date | undefined>(new Date());
+  const [teeTime, setTeeTime] = useState("");
+  const [teeTimeAmPm, setTeeTimeAmPm] = useState("AM");
   
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
@@ -316,6 +319,28 @@ export default function RoundSetup() {
                                         />
                                     </PopoverContent>
                                 </Popover>
+                            </div>
+
+                            {/* Tee Time */}
+                            <div className="flex gap-2">
+                                <div className="relative flex-1">
+                                    <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                                    <Input 
+                                        placeholder="Tee Time (e.g. 8:00)" 
+                                        value={teeTime} 
+                                        onChange={(e) => setTeeTime(e.target.value)}
+                                        className="bg-background pl-9"
+                                    />
+                                </div>
+                                <Select value={teeTimeAmPm} onValueChange={setTeeTimeAmPm}>
+                                    <SelectTrigger className="w-[80px] bg-background">
+                                        <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="AM">AM</SelectItem>
+                                        <SelectItem value="PM">PM</SelectItem>
+                                    </SelectContent>
+                                </Select>
                             </div>
 
                             {/* Select Players Button (Always Visible) */}
