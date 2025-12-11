@@ -27,7 +27,10 @@ import {
   AlertCircle,
   Banknote,
   Wallet,
-  Clock
+  Clock,
+  Zap,
+  Shield,
+  MapPin
 } from 'lucide-react';
 import { MOCK_PLAYERS } from '@/lib/mockData';
 import { cn } from '@/lib/utils';
@@ -176,6 +179,36 @@ export default function Bets() {
                                 <Target className="mb-2 h-6 w-6 text-red-500" />
                                 <span className="text-sm font-bold">Closest to Pin</span>
                                 <span className="text-[10px] text-muted-foreground">Par 3s only</span>
+                            </div>
+
+                            <div className={cn(
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                selectedBetType === 'birdie' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
+                            )} onClick={() => setSelectedBetType('birdie')}>
+                                <RadioGroupItem value="birdie" id="type-birdie" className="sr-only" />
+                                <Zap className="mb-2 h-6 w-6 text-yellow-500" />
+                                <span className="text-sm font-bold">Birdie</span>
+                                <span className="text-[10px] text-muted-foreground">Bet on Birdie</span>
+                            </div>
+
+                            <div className={cn(
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                selectedBetType === 'par' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
+                            )} onClick={() => setSelectedBetType('par')}>
+                                <RadioGroupItem value="par" id="type-par" className="sr-only" />
+                                <Shield className="mb-2 h-6 w-6 text-blue-500" />
+                                <span className="text-sm font-bold">Par</span>
+                                <span className="text-[10px] text-muted-foreground">Bet on Par</span>
+                            </div>
+
+                            <div className={cn(
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
+                                selectedBetType === 'green' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
+                            )} onClick={() => setSelectedBetType('green')}>
+                                <RadioGroupItem value="green" id="type-green" className="sr-only" />
+                                <MapPin className="mb-2 h-6 w-6 text-emerald-500" />
+                                <span className="text-sm font-bold">Green</span>
+                                <span className="text-[10px] text-muted-foreground">Hit Green in Reg</span>
                             </div>
                         </RadioGroup>
                     </div>

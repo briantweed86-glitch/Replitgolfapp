@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match } from './mockData';
 
-export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random';
+export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
 
 export interface Bet {
   id: string;
