@@ -149,60 +149,66 @@ export default function Bets() {
                         <RadioGroup 
                             value={selectedBetType} 
                             onValueChange={(val) => setSelectedBetType(val as BetType)}
-                            className="grid grid-cols-3 gap-1.5"
+                            className="grid grid-cols-2 gap-2"
                         >
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
                                 selectedBetType === 'hole_score' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('hole_score')}>
                                 <RadioGroupItem value="hole_score" id="type-score" className="sr-only" />
-                                <Flag className="mb-1 h-5 w-5 text-primary" />
-                                <span className="text-[10px] font-bold text-center leading-none">Hole Score</span>
+                                <Flag className="mb-2 h-6 w-6 text-primary" />
+                                <span className="text-sm font-bold">Hole Score</span>
+                                <span className="text-[10px] text-muted-foreground">Low score wins</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
                                 selectedBetType === 'drive' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('drive')}>
                                 <RadioGroupItem value="drive" id="type-drive" className="sr-only" />
-                                <Trophy className="mb-1 h-5 w-5 text-amber-500" />
-                                <span className="text-[10px] font-bold text-center leading-none">Long Drive</span>
+                                <Trophy className="mb-2 h-6 w-6 text-amber-500" />
+                                <span className="text-sm font-bold">Longest Drive</span>
+                                <span className="text-[10px] text-muted-foreground">Par 5s only</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
                                 selectedBetType === 'closest_pin' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('closest_pin')}>
                                 <RadioGroupItem value="closest_pin" id="type-pin" className="sr-only" />
-                                <Target className="mb-1 h-5 w-5 text-red-500" />
-                                <span className="text-[10px] font-bold text-center leading-none">Closest Pin</span>
+                                <Target className="mb-2 h-6 w-6 text-red-500" />
+                                <span className="text-sm font-bold">Closest to Pin</span>
+                                <span className="text-[10px] text-muted-foreground">Par 3s only</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
                                 selectedBetType === 'birdie' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('birdie')}>
                                 <RadioGroupItem value="birdie" id="type-birdie" className="sr-only" />
-                                <Zap className="mb-1 h-5 w-5 text-yellow-500" />
-                                <span className="text-[10px] font-bold text-center leading-none">Birdie</span>
+                                <Zap className="mb-2 h-6 w-6 text-yellow-500" />
+                                <span className="text-sm font-bold">Birdie</span>
+                                <span className="text-[10px] text-muted-foreground">Bet on Birdie</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
                                 selectedBetType === 'par' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('par')}>
                                 <RadioGroupItem value="par" id="type-par" className="sr-only" />
-                                <Shield className="mb-1 h-5 w-5 text-blue-500" />
-                                <span className="text-[10px] font-bold text-center leading-none">Par</span>
+                                <Shield className="mb-2 h-6 w-6 text-blue-500" />
+                                <span className="text-sm font-bold">Par</span>
+                                <span className="text-[10px] text-muted-foreground">Bet on Par</span>
                             </div>
 
                             <div className={cn(
-                                "flex flex-col items-center justify-center p-2 rounded-lg border-2 cursor-pointer transition-all aspect-square",
+                                "flex flex-col items-center justify-center p-3 rounded-lg border-2 cursor-pointer transition-all",
                                 selectedBetType === 'green' ? "border-primary bg-primary/5" : "border-muted hover:border-primary/50"
                             )} onClick={() => setSelectedBetType('green')}>
                                 <RadioGroupItem value="green" id="type-green" className="sr-only" />
-                                <MapPin className="mb-1 h-5 w-5 text-emerald-500" />
-                                <span className="text-[10px] font-bold text-center leading-none">Green</span>
+                                <MapPin className="mb-2 h-6 w-6 text-emerald-500" />
+                                <span className="text-sm font-bold">Green</span>
+                                <span className="text-[10px] text-muted-foreground">Hit Green in Reg</span>
                             </div>
                         </RadioGroup>
                     </div>
@@ -236,49 +242,15 @@ export default function Bets() {
 
                     {/* Hole Selection */}
                     <div className="space-y-3">
-                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Selection</Label>
-                        
-                        <div className="flex gap-2 mb-2">
-                             <Button 
-                                variant={selectedHole === 0 ? "default" : "outline"}
-                                className={cn("flex-1 text-xs font-bold", selectedHole === 0 && "bg-slate-900 text-white")}
-                                onClick={() => setSelectedHole(0)}
-                             >
-                                Round
-                             </Button>
-                             <Button 
-                                variant={selectedHole === -1 ? "default" : "outline"}
-                                className={cn("flex-1 text-xs font-bold", selectedHole === -1 && "bg-slate-900 text-white")}
-                                onClick={() => setSelectedHole(-1)}
-                             >
-                                Tournament
-                             </Button>
-                        </div>
-                        
-                        <Card className="p-2 border-slate-200">
-                             <ScrollArea className="h-20 w-full rounded-md border">
-                                 <div className="flex items-center space-x-2 p-2">
-                                     {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
-                                         <Button
-                                             key={hole}
-                                             variant={selectedHole === hole ? "default" : "ghost"}
-                                             className={cn(
-                                                 "h-14 w-14 rounded-full flex-shrink-0 font-black text-lg border-2",
-                                                 selectedHole === hole 
-                                                     ? "bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700" 
-                                                     : "border-slate-100 hover:border-emerald-200 text-slate-400"
-                                             )}
-                                             onClick={() => setSelectedHole(hole)}
-                                         >
-                                             {hole}
-                                         </Button>
-                                     ))}
-                                 </div>
-                             </ScrollArea>
-                        </Card>
-                        <div className="text-center text-xs text-muted-foreground font-medium mt-1">
-                            {selectedHole > 0 ? `Hole ${selectedHole} Selected` : selectedHole === 0 ? "Full Round Selected" : "Full Tournament Selected"}
-                        </div>
+                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Number</Label>
+                        <Input 
+                            type="number" 
+                            min={1} 
+                            max={18} 
+                            value={selectedHole} 
+                            onChange={(e) => setSelectedHole(parseInt(e.target.value))}
+                            className="font-bold"
+                        />
                     </div>
 
                     {/* Opponents */}
