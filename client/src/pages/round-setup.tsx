@@ -30,6 +30,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import {
@@ -104,8 +105,9 @@ export default function RoundSetup() {
   const [eventName, setEventName] = useState("");
   const [eventDate, setEventDate] = useState<Date | undefined>(new Date());
   const [eventEndDate, setEventEndDate] = useState<Date | undefined>(new Date());
-  const [teeTime, setTeeTime] = useState("");
-  const [teeTimeAmPm, setTeeTimeAmPm] = useState("AM");
+  const [teeHour, setTeeHour] = useState("8");
+  const [teeMinute, setTeeMinute] = useState("00");
+  const [teeAmPm, setTeeAmPm] = useState("AM");
   
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
@@ -321,27 +323,78 @@ export default function RoundSetup() {
                                 </Popover>
                             </div>
 
-                            {/* Tee Time */}
-                            <div className="flex gap-2">
-                                <div className="relative flex-1">
-                                    <Clock className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                                    <Input 
-                                        placeholder="Tee Time (e.g. 8:00)" 
-                                        value={teeTime} 
-                                        onChange={(e) => setTeeTime(e.target.value)}
-                                        className="bg-background pl-9"
-                                    />
-                                </div>
-                                <Select value={teeTimeAmPm} onValueChange={setTeeTimeAmPm}>
-                                    <SelectTrigger className="w-[80px] bg-background">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="AM">AM</SelectItem>
-                                        <SelectItem value="PM">PM</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                            {/* Tee Time Picker */}
+                            <Popover>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                        variant={"outline"}
+                                        className={cn(
+                                            "w-full justify-start text-left font-normal bg-background px-3"
+                                        )}
+                                    >
+                                        <Clock size={16} className="mr-2" />
+                                        {`${teeHour}:${teeMinute} ${teeAmPm}`}
+                                    </Button>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-auto p-0" align="start">
+                                    <div className="flex h-64 divide-x">
+                                        <ScrollArea className="w-16">
+                                            <div className="flex flex-col p-2">
+                                                {Array.from({ length: 12 }, (_, i) => i + 1).map((hour) => (
+                                                    <Button
+                                                        key={hour}
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className={cn(
+                                                            "w-full justify-center font-normal",
+                                                            teeHour === hour.toString() && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
+                                                        )}
+                                                        onClick={() => setTeeHour(hour.toString())}
+                                                    >
+                                                        {hour}
+                                                    </Button>
+                                                ))}
+                                            </div>
+                                            <ScrollBar orientation="vertical" className="invisible" />
+                                        </ScrollArea>
+                                        <ScrollArea className="w-16">
+                                            <div className="flex flex-col p-2">
+                                                {Array.from({ length: 12 }, (_, i) => i * 5).map((minute) => (
+                                                    <Button
+                                                        key={minute}
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className={cn(
+                                                            "w-full justify-center font-normal",
+                                                            teeMinute === minute.toString().padStart(2, '0') && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
+                                                        )}
+                                                        onClick={() => setTeeMinute(minute.toString().padStart(2, '0'))}
+                                                    >
+                                                        {minute.toString().padStart(2, '0')}
+                                                    </Button>
+                                                ))}
+                                            </div>
+                                            <ScrollBar orientation="vertical" className="invisible" />
+                                        </ScrollArea>
+                                        <div className="flex flex-col p-2 w-16 bg-muted/20">
+                                            {['AM', 'PM'].map((ampm) => (
+                                                <Button
+                                                    key={ampm}
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className={cn(
+                                                        "w-full justify-center font-normal mb-1",
+                                                        teeAmPm === ampm && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
+                                                    )}
+                                                    onClick={() => setTeeAmPm(ampm)}
+                                                >
+                                                    {ampm}
+                                                </Button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </PopoverContent>
+                            </Popover>
 
                             {/* Select Players Button (Always Visible) */}
                             <Dialog open={isPlayerDialogOpen} onOpenChange={setIsPlayerDialogOpen}>
