@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Clock } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -14,7 +14,6 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -172,18 +171,6 @@ export default function TournamentSetup() {
     setTournamentSetup
   } = useData();
   
-  // Local state for tee time parsing/display
-  // Initialize from context if available, otherwise default
-  const [teeHour, setTeeHour] = useState("8");
-  const [teeMinute, setTeeMinute] = useState("00");
-  const [teeAmPm, setTeeAmPm] = useState("AM");
-
-  // Sync local state to context when changed
-  useEffect(() => {
-    const timeString = `${teeHour}:${teeMinute} ${teeAmPm}`;
-    setTournamentSetup(prev => ({ ...prev, teeTime: timeString }));
-  }, [teeHour, teeMinute, teeAmPm, setTournamentSetup]);
-
   // Dialog State
   const [isAddPlayerOpen, setIsAddPlayerOpen] = useState(false);
   const [pendingAddIds, setPendingAddIds] = useState<string[]>([]);
@@ -559,79 +546,6 @@ export default function TournamentSetup() {
                         </PopoverContent>
                     </Popover>
                 </div>
-
-                {/* Tee Time Picker */}
-                <Popover>
-                    <PopoverTrigger asChild>
-                        <Button
-                            variant={"outline"}
-                            className={cn(
-                                "w-full justify-start text-left font-normal bg-background px-3"
-                            )}
-                        >
-                            <Clock size={16} className="mr-2" />
-                            {`${teeHour}:${teeMinute} ${teeAmPm}`}
-                        </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                        <div className="flex h-64 divide-x">
-                            <ScrollArea className="w-16">
-                                <div className="flex flex-col p-2">
-                                    {Array.from({ length: 12 }, (_, i) => i + 1).map((hour) => (
-                                        <Button
-                                            key={hour}
-                                            variant="ghost"
-                                            size="sm"
-                                            className={cn(
-                                                "w-full justify-center font-normal",
-                                                teeHour === hour.toString() && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
-                                            )}
-                                            onClick={() => setTeeHour(hour.toString())}
-                                        >
-                                            {hour}
-                                        </Button>
-                                    ))}
-                                </div>
-                                <ScrollBar orientation="vertical" className="invisible" />
-                            </ScrollArea>
-                            <ScrollArea className="w-16">
-                                <div className="flex flex-col p-2">
-                                    {Array.from({ length: 12 }, (_, i) => i * 5).map((minute) => (
-                                        <Button
-                                            key={minute}
-                                            variant="ghost"
-                                            size="sm"
-                                            className={cn(
-                                                "w-full justify-center font-normal",
-                                                teeMinute === minute.toString().padStart(2, '0') && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
-                                            )}
-                                            onClick={() => setTeeMinute(minute.toString().padStart(2, '0'))}
-                                        >
-                                            {minute.toString().padStart(2, '0')}
-                                        </Button>
-                                    ))}
-                                </div>
-                                <ScrollBar orientation="vertical" className="invisible" />
-                            </ScrollArea>
-                            <div className="flex flex-col p-2 w-16 bg-muted/20">
-                                {['AM', 'PM'].map((ampm) => (
-                                    <Button
-                                        key={ampm}
-                                        variant="ghost"
-                                        size="sm"
-                                        className={cn(
-                                            "w-full justify-center font-normal mb-1",
-                                            teeAmPm === ampm && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
-                                        )}
-                                        onClick={() => setTeeAmPm(ampm)}
-                                    >
-                                        {ampm}
-                                    </Button>
-                                ))}
-                            </div>
-                        </div>
-                    </PopoverContent>
-                </Popover>
             </div>
           </div>
           
