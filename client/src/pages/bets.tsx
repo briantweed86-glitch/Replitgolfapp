@@ -242,15 +242,49 @@ export default function Bets() {
 
                     {/* Hole Selection */}
                     <div className="space-y-3">
-                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Number</Label>
-                        <Input 
-                            type="number" 
-                            min={1} 
-                            max={18} 
-                            value={selectedHole} 
-                            onChange={(e) => setSelectedHole(parseInt(e.target.value))}
-                            className="font-bold"
-                        />
+                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Selection</Label>
+                        
+                        <div className="flex gap-2 mb-2">
+                             <Button 
+                                variant={selectedHole === 0 ? "default" : "outline"}
+                                className={cn("flex-1 text-xs font-bold", selectedHole === 0 && "bg-slate-900 text-white")}
+                                onClick={() => setSelectedHole(0)}
+                             >
+                                Round
+                             </Button>
+                             <Button 
+                                variant={selectedHole === -1 ? "default" : "outline"}
+                                className={cn("flex-1 text-xs font-bold", selectedHole === -1 && "bg-slate-900 text-white")}
+                                onClick={() => setSelectedHole(-1)}
+                             >
+                                Tournament
+                             </Button>
+                        </div>
+                        
+                        <Card className="p-2 border-slate-200">
+                             <ScrollArea className="h-20 w-full rounded-md border">
+                                 <div className="flex items-center space-x-2 p-2">
+                                     {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
+                                         <Button
+                                             key={hole}
+                                             variant={selectedHole === hole ? "default" : "ghost"}
+                                             className={cn(
+                                                 "h-14 w-14 rounded-full flex-shrink-0 font-black text-lg border-2",
+                                                 selectedHole === hole 
+                                                     ? "bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700" 
+                                                     : "border-slate-100 hover:border-emerald-200 text-slate-400"
+                                             )}
+                                             onClick={() => setSelectedHole(hole)}
+                                         >
+                                             {hole}
+                                         </Button>
+                                     ))}
+                                 </div>
+                             </ScrollArea>
+                        </Card>
+                        <div className="text-center text-xs text-muted-foreground font-medium mt-1">
+                            {selectedHole > 0 ? `Hole ${selectedHole} Selected` : selectedHole === 0 ? "Full Round Selected" : "Full Tournament Selected"}
+                        </div>
                     </div>
 
                     {/* Opponents */}
