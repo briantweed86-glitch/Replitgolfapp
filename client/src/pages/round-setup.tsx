@@ -242,7 +242,7 @@ export default function RoundSetup() {
     <Layout>
       <div className="p-6 pb-32">
         <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => setLocation('/play')}>
+            <Button variant="ghost" size="icon" onClick={() => setLocation('/')}>
                 <ArrowLeft size={24} />
             </Button>
             <h1 className="text-2xl font-bold">Round Setup</h1>

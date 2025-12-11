@@ -24,7 +24,8 @@ import RoundHistory from "@/pages/round-history";
 function Router() {
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
+      <Route path="/" component={PlayGolf} />
+      <Route path="/dashboard" component={Dashboard} />
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/scorecard" component={Scorecard} />
       <Route path="/round-history" component={RoundHistory} />

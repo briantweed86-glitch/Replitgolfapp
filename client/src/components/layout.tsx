@@ -21,8 +21,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, 0);
 
   const navItems = [
-    { icon: Flag, label: 'Starter', path: '/play', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
-    { icon: LayoutDashboard, label: 'Tourney', path: '/' },
+    { icon: Flag, label: 'Starter', path: '/', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
+    { icon: LayoutDashboard, label: 'Tourney', path: '/dashboard' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: User, label: 'Profile', path: '/profile' },
