@@ -92,9 +92,6 @@ function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign,
       )}
     >
       <div className="flex items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-primary font-bold text-xs border border-border">
-          {player.avatar}
-        </div>
         <div>
           <p className="font-bold text-sm leading-tight">{player.username || player.name}</p>
         </div>
@@ -604,11 +601,8 @@ export default function TournamentSetup() {
                   if (!player) return null;
                   return (
                     <div className="flex items-center gap-3 p-2 rounded-lg border bg-card shadow-xl">
-                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-primary font-bold text-xs border border-border">
-                        {player.avatar}
-                      </div>
                       <div>
-                        <p className="font-bold text-sm leading-tight">{player.name}</p>
+                        <p className="font-bold text-sm leading-tight">{player.username || player.name}</p>
                       </div>
                     </div>
                   );
