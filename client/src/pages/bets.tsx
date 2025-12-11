@@ -243,22 +243,38 @@ export default function Bets() {
 
                     {/* Hole Selection */}
                     <div className="space-y-3">
-                        <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Number</Label>
-                        <Select
-                            value={selectedHole.toString()}
-                            onValueChange={(val) => setSelectedHole(parseInt(val))}
-                        >
-                            <SelectTrigger className="font-bold">
-                                <SelectValue placeholder="Select hole" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
-                                    <SelectItem key={hole} value={hole.toString()} className="font-bold">
-                                        Hole {hole}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
+                        <div className="flex items-center gap-2">
+                            <RadioGroup value={selectedHole === 0 ? "round" : "hole"} onValueChange={(val) => {
+                                if (val === "round") setSelectedHole(0);
+                                else setSelectedHole(1);
+                            }} className="flex gap-4">
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="round" id="scope-round" />
+                                    <Label htmlFor="scope-round" className="font-bold">Round</Label>
+                                </div>
+                                <div className="flex items-center space-x-2">
+                                    <RadioGroupItem value="hole" id="scope-hole" />
+                                    <Label htmlFor="scope-hole" className="font-bold">Hole Number</Label>
+                                </div>
+                            </RadioGroup>
+                        </div>
+                        {selectedHole !== 0 && (
+                            <Select
+                                value={selectedHole.toString()}
+                                onValueChange={(val) => setSelectedHole(parseInt(val))}
+                            >
+                                <SelectTrigger className="font-bold">
+                                    <SelectValue placeholder="Select hole" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
+                                        <SelectItem key={hole} value={hole.toString()} className="font-bold">
+                                            Hole {hole}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
                     </div>
 
                     {/* Opponents */}
