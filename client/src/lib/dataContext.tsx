@@ -315,10 +315,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
           id: `dep-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
           playerId,
           amount,
-          status: 'pending',
+          status: 'confirmed',
           timestamp: Date.now()
       };
       setDeposits(prev => [...prev, newDeposit]);
+
+      // Immediately update funds for mockup
+      setFunds(prev => ({
+          ...prev,
+          [playerId]: (prev[playerId] || 0) + amount
+      }));
+      setLifetimeDeposits(prev => ({
+          ...prev,
+          [playerId]: (prev[playerId] || 0) + amount
+      }));
   };
 
   const confirmDeposit = (depositId: string) => {
