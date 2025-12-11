@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays, Clock } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -25,6 +25,7 @@ import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
@@ -56,6 +57,8 @@ export default function TournamentRounds() {
   const selectedParticipants = tournamentSetup.selectedParticipants;
   const activeMiniGames = tournamentSetup.activeMiniGames;
   const roundMiniGamesExpanded = tournamentSetup.roundMiniGamesExpanded;
+  const roundDates = tournamentSetup.roundDates || {};
+  const roundTimes = tournamentSetup.roundTimes || {};
 
   // Track initial state to detect changes
   const [initialState, setInitialState] = useState<string>('');
@@ -68,7 +71,9 @@ export default function TournamentRounds() {
         roundCourses: tournamentSetup.roundCourses,
         miniGameConfigs: tournamentSetup.miniGameConfigs,
         activeMiniGames: tournamentSetup.activeMiniGames,
-        selectedParticipants: tournamentSetup.selectedParticipants
+        selectedParticipants: tournamentSetup.selectedParticipants,
+        roundDates: tournamentSetup.roundDates,
+        roundTimes: tournamentSetup.roundTimes
     };
     setInitialState(JSON.stringify(stateToTrack));
   }, []); // Run only once on mount
@@ -80,7 +85,9 @@ export default function TournamentRounds() {
         roundCourses: tournamentSetup.roundCourses,
         miniGameConfigs: tournamentSetup.miniGameConfigs,
         activeMiniGames: tournamentSetup.activeMiniGames,
-        selectedParticipants: tournamentSetup.selectedParticipants
+        selectedParticipants: tournamentSetup.selectedParticipants,
+        roundDates: tournamentSetup.roundDates,
+        roundTimes: tournamentSetup.roundTimes
     };
     return JSON.stringify(currentState) !== initialState;
   };
@@ -207,6 +214,19 @@ export default function TournamentRounds() {
       });
   };
 
+  const updateRoundDate = (index: number, date: Date | undefined) => {
+      if (!date) return;
+      updateSetup({
+          roundDates: { ...roundDates, [index]: date }
+      });
+  };
+
+  const updateRoundTime = (index: number, timeStr: string) => {
+      updateSetup({
+          roundTimes: { ...roundTimes, [index]: timeStr }
+      });
+  };
+
   const isComplete = rounds && Object.keys(roundConfigs).length === parseInt(rounds);
 
   const areMatchupsSet = () => {
@@ -236,7 +256,9 @@ export default function TournamentRounds() {
             selectedParticipants: {},
             expandedMiniGames: {},
             roundMiniGamesExpanded: {},
-            status: 'setup'
+            status: 'setup',
+            roundDates: {},
+            roundTimes: {}
         });
         restartRound(activeRoundId);
         setLocation('/');
@@ -489,11 +511,45 @@ export default function TournamentRounds() {
                         {Array.from({ length: parseInt(rounds) }).map((_, idx) => (
                             <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
                                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                                    <div className="flex items-center gap-3 pt-2">
-                                        <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
-                                            {idx + 1}
+                                    <div className="flex flex-col gap-2 pt-2 min-w-[120px]">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                                                {idx + 1}
+                                            </div>
+                                            <span className="font-bold">Round {idx + 1}</span>
                                         </div>
-                                        <span className="font-bold">Round {idx + 1}</span>
+
+                                        {/* Date and Time Pickers */}
+                                        <div className="flex flex-col gap-2 mt-1">
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <Button
+                                                        variant={"outline"}
+                                                        size="sm"
+                                                        className={cn(
+                                                            "w-full justify-start text-left font-normal bg-background px-2 text-xs h-8",
+                                                            !roundDates[idx] && "text-muted-foreground"
+                                                        )}
+                                                    >
+                                                        <CalendarDays size={14} className="mr-2" />
+                                                        {roundDates[idx] ? format(roundDates[idx], "MMM d") : <span>Date</span>}
+                                                    </Button>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0">
+                                                    <CalendarComponent
+                                                        mode="single"
+                                                        selected={roundDates[idx]}
+                                                        onSelect={(date) => updateRoundDate(idx, date)}
+                                                        initialFocus
+                                                    />
+                                                </PopoverContent>
+                                            </Popover>
+                                            
+                                            <RoundTimePicker 
+                                                value={roundTimes[idx]} 
+                                                onChange={(val) => updateRoundTime(idx, val)} 
+                                            />
+                                        </div>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                                         <div className="w-full space-y-3">
@@ -739,4 +795,108 @@ export default function TournamentRounds() {
       </div>
     </Layout>
   );
+}
+
+function RoundTimePicker({ value, onChange }: { value: string | undefined, onChange: (val: string) => void }) {
+    const [hour, setHour] = useState("8");
+    const [minute, setMinute] = useState("00");
+    const [ampm, setAmPm] = useState("AM");
+
+    // Sync state with prop if value exists
+    useEffect(() => {
+        if (value) {
+            const [time, period] = value.split(' ');
+            if (time && period) {
+                const [h, m] = time.split(':');
+                if (h && m) {
+                    setHour(h);
+                    setMinute(m);
+                    setAmPm(period);
+                }
+            }
+        }
+    }, [value]);
+
+    const handleUpdate = (h: string, m: string, ap: string) => {
+        setHour(h);
+        setMinute(m);
+        setAmPm(ap);
+        onChange(`${h}:${m} ${ap}`);
+    };
+
+    return (
+        <Popover>
+            <PopoverTrigger asChild>
+                <Button
+                    variant={"outline"}
+                    size="sm"
+                    className={cn(
+                        "w-full justify-start text-left font-normal bg-background px-2 text-xs h-8",
+                        !value && "text-muted-foreground"
+                    )}
+                >
+                    <Clock size={14} className="mr-2" />
+                    {value || "Tee Time"}
+                </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+                <div className="flex h-64 divide-x">
+                    <ScrollArea className="w-16">
+                        <div className="flex flex-col p-2">
+                            {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
+                                <Button
+                                    key={h}
+                                    variant="ghost"
+                                    size="sm"
+                                    className={cn(
+                                        "w-full justify-center font-normal",
+                                        hour === h.toString() && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
+                                    )}
+                                    onClick={() => handleUpdate(h.toString(), minute, ampm)}
+                                >
+                                    {h}
+                                </Button>
+                            ))}
+                        </div>
+                        <ScrollBar orientation="vertical" className="invisible" />
+                    </ScrollArea>
+                    <ScrollArea className="w-16">
+                        <div className="flex flex-col p-2">
+                            {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => (
+                                <Button
+                                    key={m}
+                                    variant="ghost"
+                                    size="sm"
+                                    className={cn(
+                                        "w-full justify-center font-normal",
+                                        minute === m.toString().padStart(2, '0') && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
+                                    )}
+                                    onClick={() => handleUpdate(hour, m.toString().padStart(2, '0'), ampm)}
+                                >
+                                    {m.toString().padStart(2, '0')}
+                                </Button>
+                            ))}
+                        </div>
+                        <ScrollBar orientation="vertical" className="invisible" />
+                    </ScrollArea>
+                    <div className="flex flex-col p-2 w-16 bg-muted/20">
+                        {['AM', 'PM'].map((ap) => (
+                            <Button
+                                key={ap}
+                                variant="ghost"
+                                size="sm"
+                                className={cn(
+                                    "w-full justify-center font-normal mb-1",
+                                    ampm === ap && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
+                                )}
+                                onClick={() => handleUpdate(hour, minute, ap)}
+                            >
+                                {ap}
+                            </Button>
+                        ))}
+                    </div>
+                </div>
+            </PopoverContent>
+        </Popover>
+    );
 }

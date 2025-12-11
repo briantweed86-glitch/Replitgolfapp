@@ -135,6 +135,8 @@ export interface TournamentSetup {
   eventName?: string;
   startDate?: Date;
   endDate?: Date;
+  roundDates: Record<number, Date>;
+  roundTimes: Record<number, string>;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -196,7 +198,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     status: 'setup',
     eventName: '',
     startDate: undefined,
-    endDate: undefined
+    endDate: undefined,
+    roundDates: {},
+    roundTimes: {}
   });
   
   // Mini Game Settings
