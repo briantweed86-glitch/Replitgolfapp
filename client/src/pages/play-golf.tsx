@@ -448,7 +448,7 @@ export default function PlayGolf() {
                     </div>
                     <div>
                         <h2 className="text-xl font-bold mb-1">Tournament Setup</h2>
-                        <p className="text-sm text-muted-foreground">Organize a multi-group competition</p>
+                        <p className="text-sm text-muted-foreground">Organize a multi-round, Cup style event</p>
                     </div>
                 </button>
             )}
