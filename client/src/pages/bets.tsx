@@ -254,9 +254,34 @@ export default function Bets() {
                </DialogContent>
              </Dialog>
              
-             <Button variant="outline" className="flex-1 font-bold border-slate-300 text-slate-700" onClick={() => requestDeposit(currentUser.id, 50)}>
-                 <Wallet className="mr-2 h-4 w-4" /> Add Funds
-             </Button>
+             <Dialog>
+               <DialogTrigger asChild>
+                 <Button variant="outline" className="flex-1 font-bold border-slate-300 text-slate-700">
+                     <Wallet className="mr-2 h-4 w-4" /> Add Funds
+                 </Button>
+               </DialogTrigger>
+               <DialogContent className="max-w-sm">
+                 <DialogHeader>
+                   <DialogTitle>Add Funds</DialogTitle>
+                   <DialogDescription>Select an amount to deposit into your wallet.</DialogDescription>
+                 </DialogHeader>
+                 <div className="grid grid-cols-2 gap-3 py-4">
+                    {[5, 10, 20, 50, 100].map(amount => (
+                      <Button
+                        key={amount}
+                        variant="outline"
+                        className="font-bold text-lg h-16 border-emerald-100 bg-emerald-50/50 hover:bg-emerald-100 hover:text-emerald-700 hover:border-emerald-200"
+                        onClick={() => {
+                          requestDeposit(currentUser.id, amount);
+                          toast.success(`Request to add $${amount} sent!`);
+                        }}
+                      >
+                        ${amount}
+                      </Button>
+                    ))}
+                 </div>
+               </DialogContent>
+             </Dialog>
           </div>
         </div>
 
