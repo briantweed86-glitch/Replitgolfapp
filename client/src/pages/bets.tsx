@@ -243,23 +243,14 @@ export default function Bets() {
                     {/* Hole Selection */}
                     <div className="space-y-3">
                         <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Hole Number</Label>
-                        <ScrollArea className="w-full whitespace-nowrap rounded-md border p-2">
-                            <div className="flex w-max space-x-2 p-1">
-                                {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
-                                    <Button
-                                        key={hole}
-                                        variant={selectedHole === hole ? "default" : "outline"}
-                                        className={cn(
-                                            "h-12 w-12 rounded-full font-bold text-lg",
-                                            selectedHole === hole ? "bg-slate-900 text-white" : "text-slate-500 border-slate-200"
-                                        )}
-                                        onClick={() => setSelectedHole(hole)}
-                                    >
-                                        {hole}
-                                    </Button>
-                                ))}
-                            </div>
-                        </ScrollArea>
+                        <Input 
+                            type="number" 
+                            min={1} 
+                            max={18} 
+                            value={selectedHole} 
+                            onChange={(e) => setSelectedHole(parseInt(e.target.value))}
+                            className="font-bold"
+                        />
                     </div>
 
                     {/* Opponents */}
