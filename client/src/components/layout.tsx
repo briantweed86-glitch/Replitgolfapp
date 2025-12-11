@@ -7,7 +7,7 @@ import { useUser } from '@/lib/userContext';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { invitations, roundStatus } = useData();
+  const { invitations, roundStatus, bettingState } = useData();
   const { currentUser } = useUser();
 
   // Calculate pending invitations count
@@ -20,12 +20,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return status === 'pending' ? count + 1 : count;
   }, 0);
 
+  // Calculate pending bets count
+  const pendingBetsCount = Object.values(bettingState).reduce((count, roundState) => {
+    const roundPendingBets = roundState.bets.filter(bet => 
+      bet.status === 'pending' && bet.targetId === currentUser.id
+    ).length;
+    return count + roundPendingBets;
+  }, 0);
+
   const navItems = [
     { icon: Flag, label: 'Starter', path: '/', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
     { icon: LayoutDashboard, label: 'Tourney', path: '/dashboard' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
-    { icon: Banknote, label: 'Bets', path: '/bets' },
+    { icon: Banknote, label: 'Bets', path: '/bets', badge: pendingBetsCount > 0 ? pendingBetsCount : undefined },
     { icon: User, label: 'Profile', path: '/profile' },
   ];
 
