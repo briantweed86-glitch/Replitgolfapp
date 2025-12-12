@@ -355,7 +355,7 @@ export function ProfileView() {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'handicap' ? parseFloat(value) : value
+      [name]: name === 'handicap' ? (parseFloat(value) || 0) : value
     }));
   };
 
@@ -636,7 +636,7 @@ export function ProfileView() {
             </div>
 
             {isEditing ? (
-              <div className="w-full max-w-xs space-y-4 mt-2">
+              <div className="w-full max-w-xs space-y-4 mt-2 z-10 relative">
                 <div className="space-y-1">
                   <Label htmlFor="name" className="text-primary-foreground/80 text-xs uppercase tracking-wider">Name</Label>
                   <Input 
@@ -644,7 +644,8 @@ export function ProfileView() {
                     name="name" 
                     value={formData.name} 
                     onChange={handleInputChange} 
-                    className="bg-white/10 border-white/20 text-white placeholder:text-white/50 text-center font-bold"
+                    className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
+                    autoComplete="off"
                   />
                 </div>
                 <div className="space-y-1">
@@ -654,10 +655,11 @@ export function ProfileView() {
                     name="username" 
                     value={formData.username} 
                     onChange={handleInputChange} 
-                    className="bg-white/10 border-white/20 text-white placeholder:text-white/50 text-center font-bold"
+                    className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
+                    autoComplete="off"
                   />
                 </div>
-                <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4">
+                <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4 shadow-md">
                   <Save className="mr-2 h-4 w-4" /> Save Changes
                 </Button>
               </div>
