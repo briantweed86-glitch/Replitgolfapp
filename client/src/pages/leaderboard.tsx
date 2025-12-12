@@ -3,10 +3,12 @@ import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
+import { Link } from 'wouter';
+import { Button } from '@/components/ui/button';
 
 export default function Leaderboard() {
   const { 
@@ -23,43 +25,50 @@ export default function Leaderboard() {
   const [activeTab, setActiveTab] = useState("overall");
 
   // --- Determine Mode ---
-  // If tournament is explicitly active, use Tournament Mode.
-  // Otherwise, default to Round Mode (active round).
   const isTournamentMode = tournamentSetup.status === 'active';
+  const isRoundActive = activeRoundId && roundStatus[activeRoundId] === 'active';
+  
+  // If neither is active, show empty state
+  if (!isTournamentMode && !isRoundActive) {
+      return (
+        <Layout>
+            <div className="p-6 pt-8 pb-24 flex flex-col items-center justify-center min-h-[80vh] text-center space-y-6">
+                <div className="bg-secondary/30 p-6 rounded-full">
+                    <Trophy size={48} className="text-muted-foreground opacity-50" />
+                </div>
+                <div className="space-y-2 max-w-xs mx-auto">
+                    <h1 className="text-2xl font-serif font-bold text-foreground">No Active Event</h1>
+                    <p className="text-muted-foreground text-sm">
+                        There is currently no active round or tournament in progress. Start a game to see the leaderboard.
+                    </p>
+                </div>
+                
+                <Link href="/play">
+                    <Button size="lg" className="gap-2 font-bold shadow-lg hover:shadow-xl transition-all">
+                        <PlayCircle size={20} />
+                        Start a Round or Tournament
+                    </Button>
+                </Link>
+            </div>
+        </Layout>
+      );
+  }
+
   const headerTitle = isTournamentMode ? "Tournament Leaderboard" : "Round Leaderboard";
   
   // --- Filter Players ---
   const activePlayers = useMemo(() => {
     if (isTournamentMode) {
-      // In Tournament Mode, include players in teams + any separately selected participants?
-      // For now, let's use all players assigned to teams as the "Active Tournament Players"
-      // or if teams are empty, maybe fall back to all players?
-      // User said "selected to play".
-      // Let's assume anyone in a team is selected.
       const teamPlayerIds = new Set(teams.flatMap(t => t.playerIds));
-      
-      // Also check tournamentSetup.selectedParticipants if needed? 
-      // But teams is usually the source of truth for 'who is playing' in the tournament structure.
-      // If no teams yet, maybe no one to show.
-      if (teamPlayerIds.size === 0) return MOCK_PLAYERS; // Fallback for mockup if empty
-      
+      if (teamPlayerIds.size === 0) return MOCK_PLAYERS; 
       return MOCK_PLAYERS.filter(p => teamPlayerIds.has(p.id));
     } else {
-      // In Round Mode, only players with 'accepted' invitation for the ACTIVE round
-      // If no active round, maybe fallback to first round or empty?
       const currentRoundId = activeRoundId || rounds[0]?.id;
       const roundInvites = invitations[currentRoundId] || {};
-      
-      // Fallback for mockup: if no invites logic used yet, show all?
-      // But user specifically asked for "only show players who have been selected".
-      // So strict filtering.
       const acceptedIds = Object.keys(roundInvites).filter(pid => roundInvites[pid] === 'accepted');
       
       if (acceptedIds.length === 0) {
-          // If strictly no one accepted yet, maybe show all for demo purposes if it looks broken?
-          // User asked for this feature, so let's respect it.
-          // But to avoid empty screen in initial state, maybe check if we have ANY status.
-          return MOCK_PLAYERS; // Defaulting to all for safety if invite system isn't fully populated in this snapshot
+          return MOCK_PLAYERS; 
       }
       
       return MOCK_PLAYERS.filter(p => acceptedIds.includes(p.id));
@@ -71,8 +80,6 @@ export default function Leaderboard() {
   const hasMatch = activeRoundMatches.length > 0;
   
   // Match Prediction Data (Mocked/Copied from Dashboard)
-  // In a real app, this would be calculated based on the specific match in the tab
-  // For now, we duplicate the logic from dashboard
   const [winProbData, setWinProbData] = useState<any[]>([
      { hole: 1, t1: 50, t2: 50, label: 'Start' },
      { hole: 2, t1: 55, t2: 45, label: 'Hole 2' },
@@ -103,12 +110,8 @@ export default function Leaderboard() {
     let pars = 0;
     let birdies = 0;
 
-    // Which rounds to include?
-    // If Round Mode: Only active round.
-    // If Tournament Mode: All rounds (except maybe practice/captains choice if configured).
-    
     const roundsToCount = isTournamentMode 
-        ? rounds.filter(r => r.gameType !== 'Captains Choice') // Usually tournament aggregate excludes scramble? Or includes? Assuming aggregate individual score.
+        ? rounds.filter(r => r.gameType !== 'Captains Choice') 
         : rounds.filter(r => r.id === activeRoundId);
 
     roundsToCount.forEach(round => {
@@ -139,8 +142,6 @@ export default function Leaderboard() {
   }).sort((a, b) => a.scoreToPar - b.scoreToPar);
 
   // --- Team Leaderboard Logic (Tournament Mode Only?) ---
-  // Or if Round Mode is a Team Game.
-  
   const calculateTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
     if (!course) return 0;
@@ -172,7 +173,6 @@ export default function Leaderboard() {
     return totalScore;
   };
 
-  // Calculate points for teams (Tournament Mode)
   const teamPoints = teams.map(team => ({ ...team, points: 0 }));
   if (isTournamentMode) {
       rounds.forEach(round => {
@@ -212,7 +212,6 @@ export default function Leaderboard() {
               Overall
             </TabsTrigger>
             
-            {/* Show Team tab if Tournament Mode */}
             {isTournamentMode && (
                 <TabsTrigger 
                   value="team" 
@@ -222,7 +221,6 @@ export default function Leaderboard() {
                 </TabsTrigger>
             )}
 
-            {/* Show Match tab if Round Mode and Matches exist */}
             {!isTournamentMode && hasMatch && (
                 <TabsTrigger 
                   value="match" 
@@ -232,7 +230,6 @@ export default function Leaderboard() {
                 </TabsTrigger>
             )}
 
-            {/* Show Rounds History tabs if Tournament Mode */}
             {isTournamentMode && rounds.map((round) => (
               <TabsTrigger 
                 key={round.id} 
@@ -245,7 +242,6 @@ export default function Leaderboard() {
           </TabsList>
 
           <TabsContent value="overall" className="space-y-3 mt-0">
-            {/* Table Header */}
             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
               <div className="col-span-1 text-center">#</div>
               <div className="col-span-7">Player</div>
@@ -294,7 +290,6 @@ export default function Leaderboard() {
             )}
           </TabsContent>
 
-          {/* Tournament: Team Leaderboard Tab Content */}
           <TabsContent value="team" className="space-y-3 mt-0">
              <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
                <div className="col-span-2 text-center">Rank</div>
@@ -351,9 +346,7 @@ export default function Leaderboard() {
              </div>
           </TabsContent>
 
-          {/* Match Leaderboard Tab Content (Graph & Scores) */}
           <TabsContent value="match" className="space-y-6 mt-0">
-                {/* Match Scores */}
                 <Card className="overflow-hidden border-border shadow-sm">
                     <CardContent className="p-0">
                         <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
@@ -366,7 +359,6 @@ export default function Leaderboard() {
                             </span>
                         </div>
                         <div className="divide-y divide-border">
-                             {/* Mock Match Standings for active round pairings */}
                              {teams.map((team, idx) => (
                                 <div key={team.id} className="flex justify-between items-center p-3 text-sm bg-card">
                                    <div className="flex items-center gap-3">
@@ -378,7 +370,6 @@ export default function Leaderboard() {
                                       </div>
                                    </div>
                                    <div className="font-bold text-foreground">
-                                      {/* Mock score or derived from real scores if implemented fully */}
                                       {idx === 0 ? 'UP 1' : 'DN 1'}
                                    </div>
                                 </div>
@@ -387,7 +378,6 @@ export default function Leaderboard() {
                     </CardContent>
                 </Card>
 
-                {/* Match Prediction Graph */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-center px-1">
                         <div className="flex items-center gap-2">
@@ -419,7 +409,6 @@ export default function Leaderboard() {
                             </div>
                             
                             <div className="h-[200px] w-full mt-2 relative">
-                                {/* Custom Grid Lines */}
                                 <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
                                     <div className="w-full border-t border-dashed border-gray-500"></div>
                                     <div className="w-full border-t border-dashed border-gray-500"></div>
@@ -516,7 +505,6 @@ export default function Leaderboard() {
                                     </AreaChart>
                                 </ResponsiveContainer>
 
-                                {/* Current Value Indicators (Custom Overlay) */}
                                 {winProbData.length > 0 && (
                                         <div className="absolute right-[50px] top-0 bottom-[20px] pointer-events-none" style={{ width: '1px' }}>
                                            <div 
@@ -549,7 +537,6 @@ export default function Leaderboard() {
                 </div>
           </TabsContent>
 
-          {/* Round Tabs (Only for Tournament Mode) */}
           {isTournamentMode && rounds.map(round => {
             if (round.gameType === 'Captains Choice') {
               const roundTeamScores = teams.map(team => ({
