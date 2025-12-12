@@ -1016,17 +1016,21 @@ export default function Scorecard() {
                                 <MapPin size={12} className="text-emerald-600" /> Green in Regulation
                             </span>
                             <div className="flex items-center gap-2">
-                                <div className="flex items-center space-x-2">
-                                    <Label htmlFor={`gir-${player.id}`} className="text-xs font-medium cursor-pointer">
-                                        {greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "Yes" : "No"}
-                                    </Label>
-                                    <Checkbox 
-                                        id={`gir-${player.id}`} 
-                                        checked={!!greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`]}
-                                        onCheckedChange={(checked) => handleGreenInRegulationChange(player.id, checked as boolean)}
-                                        disabled={!canEdit}
-                                    />
-                                </div>
+                                <RadioGroup 
+                                    value={greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "yes" : "no"}
+                                    onValueChange={(val) => handleGreenInRegulationChange(player.id, val === "yes")}
+                                    className="flex gap-2"
+                                    disabled={!canEdit}
+                                >
+                                    <div className="flex items-center space-x-1">
+                                        <RadioGroupItem value="yes" id={`gir-yes-${player.id}`} className="h-4 w-4" />
+                                        <Label htmlFor={`gir-yes-${player.id}`} className="text-xs font-medium cursor-pointer">Yes</Label>
+                                    </div>
+                                    <div className="flex items-center space-x-1">
+                                        <RadioGroupItem value="no" id={`gir-no-${player.id}`} className="h-4 w-4" />
+                                        <Label htmlFor={`gir-no-${player.id}`} className="text-xs font-medium cursor-pointer">No</Label>
+                                    </div>
+                                </RadioGroup>
                             </div>
                         </div>
                      )}
