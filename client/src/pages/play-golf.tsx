@@ -102,17 +102,17 @@ export default function PlayGolf() {
                             
                             <div className="flex gap-3">
                                 <Button 
-                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2"
-                                    onClick={() => handleAcceptInvite(roundId)}
-                                >
-                                    <CheckCircle size={16} /> Accept
-                                </Button>
-                                <Button 
                                     variant="outline" 
                                     className="flex-1 text-destructive border-destructive/20 hover:bg-destructive/10 gap-2"
                                     onClick={() => handleDeclineInvite(roundId)}
                                 >
                                     <X size={16} /> Decline
+                                </Button>
+                                <Button 
+                                    className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2"
+                                    onClick={() => handleAcceptInvite(roundId)}
+                                >
+                                    <CheckCircle size={16} /> Accept
                                 </Button>
                             </div>
                         </div>
