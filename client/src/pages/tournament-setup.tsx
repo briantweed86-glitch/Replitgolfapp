@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -171,53 +171,84 @@ export default function TournamentSetup() {
     setTournamentSetup
   } = useData();
   
-  // Dialog State
-  const [isAddPlayerOpen, setIsAddPlayerOpen] = useState(false);
-  const [pendingAddIds, setPendingAddIds] = useState<string[]>([]);
+  // Wizard Step State
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+
+  // Search State for Step 2
+  const [playerSearchQuery, setPlayerSearchQuery] = useState('');
 
   // We need a map of items for dnd-kit
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
     // START EMPTY (Only Current User)
-    // User requested "add a player then assign".
-    // So Pool starts with just Current User (creator) if not assigned, or empty if assigned.
-    
     const assignedIds = teams.flatMap(t => t.playerIds);
     let poolIds: string[] = [];
     
-    if (!assignedIds.includes(currentUser.id)) {
-        poolIds = [currentUser.id];
-    }
+    // Ensure current user is selected initially if not already
+    const initialPool = assignedIds.includes(currentUser.id) ? [] : [currentUser.id];
+    
+    // If we have assignedIds, we should probably respect them if we are returning to this page?
+    // But logic below constructs 'pool' from scratch if we want.
+    // Let's keep existing logic: items reflects current team state + remaining pool
+    
+    // However, if assignedIds doesn't include currentUser, we add it to poolIds.
 
     return {
-      pool: poolIds,
+      pool: initialPool,
       ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
     };
   });
+  
+  // Helper to get all currently selected IDs (Pool + Teams)
+  const getAllSelectedIds = () => {
+      // items.pool is the pool
+      // items[teamId] are the teams
+      const teamIds = Object.keys(items).filter(k => k !== 'pool').flatMap(k => items[k]);
+      return [...items.pool, ...teamIds];
+  };
 
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const selectedIds = getAllSelectedIds();
 
-  const handleAddPlayers = () => {
-      // Add pending players to pool
+  // Helper to add player to pool
+  const addToPool = (playerId: string) => {
+      if (selectedIds.includes(playerId)) return;
       setItems(prev => ({
           ...prev,
-          pool: [...prev.pool, ...pendingAddIds]
+          pool: [...prev.pool, playerId]
       }));
-      setPendingAddIds([]);
-      setIsAddPlayerOpen(false);
+      // Note: We don't update 'teams' context yet because they are just in the pool.
+      // But if we want persistence of the pool itself, we might need a context for 'pool'.
+      // For now, 'teams' context only stores assigned players.
+      // We might lose pool state if we navigate away and come back if we don't store it?
+      // But the existing code didn't store pool in context either (it was local state).
   };
 
-  const handleTogglePending = (id: string) => {
-      setPendingAddIds(prev => 
-          prev.includes(id) ? prev.filter(pid => pid !== id) : [...prev, id]
-      );
+  // Helper to remove player from EVERYWHERE
+  const removeFromPool = (playerId: string) => {
+      // Don't remove current user if desired, but user asked for "x by their name"
+      // if (playerId === currentUser.id) return; 
+
+      setItems(prev => {
+          const newItems = { ...prev };
+          // Remove from pool
+          newItems.pool = newItems.pool.filter(id => id !== playerId);
+          // Remove from teams
+          Object.keys(newItems).forEach(key => {
+              if (key !== 'pool') {
+                  newItems[key] = newItems[key].filter(id => id !== playerId);
+              }
+          });
+          return newItems;
+      });
+      
+      // Sync teams context if they were in a team
+      const updatedTeams = teams.map(t => ({
+          ...t,
+          playerIds: t.playerIds.filter(id => id !== playerId)
+      }));
+      setTeams(updatedTeams);
   };
 
-  // Get all currently tracked IDs (pool + teams) to exclude from add list
-  const trackedIds = [
-      ...items.pool,
-      ...Object.keys(items).filter(k => k !== 'pool').flatMap(k => items[k])
-  ];
-
+  const [activeId, setActiveId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -234,58 +265,21 @@ export default function TournamentSetup() {
   };
 
   const handleQuickAssign = (playerId: string, targetTeamId: string) => {
-      
-      // Find where player is currently (should be pool, but could be other team)
       const currentContainer = findContainer(playerId);
+      if (currentContainer === targetTeamId) return; 
       
-      if (currentContainer === targetTeamId) return; // Already there
-      
-      // Update items
       setItems(prev => {
           const newItems = { ...prev };
-          
-          // Remove from old
           if (currentContainer && newItems[currentContainer]) {
               newItems[currentContainer] = newItems[currentContainer].filter(id => id !== playerId);
           }
-          
-          // Add to new
           newItems[targetTeamId] = [...(newItems[targetTeamId] || []), playerId];
           
-          // Check Auto-fill Logic
-          // We assume 2 main teams for this quick assign feature
-          if (teams.length >= 2) {
-              const team1Id = teams[0].id;
-              const team2Id = teams[1].id;
-              
-              const t1Count = newItems[team1Id].length;
-              const t2Count = newItems[team2Id].length;
-              const poolCount = newItems.pool.length;
-              const total = t1Count + t2Count + poolCount;
-              const half = Math.ceil(total / 2);
-              
-              if (poolCount > 0) {
-                  if (t1Count >= half) {
-                      // Fill rest to Team 2
-                      newItems[team2Id] = [...newItems[team2Id], ...newItems.pool];
-                      newItems.pool = [];
-                      toast.success("Remaining players auto-assigned to Team 2");
-                  } else if (t2Count >= half) {
-                      // Fill rest to Team 1
-                      newItems[team1Id] = [...newItems[team1Id], ...newItems.pool];
-                      newItems.pool = [];
-                      toast.success("Remaining players auto-assigned to Team 1");
-                  }
-              }
-          }
-          
-          // Sync back to teams context immediately for responsiveness
           const updatedTeams = teams.map(t => ({
               ...t,
               playerIds: newItems[t.id] || []
           }));
-          setTeams(updatedTeams);
-
+          setTeams(updatedTeams); 
           return newItems;
       });
   };
@@ -373,7 +367,6 @@ export default function TournamentSetup() {
     
     setActiveId(null);
     
-    // Sync back to teams context
     const updatedTeams = teams.map(t => ({
       ...t,
       playerIds: items[t.id] || []
@@ -381,212 +374,255 @@ export default function TournamentSetup() {
     setTeams(updatedTeams);
   };
   
-  // Helper to get player object
   const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
-  const allPlayersAssigned = items.pool.length === 0;
+  // --- Render Steps ---
 
-  const handleRandomize = () => {
-    // Collect all player IDs
-    const allPlayerIds = MOCK_PLAYERS.map(p => p.id);
-    
-    // Shuffle array
-    const shuffled = [...allPlayerIds].sort(() => Math.random() - 0.5);
-    
-    // Distribute to teams (max 4 per team)
-    const newItems: { [key: string]: string[] } = { pool: [] };
-    
-    // Clear existing team assignments in newItems
-    teams.forEach(t => {
-        newItems[t.id] = [];
-    });
-    
-    let currentTeamIndex = 0;
-    
-    shuffled.forEach(playerId => {
-        const teamId = teams[currentTeamIndex].id;
-        
-        // If team is full (4 players), move to next team
-        if (newItems[teamId].length >= 4) {
-            currentTeamIndex++;
-        }
-        
-        // If we ran out of teams, put remaining in pool
-        if (currentTeamIndex >= teams.length) {
-            newItems.pool.push(playerId);
-        } else {
-            newItems[teams[currentTeamIndex].id].push(playerId);
-        }
-    });
-    
-    setItems(newItems);
-    
-    // Sync back to teams context
-    const updatedTeams = teams.map(t => ({
-      ...t,
-      playerIds: newItems[t.id] || []
-    }));
-    setTeams(updatedTeams);
+  const renderStep1 = () => (
+      <div className="flex flex-col gap-6 max-w-md mx-auto mt-10">
+          <div className="text-center mb-4">
+              <h2 className="text-2xl font-bold font-serif text-primary">Tournament Details</h2>
+              <p className="text-muted-foreground text-sm">Enter the basic info for your event.</p>
+          </div>
+          
+          <div className="space-y-4">
+              <div className="space-y-2">
+                  <label className="text-sm font-medium">Tournament Name</label>
+                  <Input 
+                        placeholder="e.g. Myrtle Beach 2025" 
+                        value={tournamentSetup.eventName || ''} 
+                        onChange={(e) => setTournamentSetup(prev => ({ ...prev, eventName: e.target.value }))}
+                        className="bg-background h-12 text-lg"
+                    />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                      <label className="text-sm font-medium">Start Date</label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full justify-start text-left font-normal bg-background h-12",
+                                        !tournamentSetup.startDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarDays size={18} className="mr-2" />
+                                    {tournamentSetup.startDate ? format(tournamentSetup.startDate, "MMM d, yyyy") : <span>Pick date</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                                <CalendarComponent
+                                    mode="single"
+                                    selected={tournamentSetup.startDate}
+                                    onSelect={(date) => setTournamentSetup(prev => ({ ...prev, startDate: date }))}
+                                    initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+                  </div>
+                  <div className="space-y-2">
+                      <label className="text-sm font-medium">End Date</label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full justify-start text-left font-normal bg-background h-12",
+                                        !tournamentSetup.endDate && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarDays size={18} className="mr-2" />
+                                    {tournamentSetup.endDate ? format(tournamentSetup.endDate, "MMM d, yyyy") : <span>Pick date</span>}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0">
+                                <CalendarComponent
+                                    mode="single"
+                                    selected={tournamentSetup.endDate}
+                                    onSelect={(date) => setTournamentSetup(prev => ({ ...prev, endDate: date }))}
+                                    initialFocus
+                                />
+                            </PopoverContent>
+                        </Popover>
+                  </div>
+              </div>
+          </div>
+
+          <Button 
+            size="lg" 
+            className="w-full mt-4 font-bold text-lg" 
+            onClick={() => setStep(2)}
+            disabled={!tournamentSetup.eventName || !tournamentSetup.startDate}
+          >
+            Next
+          </Button>
+      </div>
+  );
+
+  const renderStep2 = () => {
+      const mySquadIds = currentUser.squad || [];
+      const mySquadPlayers = mySquadIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
+      
+      const availablePlayers = MOCK_PLAYERS.filter(p => 
+          !selectedIds.includes(p.id) && 
+          (p.name.toLowerCase().includes(playerSearchQuery.toLowerCase()) || 
+           (p.username || '').toLowerCase().includes(playerSearchQuery.toLowerCase()))
+      );
+
+      return (
+          <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+              <div className="flex items-center gap-4 mb-2">
+                <Button variant="ghost" size="icon" onClick={() => setStep(1)}>
+                    <ArrowLeft size={24} />
+                </Button>
+                <div>
+                    <h2 className="text-2xl font-bold font-serif text-primary">Select Players</h2>
+                    <p className="text-muted-foreground text-sm">Build your tournament roster.</p>
+                </div>
+              </div>
+
+              {/* Selected Players List */}
+              <Card className="border-primary/20 bg-primary/5">
+                  <CardHeader className="pb-2">
+                      <h3 className="font-bold text-lg flex items-center justify-between">
+                          <span>Selected Players</span>
+                          <Badge variant="secondary">{selectedIds.length}</Badge>
+                      </h3>
+                  </CardHeader>
+                  <CardContent>
+                      <div className="flex flex-wrap gap-2">
+                          {selectedIds.map(id => {
+                              const p = getPlayer(id);
+                              if (!p) return null;
+                              return (
+                                  <div key={id} className="flex items-center gap-2 bg-background border border-border rounded-full pl-1 pr-3 py-1 shadow-sm">
+                                      <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
+                                          {p.avatar}
+                                      </div>
+                                      <span className="text-sm font-medium">{p.name}</span>
+                                      {id !== currentUser.id && (
+                                          <button 
+                                            onClick={() => removeFromPool(id)}
+                                            className="ml-1 text-muted-foreground hover:text-destructive transition-colors"
+                                          >
+                                              <X size={14} />
+                                          </button>
+                                      )}
+                                  </div>
+                              );
+                          })}
+                      </div>
+                  </CardContent>
+              </Card>
+
+              {/* Add Players Section */}
+              <div className="space-y-6">
+                  {/* Search */}
+                  <div className="relative">
+                      <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                      <Input 
+                          placeholder="Search for players..." 
+                          value={playerSearchQuery}
+                          onChange={(e) => setPlayerSearchQuery(e.target.value)}
+                          className="pl-9 h-10"
+                      />
+                  </div>
+
+                  {/* My Squad */}
+                  {mySquadPlayers.length > 0 && !playerSearchQuery && (
+                      <div className="space-y-3">
+                          <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                              <Users size={14} /> My Squad
+                          </h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              {mySquadPlayers.map(p => {
+                                  const isSelected = selectedIds.includes(p.id);
+                                  if (isSelected) return null; // Don't show if already selected
+                                  return (
+                                      <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
+                                          <div className="flex items-center gap-3">
+                                              <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
+                                                  {p.avatar}
+                                              </div>
+                                              <div>
+                                                  <div className="font-bold text-sm">{p.name}</div>
+                                                  <div className="text-xs text-muted-foreground">{p.username}</div>
+                                              </div>
+                                          </div>
+                                          <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => addToPool(p.id)}>
+                                              Add
+                                          </Button>
+                                      </div>
+                                  );
+                              })}
+                          </div>
+                      </div>
+                  )}
+
+                  {/* All / Search Results */}
+                  <div className="space-y-3">
+                      <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                          {playerSearchQuery ? 'Search Results' : 'All Players'}
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-2">
+                          {availablePlayers.length === 0 ? (
+                                <p className="text-muted-foreground text-sm italic py-4">No players found.</p>
+                          ) : (
+                              availablePlayers.map(p => (
+                                  <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
+                                      <div className="flex items-center gap-3">
+                                          <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
+                                              {p.avatar}
+                                          </div>
+                                          <div>
+                                              <div className="font-bold text-sm">{p.name}</div>
+                                              <div className="text-xs text-muted-foreground">{p.username}</div>
+                                          </div>
+                                      </div>
+                                      <Button size="sm" variant="secondary" className="h-7 px-2 font-bold text-primary" onClick={() => addToPool(p.id)}>
+                                          Add
+                                      </Button>
+                                  </div>
+                              ))
+                          )}
+                      </div>
+                  </div>
+              </div>
+
+              <div className="pt-4 border-t mt-4 flex justify-end">
+                  <Button size="lg" className="px-8 font-bold" onClick={() => setStep(3)}>
+                      Next: Assign Teams <ArrowRight size={16} className="ml-2" />
+                  </Button>
+              </div>
+          </div>
+      );
   };
 
-  const handleAddTeam = () => {
-    const newTeamId = `t${teams.length + 1}`;
-    const newTeam = {
-      id: newTeamId,
-      name: `Team ${teams.length + 1}`,
-      playerIds: []
-    };
-    
-    // Update local dnd items state
-    setItems(prev => ({
-        ...prev,
-        [newTeamId]: []
-    }));
-    
-    // Update context
-    setTeams([...teams, newTeam]);
-  };
-
-  const handleClearTeams = () => {
-      // Clear teams but KEEP current user in pool
-      // Actually, per "require add", maybe we clear everything except current user?
-      
-      const newItems: { [key: string]: string[] } = {
-          pool: [currentUser.id], // Reset to just me
-      };
-      
-      teams.forEach(t => {
-          newItems[t.id] = [];
-      });
-      
-      setItems(newItems);
-      
-      // Sync back to teams context
-      const updatedTeams = teams.map(t => ({
-          ...t,
-          playerIds: []
-      }));
-      setTeams(updatedTeams);
-  };
-
-  return (
-    <Layout>
-      <DndContext
-        sensors={sensors}
-        collisionDetection={closestCorners}
-        onDragStart={handleDragStart}
-        onDragOver={handleDragOver}
-        onDragEnd={handleDragEnd}
-      >
-        <div className="p-6 pt-8 min-h-screen pb-32">
+  const renderStep3 = () => (
+      // Reuse existing Drag and Drop Interface
+      <>
           <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => setLocation('/')}>
+            <Button variant="ghost" size="icon" onClick={() => setStep(2)}>
                 <ArrowLeft size={24} />
             </Button>
-            <h1 className="text-2xl font-bold">Tournament Setup</h1>
+            <h1 className="text-2xl font-bold">Assign Teams</h1>
           </div>
-          
-          <div className="mb-8 flex flex-col gap-4">
-            <p className="text-muted-foreground">Add players to the pool, then drag them to organize teams.</p>
-            
-            {/* Event Name and Date Pickers */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input 
-                    placeholder="Tournament Name" 
-                    value={tournamentSetup.eventName || ''} 
-                    onChange={(e) => setTournamentSetup(prev => ({ ...prev, eventName: e.target.value }))}
-                    className="bg-background"
-                />
-                <div className="grid grid-cols-2 gap-2">
-                    {/* Start Date */}
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "w-full justify-start text-left font-normal bg-background px-3",
-                                    !tournamentSetup.startDate && "text-muted-foreground"
-                                )}
-                            >
-                                <CalendarDays size={16} className="mr-2" />
-                                {tournamentSetup.startDate ? format(tournamentSetup.startDate, "MMM d") : <span>Start</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <CalendarComponent
-                                mode="single"
-                                selected={tournamentSetup.startDate}
-                                onSelect={(date) => setTournamentSetup(prev => ({ ...prev, startDate: date }))}
-                                initialFocus
-                            />
-                        </PopoverContent>
-                    </Popover>
 
-                    {/* End Date */}
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant={"outline"}
-                                className={cn(
-                                    "w-full justify-start text-left font-normal bg-background px-3",
-                                    !tournamentSetup.endDate && "text-muted-foreground"
-                                )}
-                            >
-                                <CalendarDays size={16} className="mr-2" />
-                                {tournamentSetup.endDate ? format(tournamentSetup.endDate, "MMM d") : <span>End</span>}
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0">
-                            <CalendarComponent
-                                mode="single"
-                                selected={tournamentSetup.endDate}
-                                onSelect={(date) => setTournamentSetup(prev => ({ ...prev, endDate: date }))}
-                                initialFocus
-                            />
-                        </PopoverContent>
-                    </Popover>
-                </div>
-            </div>
-          </div>
-          
-          {/* Unassigned / Bench Area */}
-          <div className="mt-8 mb-8">
-            <div className="flex items-center justify-between mb-4">
-               <div className="flex items-center gap-2">
-                   <UserIcon size={18} className="text-muted-foreground" />
-                   <h2 className="font-bold text-lg text-muted-foreground">Player Pool</h2>
-                   <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{items.pool.length} Players</span>
-               </div>
-               <div className="flex gap-2">
-                    <Dialog open={isAddPlayerOpen} onOpenChange={setIsAddPlayerOpen}>
-                        <DialogContent>
-                            <SelectPlayersContent 
-                                selectedIds={pendingAddIds}
-                                onToggle={handleTogglePending}
-                                onSave={handleAddPlayers}
-                                alreadyAssignedIds={trackedIds}
-                            />
-                        </DialogContent>
-                    </Dialog>
-                    <Button size="sm" onClick={() => setIsAddPlayerOpen(true)} className="gap-1 h-8">
-                        <Plus size={14} /> Add Players
-                    </Button>
-                    <Button 
-                        variant="outline" 
-                        size="sm" 
-                        onClick={handleClearTeams}
-                        className="gap-2 text-destructive hover:text-destructive h-8"
-                    >
-                        <Trash2 size={14} /> Clear
-                    </Button>
-               </div>
-            </div>
+          <div className="mb-8">
+            <p className="text-muted-foreground mb-4">Drag players from the pool to organize teams.</p>
             
+             {/* Unassigned / Bench Area */}
             <DroppableContainer 
               id="pool" 
               items={items.pool} 
-              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px]"
+              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px] mb-8"
             >
+              <div className="mb-2 flex items-center justify-between">
+                 <h3 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Unassigned Pool</h3>
+                 <span className="text-xs bg-muted px-2 py-0.5 rounded-full">{items.pool.length}</span>
+              </div>
               <SortableContext 
                  id="pool" 
                  items={items.pool} 
@@ -609,132 +645,81 @@ export default function TournamentSetup() {
                   })}
                   {items.pool.length === 0 && (
                     <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
-                      All players assigned to teams
+                      All players assigned
                     </div>
                   )}
                 </div>
               </SortableContext>
             </DroppableContainer>
-          </div>
 
-          {/* Teams Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-            {teams.map((team, index) => (
-              <DroppableContainer
-                key={team.id}
-                id={team.id}
-                items={items[team.id]}
-                className="h-full"
-              >
-                <Card className={cn(
-                    "border-border shadow-sm transition-all h-full flex flex-col hover:shadow-md"
-                )}>
-                  <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                    <div className="flex items-center w-full gap-2">
+             {/* Teams Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+                {teams.map((team, index) => (
+                <DroppableContainer
+                    key={team.id}
+                    id={team.id}
+                    items={items[team.id]}
+                    className="h-full"
+                >
+                    <Card className={cn(
+                        "border-border shadow-sm transition-all h-full flex flex-col hover:shadow-md"
+                    )}>
+                    <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                         <Input 
-                          value={team.name} 
-                          onChange={(e) => updateTeamName(team.id, e.target.value)}
-                          placeholder="Team Name"
-                          className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
+                            value={team.name} 
+                            onChange={(e) => updateTeamName(team.id, e.target.value)}
+                            placeholder="Team Name"
+                            className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
                         />
-                        {/* Allow deleting extra teams (beyond initial 2) */}
-                        {index >= 2 && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                onClick={() => {
-                                    // Move players back to pool first
-                                    const teamPlayers = items[team.id] || [];
-                                    setItems(prev => {
-                                        const next = { ...prev };
-                                        delete next[team.id];
-                                        next.pool = [...prev.pool, ...teamPlayers];
-                                        return next;
-                                    });
-                                    
-                                    // Remove team
-                                    setTeams(teams.filter(t => t.id !== team.id));
-                                }}
-                            >
-                                <Trash2 size={14} />
-                            </Button>
-                        )}
-                    </div>
-                    <Badge variant="secondary" className="bg-secondary text-primary whitespace-nowrap ml-2">
-                      {items[team.id]?.length}/4
-                    </Badge>
-                  </CardHeader>
-                  <CardContent className="pt-2 flex-1 min-h-[120px]">
-                    <SortableContext 
-                      id={team.id}
-                      items={items[team.id]} 
-                      strategy={verticalListSortingStrategy}
-                    >
-                      <div className="space-y-2 h-full">
-                        {items[team.id].map(playerId => {
-                          const player = getPlayer(playerId);
-                          if (!player) return null;
-                          return <DraggablePlayer key={playerId} id={playerId} player={player} />;
-                        })}
-                        {items[team.id].length === 0 && (
-                           <div className="h-full border-2 border-dashed border-border/50 rounded-lg flex items-center justify-center text-xs text-muted-foreground/50 min-h-[80px]">
-                             Drop Player Here
-                           </div>
-                        )}
-                      </div>
-                    </SortableContext>
-                  </CardContent>
-                </Card>
-              </DroppableContainer>
-            ))}
+                    </CardHeader>
+                    <CardContent className="flex-1 min-h-[100px]">
+                        <SortableContext 
+                            id={team.id} 
+                            items={items[team.id]} 
+                            strategy={verticalListSortingStrategy}
+                        >
+                        <div className="flex flex-col gap-2">
+                            {items[team.id].map(playerId => {
+                                const player = getPlayer(playerId);
+                                if (!player) return null;
+                                return <DraggablePlayer key={playerId} id={playerId} player={player} />;
+                            })}
+                            {items[team.id].length === 0 && (
+                                <div className="text-center py-8 text-sm text-muted-foreground/30 border-2 border-dashed border-border/50 rounded-lg">
+                                    Drop players here
+                                </div>
+                            )}
+                        </div>
+                        </SortableContext>
+                    </CardContent>
+                    </Card>
+                </DroppableContainer>
+                ))}
+            </div>
+            
+            <div className="flex justify-end pt-4 border-t">
+                 <Button size="lg" className="w-full md:w-auto font-bold" onClick={() => setLocation('/play/tournament-rounds')}>
+                    Start Tournament <Trophy className="ml-2" size={16} />
+                 </Button>
+            </div>
           </div>
-          
-          <div className="flex justify-center mb-24">
-              <Button 
-                variant="outline" 
-                className="gap-2 border-dashed border-2 w-full md:w-auto min-w-[200px]"
-                onClick={handleAddTeam}
-              >
-                <Plus size={16} /> Add Team
-              </Button>
-          </div>
-          
-          {/* Next Button */}
-          <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
-              <Button 
-                className="w-full h-12 text-lg font-bold" 
-                size="lg"
-                disabled={!allPlayersAssigned}
-                onClick={() => {
-                    setLocation('/play/tournament-rounds');
-                }}
-              >
-                Next
-              </Button>
-          </div>
+      </>
+  );
 
+  return (
+    <Layout>
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCorners}
+        onDragStart={handleDragStart}
+        onDragOver={handleDragOver}
+        onDragEnd={handleDragEnd}
+      >
+        <div className="p-4 pt-6 min-h-screen pb-32">
+          {step === 1 && renderStep1()}
+          {step === 2 && renderStep2()}
+          {step === 3 && renderStep3()}
         </div>
-
-        {/* Drag Overlay */}
-        <DragOverlay>
-          {activeId ? (
-             <div className="opacity-90 rotate-2 scale-105 cursor-grabbing">
-                {(() => {
-                  const player = getPlayer(activeId);
-                  if (!player) return null;
-                  return (
-                    <div className="flex items-center gap-3 p-2 rounded-lg border bg-card shadow-xl">
-                      <div>
-                        <p className="font-bold text-sm leading-tight">{player.username || player.name}</p>
-                      </div>
-                    </div>
-                  );
-                })()}
-             </div>
-          ) : null}
-        </DragOverlay>
-
       </DndContext>
     </Layout>
   );
