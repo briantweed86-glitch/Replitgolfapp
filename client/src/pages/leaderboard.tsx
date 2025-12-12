@@ -13,30 +13,62 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 // Import assets for pairings box
 import pairingsBg from '@assets/stock_images/golf_course_landscap_176c57b0.jpg';
-import playerImg1 from '@assets/stock_images/professional_male_go_2f7c2c97.jpg';
-import playerImg2 from '@assets/stock_images/professional_male_go_aa2cb185.jpg';
-import playerImg3 from '@assets/stock_images/professional_male_go_4d45fb5d.jpg';
-import playerImg4 from '@assets/stock_images/professional_male_go_ef4bfe72.jpg';
 
 // Helper to get player image or fallback
 const getPlayerImage = (player: typeof MOCK_PLAYERS[0]) => {
     // 1. Use uploaded image if available
     if (player.image) return player.image;
     
-    // 2. Use mock stock images if no upload (based on ID)
-    const imgMap: Record<string, string> = {
-        '1': playerImg1,
-        '2': playerImg2,
-        '3': playerImg3,
-        '4': playerImg4,
-        '5': playerImg1,
-        '6': playerImg2,
-        '7': playerImg3,
-        '8': playerImg4,
-    };
-    
-    // Only return the stock image if it exists
-    return imgMap[player.id] || null;
+    // 2. Fallback to null (will use Initials)
+    return null;
+};
+
+// Shared helper for match status
+const calculateMatchStatus = (match: any, activeRound: any, scores: Record<string, number>) => {
+    if (!activeRound || !match) return { status: 'tied', text: 'VS', holesPlayed: 0, diff: 0, t1Wins: 0, t2Wins: 0 };
+
+    let holesPlayed = 0;
+    let t1Wins = 0;
+    let t2Wins = 0;
+
+    for (let i = 1; i <= 18; i++) {
+        // Check if ALL players in the match have a score for this hole
+        const allPlayers = [...match.team1PlayerIds, ...match.team2PlayerIds];
+        const allHaveScores = allPlayers.every(pid => scores[`${activeRound.id}-${pid}-${i}`] !== undefined);
+
+        if (!allHaveScores) break; // Stop checking holes if not everyone has finished this one
+
+        let t1Score: number | null = null;
+        let t2Score: number | null = null;
+        
+        // Get best score for T1
+        const t1Scores = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+        if (t1Scores.length > 0) t1Score = Math.min(...t1Scores);
+
+        // Get best score for T2
+        const t2Scores = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+        if (t2Scores.length > 0) t2Score = Math.min(...t2Scores);
+
+        if (t1Score !== null && t2Score !== null) {
+            holesPlayed++;
+            if (t1Score < t2Score) t1Wins++;
+            else if (t2Score < t1Score) t2Wins++;
+        }
+    }
+
+    const diff = Math.abs(t1Wins - t2Wins);
+    let status = 'tied';
+    let text = holesPlayed > 0 ? `THRU ${holesPlayed}` : 'VS';
+
+    if (t1Wins > t2Wins) {
+        status = 't1';
+        text = `THRU ${holesPlayed}`;
+    } else if (t2Wins > t1Wins) {
+        status = 't2';
+        text = `THRU ${holesPlayed}`;
+    }
+
+    return { status, text, holesPlayed, diff, t1Wins, t2Wins };
 };
 
 const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeRound: any, scores: Record<string, number> }) => {
@@ -53,53 +85,6 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
 
     const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
-    const getMatchStatus = (match: any) => {
-        if (!activeRound) return { status: 'tied', text: 'VS', holesPlayed: 0 };
-
-        let holesPlayed = 0;
-        let t1Wins = 0;
-        let t2Wins = 0;
-
-        for (let i = 1; i <= 18; i++) {
-            // Check if ALL players in the match have a score for this hole
-            const allPlayers = [...match.team1PlayerIds, ...match.team2PlayerIds];
-            const allHaveScores = allPlayers.every(pid => scores[`${activeRound.id}-${pid}-${i}`] !== undefined);
-
-            if (!allHaveScores) break; // Stop checking holes if not everyone has finished this one
-
-            let t1Score: number | null = null;
-            let t2Score: number | null = null;
-            
-            // Get best score for T1
-            const t1Scores = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
-            if (t1Scores.length > 0) t1Score = Math.min(...t1Scores);
-
-            // Get best score for T2
-            const t2Scores = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
-            if (t2Scores.length > 0) t2Score = Math.min(...t2Scores);
-
-            if (t1Score !== null && t2Score !== null) {
-                holesPlayed++;
-                if (t1Score < t2Score) t1Wins++;
-                else if (t2Score < t1Score) t2Wins++;
-            }
-        }
-
-        const diff = Math.abs(t1Wins - t2Wins);
-        let status = 'tied';
-        let text = holesPlayed > 0 ? `THRU ${holesPlayed}` : 'VS';
-
-        if (t1Wins > t2Wins) {
-            status = 't1';
-            text = `THRU ${holesPlayed}`;
-        } else if (t2Wins > t1Wins) {
-            status = 't2';
-            text = `THRU ${holesPlayed}`;
-        }
-
-        return { status, text, holesPlayed, diff, t1Wins, t2Wins };
-    };
-
     return (
         <div className="w-full rounded-xl overflow-hidden shadow-sm border border-border mt-6 bg-card">
             <div className="bg-emerald-700 p-3 text-center">
@@ -111,7 +96,7 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                 <div className="space-y-3">
                     {matches.map((match) => {
                         const isSelected = selectedMatchId === match.id;
-                        const { status, text, diff } = getMatchStatus(match);
+                        const { status, text, diff } = calculateMatchStatus(match, activeRound, scores);
                         
                         return (
                             <div 
@@ -607,6 +592,7 @@ export default function Leaderboard() {
           </TabsContent>
 
           <TabsContent value="match" className="space-y-6 mt-0">
+                {/* Active Match Card - Now using EXACT scoring logic from PairingsBox */}
                 <Card className="overflow-hidden border-border shadow-sm">
                     <CardContent className="p-0">
                         <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
@@ -621,23 +607,48 @@ export default function Leaderboard() {
                         <div className="divide-y divide-border">
                              {teams
                                  .sort((a, b) => {
-                                     // Simple sort: if T1 is winning (>50), T1 (idx 0) stays top.
-                                     // If T2 is winning (<50), T2 (idx 1) goes top.
-                                     // Assuming teams[0] is always T1 and teams[1] is always T2 for this mock.
-                                     if (teams.indexOf(a) === 0 && currentT1Prob < 50) return 1;
-                                     if (teams.indexOf(a) === 1 && currentT1Prob > 50) return 1;
-                                     return -1;
+                                     // Calculate status to sort
+                                     // NOTE: sorting inside map is inefficient but fine for mockup size
+                                     const activeRound = rounds.find(r => r.id === activeRoundId);
+                                     if (!activeRoundMatches[0]) return 0;
+                                     const { status } = calculateMatchStatus(activeRoundMatches[0], activeRound, scores);
+                                     
+                                     // If T1 (index 0) winning, T1 on top.
+                                     // If T2 (index 1) winning, T2 on top.
+                                     // Sort: -1 puts a first.
+                                     
+                                     // Find sorting logic:
+                                     const aIdx = teams.findIndex(t => t.id === a.id);
+                                     // const bIdx = teams.findIndex(t => t.id === b.id);
+                                     
+                                     // If T1 winning (status 't1'), T1 (idx 0) should be first.
+                                     if (status === 't1') {
+                                         return aIdx === 0 ? -1 : 1;
+                                     }
+                                     // If T2 winning (status 't2'), T2 (idx 1) should be first.
+                                     if (status === 't2') {
+                                         return aIdx === 1 ? -1 : 1;
+                                     }
+                                     // Tie, keep order
+                                     return 0;
                                  })
                                  .map((team) => {
-                                    // Need to find original index to know if it's T1 or T2 for logic
-                                    // We can just find it in the original `teams` array
-                                    // Actually, we can assume idx 0 is T1 logic and idx 1 is T2 logic from the context
-                                    // BUT, since we sorted, the indices in .map are display indices.
-                                    // We need to know which team is which.
-                                    // Let's assume teams have IDs or names we can check?
-                                    // For this mockup, let's just use the original array to find the index.
+                                    // Use shared logic for display
+                                    const activeRound = rounds.find(r => r.id === activeRoundId);
+                                    const matchStatus = activeRoundMatches[0] ? calculateMatchStatus(activeRoundMatches[0], activeRound, scores) : null;
                                     const originalIdx = teams.findIndex(t => t.id === team.id);
                                     
+                                    let statusText = '-';
+                                    if (matchStatus) {
+                                        if (matchStatus.status === 'tied') {
+                                            statusText = 'TIED';
+                                        } else if (matchStatus.status === 't1' && originalIdx === 0) {
+                                            statusText = `${matchStatus.diff} UP`;
+                                        } else if (matchStatus.status === 't2' && originalIdx === 1) {
+                                            statusText = `${matchStatus.diff} UP`;
+                                        }
+                                    }
+
                                     return (
                                         <div key={team.id} className="flex justify-between items-center p-3 text-sm bg-card">
                                            <div className="flex items-center gap-3">
@@ -649,11 +660,7 @@ export default function Leaderboard() {
                                               </div>
                                            </div>
                                            <div className="font-bold text-foreground">
-                                              {/* Logic for current match status */}
-                                              {currentT1Prob === 50 ? 'TIED' : 
-                                                 (originalIdx === 0 && currentT1Prob > 50) ? `UP ${Math.round((currentT1Prob - 50)/5)}` :
-                                                 (originalIdx === 1 && currentT2Prob > 50) ? `UP ${Math.round((currentT2Prob - 50)/5)}` : 
-                                                 '-'}
+                                              {statusText}
                                            </div>
                                         </div>
                                     );

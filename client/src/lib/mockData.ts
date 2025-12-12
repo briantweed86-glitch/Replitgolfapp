@@ -42,13 +42,19 @@ export interface Score {
   courseId?: string;
 }
 
+// Import stock images for mock data
+import playerImg1 from '@assets/stock_images/professional_male_go_2f7c2c97.jpg';
+import playerImg2 from '@assets/stock_images/professional_male_go_aa2cb185.jpg';
+import playerImg3 from '@assets/stock_images/professional_male_go_4d45fb5d.jpg';
+import playerImg4 from '@assets/stock_images/professional_male_go_ef4bfe72.jpg';
+
 export const MOCK_PLAYERS: Player[] = [
-  { id: '1', name: 'Brian Tweed', handicap: 8, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['3', '5'] },
-  { id: '2', name: 'Tyler Guenther', handicap: 10, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['4', '6'] },
-  { id: '3', name: 'Matt Weissenborn', handicap: 12, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1'] },
-  { id: '4', name: 'Hunter Tweed', handicap: 5, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['2'] },
-  { id: '5', name: 'Chris Belson', handicap: 15, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1'] },
-  { id: '6', name: 'Stuart Tweed', handicap: 9, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['2'] },
+  { id: '1', name: 'Brian Tweed', handicap: 8, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['3', '5'], image: playerImg1 },
+  { id: '2', name: 'Tyler Guenther', handicap: 10, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['4', '6'], image: playerImg2 },
+  { id: '3', name: 'Matt Weissenborn', handicap: 12, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1'], image: playerImg3 },
+  { id: '4', name: 'Hunter Tweed', handicap: 5, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['2'], image: playerImg4 },
+  { id: '5', name: 'Chris Belson', handicap: 15, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1'] }, // No image, should show initials
+  { id: '6', name: 'Stuart Tweed', handicap: 9, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['2'] }, // No image
   { id: '7', name: 'Jay Macklin', handicap: 18, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: [] },
   { id: '8', name: 'Steve Barth', handicap: 14, team: 'europe', avatar: 'SB', username: '@steveb', email: 'steve@example.com', squad: [] },
 ];
