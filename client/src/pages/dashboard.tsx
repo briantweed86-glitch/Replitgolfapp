@@ -921,7 +921,7 @@ export default function Dashboard() {
                     <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
                         <DialogTrigger asChild>
                             <button className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide hover:underline hover:text-white">
-                                Edit Profile
+                                Profile
                             </button>
                         </DialogTrigger>
                         <DialogContent className="max-w-3xl h-[90vh] p-0">
