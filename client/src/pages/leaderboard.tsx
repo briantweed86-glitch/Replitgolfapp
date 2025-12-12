@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
@@ -79,29 +79,89 @@ export default function Leaderboard() {
   const activeRoundMatches = pairings[activeRoundId] || [];
   const hasMatch = activeRoundMatches.length > 0;
   
-  // Match Prediction Data (Mocked/Copied from Dashboard)
-  const [winProbData, setWinProbData] = useState<any[]>([
-     { hole: 1, t1: 50, t2: 50, label: 'Start' },
-     { hole: 2, t1: 55, t2: 45, label: 'Hole 2' },
-     { hole: 3, t1: 52, t2: 48, label: 'Hole 3' },
-     { hole: 4, t1: 60, t2: 40, label: 'Hole 4' },
-     { hole: 5, t1: 58, t2: 42, label: 'Hole 5' },
-     { hole: 6, t1: 65, t2: 35, label: 'Hole 6' },
-     { hole: 7, t1: 62, t2: 38, label: 'Hole 7' },
-     { hole: 8, t1: 70, t2: 30, label: 'Hole 8' },
-     { hole: 9, t1: 68, t2: 32, label: 'Hole 9' },
-     { hole: 10, t1: 60, t2: 40, label: 'Hole 10' },
-     { hole: 11, t1: 55, t2: 45, label: 'Hole 11' },
-     { hole: 12, t1: 50, t2: 50, label: 'Hole 12' },
-     { hole: 13, t1: 45, t2: 55, label: 'Hole 13' },
-     { hole: 14, t1: 40, t2: 60, label: 'Hole 14' },
-     { hole: 15, t1: 42, t2: 58, label: 'Hole 15' },
-     { hole: 16, t1: 45, t2: 55, label: 'Hole 16' },
-     { hole: 17, t1: 48, t2: 52, label: 'Hole 17' },
-     { hole: 18, t1: 50, t2: 50, label: 'Hole 18' },
-  ]);
-  const currentT1Prob = winProbData[winProbData.length - 1].t1;
-  const currentT2Prob = winProbData[winProbData.length - 1].t2;
+  // Dynamic Match Prediction Data based on active scores
+  const [winProbData, setWinProbData] = useState<any[]>([]);
+
+  useEffect(() => {
+      // Logic to generate graph data based on actual scores
+      // 1. Check if any scores exist for the active match
+      // If no scores, return flat line at start
+      
+      const activeMatch = activeRoundMatches[0]; // Assuming one match for now or just taking first
+      if (!activeMatch) {
+          // No match, default placeholder
+          setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
+          return;
+      }
+
+      // Check for scores
+      const activeRound = rounds.find(r => r.id === activeRoundId);
+      const course = MOCK_COURSES.find(c => c.id === activeRound?.courseId);
+      
+      if (!activeRound || !course) {
+           setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
+           return;
+      }
+
+      const allPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
+      
+      // Calculate status hole by hole
+      const dataPoints = [{ hole: 1, t1: 50, t2: 50, label: 'Start' }];
+      let currentT1Prob = 50;
+      let holesPlayed = 0;
+
+      // Iterate 1-18
+      for (let i = 1; i <= 18; i++) {
+          // Check if hole is "completed" (any score entered? or all?)
+          // Let's say if at least one person from each team has a score?
+          // Or just anyone?
+          
+          let t1Score: number | null = null;
+          let t2Score: number | null = null;
+          
+          // Get best score for T1
+          const t1Scores = activeMatch.team1PlayerIds.map(pid => scores[`${activeRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
+          if (t1Scores.length > 0) t1Score = Math.min(...t1Scores);
+
+          // Get best score for T2
+          const t2Scores = activeMatch.team2PlayerIds.map(pid => scores[`${activeRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
+          if (t2Scores.length > 0) t2Score = Math.min(...t2Scores);
+
+          if (t1Score !== null && t2Score !== null) {
+              holesPlayed++;
+              // Hole finished
+              if (t1Score < t2Score) {
+                  // T1 Win
+                  currentT1Prob = Math.min(95, currentT1Prob + 5);
+              } else if (t2Score < t1Score) {
+                  // T2 Win
+                  currentT1Prob = Math.max(5, currentT1Prob - 5);
+              }
+              // Tie = no change (or maintain momentum?) - let's keep it flat on ties
+
+              dataPoints.push({
+                  hole: i + 1, // Point is for the NEXT hole start or end of this one
+                  t1: currentT1Prob,
+                  t2: 100 - currentT1Prob,
+                  label: `Hole ${i}`
+              });
+          } else {
+              // Hole not played yet
+              break;
+          }
+      }
+      
+      if (holesPlayed === 0) {
+          // If no holes played, just show flat line at 50% for hole 1
+          setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
+      } else {
+          setWinProbData(dataPoints);
+      }
+
+  }, [activeRoundMatches, scores, activeRoundId, rounds]);
+
+  const currentT1Prob = winProbData[winProbData.length - 1]?.t1 || 50;
+  const currentT2Prob = winProbData[winProbData.length - 1]?.t2 || 50;
 
   // --- Helper to calculate total score and score to par ---
   const getPlayerStats = (playerId: string) => {
@@ -370,7 +430,11 @@ export default function Leaderboard() {
                                       </div>
                                    </div>
                                    <div className="font-bold text-foreground">
-                                      {idx === 0 ? 'UP 1' : 'DN 1'}
+                                      {/* Logic for current match status */}
+                                      {currentT1Prob === 50 ? 'TIED' : 
+                                         (idx === 0 && currentT1Prob > 50) ? `UP ${Math.round((currentT1Prob - 50)/5)}` :
+                                         (idx === 1 && currentT2Prob > 50) ? `UP ${Math.round((currentT2Prob - 50)/5)}` : 
+                                         '-'}
                                    </div>
                                 </div>
                              ))}
