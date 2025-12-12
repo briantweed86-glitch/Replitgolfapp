@@ -85,6 +85,14 @@ export default function Bets() {
       return;
     }
 
+    const totalPotentialLoss = amount * selectedTargets.length;
+    const currentBalance = funds[currentUser.id] || 0;
+    
+    if (currentBalance < totalPotentialLoss) {
+        toast.error(`Insufficient funds. You need $${totalPotentialLoss.toFixed(2)} to place these bets.`);
+        return;
+    }
+
     const targetRoundId = selectedHole === 0 ? selectedRoundTarget : activeRoundId;
 
     selectedTargets.forEach(targetId => {
@@ -94,6 +102,22 @@ export default function Bets() {
     setIsPlaceBetOpen(false);
     setSelectedTargets([]);
     toast.success("Bets placed successfully!");
+  };
+
+  const handleRespondToBet = (betId: string, response: 'accepted' | 'rejected', amount: number) => {
+    if (response === 'accepted') {
+        const currentBalance = funds[currentUser.id] || 0;
+        if (currentBalance < amount) {
+            toast.error(`Insufficient funds. You need $${amount.toFixed(2)} to accept this bet.`);
+            return;
+        }
+    }
+    respondToBet(betId, response);
+    if (response === 'accepted') {
+        toast.success("Bet accepted!");
+    } else {
+        toast.info("Bet declined.");
+    }
   };
 
   const toggleTarget = (playerId: string) => {
@@ -476,14 +500,14 @@ export default function Bets() {
                                                             size="sm" 
                                                             variant="outline" 
                                                             className="text-red-600 border-red-100 hover:bg-red-50 hover:text-red-700"
-                                                            onClick={() => respondToBet(bet.id, 'rejected')}
+                                                            onClick={() => handleRespondToBet(bet.id, 'rejected', bet.amount)}
                                                         >
                                                             Decline
                                                         </Button>
                                                         <Button 
                                                             size="sm" 
                                                             className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                                                            onClick={() => respondToBet(bet.id, 'accepted')}
+                                                            onClick={() => handleRespondToBet(bet.id, 'accepted', bet.amount)}
                                                         >
                                                             Accept
                                                         </Button>
