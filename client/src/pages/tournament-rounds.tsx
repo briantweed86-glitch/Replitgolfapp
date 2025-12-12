@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays, Clock } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -519,7 +519,7 @@ export default function TournamentRounds() {
                                             <span className="font-bold">Round {idx + 1}</span>
                                         </div>
 
-                                        {/* Date and Time Pickers */}
+                                        {/* Date Picker */}
                                         <div className="flex flex-col gap-2 mt-1">
                                             <Popover>
                                                 <PopoverTrigger asChild>
@@ -544,11 +544,6 @@ export default function TournamentRounds() {
                                                     />
                                                 </PopoverContent>
                                             </Popover>
-                                            
-                                            <RoundTimePicker 
-                                                value={roundTimes[idx]} 
-                                                onChange={(val) => updateRoundTime(idx, val)} 
-                                            />
                                         </div>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
@@ -797,106 +792,3 @@ export default function TournamentRounds() {
   );
 }
 
-function RoundTimePicker({ value, onChange }: { value: string | undefined, onChange: (val: string) => void }) {
-    const [hour, setHour] = useState("8");
-    const [minute, setMinute] = useState("00");
-    const [ampm, setAmPm] = useState("AM");
-
-    // Sync state with prop if value exists
-    useEffect(() => {
-        if (value) {
-            const [time, period] = value.split(' ');
-            if (time && period) {
-                const [h, m] = time.split(':');
-                if (h && m) {
-                    setHour(h);
-                    setMinute(m);
-                    setAmPm(period);
-                }
-            }
-        }
-    }, [value]);
-
-    const handleUpdate = (h: string, m: string, ap: string) => {
-        setHour(h);
-        setMinute(m);
-        setAmPm(ap);
-        onChange(`${h}:${m} ${ap}`);
-    };
-
-    return (
-        <Popover>
-            <PopoverTrigger asChild>
-                <Button
-                    variant={"outline"}
-                    size="sm"
-                    className={cn(
-                        "w-full justify-start text-left font-normal bg-background px-2 text-xs h-8",
-                        !value && "text-muted-foreground"
-                    )}
-                >
-                    <Clock size={14} className="mr-2" />
-                    {value || "Tee Time"}
-                </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-auto p-0" align="start">
-                <div className="flex h-64 divide-x">
-                    <ScrollArea className="w-16">
-                        <div className="flex flex-col p-2">
-                            {Array.from({ length: 12 }, (_, i) => i + 1).map((h) => (
-                                <Button
-                                    key={h}
-                                    variant="ghost"
-                                    size="sm"
-                                    className={cn(
-                                        "w-full justify-center font-normal",
-                                        hour === h.toString() && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
-                                    )}
-                                    onClick={() => handleUpdate(h.toString(), minute, ampm)}
-                                >
-                                    {h}
-                                </Button>
-                            ))}
-                        </div>
-                        <ScrollBar orientation="vertical" className="invisible" />
-                    </ScrollArea>
-                    <ScrollArea className="w-16">
-                        <div className="flex flex-col p-2">
-                            {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => (
-                                <Button
-                                    key={m}
-                                    variant="ghost"
-                                    size="sm"
-                                    className={cn(
-                                        "w-full justify-center font-normal",
-                                        minute === m.toString().padStart(2, '0') && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
-                                    )}
-                                    onClick={() => handleUpdate(hour, m.toString().padStart(2, '0'), ampm)}
-                                >
-                                    {m.toString().padStart(2, '0')}
-                                </Button>
-                            ))}
-                        </div>
-                        <ScrollBar orientation="vertical" className="invisible" />
-                    </ScrollArea>
-                    <div className="flex flex-col p-2 w-16 bg-muted/20">
-                        {['AM', 'PM'].map((ap) => (
-                            <Button
-                                key={ap}
-                                variant="ghost"
-                                size="sm"
-                                className={cn(
-                                    "w-full justify-center font-normal mb-1",
-                                    ampm === ap && "bg-primary text-primary-foreground font-bold hover:bg-primary hover:text-primary-foreground"
-                                )}
-                                onClick={() => handleUpdate(hour, minute, ap)}
-                            >
-                                {ap}
-                            </Button>
-                        ))}
-                    </div>
-                </div>
-            </PopoverContent>
-        </Popover>
-    );
-}
