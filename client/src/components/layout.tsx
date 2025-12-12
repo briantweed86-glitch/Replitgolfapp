@@ -29,8 +29,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   }, 0);
 
   const navItems = [
-    { icon: Flag, label: 'Starter', path: '/', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
-    { icon: LayoutDashboard, label: 'Home', path: '/dashboard' },
+    { icon: Flag, label: 'Starter', path: '/play', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
+    { icon: LayoutDashboard, label: 'Home', path: '/' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: Banknote, label: 'Bets', path: '/bets', badge: pendingBetsCount > 0 ? pendingBetsCount : undefined },

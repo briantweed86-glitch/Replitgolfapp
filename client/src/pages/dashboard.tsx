@@ -28,9 +28,28 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function Dashboard() {
-  const { currentUser } = useUser();
+  const { currentUser, setCurrentUser } = useUser();
   const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus } = useData();
   const bettingSettings = bettingState;
+  
+  const profileImageInputRef = useRef<HTMLInputElement>(null);
+
+  const handleProfileImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        if (event.target?.result) {
+          setCurrentUser({
+            ...currentUser,
+            image: event.target.result as string
+          });
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -874,12 +893,24 @@ export default function Dashboard() {
         {/* New Header */}
         <div className="bg-primary p-4 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-10 text-primary-foreground">
             <div className="flex items-center gap-3">
-                <Avatar className="h-10 w-10 border-2 border-primary-foreground/20">
-                    <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
-                    <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold">
-                        {currentUser.name.substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                </Avatar>
+                <div className="relative cursor-pointer group" onClick={() => profileImageInputRef.current?.click()}>
+                    <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
+                        <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
+                        <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
+                            {currentUser.name.substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                    </Avatar>
+                    <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                        <Upload className="w-6 h-6 text-white" />
+                    </div>
+                    <input 
+                        type="file" 
+                        ref={profileImageInputRef} 
+                        className="hidden" 
+                        accept="image/*" 
+                        onChange={handleProfileImageUpload}
+                    />
+                </div>
 
                 <div className="text-left">
                     <div className="font-bold text-sm text-primary-foreground leading-tight">{currentUser.name}</div>
