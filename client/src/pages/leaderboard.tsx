@@ -302,10 +302,13 @@ export default function Leaderboard() {
 
       // Iterate 1-18
       for (let i = 1; i <= 18; i++) {
-          // Check if hole is "completed" (any score entered? or all?)
-          // Let's say if at least one person from each team has a score?
-          // Or just anyone?
-          
+          // Check if hole is "completed" - Require ALL players to have a score
+          // Consistent with PairingsBox logic
+          const allPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
+          const allHaveScores = allPlayers.every(pid => scores[`${activeRoundId}-${pid}-${i}`] !== undefined);
+
+          if (!allHaveScores) break; // Stop processing if not everyone has finished this hole
+
           let t1Score: number | null = null;
           let t2Score: number | null = null;
           
