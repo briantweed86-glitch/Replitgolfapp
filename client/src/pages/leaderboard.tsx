@@ -3,12 +3,175 @@ import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
+// Import assets for pairings box
+import pairingsBg from '@assets/stock_images/golf_course_landscap_176c57b0.jpg';
+import playerImg1 from '@assets/stock_images/professional_male_go_2f7c2c97.jpg';
+import playerImg2 from '@assets/stock_images/professional_male_go_aa2cb185.jpg';
+import playerImg3 from '@assets/stock_images/professional_male_go_4d45fb5d.jpg';
+import playerImg4 from '@assets/stock_images/professional_male_go_ef4bfe72.jpg';
+
+// Helper to get player image (Mock implementation)
+const getPlayerImage = (playerId: string, avatarFallback: string) => {
+    // Map specific IDs to our stock images for the demo
+    const imgMap: Record<string, string> = {
+        '1': playerImg1,
+        '2': playerImg2,
+        '3': playerImg3,
+        '4': playerImg4,
+        '5': playerImg1,
+        '6': playerImg2,
+        '7': playerImg3,
+        '8': playerImg4,
+    };
+    return imgMap[playerId] || null;
+};
+
+const PairingsBox = ({ matches, activeRound }: { matches: any[], activeRound: any }) => {
+    const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+
+    // Default to first match selected if available
+    useEffect(() => {
+        if (matches.length > 0 && !selectedMatchId) {
+            setSelectedMatchId(matches[0].id);
+        }
+    }, [matches]);
+
+    const activeMatch = matches.find(m => m.id === selectedMatchId) || matches[0];
+
+    const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
+
+    return (
+        <div className="w-full rounded-xl overflow-hidden shadow-xl border border-border mt-6 relative bg-black">
+            {/* Background Image with Overlay */}
+            <div className="absolute inset-0 z-0">
+                <img src={pairingsBg} alt="Course Background" className="w-full h-full object-cover opacity-40 grayscale" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/60" />
+            </div>
+
+            <div className="relative z-10 p-4">
+                {/* Header */}
+                <div className="flex justify-between items-start mb-6">
+                    <div className="hidden md:block w-8"></div> {/* Spacer */}
+                    <div className="bg-emerald-800 text-white px-4 py-2 rounded shadow-lg border border-emerald-600/50 mx-auto transform -translate-y-2">
+                        <div className="flex flex-col items-center">
+                            <Crown size={24} className="text-yellow-400 mb-1" />
+                            <span className="font-serif font-bold tracking-widest text-sm uppercase">TOURNAMENT</span>
+                        </div>
+                    </div>
+                    <div className="text-[10px] text-white/70 font-mono rotate-180 md:rotate-0 writing-mode-vertical md:writing-mode-horizontal tracking-widest absolute right-2 top-12 md:static md:w-auto h-24 md:h-auto flex items-center">
+                        {activeRound?.name.toUpperCase()} / PAIRINGS
+                    </div>
+                </div>
+
+                {/* Pairings List */}
+                <div className="space-y-3 mb-8">
+                    {matches.map((match) => {
+                        const isSelected = selectedMatchId === match.id;
+                        return (
+                            <div 
+                                key={match.id}
+                                onClick={() => setSelectedMatchId(match.id)}
+                                className={`
+                                    grid grid-cols-12 items-center bg-white shadow-lg cursor-pointer transition-all duration-300 transform
+                                    ${isSelected ? 'scale-[1.02] ring-2 ring-yellow-500 z-10' : 'opacity-90 hover:opacity-100 hover:scale-[1.01]'}
+                                `}
+                            >
+                                {/* Team 1 Players */}
+                                <div className="col-span-5 py-3 pr-2 text-right border-r-4 border-blue-600 bg-gradient-to-l from-gray-50 to-white">
+                                    {match.team1PlayerIds.map((pid: string) => (
+                                        <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
+                                            {getPlayer(pid)?.name.split(' ').pop()} {/* Last Name for classic look, or full name as requested? User asked for Full Names. */}
+                                            {/* Re-reading request: "using the players Full names" */}
+                                            <span className="hidden sm:inline"> {getPlayer(pid)?.name.split(' ')[0]}</span>
+                                            <span className="sm:hidden">{getPlayer(pid)?.name}</span>
+                                        </div>
+                                    ))}
+                                </div>
+
+                                {/* VS Badge */}
+                                <div className="col-span-2 flex justify-center items-center relative">
+                                    <div className="font-black text-slate-300 text-xl italic absolute z-0 opacity-20">VS</div>
+                                    <div className="font-bold text-slate-800 text-xs z-10 bg-white px-1">VS</div>
+                                </div>
+
+                                {/* Team 2 Players */}
+                                <div className="col-span-5 py-3 pl-2 text-left border-l-4 border-red-600 bg-gradient-to-r from-gray-50 to-white">
+                                    {match.team2PlayerIds.map((pid: string) => (
+                                        <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
+                                            <span className="sm:hidden">{getPlayer(pid)?.name}</span>
+                                            <span className="hidden sm:inline">{getPlayer(pid)?.name}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+
+                {/* Active Selection Photos */}
+                {activeMatch && (
+                    <div className="grid grid-cols-2 gap-8 mt-4 pt-4 border-t border-white/10">
+                        {/* Team 1 Photos */}
+                        <div className="flex justify-center items-end -space-x-4">
+                            {activeMatch.team1PlayerIds.map((pid: string, idx: number) => {
+                                const player = getPlayer(pid);
+                                const img = getPlayerImage(pid, player?.avatar || '??');
+                                return (
+                                    <div key={pid} className={`relative transition-all duration-500 transform translate-y-0 ${idx === 1 ? 'z-10 -translate-x-2' : 'z-0 scale-95 opacity-80'}`}>
+                                        <div className="w-20 h-24 sm:w-28 sm:h-32 overflow-hidden rounded-lg border-2 border-blue-500 shadow-2xl bg-gray-800">
+                                            {img ? (
+                                                <img src={img} alt={player?.name} className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-white font-bold bg-slate-700">
+                                                    {player?.avatar}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow whitespace-nowrap z-20">
+                                            {player?.name}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        {/* Team 2 Photos */}
+                        <div className="flex justify-center items-end -space-x-4">
+                             {activeMatch.team2PlayerIds.map((pid: string, idx: number) => {
+                                const player = getPlayer(pid);
+                                const img = getPlayerImage(pid, player?.avatar || '??');
+                                return (
+                                    <div key={pid} className={`relative transition-all duration-500 transform translate-y-0 ${idx === 0 ? 'z-10 translate-x-2' : 'z-0 scale-95 opacity-80'}`}>
+                                        <div className="w-20 h-24 sm:w-28 sm:h-32 overflow-hidden rounded-lg border-2 border-red-500 shadow-2xl bg-gray-800">
+                                            {img ? (
+                                                <img src={img} alt={player?.name} className="w-full h-full object-cover" />
+                                            ) : (
+                                                <div className="w-full h-full flex items-center justify-center text-white font-bold bg-slate-700">
+                                                    {player?.avatar}
+                                                </div>
+                                            )}
+                                        </div>
+                                        <div className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 bg-red-600 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow whitespace-nowrap z-20">
+                                            {player?.name}
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+};
 
 export default function Leaderboard() {
   const { 
@@ -441,6 +604,11 @@ export default function Leaderboard() {
                         </div>
                     </CardContent>
                 </Card>
+
+                {/* New Pairings Box Component */}
+                {activeRoundMatches.length > 0 && (
+                    <PairingsBox matches={activeRoundMatches} activeRound={rounds.find(r => r.id === activeRoundId)} />
+                )}
 
                 <div className="space-y-2">
                     <div className="flex justify-between items-center px-1">
