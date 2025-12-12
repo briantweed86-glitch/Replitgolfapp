@@ -1258,9 +1258,7 @@ export default function Dashboard() {
             <span className="text-[10px] text-muted-foreground flex items-center gap-1"><AlertOctagon size={10} className="text-amber-500"/> Lost Ball (-0.25)</span>
           </div>
         </div>
-
-
-
+        </div>
 
       </div>
     </Layout>
