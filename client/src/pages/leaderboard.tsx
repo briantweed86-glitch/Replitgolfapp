@@ -56,6 +56,12 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
         let t2Wins = 0;
 
         for (let i = 1; i <= 18; i++) {
+            // Check if ALL players in the match have a score for this hole
+            const allPlayers = [...match.team1PlayerIds, ...match.team2PlayerIds];
+            const allHaveScores = allPlayers.every(pid => scores[`${activeRound.id}-${pid}-${i}`] !== undefined);
+
+            if (!allHaveScores) break; // Stop checking holes if not everyone has finished this one
+
             let t1Score: number | null = null;
             let t2Score: number | null = null;
             
@@ -80,42 +86,24 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
 
         if (t1Wins > t2Wins) {
             status = 't1';
-            // text = `${diff} UP THRU ${holesPlayed}`; // Old text logic
-            text = `THRU ${holesPlayed}`; // Center badge shows progress
+            text = `THRU ${holesPlayed}`;
         } else if (t2Wins > t1Wins) {
             status = 't2';
-            // text = `${diff} UP THRU ${holesPlayed}`; // Old text logic
-            text = `THRU ${holesPlayed}`; // Center badge shows progress
+            text = `THRU ${holesPlayed}`;
         }
 
         return { status, text, holesPlayed, diff, t1Wins, t2Wins };
     };
 
     return (
-        <div className="w-full rounded-xl overflow-hidden shadow-xl border border-border mt-6 relative bg-black">
-            {/* Background Image with Overlay */}
-            <div className="absolute inset-0 z-0">
-                <img src={pairingsBg} alt="Course Background" className="w-full h-full object-cover opacity-40 grayscale" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/60" />
+        <div className="w-full rounded-xl overflow-hidden shadow-sm border border-border mt-6 bg-card">
+            <div className="bg-emerald-700 p-3 text-center">
+                <span className="font-serif font-bold tracking-widest text-sm uppercase text-white">Matchup Scoreboard</span>
             </div>
 
-            <div className="relative z-10 p-4">
-                {/* Header */}
-                <div className="flex justify-between items-start mb-6">
-                    <div className="hidden md:block w-8"></div> {/* Spacer */}
-                    <div className="bg-emerald-800 text-white px-4 py-2 rounded shadow-lg border border-emerald-600/50 mx-auto transform -translate-y-2">
-                        <div className="flex flex-col items-center">
-                            <Crown size={24} className="text-yellow-400 mb-1" />
-                            <span className="font-serif font-bold tracking-widest text-sm uppercase">TOURNAMENT</span>
-                        </div>
-                    </div>
-                    <div className="text-[10px] text-white/70 font-mono rotate-180 md:rotate-0 writing-mode-vertical md:writing-mode-horizontal tracking-widest absolute right-2 top-12 md:static md:w-auto h-24 md:h-auto flex items-center">
-                        {activeRound?.name.toUpperCase()} / PAIRINGS
-                    </div>
-                </div>
-
+            <div className="p-4">
                 {/* Pairings List */}
-                <div className="space-y-3 mb-8">
+                <div className="space-y-3">
                     {matches.map((match) => {
                         const isSelected = selectedMatchId === match.id;
                         const { status, text, diff } = getMatchStatus(match);
@@ -125,124 +113,88 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                                 key={match.id}
                                 onClick={() => setSelectedMatchId(match.id)}
                                 className={`
-                                    grid grid-cols-12 items-center bg-white shadow-lg cursor-pointer transition-all duration-300 transform
-                                    ${isSelected ? 'scale-[1.02] ring-2 ring-yellow-500 z-10' : 'opacity-90 hover:opacity-100 hover:scale-[1.01]'}
+                                    grid grid-cols-12 items-center bg-white shadow-sm border border-border rounded-lg cursor-pointer transition-all duration-300
+                                    ${isSelected ? 'ring-2 ring-primary' : 'hover:shadow-md'}
                                 `}
                             >
                                 {/* Team 1 Players */}
-                                <div className={`col-span-5 py-3 pr-2 text-right border-r-4 border-blue-600 relative
-                                    ${status === 't1' ? 'bg-blue-50' : 'bg-gradient-to-l from-gray-50 to-white'}
+                                <div className={`col-span-5 py-2 pr-2 text-right border-r relative rounded-l-lg overflow-hidden h-full flex flex-col justify-center
+                                    ${status === 't1' ? 'bg-blue-50 border-blue-200' : 'bg-card border-border'}
                                 `}>
-                                    {status === 't1' && (
-                                        <div className="absolute top-1/2 -translate-y-1/2 right-2 font-black text-blue-600/20 text-4xl pointer-events-none select-none">WIN</div>
-                                    )}
-                                    <div className="flex flex-col justify-center h-full relative z-10">
-                                        {match.team1PlayerIds.map((pid: string) => (
-                                            <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
-                                                <span className="hidden sm:inline"> {getPlayer(pid)?.name.split(' ')[0]}</span>
-                                                <span className="sm:hidden">{getPlayer(pid)?.name}</span>
-                                                {getPlayer(pid)?.name.split(' ').pop()}
-                                            </div>
-                                        ))}
+                                    <div className="flex flex-col justify-center gap-1 relative z-10 pr-2">
+                                        {match.team1PlayerIds.map((pid: string) => {
+                                            const player = getPlayer(pid);
+                                            const img = getPlayerImage(pid, player?.avatar || '??');
+                                            return (
+                                                <div key={pid} className="flex items-center justify-end gap-2">
+                                                    <span className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate">
+                                                        {player?.name}
+                                                    </span>
+                                                    <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border">
+                                                        {img ? (
+                                                            <AvatarImage src={img} alt={player?.name} />
+                                                        ) : null}
+                                                        <AvatarFallback className="text-[10px] bg-secondary text-primary font-bold">
+                                                            {player?.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                     
                                     {/* Score Indicator for T1 */}
                                     {status === 't1' && (
-                                        <div className="absolute top-0 bottom-0 right-0 w-16 bg-blue-100/80 flex items-center justify-center border-l border-blue-200">
-                                            <span className="font-bold text-blue-700 text-sm whitespace-nowrap transform rotate-0">{diff} UP</span>
+                                        <div className="absolute top-0 bottom-0 right-0 w-16 bg-blue-100/50 flex items-center justify-center border-l border-blue-200 z-0">
+                                            <span className="font-bold text-blue-700 text-xs sm:text-sm whitespace-nowrap transform -translate-x-8">{diff} UP</span>
                                         </div>
                                     )}
                                 </div>
 
                                 {/* Center Badge (VS or THRU) */}
-                                <div className="col-span-2 flex justify-center items-center relative h-full bg-white z-20">
-                                    <div className="font-black text-slate-200 text-xl italic absolute z-0 opacity-20">VS</div>
-                                    <div className="font-bold text-slate-800 text-[10px] z-10 bg-white px-1 py-0.5 rounded border border-slate-100 shadow-sm whitespace-nowrap min-w-[50px] text-center">
+                                <div className="col-span-2 flex justify-center items-center h-full bg-card border-x border-dashed border-border py-2">
+                                    <div className="font-bold text-slate-800 text-[10px] bg-secondary/50 px-2 py-1 rounded-full whitespace-nowrap">
                                         {text}
                                     </div>
                                 </div>
 
                                 {/* Team 2 Players */}
-                                <div className={`col-span-5 py-3 pl-2 text-left border-l-4 border-red-600 relative
-                                    ${status === 't2' ? 'bg-red-50' : 'bg-gradient-to-r from-gray-50 to-white'}
+                                <div className={`col-span-5 py-2 pl-2 text-left border-l relative rounded-r-lg overflow-hidden h-full flex flex-col justify-center
+                                    ${status === 't2' ? 'bg-red-50 border-red-200' : 'bg-card border-border'}
                                 `}>
                                     {/* Score Indicator for T2 (Left side of box) */}
                                     {status === 't2' && (
-                                        <div className="absolute top-0 bottom-0 left-0 w-16 bg-red-100/80 flex items-center justify-center border-r border-red-200 z-20">
-                                            <span className="font-bold text-red-700 text-sm whitespace-nowrap">{diff} UP</span>
+                                        <div className="absolute top-0 bottom-0 left-0 w-16 bg-red-100/50 flex items-center justify-center border-r border-red-200 z-0">
+                                            <span className="font-bold text-red-700 text-xs sm:text-sm whitespace-nowrap transform translate-x-8">{diff} UP</span>
                                         </div>
                                     )}
 
-                                    {status === 't2' && (
-                                        <div className="absolute top-1/2 -translate-y-1/2 left-2 font-black text-red-600/20 text-4xl pointer-events-none select-none">WIN</div>
-                                    )}
-                                    <div className={`flex flex-col justify-center h-full relative z-10 ${status === 't2' ? 'pl-16' : ''}`}> 
-                                        {/* Add padding if score overlay is present on the left */}
-                                        {match.team2PlayerIds.map((pid: string) => (
-                                            <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
-                                                <span className="sm:hidden">{getPlayer(pid)?.name}</span>
-                                                <span className="hidden sm:inline">{getPlayer(pid)?.name}</span>
-                                            </div>
-                                        ))}
+                                    <div className="flex flex-col justify-center gap-1 relative z-10 pl-2"> 
+                                        {match.team2PlayerIds.map((pid: string) => {
+                                            const player = getPlayer(pid);
+                                            const img = getPlayerImage(pid, player?.avatar || '??');
+                                            return (
+                                                <div key={pid} className="flex items-center justify-start gap-2">
+                                                    <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border">
+                                                        {img ? (
+                                                            <AvatarImage src={img} alt={player?.name} />
+                                                        ) : null}
+                                                        <AvatarFallback className="text-[10px] bg-secondary text-primary font-bold">
+                                                            {player?.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
+                                                        </AvatarFallback>
+                                                    </Avatar>
+                                                    <span className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate">
+                                                        {player?.name}
+                                                    </span>
+                                                </div>
+                                            );
+                                        })}
                                     </div>
                                 </div>
                             </div>
                         );
                     })}
                 </div>
-
-                {/* Active Selection Photos */}
-                {activeMatch && (
-                    <div className="grid grid-cols-2 gap-8 mt-4 pt-4 border-t border-white/10">
-                        {/* Team 1 Photos */}
-                        <div className="flex justify-center items-end -space-x-4">
-                            {activeMatch.team1PlayerIds.map((pid: string, idx: number) => {
-                                const player = getPlayer(pid);
-                                const img = getPlayerImage(pid, player?.avatar || '??');
-                                return (
-                                    <div key={pid} className={`relative transition-all duration-500 transform translate-y-0 ${idx === 1 ? 'z-10 -translate-x-2' : 'z-0 scale-95 opacity-80'}`}>
-                                        <div className="w-20 h-24 sm:w-28 sm:h-32 overflow-hidden rounded-lg border-2 border-blue-500 shadow-2xl bg-gray-800">
-                                            {img ? (
-                                                <img src={img} alt={player?.name} className="w-full h-full object-cover" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-white font-bold bg-slate-700">
-                                                    {player?.avatar}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow whitespace-nowrap z-20">
-                                            {player?.name}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        {/* Team 2 Photos */}
-                        <div className="flex justify-center items-end -space-x-4">
-                             {activeMatch.team2PlayerIds.map((pid: string, idx: number) => {
-                                const player = getPlayer(pid);
-                                const img = getPlayerImage(pid, player?.avatar || '??');
-                                return (
-                                    <div key={pid} className={`relative transition-all duration-500 transform translate-y-0 ${idx === 0 ? 'z-10 translate-x-2' : 'z-0 scale-95 opacity-80'}`}>
-                                        <div className="w-20 h-24 sm:w-28 sm:h-32 overflow-hidden rounded-lg border-2 border-red-500 shadow-2xl bg-gray-800">
-                                            {img ? (
-                                                <img src={img} alt={player?.name} className="w-full h-full object-cover" />
-                                            ) : (
-                                                <div className="w-full h-full flex items-center justify-center text-white font-bold bg-slate-700">
-                                                    {player?.avatar}
-                                                </div>
-                                            )}
-                                        </div>
-                                        <div className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 bg-red-600 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow whitespace-nowrap z-20">
-                                            {player?.name}
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                )}
             </div>
         </div>
     );
@@ -657,25 +609,45 @@ export default function Leaderboard() {
                             </span>
                         </div>
                         <div className="divide-y divide-border">
-                             {teams.map((team, idx) => (
-                                <div key={team.id} className="flex justify-between items-center p-3 text-sm bg-card">
-                                   <div className="flex items-center gap-3">
-                                      <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                        {idx + 1}
-                                      </div>
-                                      <div>
-                                         <span className="font-bold text-foreground">{team.name}</span>
-                                      </div>
-                                   </div>
-                                   <div className="font-bold text-foreground">
-                                      {/* Logic for current match status */}
-                                      {currentT1Prob === 50 ? 'TIED' : 
-                                         (idx === 0 && currentT1Prob > 50) ? `UP ${Math.round((currentT1Prob - 50)/5)}` :
-                                         (idx === 1 && currentT2Prob > 50) ? `UP ${Math.round((currentT2Prob - 50)/5)}` : 
-                                         '-'}
-                                   </div>
-                                </div>
-                             ))}
+                             {teams
+                                 .sort((a, b) => {
+                                     // Simple sort: if T1 is winning (>50), T1 (idx 0) stays top.
+                                     // If T2 is winning (<50), T2 (idx 1) goes top.
+                                     // Assuming teams[0] is always T1 and teams[1] is always T2 for this mock.
+                                     if (teams.indexOf(a) === 0 && currentT1Prob < 50) return 1;
+                                     if (teams.indexOf(a) === 1 && currentT1Prob > 50) return 1;
+                                     return -1;
+                                 })
+                                 .map((team) => {
+                                    // Need to find original index to know if it's T1 or T2 for logic
+                                    // We can just find it in the original `teams` array
+                                    // Actually, we can assume idx 0 is T1 logic and idx 1 is T2 logic from the context
+                                    // BUT, since we sorted, the indices in .map are display indices.
+                                    // We need to know which team is which.
+                                    // Let's assume teams have IDs or names we can check?
+                                    // For this mockup, let's just use the original array to find the index.
+                                    const originalIdx = teams.findIndex(t => t.id === team.id);
+                                    
+                                    return (
+                                        <div key={team.id} className="flex justify-between items-center p-3 text-sm bg-card">
+                                           <div className="flex items-center gap-3">
+                                              <div className={`font-mono text-xs font-bold w-4 text-center ${originalIdx === 0 ? 'text-blue-600' : 'text-red-600'}`}>
+                                                {originalIdx === 0 ? 'T1' : 'T2'}
+                                              </div>
+                                              <div>
+                                                 <span className="font-bold text-foreground">{team.name}</span>
+                                              </div>
+                                           </div>
+                                           <div className="font-bold text-foreground">
+                                              {/* Logic for current match status */}
+                                              {currentT1Prob === 50 ? 'TIED' : 
+                                                 (originalIdx === 0 && currentT1Prob > 50) ? `UP ${Math.round((currentT1Prob - 50)/5)}` :
+                                                 (originalIdx === 1 && currentT2Prob > 50) ? `UP ${Math.round((currentT2Prob - 50)/5)}` : 
+                                                 '-'}
+                                           </div>
+                                        </div>
+                                    );
+                                 })}
                         </div>
                     </CardContent>
                 </Card>
