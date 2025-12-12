@@ -30,11 +30,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   const navItems = [
     { icon: Flag, label: 'Starter', path: '/', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
-    { icon: LayoutDashboard, label: 'Tourney', path: '/dashboard' },
+    { icon: LayoutDashboard, label: 'Home', path: '/dashboard' },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: Banknote, label: 'Bets', path: '/bets', badge: pendingBetsCount > 0 ? pendingBetsCount : undefined },
-    { icon: User, label: 'Profile', path: '/profile' },
+    // { icon: User, label: 'Profile', path: '/profile' }, // Removed Profile
   ];
 
   return (

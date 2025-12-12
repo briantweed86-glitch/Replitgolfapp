@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import Layout from '@/components/layout';
+// import Layout from '@/components/layout'; // Removed Layout
 import { MOCK_PLAYERS, MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -37,7 +37,7 @@ import { Link } from 'wouter';
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 
-export default function Profile() {
+export function ProfileView() {
   const { currentUser, setCurrentUser, isAdmin } = useUser();
   const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
@@ -564,9 +564,9 @@ export default function Profile() {
   };
 
   return (
-    <Layout>
-      <div className="p-6 pt-8">
-        <div className="mb-8 flex justify-between items-center">
+    // <Layout>
+      <div className="p-1 max-h-[80vh] overflow-y-auto">
+        <div className="mb-4 flex justify-between items-center">
            <div>
              <h1 className="text-3xl font-serif font-bold text-primary mb-1">My Profile</h1>
              
@@ -818,6 +818,6 @@ export default function Profile() {
         </div>
 
       </div>
-    </Layout>
+    // </Layout>
   );
 }
