@@ -869,27 +869,41 @@ export default function Dashboard() {
 
   return (
     <Layout>
-      {/* Hero Section */}
-      <div className="relative h-[18rem] w-full overflow-hidden rounded-b-[2.5rem] shadow-xl">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-black/60 z-10" />
-        <img 
-          src={heroImage} 
-          alt="Love Course at Barefoot Resort" 
-          className="w-full h-full object-cover"
-        />
+      <div className="min-h-screen bg-slate-50 pb-20">
         
-        {/* Title Section - Moved to Bottom (Forecast Removed) */}
-        <div className="absolute bottom-0 left-0 right-0 p-6 z-20 text-white pb-8">
-          <p className="text-sm font-medium uppercase tracking-widest opacity-90 mb-1">Myrtle Beach, SC</p>
-          <h1 className="text-3xl font-serif font-bold mb-2">Barefoot Resort</h1>
-          <div className="flex items-center gap-4 text-sm opacity-90">
-            <span className="flex items-center gap-1"><Calendar size={14} /> March 4th-7th, 2026</span>
-            <span className="flex items-center gap-1"><Flag size={14} /> 72 Holes</span>
-          </div>
+        {/* New Header */}
+        <div className="bg-white p-4 shadow-sm border-b border-slate-100 flex justify-between items-center sticky top-0 z-10">
+            <h1 className="text-2xl font-black text-slate-800">Home</h1>
+            
+            <div className="flex items-center gap-3">
+                <div className="text-right">
+                    <div className="font-bold text-sm text-slate-900 leading-tight">{currentUser.name}</div>
+                    <div className="text-xs text-muted-foreground font-medium mb-1">
+                        {currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}
+                    </div>
+                    
+                    <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+                        <DialogTrigger asChild>
+                            <button className="text-[10px] font-bold text-primary uppercase tracking-wide hover:underline">
+                                Edit Profile
+                            </button>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-3xl h-[90vh] p-0">
+                             <ProfileView />
+                        </DialogContent>
+                    </Dialog>
+                </div>
+                
+                <Avatar className="h-10 w-10 border-2 border-primary/20">
+                    <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
+                    <AvatarFallback className="bg-primary/10 text-primary font-bold">
+                        {currentUser.name.substring(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                </Avatar>
+            </div>
         </div>
-      </div>
 
-      <div className="px-6 mt-4 relative z-30 space-y-6">
+        <div className="p-4 space-y-6">
         {/* Team Leaderboard (Points) */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
