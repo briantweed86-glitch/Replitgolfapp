@@ -61,6 +61,7 @@ interface DataContextType {
   scores: Record<string, number>;
   driveDistances: Record<string, number>;
   closestPinDistances: Record<string, number>;
+  greenInRegulation: Record<string, boolean>; // New: Track GIR
   lostBalls: Record<string, number>;
   playerHoles: Record<string, number>;
   pairings: Record<string, Match[]>;
@@ -69,6 +70,7 @@ interface DataContextType {
   updateScore: (key: string, value: number | undefined) => void;
   updateDriveDistance: (key: string, value: number | undefined) => void;
   updateClosestPinDistance: (key: string, value: number | undefined) => void;
+  updateGreenInRegulation: (key: string, value: boolean | undefined) => void; // New
   updateLostBalls: (key: string, value: number | undefined) => void;
   updatePlayerHole: (playerId: string, holeIndex: number) => void;
   setTeamsLocked: (locked: boolean) => void;
@@ -152,6 +154,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [scores, setScores] = useState<Record<string, number>>({});
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
+  const [greenInRegulation, setGreenInRegulation] = useState<Record<string, boolean>>({}); // New
   const [lostBalls, setLostBalls] = useState<Record<string, number>>({});
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
   const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
@@ -767,6 +770,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const updateGreenInRegulation = (key: string, value: boolean | undefined) => {
+    setGreenInRegulation(prev => {
+        const newRecord = { ...prev };
+        if (value === undefined) {
+            delete newRecord[key];
+            return newRecord;
+        }
+        return { ...prev, [key]: value };
+    });
+  };
+
   const updateLostBalls = (key: string, value: number | undefined) => {
     setLostBalls(prev => {
         const newLostBalls = { ...prev };
@@ -797,6 +811,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       scores,
       driveDistances,
       closestPinDistances,
+      greenInRegulation, // New
       lostBalls,
       playerHoles,
       isTeamsLocked,
@@ -806,6 +821,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateScore,
       updateDriveDistance,
       updateClosestPinDistance,
+      updateGreenInRegulation, // New
       updateLostBalls,
       updatePlayerHole,
       pairings,

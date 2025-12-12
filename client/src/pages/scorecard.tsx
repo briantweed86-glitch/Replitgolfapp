@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock, MapPin } from 'lucide-react';
 import { toast } from "sonner";
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -31,10 +31,12 @@ export default function Scorecard() {
     scores, 
     driveDistances,
     closestPinDistances,
+    greenInRegulation,
     lostBalls,
     updateScore: updateGlobalScore, 
     updateDriveDistance,
     updateClosestPinDistance,
+    updateGreenInRegulation,
     updateLostBalls,
     playerHoles, 
     updatePlayerHole,
@@ -307,6 +309,11 @@ export default function Scorecard() {
             updateClosestPinDistance(key, numValue);
         }
     }
+  };
+
+  const handleGreenInRegulationChange = (playerId: string, checked: boolean) => {
+    const key = `${currentRound.id}-${playerId}-${currentHole.number}`;
+    updateGreenInRegulation(key, checked ? true : undefined);
   };
 
   const handleLostBallsChange = (playerId: string, value: string) => {
@@ -998,6 +1005,28 @@ export default function Scorecard() {
                                     unit="ft"
                                     disabled={!canEdit}
                                 />
+                            </div>
+                        </div>
+                     )}
+
+                     {/* Green in Regulation for Par 3s - Always Show */}
+                     {currentHole.par === 3 && (
+                        <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                <MapPin size={12} className="text-emerald-600" /> Green in Regulation
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <div className="flex items-center space-x-2">
+                                    <Label htmlFor={`gir-${player.id}`} className="text-xs font-medium cursor-pointer">
+                                        {greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "Yes" : "No"}
+                                    </Label>
+                                    <Checkbox 
+                                        id={`gir-${player.id}`} 
+                                        checked={!!greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`]}
+                                        onCheckedChange={(checked) => handleGreenInRegulationChange(player.id, checked as boolean)}
+                                        disabled={!canEdit}
+                                    />
+                                </div>
                             </div>
                         </div>
                      )}
