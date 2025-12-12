@@ -33,7 +33,7 @@ import {
   MapPin
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MOCK_PLAYERS } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
 import { cn } from '@/lib/utils';
 
 export default function Bets() {
@@ -63,6 +63,132 @@ export default function Bets() {
 
   const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
   const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
+
+  // Helper to get course data
+  const getCourseData = () => {
+      return MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES[0];
+  };
+
+  // Helper to calculate score relative to par
+  const calculateScore = (playerId: string, holeScope: number) => {
+      const course = getCourseData();
+      let totalStrokes = 0;
+      let totalPar = 0;
+      
+      const startHole = holeScope > 0 ? holeScope : 1;
+      const endHole = holeScope > 0 ? holeScope : 18;
+
+      for (let i = startHole; i <= endHole; i++) {
+          const scoreKey = `${activeRoundId}-${playerId}-${i}`;
+          const strokes = scores[scoreKey];
+          if (strokes) {
+              totalStrokes += strokes;
+              const hole = course.holes.find(h => h.number === i);
+              if (hole) totalPar += hole.par;
+          }
+      }
+
+      if (totalStrokes === 0) return { display: 'E', value: 0 }; // No score yet
+
+      const diff = totalStrokes - totalPar;
+      if (diff === 0) return { display: 'E', value: 0 };
+      if (diff > 0) return { display: `+${diff}`, value: diff };
+      return { display: `${diff}`, value: diff };
+  };
+
+  // Helper to calculate win probability
+  const calculateWinProbability = (bet: any, opponent: any) => {
+    const course = getCourseData();
+    const holes = course.holes;
+    
+    // Determine Scope
+    let startHole = 1;
+    let endHole = 18;
+    
+    // If it's a hole bet, we only look at that hole.
+    // However, usually "Win Probability" on a single hole bet that hasn't started is based on Handicap.
+    // If it has started (some shots played?), we don't have shot data, only final hole score.
+    // So if score exists, prob is 100 or 0.
+    if (bet.holeNumber > 0) {
+        startHole = bet.holeNumber;
+        endHole = bet.holeNumber;
+    }
+
+    // 1. Check if finalized
+    const myScoreObj = calculateScore(currentUser.id, bet.holeNumber);
+    const oppScoreObj = calculateScore(opponent.id, bet.holeNumber);
+    
+    // If hole bet and scores exist, it's done. But usually active bets are not done.
+    // Assuming active bets might have partial progress if we had hole-by-hole shot tracking, 
+    // but here we only have hole scores.
+    // So for "Active" bets in this mock, likely the score is not entered yet for the specific hole,
+    // OR we are in a "Round" bet where some holes are played.
+    
+    let holesRemaining = 0;
+    let remainingDifficultySum = 0;
+    let currentLead = 0; // Negative means I am winning (lower score)
+
+    // Calculate state for Round/Tournament bets
+    if (bet.holeNumber <= 0) {
+        // It's a round bet. Check progress.
+        for (let i = 1; i <= 18; i++) {
+             const myKey = `${activeRoundId}-${currentUser.id}-${i}`;
+             const oppKey = `${activeRoundId}-${opponent.id}-${i}`;
+             const myS = scores[myKey];
+             const oppS = scores[oppKey];
+             
+             if (myS && oppS) {
+                 currentLead += (myS - oppS); // My score - Opponent score. +ve means I am losing.
+             } else {
+                 holesRemaining++;
+                 const hole = holes.find(h => h.number === i);
+                 if (hole) remainingDifficultySum += (19 - hole.handicap); // Using 19-hcp so higher is harder for the sum logic?
+                 // Let's stick to standard: Low handicap index = Hard.
+                 // So we want to know if remaining holes are hard.
+                 // Let's accumulate raw handicap index.
+                 if (hole) remainingDifficultySum += hole.handicap;
+             }
+        }
+    } else {
+        // Single hole bet
+        // If score entered, it's over. If not, it's 1 hole remaining.
+        const myKey = `${activeRoundId}-${currentUser.id}-${bet.holeNumber}`;
+        if (!scores[myKey]) {
+            holesRemaining = 1;
+            const hole = holes.find(h => h.number === bet.holeNumber);
+            if (hole) remainingDifficultySum = hole.handicap;
+        }
+    }
+
+    // Heuristic Calculation
+    // Base 50%
+    let prob = 50;
+
+    // 1. Current Lead (Round bets)
+    // currentLead is (My Score - Opp Score). 
+    // If currentLead is -2 (I am 2 shots ahead), prob should increase.
+    prob -= (currentLead * 10); 
+
+    // 2. Handicap
+    // Higher handicap is worse. 
+    // hcpDiff = Opp - Me. If +ve, Opp is worse (I am better).
+    const hcpDiff = (opponent.handicap || 0) - (currentUser.handicap || 0);
+    prob += (hcpDiff * 2);
+
+    // 3. Remaining Difficulty
+    // If I am better (hcpDiff > 0) and remaining holes are Hard (low handicap index), I have advantage.
+    if (holesRemaining > 0) {
+        const avgDifficulty = remainingDifficultySum / holesRemaining;
+        // Hard holes (Avg index < 9)
+        if (avgDifficulty < 9) {
+            if (hcpDiff > 0) prob += 5; // I am better on hard holes
+            if (hcpDiff < 0) prob -= 5; // Opponent is better on hard holes
+        }
+    }
+
+    return Math.min(Math.max(Math.round(prob), 5), 95);
+  };
+
 
   // Filter bets
   const myBets = roundBettingState.bets.filter(b => 
@@ -573,6 +699,10 @@ export default function Bets() {
                             const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
                             const opponent = MOCK_PLAYERS.find(p => p.id === opponentId);
                             
+                            const myScore = calculateScore(currentUser.id, bet.holeNumber);
+                            const oppScore = opponent ? calculateScore(opponent.id, bet.holeNumber) : { display: '-', value: 0 };
+                            const winProb = opponent ? calculateWinProbability(bet, opponent) : 50;
+                            
                             return (
                                 <Card key={bet.id} className="overflow-hidden border-l-4 border-l-emerald-500 shadow-sm">
                                     <div className="p-3">
@@ -612,11 +742,11 @@ export default function Bets() {
                                                 <div className="flex gap-4">
                                                     <div className="flex flex-col items-center">
                                                         <span className="font-bold text-slate-800">You</span>
-                                                        <span className="font-mono text-slate-600">E</span>
+                                                        <span className="font-mono text-slate-600">{myScore.display}</span>
                                                     </div>
                                                     <div className="flex flex-col items-center">
                                                         <span className="font-bold text-slate-800">{opponent?.name.split(' ')[0]}</span>
-                                                        <span className="font-mono text-slate-600">+1</span>
+                                                        <span className="font-mono text-slate-600">{oppScore.display}</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -624,9 +754,14 @@ export default function Bets() {
                                                 <span className="text-muted-foreground font-medium mb-1">Win Probability</span>
                                                 <div className="flex items-center gap-1">
                                                     <div className="h-1.5 w-16 bg-slate-200 rounded-full overflow-hidden">
-                                                        <div className="h-full bg-emerald-500 w-[65%]"></div>
+                                                        <div 
+                                                            className={cn("h-full transition-all duration-500", winProb > 50 ? "bg-emerald-500" : (winProb < 50 ? "bg-amber-500" : "bg-slate-400"))} 
+                                                            style={{ width: `${winProb}%` }}
+                                                        ></div>
                                                     </div>
-                                                    <span className="font-bold text-emerald-600">65%</span>
+                                                    <span className={cn("font-bold", winProb > 50 ? "text-emerald-600" : (winProb < 50 ? "text-amber-600" : "text-slate-600"))}>
+                                                        {winProb}%
+                                                    </span>
                                                 </div>
                                             </div>
                                         </div>
