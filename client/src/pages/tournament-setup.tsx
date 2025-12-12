@@ -58,6 +58,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
 interface DraggablePlayerProps {
   player: Player;
   id: string;
@@ -185,12 +193,6 @@ export default function TournamentSetup() {
     
     // Ensure current user is selected initially if not already
     const initialPool = assignedIds.includes(currentUser.id) ? [] : [currentUser.id];
-    
-    // If we have assignedIds, we should probably respect them if we are returning to this page?
-    // But logic below constructs 'pool' from scratch if we want.
-    // Let's keep existing logic: items reflects current team state + remaining pool
-    
-    // However, if assignedIds doesn't include currentUser, we add it to poolIds.
 
     return {
       pool: initialPool,
@@ -215,18 +217,10 @@ export default function TournamentSetup() {
           ...prev,
           pool: [...prev.pool, playerId]
       }));
-      // Note: We don't update 'teams' context yet because they are just in the pool.
-      // But if we want persistence of the pool itself, we might need a context for 'pool'.
-      // For now, 'teams' context only stores assigned players.
-      // We might lose pool state if we navigate away and come back if we don't store it?
-      // But the existing code didn't store pool in context either (it was local state).
   };
 
   // Helper to remove player from EVERYWHERE
   const removeFromPool = (playerId: string) => {
-      // Don't remove current user if desired, but user asked for "x by their name"
-      // if (playerId === currentUser.id) return; 
-
       setItems(prev => {
           const newItems = { ...prev };
           // Remove from pool
@@ -454,7 +448,7 @@ export default function TournamentSetup() {
             size="lg" 
             className="w-full mt-4 font-bold text-lg" 
             onClick={() => setStep(2)}
-            disabled={!tournamentSetup.eventName || !tournamentSetup.startDate}
+            disabled={!tournamentSetup.eventName || !tournamentSetup.startDate || !tournamentSetup.endDate}
           >
             Next
           </Button>
@@ -600,8 +594,57 @@ export default function TournamentSetup() {
       );
   };
 
-  const renderStep3 = () => (
-      // Reuse existing Drag and Drop Interface
+  const updateTeamCount = (count: number) => {
+      // Create a copy of the current teams (from context, not via functional update since context setter might not support it)
+      const currentTeams = [...teams];
+      const currentCount = currentTeams.length;
+      let newTeams = currentTeams;
+      
+      if (count > currentCount) {
+          // Add teams
+          for (let i = currentCount; i < count; i++) {
+             newTeams.push({
+                 id: `t${i + 1}`,
+                 name: `Team ${i + 1}`,
+                 playerIds: []
+             });
+          }
+          
+          // We need to update local 'items' state too to reflect new containers
+          setItems(prevItems => {
+              const newItems = { ...prevItems };
+              for (let i = currentCount; i < count; i++) {
+                  newItems[`t${i+1}`] = [];
+              }
+              return newItems;
+          });
+
+      } else if (count < currentCount) {
+          // Remove teams and return players to pool
+          const removedTeams = newTeams.slice(count);
+          const playersToReturn = removedTeams.flatMap(t => t.playerIds);
+          
+          newTeams = newTeams.slice(0, count);
+
+          // Update local 'items' state
+          setItems(prevItems => {
+              const newItems = { ...prevItems };
+              // Remove team keys
+              removedTeams.forEach(t => delete newItems[t.id]);
+              // Add players back to pool
+              newItems.pool = [...prevItems.pool, ...playersToReturn];
+              return newItems;
+          });
+      }
+      
+      // Update context
+      setTeams(newTeams);
+  };
+
+  const renderStep3 = () => {
+    const allAssigned = items.pool.length === 0;
+
+    return (
       <>
           <div className="flex items-center gap-4 mb-6">
             <Button variant="ghost" size="icon" onClick={() => setStep(2)}>
@@ -610,49 +653,81 @@ export default function TournamentSetup() {
             <h1 className="text-2xl font-bold">Assign Teams</h1>
           </div>
 
-          <div className="mb-8">
-            <p className="text-muted-foreground mb-4">Drag players from the pool to organize teams.</p>
-            
-             {/* Unassigned / Bench Area */}
-            <DroppableContainer 
-              id="pool" 
-              items={items.pool} 
-              className="bg-white/5 border border-dashed border-border rounded-xl p-4 min-h-[120px] mb-8"
+          <div className="mb-6 flex flex-col gap-2">
+            <label className="text-sm font-medium">Number of Teams</label>
+            <Select 
+                value={teams.length.toString()} 
+                onValueChange={(val) => updateTeamCount(parseInt(val))}
             >
-              <div className="mb-2 flex items-center justify-between">
-                 <h3 className="font-bold text-sm text-muted-foreground uppercase tracking-wider">Unassigned Pool</h3>
-                 <span className="text-xs bg-muted px-2 py-0.5 rounded-full">{items.pool.length}</span>
-              </div>
-              <SortableContext 
-                 id="pool" 
-                 items={items.pool} 
-                 strategy={horizontalListSortingStrategy}
-              >
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                  {items.pool.map(playerId => {
-                    const player = getPlayer(playerId);
-                    if (!player) return null;
-                    return (
-                        <DraggablePlayer 
-                            key={playerId} 
-                            id={playerId} 
-                            player={player} 
-                            showQuickAssign={true}
-                            teams={teams}
-                            onQuickAssign={(teamId) => handleQuickAssign(playerId, teamId)}
-                        />
-                    );
-                  })}
-                  {items.pool.length === 0 && (
-                    <div className="col-span-full flex items-center justify-center h-20 text-sm text-muted-foreground/40 italic">
-                      All players assigned
-                    </div>
-                  )}
-                </div>
-              </SortableContext>
-            </DroppableContainer>
+                <SelectTrigger className="w-full md:w-[200px] bg-background">
+                    <SelectValue placeholder="Select teams" />
+                </SelectTrigger>
+                <SelectContent>
+                    {Array.from({ length: 12 }, (_, i) => i + 1).map(num => (
+                        <SelectItem key={num} value={num.toString()}>{num} Teams</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
+          </div>
 
-             {/* Teams Grid */}
+          <div className="mb-8">
+            <p className="text-muted-foreground mb-4">Assign each player to a team.</p>
+            
+             {/* Player Assignment List (Replacing Drop Area for assignment) */}
+            <Card className="border-border mb-8">
+                <CardHeader className="pb-3 border-b bg-muted/20">
+                    <h3 className="font-bold text-sm uppercase tracking-wider flex items-center justify-between">
+                        <span>All Players</span>
+                        <Badge variant="outline">{selectedIds.length} Total</Badge>
+                    </h3>
+                </CardHeader>
+                <CardContent className="pt-4 space-y-2">
+                    {selectedIds.map(playerId => {
+                        const player = getPlayer(playerId);
+                        if (!player) return null;
+                        
+                        // Find current team
+                        const currentContainer = findContainer(playerId);
+                        const isAssigned = currentContainer && currentContainer !== 'pool';
+                        const currentTeam = teams.find(t => t.id === currentContainer);
+
+                        return (
+                            <div key={playerId} className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/5 transition-colors">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                                        {player.avatar}
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <span className="font-bold text-sm">{player.name}</span>
+                                        <span className="text-xs text-muted-foreground">{player.username}</span>
+                                    </div>
+                                </div>
+                                
+                                <Select 
+                                    value={isAssigned ? currentTeam?.id : "unassigned"} 
+                                    onValueChange={(val) => handleQuickAssign(playerId, val)}
+                                >
+                                    <SelectTrigger className={cn(
+                                        "w-[100px] h-8 text-xs font-bold",
+                                        isAssigned ? "bg-primary/10 border-primary/20 text-primary" : "text-muted-foreground"
+                                    )}>
+                                        <SelectValue placeholder="Assign" />
+                                    </SelectTrigger>
+                                    <SelectContent align="end">
+                                        {teams.map((team, idx) => (
+                                            <SelectItem key={team.id} value={team.id}>
+                                                Team {idx + 1}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                        );
+                    })}
+                </CardContent>
+            </Card>
+
+             {/* Teams Grid (Visualizer) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
                 {teams.map((team, index) => (
                 <DroppableContainer
@@ -668,9 +743,12 @@ export default function TournamentSetup() {
                         <Input 
                             value={team.name} 
                             onChange={(e) => updateTeamName(team.id, e.target.value)}
-                            placeholder="Team Name"
+                            placeholder={`Team ${index + 1}`}
                             className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
                         />
+                         <Badge variant="secondary" className="ml-2">
+                             {items[team.id]?.length || 0}
+                         </Badge>
                     </CardHeader>
                     <CardContent className="flex-1 min-h-[100px]">
                         <SortableContext 
@@ -686,7 +764,7 @@ export default function TournamentSetup() {
                             })}
                             {items[team.id].length === 0 && (
                                 <div className="text-center py-8 text-sm text-muted-foreground/30 border-2 border-dashed border-border/50 rounded-lg">
-                                    Drop players here
+                                    Empty
                                 </div>
                             )}
                         </div>
@@ -697,14 +775,20 @@ export default function TournamentSetup() {
                 ))}
             </div>
             
-            <div className="flex justify-end pt-4 border-t">
-                 <Button size="lg" className="w-full md:w-auto font-bold" onClick={() => setLocation('/play/tournament-rounds')}>
-                    Start Tournament <Trophy className="ml-2" size={16} />
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
+                 <Button 
+                    size="lg" 
+                    className="w-full h-12 text-lg font-bold" 
+                    disabled={!allAssigned}
+                    onClick={() => setLocation('/play/tournament-rounds')}
+                 >
+                    Next: Round Setup <ArrowRight className="ml-2" size={16} />
                  </Button>
             </div>
           </div>
       </>
-  );
+    );
+  };
 
   return (
     <Layout>
