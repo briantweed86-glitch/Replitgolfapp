@@ -587,7 +587,7 @@ export function ProfileView() {
              </DropdownMenu>
            </div>
 
-           <Button variant="outline" onClick={() => setIsEditing(!isEditing)}>
+           <Button variant="outline" onClick={() => setIsEditing(!isEditing)} className="mr-8">
              {isEditing ? 'Cancel' : 'Edit Profile'}
            </Button>
         </div>
