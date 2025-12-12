@@ -656,11 +656,11 @@ export default function TournamentSetup() {
           <div className="mb-6 flex flex-col gap-2">
             <label className="text-sm font-medium">Number of Teams</label>
             <Select 
-                value={teams.length.toString()} 
+                value={teams.length === 0 ? "" : teams.length.toString()} 
                 onValueChange={(val) => updateTeamCount(parseInt(val))}
             >
                 <SelectTrigger className="w-full md:w-[200px] bg-background">
-                    <SelectValue placeholder="Select teams" />
+                    <SelectValue placeholder="-" />
                 </SelectTrigger>
                 <SelectContent>
                     {Array.from({ length: 12 }, (_, i) => i + 1).map(num => (
@@ -682,7 +682,12 @@ export default function TournamentSetup() {
                     </h3>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-2">
-                    {selectedIds.map(playerId => {
+                    {selectedIds.sort((a,b) => {
+                        const pa = getPlayer(a);
+                        const pb = getPlayer(b);
+                        if (!pa || !pb) return 0;
+                        return pa.name.localeCompare(pb.name);
+                    }).map(playerId => {
                         const player = getPlayer(playerId);
                         if (!player) return null;
                         
@@ -706,12 +711,13 @@ export default function TournamentSetup() {
                                 <Select 
                                     value={isAssigned ? currentTeam?.id : "unassigned"} 
                                     onValueChange={(val) => handleQuickAssign(playerId, val)}
+                                    disabled={teams.length === 0}
                                 >
                                     <SelectTrigger className={cn(
                                         "w-[100px] h-8 text-xs font-bold",
                                         isAssigned ? "bg-primary/10 border-primary/20 text-primary" : "text-muted-foreground"
                                     )}>
-                                        <SelectValue placeholder="Assign" />
+                                        <SelectValue placeholder={teams.length === 0 ? "-" : "Assign"} />
                                     </SelectTrigger>
                                     <SelectContent align="end">
                                         {teams.map((team, idx) => (
