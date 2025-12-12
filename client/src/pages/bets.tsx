@@ -59,6 +59,7 @@ export default function Bets() {
   const [selectedBetType, setSelectedBetType] = useState<BetType>('hole_score');
   const [selectedTargets, setSelectedTargets] = useState<string[]>([]);
   const [selectedHole, setSelectedHole] = useState<number>(1); // Default to hole 1, or current hole if possible
+  const [selectedRoundTarget, setSelectedRoundTarget] = useState<string>(activeRoundId);
 
   const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
   const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
@@ -84,8 +85,10 @@ export default function Bets() {
       return;
     }
 
+    const targetRoundId = selectedHole === 0 ? selectedRoundTarget : activeRoundId;
+
     selectedTargets.forEach(targetId => {
-      placeBet(activeRoundId, selectedHole, currentUser.id, targetId, amount, selectedBetType);
+      placeBet(targetRoundId, selectedHole, currentUser.id, targetId, amount, selectedBetType);
     });
     
     setIsPlaceBetOpen(false);
@@ -275,6 +278,23 @@ export default function Bets() {
                                     {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
                                         <SelectItem key={hole} value={hole.toString()} className="font-bold">
                                             Hole {hole}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        )}
+                        {selectedHole === 0 && (
+                            <Select
+                                value={selectedRoundTarget}
+                                onValueChange={setSelectedRoundTarget}
+                            >
+                                <SelectTrigger className="font-bold">
+                                    <SelectValue placeholder="Select round" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {rounds.map((round) => (
+                                        <SelectItem key={round.id} value={round.id} className="font-bold">
+                                            {round.name}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
