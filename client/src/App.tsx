@@ -10,7 +10,7 @@ import Leaderboard from "@/pages/leaderboard";
 import Scorecard from "@/pages/scorecard";
 import Games from "@/pages/games";
 import Teams from "@/pages/teams";
-import Profile from "@/pages/profile";
+// import Profile from "@/pages/profile"; // Removed as it is now a component
 import Media from "@/pages/media";
 import MiniGames from "@/pages/minigames";
 import PlayGolf from "@/pages/play-golf";
@@ -40,7 +40,7 @@ function Router() {
       <Route path="/play/round-setup" component={RoundSetup} />
       <Route path="/play/tournament-setup" component={TournamentSetup} />
       <Route path="/play/tournament-rounds" component={TournamentRounds} />
-      <Route path="/profile" component={Profile} />
+      {/* <Route path="/profile" component={Profile} /> */}
       <Route component={NotFound} />
     </Switch>
   );
