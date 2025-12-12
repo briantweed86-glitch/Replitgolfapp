@@ -46,7 +46,8 @@ export default function Bets() {
     respondToBet,
     funds,
     requestDeposit,
-    scores
+    scores,
+    greenInRegulation // Include this
   } = useData();
 
   const [activeTab, setActiveTab] = useState('active');
@@ -136,6 +137,22 @@ export default function Bets() {
           }
       }
       return parsOrBetter;
+  };
+
+  // Helper to count greens in regulation
+  const countGreens = (playerId: string, holeScope: number) => {
+      let greens = 0;
+      
+      const startHole = holeScope > 0 ? holeScope : 1;
+      const endHole = holeScope > 0 ? holeScope : 18;
+
+      for (let i = startHole; i <= endHole; i++) {
+          const key = `${activeRoundId}-${playerId}-${i}`;
+          if (greenInRegulation[key]) {
+              greens++;
+          }
+      }
+      return greens;
   };
 
   // Helper to calculate win probability
@@ -750,6 +767,9 @@ export default function Bets() {
                             const myPars = bet.type === 'par' ? countParsOrBetter(currentUser.id, bet.holeNumber) : 0;
                             const oppPars = bet.type === 'par' && opponent ? countParsOrBetter(opponent.id, bet.holeNumber) : 0;
 
+                            const myGreens = bet.type === 'green' ? countGreens(currentUser.id, bet.holeNumber) : 0;
+                            const oppGreens = bet.type === 'green' && opponent ? countGreens(opponent.id, bet.holeNumber) : 0;
+
                             const winProb = opponent ? calculateWinProbability(bet, opponent) : 50;
                             
                             return (
@@ -768,6 +788,7 @@ export default function Bets() {
                                                         {bet.type === 'closest_pin' && <Target size={10} />}
                                                         {bet.type === 'birdie' && <Zap size={10} className="text-yellow-500" />}
                                                         {bet.type === 'par' && <Shield size={10} className="text-blue-500" />}
+                                                        {bet.type === 'green' && <MapPin size={10} className="text-emerald-500" />}
                                                         <span className="capitalize">{bet.type.replace('_', ' ')}</span>
                                                     </div>
                                                 </div>
@@ -790,19 +811,19 @@ export default function Bets() {
                                         <div className="flex justify-between items-center text-xs px-1">
                                             <div className="flex flex-col">
                                                 <span className="text-muted-foreground font-medium mb-1">
-                                                    {bet.type === 'birdie' ? 'Birdies' : (bet.type === 'par' ? 'Pars or Better' : 'Current Score')}
+                                                    {bet.type === 'birdie' ? 'Birdies' : (bet.type === 'par' ? 'Pars or Better' : (bet.type === 'green' ? 'Greens' : 'Current Score'))}
                                                 </span>
                                                 <div className="flex gap-4">
                                                     <div className="flex flex-col items-center">
                                                         <span className="font-bold text-slate-800">You</span>
                                                         <span className="font-mono text-slate-600">
-                                                            {bet.type === 'birdie' ? myBirdies : (bet.type === 'par' ? myPars : myScore.display)}
+                                                            {bet.type === 'birdie' ? myBirdies : (bet.type === 'par' ? myPars : (bet.type === 'green' ? myGreens : myScore.display))}
                                                         </span>
                                                     </div>
                                                     <div className="flex flex-col items-center">
                                                         <span className="font-bold text-slate-800">{opponent?.name.split(' ')[0]}</span>
                                                         <span className="font-mono text-slate-600">
-                                                            {bet.type === 'birdie' ? oppBirdies : (bet.type === 'par' ? oppPars : oppScore.display)}
+                                                            {bet.type === 'birdie' ? oppBirdies : (bet.type === 'par' ? oppPars : (bet.type === 'green' ? oppGreens : oppScore.display))}
                                                         </span>
                                                     </div>
                                                 </div>
