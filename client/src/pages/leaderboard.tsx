@@ -18,9 +18,12 @@ import playerImg2 from '@assets/stock_images/professional_male_go_aa2cb185.jpg';
 import playerImg3 from '@assets/stock_images/professional_male_go_4d45fb5d.jpg';
 import playerImg4 from '@assets/stock_images/professional_male_go_ef4bfe72.jpg';
 
-// Helper to get player image (Mock implementation)
-const getPlayerImage = (playerId: string, avatarFallback: string) => {
-    // Map specific IDs to our stock images for the demo
+// Helper to get player image or fallback
+const getPlayerImage = (player: typeof MOCK_PLAYERS[0]) => {
+    // 1. Use uploaded image if available
+    if (player.image) return player.image;
+    
+    // 2. Use mock stock images if no upload (based on ID)
     const imgMap: Record<string, string> = {
         '1': playerImg1,
         '2': playerImg2,
@@ -31,7 +34,9 @@ const getPlayerImage = (playerId: string, avatarFallback: string) => {
         '7': playerImg3,
         '8': playerImg4,
     };
-    return imgMap[playerId] || null;
+    
+    // Only return the stock image if it exists
+    return imgMap[player.id] || null;
 };
 
 const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeRound: any, scores: Record<string, number> }) => {
@@ -124,18 +129,19 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                                     <div className="flex flex-col justify-center gap-1 relative z-10 pr-2">
                                         {match.team1PlayerIds.map((pid: string) => {
                                             const player = getPlayer(pid);
-                                            const img = getPlayerImage(pid, player?.avatar || '??');
+                                            if (!player) return null;
+                                            const img = getPlayerImage(player);
                                             return (
                                                 <div key={pid} className="flex items-center justify-end gap-2">
                                                     <span className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate">
-                                                        {player?.name}
+                                                        {player.name}
                                                     </span>
                                                     <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border">
                                                         {img ? (
-                                                            <AvatarImage src={img} alt={player?.name} />
+                                                            <AvatarImage src={img} alt={player.name} />
                                                         ) : null}
                                                         <AvatarFallback className="text-[10px] bg-secondary text-primary font-bold">
-                                                            {player?.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
+                                                            {player.avatar || player.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
                                                         </AvatarFallback>
                                                     </Avatar>
                                                 </div>
@@ -172,19 +178,20 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                                     <div className="flex flex-col justify-center gap-1 relative z-10 pl-2"> 
                                         {match.team2PlayerIds.map((pid: string) => {
                                             const player = getPlayer(pid);
-                                            const img = getPlayerImage(pid, player?.avatar || '??');
+                                            if (!player) return null;
+                                            const img = getPlayerImage(player);
                                             return (
                                                 <div key={pid} className="flex items-center justify-start gap-2">
                                                     <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border">
                                                         {img ? (
-                                                            <AvatarImage src={img} alt={player?.name} />
+                                                            <AvatarImage src={img} alt={player.name} />
                                                         ) : null}
                                                         <AvatarFallback className="text-[10px] bg-secondary text-primary font-bold">
-                                                            {player?.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
+                                                            {player.avatar || player.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
                                                         </AvatarFallback>
                                                     </Avatar>
                                                     <span className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate">
-                                                        {player?.name}
+                                                        {player.name}
                                                     </span>
                                                 </div>
                                             );
