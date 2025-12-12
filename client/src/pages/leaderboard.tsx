@@ -34,7 +34,7 @@ const getPlayerImage = (playerId: string, avatarFallback: string) => {
     return imgMap[playerId] || null;
 };
 
-const PairingsBox = ({ matches, activeRound }: { matches: any[], activeRound: any }) => {
+const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeRound: any, scores: Record<string, number> }) => {
     const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
 
     // Default to first match selected if available
@@ -47,6 +47,49 @@ const PairingsBox = ({ matches, activeRound }: { matches: any[], activeRound: an
     const activeMatch = matches.find(m => m.id === selectedMatchId) || matches[0];
 
     const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
+
+    const getMatchStatus = (match: any) => {
+        if (!activeRound) return { status: 'tied', text: 'VS', holesPlayed: 0 };
+
+        let holesPlayed = 0;
+        let t1Wins = 0;
+        let t2Wins = 0;
+
+        for (let i = 1; i <= 18; i++) {
+            let t1Score: number | null = null;
+            let t2Score: number | null = null;
+            
+            // Get best score for T1
+            const t1Scores = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+            if (t1Scores.length > 0) t1Score = Math.min(...t1Scores);
+
+            // Get best score for T2
+            const t2Scores = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+            if (t2Scores.length > 0) t2Score = Math.min(...t2Scores);
+
+            if (t1Score !== null && t2Score !== null) {
+                holesPlayed++;
+                if (t1Score < t2Score) t1Wins++;
+                else if (t2Score < t1Score) t2Wins++;
+            }
+        }
+
+        const diff = Math.abs(t1Wins - t2Wins);
+        let status = 'tied';
+        let text = holesPlayed > 0 ? `THRU ${holesPlayed}` : 'VS';
+
+        if (t1Wins > t2Wins) {
+            status = 't1';
+            // text = `${diff} UP THRU ${holesPlayed}`; // Old text logic
+            text = `THRU ${holesPlayed}`; // Center badge shows progress
+        } else if (t2Wins > t1Wins) {
+            status = 't2';
+            // text = `${diff} UP THRU ${holesPlayed}`; // Old text logic
+            text = `THRU ${holesPlayed}`; // Center badge shows progress
+        }
+
+        return { status, text, holesPlayed, diff, t1Wins, t2Wins };
+    };
 
     return (
         <div className="w-full rounded-xl overflow-hidden shadow-xl border border-border mt-6 relative bg-black">
@@ -75,6 +118,8 @@ const PairingsBox = ({ matches, activeRound }: { matches: any[], activeRound: an
                 <div className="space-y-3 mb-8">
                     {matches.map((match) => {
                         const isSelected = selectedMatchId === match.id;
+                        const { status, text, diff } = getMatchStatus(match);
+                        
                         return (
                             <div 
                                 key={match.id}
@@ -85,31 +130,61 @@ const PairingsBox = ({ matches, activeRound }: { matches: any[], activeRound: an
                                 `}
                             >
                                 {/* Team 1 Players */}
-                                <div className="col-span-5 py-3 pr-2 text-right border-r-4 border-blue-600 bg-gradient-to-l from-gray-50 to-white">
-                                    {match.team1PlayerIds.map((pid: string) => (
-                                        <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
-                                            {getPlayer(pid)?.name.split(' ').pop()} {/* Last Name for classic look, or full name as requested? User asked for Full Names. */}
-                                            {/* Re-reading request: "using the players Full names" */}
-                                            <span className="hidden sm:inline"> {getPlayer(pid)?.name.split(' ')[0]}</span>
-                                            <span className="sm:hidden">{getPlayer(pid)?.name}</span>
+                                <div className={`col-span-5 py-3 pr-2 text-right border-r-4 border-blue-600 relative
+                                    ${status === 't1' ? 'bg-blue-50' : 'bg-gradient-to-l from-gray-50 to-white'}
+                                `}>
+                                    {status === 't1' && (
+                                        <div className="absolute top-1/2 -translate-y-1/2 right-2 font-black text-blue-600/20 text-4xl pointer-events-none select-none">WIN</div>
+                                    )}
+                                    <div className="flex flex-col justify-center h-full relative z-10">
+                                        {match.team1PlayerIds.map((pid: string) => (
+                                            <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
+                                                <span className="hidden sm:inline"> {getPlayer(pid)?.name.split(' ')[0]}</span>
+                                                <span className="sm:hidden">{getPlayer(pid)?.name}</span>
+                                                {getPlayer(pid)?.name.split(' ').pop()}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    
+                                    {/* Score Indicator for T1 */}
+                                    {status === 't1' && (
+                                        <div className="absolute top-0 bottom-0 right-0 w-16 bg-blue-100/80 flex items-center justify-center border-l border-blue-200">
+                                            <span className="font-bold text-blue-700 text-sm whitespace-nowrap transform rotate-0">{diff} UP</span>
                                         </div>
-                                    ))}
+                                    )}
                                 </div>
 
-                                {/* VS Badge */}
-                                <div className="col-span-2 flex justify-center items-center relative">
-                                    <div className="font-black text-slate-300 text-xl italic absolute z-0 opacity-20">VS</div>
-                                    <div className="font-bold text-slate-800 text-xs z-10 bg-white px-1">VS</div>
+                                {/* Center Badge (VS or THRU) */}
+                                <div className="col-span-2 flex justify-center items-center relative h-full bg-white z-20">
+                                    <div className="font-black text-slate-200 text-xl italic absolute z-0 opacity-20">VS</div>
+                                    <div className="font-bold text-slate-800 text-[10px] z-10 bg-white px-1 py-0.5 rounded border border-slate-100 shadow-sm whitespace-nowrap min-w-[50px] text-center">
+                                        {text}
+                                    </div>
                                 </div>
 
                                 {/* Team 2 Players */}
-                                <div className="col-span-5 py-3 pl-2 text-left border-l-4 border-red-600 bg-gradient-to-r from-gray-50 to-white">
-                                    {match.team2PlayerIds.map((pid: string) => (
-                                        <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
-                                            <span className="sm:hidden">{getPlayer(pid)?.name}</span>
-                                            <span className="hidden sm:inline">{getPlayer(pid)?.name}</span>
+                                <div className={`col-span-5 py-3 pl-2 text-left border-l-4 border-red-600 relative
+                                    ${status === 't2' ? 'bg-red-50' : 'bg-gradient-to-r from-gray-50 to-white'}
+                                `}>
+                                    {/* Score Indicator for T2 (Left side of box) */}
+                                    {status === 't2' && (
+                                        <div className="absolute top-0 bottom-0 left-0 w-16 bg-red-100/80 flex items-center justify-center border-r border-red-200 z-20">
+                                            <span className="font-bold text-red-700 text-sm whitespace-nowrap">{diff} UP</span>
                                         </div>
-                                    ))}
+                                    )}
+
+                                    {status === 't2' && (
+                                        <div className="absolute top-1/2 -translate-y-1/2 left-2 font-black text-red-600/20 text-4xl pointer-events-none select-none">WIN</div>
+                                    )}
+                                    <div className={`flex flex-col justify-center h-full relative z-10 ${status === 't2' ? 'pl-16' : ''}`}> 
+                                        {/* Add padding if score overlay is present on the left */}
+                                        {match.team2PlayerIds.map((pid: string) => (
+                                            <div key={pid} className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate px-2">
+                                                <span className="sm:hidden">{getPlayer(pid)?.name}</span>
+                                                <span className="hidden sm:inline">{getPlayer(pid)?.name}</span>
+                                            </div>
+                                        ))}
+                                    </div>
                                 </div>
                             </div>
                         );
@@ -607,7 +682,7 @@ export default function Leaderboard() {
 
                 {/* New Pairings Box Component */}
                 {activeRoundMatches.length > 0 && (
-                    <PairingsBox matches={activeRoundMatches} activeRound={rounds.find(r => r.id === activeRoundId)} />
+                    <PairingsBox matches={activeRoundMatches} activeRound={rounds.find(r => r.id === activeRoundId)} scores={scores} />
                 )}
 
                 <div className="space-y-2">
