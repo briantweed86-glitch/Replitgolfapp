@@ -438,6 +438,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => {
+      // Deduct from initiator immediately
+      setFunds(prev => ({
+          ...prev,
+          [initiatorId]: (prev[initiatorId] || 0) - amount
+      }));
+
       setBettingState(prev => {
           const roundState = prev[roundId] || { participants: {}, bets: [] };
           const newBet: Bet = {
@@ -476,14 +482,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
                   };
                   
                   // Handle money transfer
-                  const loserId = winnerId === bet.initiatorId ? bet.targetId : bet.initiatorId;
-                  // payDebt(loserId, winnerId, bet.amount); // Assuming instant payment upon settlement? 
-                  // Or just track it? User said "clear the bet".
-                  // Let's assume points are tracked in Betting Scoreboard separately based on wins, 
-                  // but if we want to update funds we should call payDebt.
-                  // For now, let's keep it consistent with previous logic where bettingPoints are calculated.
-                  // But wait, bettingPoints are calculated from status.
-                  // We need to update bettingPoints calculation to handle 'completed' and winnerId.
+                  // Winner gets the pot (2x bet amount)
+                  // We update winner's wallet directly here
+                  setFunds(currentFunds => ({
+                      ...currentFunds,
+                      [winnerId]: (currentFunds[winnerId] || 0) + (bet.amount * 2)
+                  }));
+
+                  // Record settlement/history?
+                  // Winner gains 2x amount (return of own stake + winning)
+                  // Loser lost their stake when placing/accepting.
                   
                   newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
                   break;
@@ -494,24 +502,30 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const respondToBet = (betId: string, response: 'accepted' | 'rejected') => {
-      // Logic to handle funds transfer on rejection
-      if (response === 'rejected') {
-          // Find the bet to get participants
-          let targetBet: Bet | undefined;
-          for (const rId in bettingState) {
-              const found = bettingState[rId].bets.find(b => b.id === betId);
-              if (found) {
-                  targetBet = found;
-                  break;
-              }
+      // Find the bet first to get details
+      let targetBet: Bet | undefined;
+      for (const rId in bettingState) {
+          const found = bettingState[rId].bets.find(b => b.id === betId);
+          if (found) {
+              targetBet = found;
+              break;
           }
-          
-          if (targetBet) {
-              // Rejector (Target) pays Initiator $1
-              // We use payDebt to handle wallet deduction and settlement recording
-              // PENALTY REMOVED per user request
-              // payDebt(targetBet.targetId, targetBet.initiatorId, 1);
-          }
+      }
+
+      if (!targetBet) return;
+
+      if (response === 'accepted') {
+          // Deduct from Target (Accepter)
+          setFunds(prev => ({
+              ...prev,
+              [targetBet!.targetId]: (prev[targetBet!.targetId] || 0) - targetBet!.amount
+          }));
+      } else if (response === 'rejected') {
+          // Refund Initiator
+          setFunds(prev => ({
+              ...prev,
+              [targetBet!.initiatorId]: (prev[targetBet!.initiatorId] || 0) + targetBet!.amount
+          }));
       }
 
       setBettingState(prev => {
@@ -521,17 +535,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
               const bets = newPrev[roundId].bets;
               const betIndex = bets.findIndex(b => b.id === betId);
               if (betIndex !== -1) {
-                  const bet = bets[betIndex];
-                  
-                  // Handle money transfer if accepted
-                  if (response === 'accepted') {
-                      // EXPIRATION REMOVED per user request
-                  } else if (response === 'rejected') {
-                      // REJECTION PENALTY REMOVED
-                      // bet.targetId is the rejector. bet.initiatorId is the betting person.
-                      // No money transfer. Just status update.
-                  }
-
                   const updatedBets = [...bets];
                   updatedBets[betIndex] = { 
                       ...updatedBets[betIndex], 
@@ -543,8 +546,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
           }
           return newPrev;
       });
-      
-      // Handle Rejection Penalty (Removed)
   };
 
   const payDebt = (fromId: string, toId: string, amount: number) => {
