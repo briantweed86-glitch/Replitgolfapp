@@ -597,11 +597,38 @@ export default function Bets() {
                                             </div>
                                         </div>
 
-                                        <div className="bg-slate-50 rounded-lg p-2 flex items-center justify-between border border-slate-100">
-                                            <span className="text-xs font-bold text-slate-600">Hole {bet.holeNumber}</span>
+                                        <div className="bg-slate-50 rounded-lg p-2 flex items-center justify-between border border-slate-100 mb-2">
+                                            <span className="text-xs font-bold text-slate-600">
+                                                {bet.holeNumber === -1 ? 'Tournament' : (bet.holeNumber === 0 ? 'Round' : `Hole ${bet.holeNumber}`)}
+                                            </span>
                                             <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider flex items-center gap-1">
                                                 <CheckCircle2 size={12} /> Live
                                             </span>
+                                        </div>
+
+                                        <div className="flex justify-between items-center text-xs px-1">
+                                            <div className="flex flex-col">
+                                                <span className="text-muted-foreground font-medium mb-1">Current Score</span>
+                                                <div className="flex gap-4">
+                                                    <div className="flex flex-col items-center">
+                                                        <span className="font-bold text-slate-800">You</span>
+                                                        <span className="font-mono text-slate-600">E</span>
+                                                    </div>
+                                                    <div className="flex flex-col items-center">
+                                                        <span className="font-bold text-slate-800">{opponent?.name.split(' ')[0]}</span>
+                                                        <span className="font-mono text-slate-600">+1</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div className="flex flex-col items-end">
+                                                <span className="text-muted-foreground font-medium mb-1">Win Probability</span>
+                                                <div className="flex items-center gap-1">
+                                                    <div className="h-1.5 w-16 bg-slate-200 rounded-full overflow-hidden">
+                                                        <div className="h-full bg-emerald-500 w-[65%]"></div>
+                                                    </div>
+                                                    <span className="font-bold text-emerald-600">65%</span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
                                 </Card>
