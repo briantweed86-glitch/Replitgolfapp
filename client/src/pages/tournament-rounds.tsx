@@ -508,33 +508,6 @@ export default function TournamentRounds() {
                                             </div>
                                             <span className="font-bold">Round {idx + 1}</span>
                                         </div>
-
-                                        {/* Date Picker */}
-                                        <div className="flex flex-col gap-2 mt-1">
-                                            <Popover>
-                                                <PopoverTrigger asChild>
-                                                    <Button
-                                                        variant={"outline"}
-                                                        size="sm"
-                                                        className={cn(
-                                                            "w-full justify-start text-left font-normal bg-background px-2 text-xs h-8",
-                                                            !roundDates[idx] && "text-muted-foreground"
-                                                        )}
-                                                    >
-                                                        <CalendarDays size={14} className="mr-2" />
-                                                        {roundDates[idx] ? format(roundDates[idx], "MMM d") : <span>Date</span>}
-                                                    </Button>
-                                                </PopoverTrigger>
-                                                <PopoverContent className="w-auto p-0">
-                                                    <CalendarComponent
-                                                        mode="single"
-                                                        selected={roundDates[idx]}
-                                                        onSelect={(date) => updateRoundDate(idx, date)}
-                                                        initialFocus
-                                                    />
-                                                </PopoverContent>
-                                            </Popover>
-                                        </div>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                                         <div className="w-full space-y-3">
