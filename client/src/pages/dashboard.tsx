@@ -872,19 +872,24 @@ export default function Dashboard() {
       <div className="min-h-screen bg-slate-50 pb-20">
         
         {/* New Header */}
-        <div className="bg-white p-4 shadow-sm border-b border-slate-100 flex justify-between items-center sticky top-0 z-10">
-            <h1 className="text-2xl font-black text-slate-800">Home</h1>
-            
+        <div className="bg-primary p-4 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-10 text-primary-foreground">
             <div className="flex items-center gap-3">
-                <div className="text-right">
-                    <div className="font-bold text-sm text-slate-900 leading-tight">{currentUser.name}</div>
-                    <div className="text-xs text-muted-foreground font-medium mb-1">
+                <Avatar className="h-10 w-10 border-2 border-primary-foreground/20">
+                    <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
+                    <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold">
+                        {currentUser.name.substring(0, 2).toUpperCase()}
+                    </AvatarFallback>
+                </Avatar>
+
+                <div className="text-left">
+                    <div className="font-bold text-sm text-primary-foreground leading-tight">{currentUser.name}</div>
+                    <div className="text-xs text-primary-foreground/80 font-medium mb-1">
                         {currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}
                     </div>
                     
                     <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
                         <DialogTrigger asChild>
-                            <button className="text-[10px] font-bold text-primary uppercase tracking-wide hover:underline">
+                            <button className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide hover:underline hover:text-white">
                                 Edit Profile
                             </button>
                         </DialogTrigger>
@@ -893,14 +898,9 @@ export default function Dashboard() {
                         </DialogContent>
                     </Dialog>
                 </div>
-                
-                <Avatar className="h-10 w-10 border-2 border-primary/20">
-                    <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
-                    <AvatarFallback className="bg-primary/10 text-primary font-bold">
-                        {currentUser.name.substring(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                </Avatar>
             </div>
+
+            <h1 className="text-2xl font-black text-primary-foreground">The Golf App</h1>
         </div>
 
         <div className="p-4 space-y-6">
