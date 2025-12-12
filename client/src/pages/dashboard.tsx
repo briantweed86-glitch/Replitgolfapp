@@ -931,7 +931,7 @@ export default function Dashboard() {
                 </div>
             </div>
 
-            <h1 className="text-2xl font-black text-primary-foreground">The Golf App</h1>
+            <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
         </div>
 
         <div className="p-4 space-y-6">
