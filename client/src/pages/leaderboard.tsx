@@ -105,6 +105,34 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                         const isSelected = selectedMatchId === match.id;
                         const { status, text, diff } = calculateMatchStatus(match, activeRound, scores);
                         
+                        // Sorting Logic for Display:
+                        // If Team 2 is winning (status === 't2'), we want them on the LEFT (First position).
+                        // If Team 1 is winning (status === 't1') or tied, Team 1 stays on LEFT.
+                        
+                        const isT2Winning = status === 't2';
+                        
+                        // Determine which team goes in Left vs Right slot
+                        const leftTeamIds = isT2Winning ? match.team2PlayerIds : match.team1PlayerIds;
+                        const rightTeamIds = isT2Winning ? match.team1PlayerIds : match.team2PlayerIds;
+                        
+                        // Determine styling for Left vs Right slot
+                        // If T2 is winning (and is on Left), Left slot gets Red styling.
+                        // If T1 is winning (and is on Left), Left slot gets Blue styling.
+                        // If Tied (T1 on Left), Left slot is neutral (or we can keep T1 default).
+                        
+                        let leftStyle = 'bg-card border-border';
+                        let rightStyle = 'bg-card border-border';
+                        let leftBadge = null;
+                        
+                        if (status === 't1') {
+                            leftStyle = 'bg-blue-50 border-blue-200';
+                            leftBadge = { color: 'blue', text: `${diff} UP` };
+                        } else if (status === 't2') {
+                            // T2 is winning and is on Left
+                            leftStyle = 'bg-red-50 border-red-200';
+                            leftBadge = { color: 'red', text: `${diff} UP` };
+                        }
+                        
                         return (
                             <div 
                                 key={match.id}
@@ -114,12 +142,10 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                                     ${isSelected ? 'ring-2 ring-primary' : 'hover:shadow-md'}
                                 `}
                             >
-                                {/* Team 1 Players */}
-                                <div className={`col-span-5 py-2 pr-2 text-right border-r relative rounded-l-lg overflow-hidden h-full flex flex-col justify-center
-                                    ${status === 't1' ? 'bg-blue-50 border-blue-200' : 'bg-card border-border'}
-                                `}>
+                                {/* LEFT SLOT (Winner or T1) */}
+                                <div className={`col-span-5 py-2 pr-2 text-right border-r relative rounded-l-lg overflow-hidden h-full flex flex-col justify-center ${leftStyle}`}>
                                     <div className="flex flex-col justify-center gap-1 relative z-10 pr-2">
-                                        {match.team1PlayerIds.map((pid: string) => {
+                                        {leftTeamIds.map((pid: string) => {
                                             const player = getPlayer(pid);
                                             if (!player) return null;
                                             const img = getPlayerImage(player);
@@ -141,10 +167,14 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                                         })}
                                     </div>
                                     
-                                    {/* Score Indicator for T1 */}
-                                    {status === 't1' && (
-                                        <div className="absolute top-0 bottom-0 right-0 w-16 bg-blue-100/50 flex items-center justify-center border-l border-blue-200 z-0">
-                                            <span className="font-bold text-blue-700 text-xs sm:text-sm whitespace-nowrap transform -translate-x-8">{diff} UP</span>
+                                    {/* Score Indicator for Left Slot */}
+                                    {leftBadge && (
+                                        <div className={`absolute top-0 bottom-0 right-0 w-16 flex items-center justify-center border-l z-0 
+                                            ${leftBadge.color === 'blue' ? 'bg-blue-100/50 border-blue-200' : 'bg-red-100/50 border-red-200'}`}>
+                                            <span className={`font-bold text-xs sm:text-sm whitespace-nowrap transform -translate-x-8
+                                                ${leftBadge.color === 'blue' ? 'text-blue-700' : 'text-red-700'}`}>
+                                                {leftBadge.text}
+                                            </span>
                                         </div>
                                     )}
                                 </div>
@@ -156,19 +186,10 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                                     </div>
                                 </div>
 
-                                {/* Team 2 Players */}
-                                <div className={`col-span-5 py-2 pl-2 text-left border-l relative rounded-r-lg overflow-hidden h-full flex flex-col justify-center
-                                    ${status === 't2' ? 'bg-red-50 border-red-200' : 'bg-card border-border'}
-                                `}>
-                                    {/* Score Indicator for T2 (Left side of box) */}
-                                    {status === 't2' && (
-                                        <div className="absolute top-0 bottom-0 left-0 w-16 bg-red-100/50 flex items-center justify-center border-r border-red-200 z-0">
-                                            <span className="font-bold text-red-700 text-xs sm:text-sm whitespace-nowrap transform translate-x-8">{diff} UP</span>
-                                        </div>
-                                    )}
-
+                                {/* RIGHT SLOT (Loser or T2) */}
+                                <div className={`col-span-5 py-2 pl-2 text-left border-l relative rounded-r-lg overflow-hidden h-full flex flex-col justify-center ${rightStyle}`}>
                                     <div className="flex flex-col justify-center gap-1 relative z-10 pl-2"> 
-                                        {match.team2PlayerIds.map((pid: string) => {
+                                        {rightTeamIds.map((pid: string) => {
                                             const player = getPlayer(pid);
                                             if (!player) return null;
                                             const img = getPlayerImage(player);
@@ -501,6 +522,107 @@ export default function Leaderboard() {
               Games Summary
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="games-summary" className="mt-0">
+             <Card>
+                <CardContent className="p-6">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                            <Trophy size={18} className="text-accent-foreground" />
+                            <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
+                        </div>
+                    </div>
+                    
+                    <div className="space-y-4">
+                        {/* Game Types */}
+                        <div>
+                            <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
+                                <Calendar size={14} /> Game Types
+                            </h3>
+                            <div className="grid gap-2">
+                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                <div className="flex justify-between items-baseline mb-1">
+                                    <span className="text-sm font-bold">2v2 Matches</span>
+                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    1 point available for each pairing. The pair with the lowest combined score wins a point for their team.
+                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                                </p>
+                                </div>
+                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                <div className="flex justify-between items-baseline mb-1">
+                                    <span className="text-sm font-bold">Two Ball</span>
+                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Best score of the pair counts against the best score of the opposing pair.
+                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                                </p>
+                                </div>
+                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                <div className="flex justify-between items-baseline mb-1">
+                                    <span className="text-sm font-bold">Captains Choice</span>
+                                    <span className="text-[10px] bg-orange-500/10 text-orange-600 px-1.5 py-0.5 rounded-full font-bold">Scramble</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    4-player Scramble. All players tee off, pick best shot, play from there.
+                                    <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
+                                </p>
+                                </div>
+                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                <div className="flex justify-between items-baseline mb-1">
+                                    <span className="text-sm font-bold">Stroke Play</span>
+                                    <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
+                                </div>
+                                <p className="text-xs text-muted-foreground leading-relaxed">
+                                    Standard individual play. Every shot counts.
+                                    <br/><span className="font-medium text-foreground">No Team Points Awarded</span>
+                                </p>
+                                </div>
+                            </div>
+                        </div>
+        
+                        {/* Mini Games */}
+                        <div>
+                            <h3 className="text-sm font-bold text-accent-foreground mb-2 flex items-center gap-1">
+                                <Target size={14} /> Mini Games Breakdown
+                            </h3>
+                            <div className="grid grid-cols-2 gap-2">
+                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                                <span className="text-xs font-bold text-foreground">Longest Drive</span>
+                                <div className="flex justify-between items-end mt-1">
+                                    <span className="text-[10px] text-muted-foreground">Par 5s Only</span>
+                                    <span className="text-sm font-bold text-green-600">+1.0</span>
+                                </div>
+                                </div>
+                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                                <span className="text-xs font-bold text-foreground">Closest to Pin</span>
+                                <div className="flex justify-between items-end mt-1">
+                                    <span className="text-[10px] text-muted-foreground">Par 3s Only</span>
+                                    <span className="text-sm font-bold text-green-600">+3.0</span>
+                                </div>
+                                </div>
+                                <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
+                                <div className="flex justify-between items-start">
+                                    <span className="text-xs font-bold text-red-900">Lost Ball</span>
+                                    <span className="text-sm font-bold text-red-600">-0.25</span>
+                                </div>
+                                <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball</span>
+                                </div>
+                                <div className="bg-green-50 p-2 rounded-md border border-green-100 flex flex-col justify-between">
+                                <div className="flex justify-between items-start">
+                                    <span className="text-xs font-bold text-green-900">Betting</span>
+                                    <span className="text-sm font-bold text-green-600">Custom</span>
+                                </div>
+                                <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </CardContent>
+             </Card>
+          </TabsContent>
 
           <TabsContent value="overall" className="space-y-3 mt-0">
             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
