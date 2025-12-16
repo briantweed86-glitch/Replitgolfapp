@@ -905,6 +905,91 @@ function MiniGamesSection() {
   );
 }
 
+// Exportable Content Components for Leaderboard Summary
+export const GameRulesContent = () => {
+    return (
+        <div className="space-y-4">
+            <h3 className="text-lg font-bold">Scoring Format: Modified Stableford</h3>
+            <p className="text-sm text-muted-foreground">
+                Points are awarded based on the number of strokes taken at each hole relative to par.
+            </p>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="bg-emerald-50 p-3 rounded-lg border border-emerald-100">
+                    <span className="font-bold text-emerald-800">Eagle</span>
+                    <span className="float-right font-bold text-emerald-600">5 pts</span>
+                </div>
+                <div className="bg-emerald-50/50 p-3 rounded-lg border border-emerald-100">
+                    <span className="font-bold text-emerald-700">Birdie</span>
+                    <span className="float-right font-bold text-emerald-600">3 pts</span>
+                </div>
+                <div className="bg-slate-50 p-3 rounded-lg border border-slate-100">
+                    <span className="font-bold text-slate-700">Par</span>
+                    <span className="float-right font-bold text-slate-600">1 pt</span>
+                </div>
+                <div className="bg-orange-50 p-3 rounded-lg border border-orange-100">
+                    <span className="font-bold text-orange-700">Bogey</span>
+                    <span className="float-right font-bold text-orange-600">0 pts</span>
+                </div>
+                <div className="bg-red-50 p-3 rounded-lg border border-red-100">
+                    <span className="font-bold text-red-700">Double+</span>
+                    <span className="float-right font-bold text-red-600">-1 pt</span>
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export const SideBetRulesContent = () => {
+    return (
+        <div className="space-y-4">
+            <h3 className="text-lg font-bold">Side Bets</h3>
+            <p className="text-sm text-muted-foreground">
+                Additional wagers placed during the round.
+            </p>
+            <ul className="list-disc pl-5 text-sm space-y-2 text-muted-foreground">
+                <li><span className="font-bold text-foreground">Skins:</span> Lowest score on a hole wins the pot. Carry-overs apply.</li>
+                <li><span className="font-bold text-foreground">Greenies:</span> Closest to the pin on Par 3s (must be on green).</li>
+                <li><span className="font-bold text-foreground">Sandies:</span> Up and down from a greenside bunker for par or better.</li>
+                <li><span className="font-bold text-foreground">Barkies:</span> Par or better after hitting a tree.</li>
+            </ul>
+        </div>
+    );
+};
+
+export const MiniGameRulesContent = () => {
+    return (
+        <div className="space-y-4">
+            <h3 className="text-lg font-bold">Mini Games</h3>
+            <p className="text-sm text-muted-foreground">
+                Fun challenges tracked throughout the round.
+            </p>
+            <div className="space-y-3">
+                <div className="flex items-start gap-3 p-3 bg-secondary/20 rounded-lg">
+                    <Target className="w-5 h-5 text-primary mt-0.5" />
+                    <div>
+                        <span className="font-bold block text-sm">Longest Drive</span>
+                        <span className="text-xs text-muted-foreground">Recorded on specific par 5 holes. Must be in fairway.</span>
+                    </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 bg-secondary/20 rounded-lg">
+                    <Ruler className="w-5 h-5 text-primary mt-0.5" />
+                    <div>
+                        <span className="font-bold block text-sm">Closest to Pin</span>
+                        <span className="text-xs text-muted-foreground">Recorded on all par 3s. First shot only.</span>
+                    </div>
+                </div>
+                <div className="flex items-start gap-3 p-3 bg-secondary/20 rounded-lg">
+                    <AlertOctagon className="w-5 h-5 text-destructive mt-0.5" />
+                    <div>
+                        <span className="font-bold block text-sm">Snake (3-Putt)</span>
+                        <span className="text-xs text-muted-foreground">Last player to 3-putt holds the snake. Holding at end of round pays penalty.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+};
+
 export default function Games() {
   const { isAdmin } = useUser();
   const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, restartRound, scores, pairings } = useData();

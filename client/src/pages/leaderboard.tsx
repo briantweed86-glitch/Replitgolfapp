@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
@@ -11,8 +11,15 @@ import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
-// Import assets for pairings box
-import pairingsBg from '@assets/stock_images/golf_course_landscap_176c57b0.jpg';
+// Import components from Games page for summary
+import { 
+    GameRulesContent, 
+    SideBetRulesContent, 
+    MiniGameRulesContent 
+} from '@/pages/games';
+
+// Import MatchupWizard to reuse
+import { MatchupWizard } from '@/components/matchup-wizard';
 
 // Helper to get player image or fallback
 const getPlayerImage = (player: typeof MOCK_PLAYERS[0]) => {
@@ -203,6 +210,8 @@ export default function Leaderboard() {
     pairings, 
     roundStatus 
   } = useData();
+
+  const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState("overall");
 
@@ -484,6 +493,13 @@ export default function Leaderboard() {
                 {round.name}
               </TabsTrigger>
             ))}
+
+            <TabsTrigger 
+              value="games-summary" 
+              className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium whitespace-nowrap"
+            >
+              Games Summary
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overall" className="space-y-3 mt-0">
@@ -498,10 +514,12 @@ export default function Leaderboard() {
                 sortedPlayers.map((player, index) => (
                   <div 
                     key={player.id} 
+                    onClick={() => setExpandedPlayerId(expandedPlayerId === player.id ? null : player.id)}
                     className={`
-                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
+                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border cursor-pointer
                       transform transition-all hover:scale-[1.01] hover:shadow-md
                       ${index === 0 ? 'border-accent border-2' : ''}
+                      ${expandedPlayerId === player.id ? 'bg-secondary/10 ring-1 ring-primary' : ''}
                     `}
                   >
                     <div className="col-span-1 text-center font-bold text-muted-foreground">
@@ -512,7 +530,10 @@ export default function Leaderboard() {
                         {player.avatar}
                       </div>
                       <div>
-                        <p className="font-bold text-foreground text-sm">{player.name}</p>
+                        <div className="flex items-center gap-2">
+                            <p className="font-bold text-foreground text-sm">{player.name}</p>
+                            {expandedPlayerId === player.id ? <ChevronUp size={14} className="text-muted-foreground"/> : <ChevronDown size={14} className="text-muted-foreground"/>}
+                        </div>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="text-green-600 font-medium">{player.birdies} Birdies</span>
                           <span>•</span>
@@ -526,6 +547,67 @@ export default function Leaderboard() {
                     <div className={`col-span-2 text-right font-bold ${player.scoreToPar < 0 ? 'text-red-500' : player.scoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
                       {player.totalStrokes === 0 ? 'E' : (player.scoreToPar === 0 ? 'E' : player.scoreToPar > 0 ? `+${player.scoreToPar}` : player.scoreToPar)}
                     </div>
+
+                    {/* Expanded Scorecard View */}
+                    {expandedPlayerId === player.id && (
+                        <div className="col-span-12 mt-4 pt-4 border-t border-border/50 animate-in slide-in-from-top-2 duration-200">
+                             <div className="grid grid-cols-9 gap-1 text-center mb-2">
+                                 {[1,2,3,4,5,6,7,8,9].map(h => (
+                                     <div key={h} className="text-[10px] text-muted-foreground font-mono">
+                                         {h}
+                                     </div>
+                                 ))}
+                             </div>
+                             <div className="grid grid-cols-9 gap-1 text-center mb-4">
+                                 {[1,2,3,4,5,6,7,8,9].map(h => {
+                                     // Find score for active round hole h
+                                     // Assuming activeRoundId is available
+                                     const scoreKey = `${activeRoundId}-${player.id}-${h}`;
+                                     const score = scores[scoreKey];
+                                     const course = MOCK_COURSES.find(c => c.id === rounds.find(r => r.id === activeRoundId)?.courseId);
+                                     const par = course?.holes.find(hole => hole.number === h)?.par || 4;
+                                     
+                                     let colorClass = "text-foreground";
+                                     if (score < par) colorClass = "text-red-600 font-bold";
+                                     if (score > par) colorClass = "text-blue-600";
+                                     if (!score) colorClass = "text-muted-foreground/30";
+
+                                     return (
+                                         <div key={h} className={`text-xs font-medium p-1 rounded bg-secondary/30 ${colorClass}`}>
+                                             {score || '-'}
+                                         </div>
+                                     );
+                                 })}
+                             </div>
+                             
+                             <div className="grid grid-cols-9 gap-1 text-center mb-2">
+                                 {[10,11,12,13,14,15,16,17,18].map(h => (
+                                     <div key={h} className="text-[10px] text-muted-foreground font-mono">
+                                         {h}
+                                     </div>
+                                 ))}
+                             </div>
+                             <div className="grid grid-cols-9 gap-1 text-center">
+                                 {[10,11,12,13,14,15,16,17,18].map(h => {
+                                     const scoreKey = `${activeRoundId}-${player.id}-${h}`;
+                                     const score = scores[scoreKey];
+                                     const course = MOCK_COURSES.find(c => c.id === rounds.find(r => r.id === activeRoundId)?.courseId);
+                                     const par = course?.holes.find(hole => hole.number === h)?.par || 4;
+                                     
+                                     let colorClass = "text-foreground";
+                                     if (score < par) colorClass = "text-red-600 font-bold";
+                                     if (score > par) colorClass = "text-blue-600";
+                                     if (!score) colorClass = "text-muted-foreground/30";
+
+                                     return (
+                                         <div key={h} className={`text-xs font-medium p-1 rounded bg-secondary/30 ${colorClass}`}>
+                                             {score || '-'}
+                                         </div>
+                                     );
+                                 })}
+                             </div>
+                        </div>
+                    )}
                   </div>
                 ))
             ) : (
@@ -918,6 +1000,43 @@ export default function Leaderboard() {
             </TabsContent>
             );
           })}
+            {/* --- NEW TAB: GAMES SUMMARY --- */}
+            <TabsContent value="games-summary" className="mt-6">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Game Rules Card */}
+                    <Card className="shadow-sm border-border overflow-hidden">
+                        <div className="bg-primary/5 border-b border-primary/10 p-4 flex items-center gap-2">
+                            <Trophy className="w-5 h-5 text-primary" />
+                            <span className="font-serif font-bold text-primary">Game Rules</span>
+                        </div>
+                        <CardContent className="p-6">
+                            <GameRulesContent />
+                        </CardContent>
+                    </Card>
+
+                    {/* Side Bets Card */}
+                    <Card className="shadow-sm border-border overflow-hidden">
+                        <div className="bg-blue-50 border-b border-blue-100 p-4 flex items-center gap-2">
+                            <Users className="w-5 h-5 text-blue-700" />
+                            <span className="font-serif font-bold text-blue-700">Side Bets</span>
+                        </div>
+                        <CardContent className="p-6">
+                            <SideBetRulesContent />
+                        </CardContent>
+                    </Card>
+
+                    {/* Mini Games Card */}
+                    <Card className="shadow-sm border-border overflow-hidden md:col-span-2">
+                        <div className="bg-orange-50 border-b border-orange-100 p-4 flex items-center gap-2">
+                            <Target className="w-5 h-5 text-orange-700" />
+                            <span className="font-serif font-bold text-orange-700">Mini Games</span>
+                        </div>
+                        <CardContent className="p-6">
+                            <MiniGameRulesContent />
+                        </CardContent>
+                    </Card>
+                </div>
+            </TabsContent>
         </Tabs>
       </div>
     </Layout>

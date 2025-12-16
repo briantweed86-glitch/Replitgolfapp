@@ -935,7 +935,77 @@ export default function Dashboard() {
         </div>
 
         <div className="p-4 space-y-6">
-        {/* Team Leaderboard (Points) */}
+        
+        {/* Active Game Preview - Moved to Top */}
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+            {displayedRound && (
+                <Link href="/games">
+                <a className="text-xs text-primary font-medium hover:underline">Manage</a>
+                </Link>
+            )}
+          </div>
+          {displayedRound ? (
+          <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
+            <CardContent className="p-0">
+              <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                <div>
+                  <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
+                    {displayedRound.gameType}
+                  </div>
+                  <p className="text-xs opacity-80">{displayedRound.name}</p>
+                </div>
+                <Trophy size={24} className="text-accent" />
+              </div>
+              
+              {displayedRound.gameType === 'Stroke Play' ? (
+                  <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
+                      <p>Individual scoring active.</p>
+                      <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
+                  </div>
+              ) : (
+              <div className="p-0 bg-card">
+                  <div className="divide-y divide-border">
+                     {activeGameStandings.map((team, idx) => (
+                        <div key={team.id} className="flex justify-between items-center p-3 text-sm">
+                           <div className="flex items-center gap-3">
+                              <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                                {idx + 1}
+                              </div>
+                              <div>
+                                 <span className="font-bold text-foreground">{team.name}</span>
+                              </div>
+                           </div>
+                           <div className="font-bold text-foreground">
+                              {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
+                                ? `${team.score} pts` 
+                                : (team.score > 0 ? `${team.score}` : 'E')}
+                           </div>
+                        </div>
+                     ))}
+                  </div>
+              </div>
+              )}
+            </CardContent>
+          </Card>
+          ) : (
+              <div className="p-8 bg-card rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
+                  <div className="bg-secondary/50 p-3 rounded-full">
+                      <Users className="w-6 h-6 text-muted-foreground" />
+                  </div>
+                  <div>
+                      <h3 className="font-bold text-foreground">No Active Teams</h3>
+                      <p className="text-xs text-muted-foreground">There is currently no active team game.</p>
+                  </div>
+                  <Link href="/games">
+                      <Button size="sm" variant="outline">Start a Game</Button>
+                  </Link>
+              </div>
+          )}
+        </div>
+
+        {/* Team Leaderboard (Points) - Moved Below Active Game */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
@@ -979,315 +1049,6 @@ export default function Dashboard() {
           <p className="text-[10px] text-muted-foreground text-right px-2">
             Points: Match Wins (1pt/win, 0.5pts/tie)
           </p>
-        </div>
-
-        {/* Active Game Preview */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
-            <Link href="/games">
-              <a className="text-xs text-primary font-medium hover:underline">Manage</a>
-            </Link>
-          </div>
-          {displayedRound && (
-          <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
-            <CardContent className="p-0">
-              <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                <div>
-                  <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
-                    {displayedRound.gameType}
-                  </div>
-                  <p className="text-xs opacity-80">{displayedRound.name}</p>
-                </div>
-                <Trophy size={24} className="text-accent" />
-              </div>
-              
-              {displayedRound.gameType === 'Stroke Play' ? (
-                  <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
-                      <p>Individual scoring active.</p>
-                      <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
-                  </div>
-              ) : (
-              <div className="p-0 bg-card">
-                  <div className="divide-y divide-border">
-                     {activeGameStandings.map((team, idx) => (
-                        <div key={team.id} className="flex justify-between items-center p-3 text-sm">
-                           <div className="flex items-center gap-3">
-                              <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                {idx + 1}
-                              </div>
-                              <div>
-                                 <span className="font-bold text-foreground">{team.name}</span>
-                              </div>
-                           </div>
-                           <div className="font-bold text-foreground">
-                              {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
-                                ? `${team.score} pts` 
-                                : (team.score > 0 ? `${team.score}` : 'E')}
-                           </div>
-                        </div>
-                     ))}
-                  </div>
-              </div>
-              )}
-            </CardContent>
-          </Card>
-          )}
-        </div>
-
-        {/* Win Probability Chart */}
-        <div className="space-y-2">
-            <div className="flex justify-between items-center px-1">
-                <div className="flex items-center gap-2">
-                    <TrendingUp size={18} className="text-accent-foreground" />
-                    <h2 className="text-lg font-serif font-semibold">Match Prediction {displayedRound ? `- ${displayedRound.name}` : ''}</h2>
-                </div>
-            </div>
-            <Card className="bg-[#1e293b] border-none shadow-lg overflow-hidden text-white">
-                <CardContent className="p-4">
-                    <div className="flex justify-between items-center mb-6">
-                        <div className="flex items-center gap-3">
-                           <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                <span className="font-bold text-blue-400 text-xs">T1</span>
-                           </div>
-                           <div>
-                                <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mb-0.5">Team 1</p>
-                                <h3 className="text-2xl font-bold text-white">{currentT1Prob.toFixed(0)}%</h3>
-                           </div>
-                        </div>
-                        <div className="flex items-center gap-3 text-right">
-                            <div>
-                                <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mb-0.5">Team 2</p>
-                                <h3 className="text-2xl font-bold text-white">{currentT2Prob.toFixed(0)}%</h3>
-                            </div>
-                            <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
-                                <span className="font-bold text-red-400 text-xs">T2</span>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div className="h-[200px] w-full mt-2 relative">
-                        {/* Custom Grid Lines */}
-                        <div className="absolute inset-0 flex flex-col justify-between pointer-events-none opacity-20">
-                            <div className="w-full border-t border-dashed border-gray-500"></div>
-                            <div className="w-full border-t border-dashed border-gray-500"></div>
-                            <div className="w-full border-t border-dashed border-gray-500"></div>
-                            <div className="w-full border-t border-dashed border-gray-500"></div>
-                            <div className="w-full border-t border-dashed border-gray-500"></div>
-                        </div>
-
-                        <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={winProbData} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
-                                <defs>
-                                    <linearGradient id="colorT1" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#007AFF" stopOpacity={0.2}/>
-                                        <stop offset="95%" stopColor="#007AFF" stopOpacity={0}/>
-                                    </linearGradient>
-                                    <linearGradient id="colorT2" x1="0" y1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#FF3B30" stopOpacity={0.2}/>
-                                        <stop offset="95%" stopColor="#FF3B30" stopOpacity={0}/>
-                                    </linearGradient>
-                                </defs>
-                                <XAxis 
-                                    dataKey="hole" 
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fill: '#94a3b8', fontSize: 10 }}
-                                    domain={[1, 18]}
-                                    type="number"
-                                    ticks={[1, 9, 18]}
-                                    interval={0}
-                                    dy={10}
-                                    tickFormatter={(value) => value === 1 ? `Hole ${value}` : value}
-                                />
-                                <YAxis 
-                                    orientation="right"
-                                    axisLine={false}
-                                    tickLine={false}
-                                    tick={{ fill: '#94a3b8', fontSize: 10 }}
-                                    domain={[0, 100]} 
-                                    ticks={[0, 25, 50, 75, 100]}
-                                    tickFormatter={(value) => `${value}%`}
-                                />
-                                <Tooltip 
-                                    cursor={{ stroke: '#64748b', strokeWidth: 1, strokeDasharray: '4 4' }}
-                                    content={({ active, payload }) => {
-                                        if (active && payload && payload.length) {
-                                            return (
-                                                <div className="bg-[#1e293b] border border-slate-700 p-3 rounded-lg shadow-2xl text-xs min-w-[140px]">
-                                                    <div className="flex items-center justify-between mb-2 pb-2 border-b border-slate-700">
-                                                        <span className="font-medium text-slate-400">{payload[0].payload.label}</span>
-                                                    </div>
-                                                    <div className="space-y-1.5">
-                                                        <div className="flex justify-between items-center">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <div className="w-2 h-2 rounded-full bg-[#007AFF]"></div>
-                                                                <span className="text-slate-300">Team 1</span>
-                                                            </div>
-                                                            <span className="font-mono font-bold text-white">{payload[0].value}%</span>
-                                                        </div>
-                                                        <div className="flex justify-between items-center">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <div className="w-2 h-2 rounded-full bg-[#FF3B30]"></div>
-                                                                <span className="text-slate-300">Team 2</span>
-                                                            </div>
-                                                            <span className="font-mono font-bold text-white">{payload[1].value}%</span>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        }
-                                        return null;
-                                    }}
-                                />
-                                <ReferenceLine y={50} stroke="#475569" strokeDasharray="3 3" />
-                                <Area 
-                                    type="stepAfter" 
-                                    dataKey="t1" 
-                                    stroke="#007AFF" 
-                                    strokeWidth={2}
-                                    fill="url(#colorT1)" 
-                                    animationDuration={500}
-                                    activeDot={{ r: 4, fill: '#007AFF', stroke: '#fff', strokeWidth: 2 }}
-                                    isAnimationActive={false}
-                                />
-                                <Area 
-                                    type="stepAfter" 
-                                    dataKey="t2" 
-                                    stroke="#FF3B30" 
-                                    strokeWidth={2}
-                                    fill="url(#colorT2)" 
-                                    animationDuration={500}
-                                    activeDot={{ r: 4, fill: '#FF3B30', stroke: '#fff', strokeWidth: 2 }}
-                                    isAnimationActive={false}
-                                />
-                            </AreaChart>
-                        </ResponsiveContainer>
-
-                        {/* Current Value Indicators (Custom Overlay) */}
-                        {winProbData.length > 0 && (
-                                <div className="absolute right-[50px] top-0 bottom-[20px] pointer-events-none" style={{ width: '1px' }}>
-                                   {/* Calculate rough positions based on linear scaling 0-100 */}
-                                   <div 
-                                     className="absolute right-0 translate-x-1/2 flex items-center transition-all duration-500"
-                                     style={{ 
-                                         bottom: `${currentT1Prob}%`,
-                                         zIndex: currentT1Prob > currentT2Prob ? 20 : 10
-                                     }}
-                                   >
-                                      <div className="bg-[#007AFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
-                                         {currentT1Prob.toFixed(0)}%
-                                      </div>
-                                   </div>
-                                   <div 
-                                     className="absolute right-0 translate-x-1/2 flex items-center transition-all duration-500"
-                                     style={{ 
-                                         bottom: `${currentT2Prob}%`,
-                                         zIndex: currentT2Prob > currentT1Prob ? 20 : 10
-                                     }}
-                                   >
-                                      <div className="bg-[#FF3B30] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
-                                         {currentT2Prob.toFixed(0)}%
-                                      </div>
-                                   </div>
-                                </div>
-                            )}
-                    </div>
-                </CardContent>
-            </Card>
-        </div>
-
-        {/* Overall Score Leader */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-               <Crown size={18} className="text-accent-foreground" />
-               <h2 className="text-lg font-serif font-semibold">Overall Score Leader</h2>
-            </div>
-            <Button 
-               variant="ghost" 
-               size="sm" 
-               className="text-xs text-primary font-medium hover:bg-primary/5 h-6 px-2"
-               onClick={() => setExpandedLeaderboard(!expandedLeaderboard)}
-            >
-               {expandedLeaderboard ? 'Show Less' : 'View Full'}
-            </Button>
-          </div>
-          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-0 divide-y divide-border">
-              {(expandedLeaderboard ? playerStats : playerStats.slice(0, 3)).map((player, index) => {
-                const strokesBehind = player.totalStrokes - leaderScore;
-                return (
-                  <div key={player.id} className="flex items-center justify-between p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
-                          {player.avatar}
-                        </div>
-                        <span className="text-sm font-medium text-foreground">{player.name}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm">
-                      <span className="font-bold text-foreground">{player.totalStrokes}</span>
-                      <span className="text-muted-foreground text-xs w-8 text-right">
-                        {index === 0 ? '(-)' : `(+${strokesBehind})`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Mini Games Leaderboard */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-               <Target size={18} className="text-accent-foreground" />
-               <h2 className="text-lg font-serif font-semibold">Mini Games Leaderboard</h2>
-            </div>
-            <Button 
-               variant="ghost" 
-               size="sm" 
-               className="text-xs text-primary font-medium hover:bg-primary/5 h-6 px-2"
-               onClick={() => setExpandedMiniGames(!expandedMiniGames)}
-            >
-               {expandedMiniGames ? 'Show Less' : 'View Full'}
-            </Button>
-          </div>
-          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-0 divide-y divide-border">
-              {(expandedMiniGames ? sortedMiniGameLeaders : sortedMiniGameLeaders.slice(0, 3)).map(({ player, score }, index) => {
-                const pointsBehind = topMiniGameScore - score;
-                return (
-                  <div key={player.id} className="flex items-center justify-between p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
-                      <div className="flex items-center gap-2">
-                        <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold text-primary border border-primary/10">
-                          {player.avatar}
-                        </div>
-                        <span className="text-sm font-medium text-foreground">{player.name}</span>
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm">
-                      <span className="font-bold text-foreground">{score.toFixed(2).replace(/\.00$/, '')}</span>
-                      <span className="text-muted-foreground text-xs w-8 text-right">
-                        {index === 0 ? 'pts' : `(-${pointsBehind.toFixed(2).replace(/\.00$/, '')})`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-          <div className="flex gap-3 justify-end px-2 flex-wrap">
-            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><MoveRight size={10} className="text-blue-500"/> Longest (+1)</span>
-            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><Target size={10} className="text-red-500"/> Closest (+3)</span>
-            <span className="text-[10px] text-muted-foreground flex items-center gap-1"><AlertOctagon size={10} className="text-amber-500"/> Lost Ball (-0.25)</span>
-          </div>
         </div>
         </div>
 
