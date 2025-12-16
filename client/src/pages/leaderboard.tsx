@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
@@ -229,7 +229,11 @@ export default function Leaderboard() {
     activeRoundId, 
     invitations, 
     pairings, 
-    roundStatus 
+    roundStatus,
+    miniGameSettings,
+    driveDistances,
+    closestPinDistances,
+    lostBalls
   } = useData();
 
   const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
@@ -239,6 +243,96 @@ export default function Leaderboard() {
   // --- Determine Mode ---
   const isTournamentMode = tournamentSetup.status === 'active';
   const isRoundActive = activeRoundId && roundStatus[activeRoundId] === 'active';
+  
+  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+  const showMiniGames = currentMiniGameSettings.master;
+
+  // --- Mini Games Leaderboard Logic ---
+  const miniGamePoints: Record<string, number> = {};
+  MOCK_PLAYERS.forEach(p => miniGamePoints[p.id] = 0);
+
+  // Calculate scores only if we have active round or tournament
+  const roundsToCalc = isTournamentMode ? rounds : (activeRoundId ? [rounds.find(r => r.id === activeRoundId)].filter(Boolean) as typeof rounds : []);
+
+  roundsToCalc.forEach(round => {
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return;
+
+      // Longest Drive
+      const ldSettings = miniGameSettings[round.id]?.games['longest-drive'];
+      if (ldSettings?.enabled) {
+          const participants = ldSettings.participants;
+          course.holes.forEach(hole => {
+              if (hole.par === 5) {
+                  let maxDist = 0;
+                  MOCK_PLAYERS.forEach(p => {
+                      if (participants && !participants.includes(p.id)) return;
+                      const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
+                      if (dist > maxDist) maxDist = dist;
+                  });
+                  if (maxDist > 0) {
+                      MOCK_PLAYERS.forEach(p => {
+                          if (participants && !participants.includes(p.id)) return;
+                          const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
+                          if (dist === maxDist) miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 1;
+                      });
+                  }
+              }
+          });
+      }
+
+      // Closest Pin
+      const cpSettings = miniGameSettings[round.id]?.games['closest-pin'];
+      if (cpSettings?.enabled) {
+          const participants = cpSettings.participants;
+          course.holes.forEach(hole => {
+              if (hole.par === 3) {
+                  let minDist = Infinity;
+                  let hasValidEntry = false;
+                  MOCK_PLAYERS.forEach(p => {
+                      if (participants && !participants.includes(p.id)) return;
+                      const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
+                      if (dist !== undefined && dist !== null) {
+                          hasValidEntry = true;
+                          if (dist < minDist) minDist = dist;
+                      }
+                  });
+                  if (hasValidEntry) {
+                      MOCK_PLAYERS.forEach(p => {
+                          if (participants && !participants.includes(p.id)) return;
+                          const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
+                          if (dist !== undefined && dist !== null && dist === minDist) {
+                              miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 3;
+                          }
+                      });
+                  }
+              }
+          });
+      }
+
+      // Lost Balls
+      const lbSettings = miniGameSettings[round.id]?.games['lost-balls'];
+      if (lbSettings?.enabled) {
+          const participants = lbSettings.participants;
+          course.holes.forEach(hole => {
+               MOCK_PLAYERS.forEach(p => {
+                   if (participants && !participants.includes(p.id)) return;
+                   const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
+                   if (count > 0) {
+                       miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) - (count * 0.25);
+                   }
+               });
+          });
+      }
+  });
+
+  const sortedMiniGameLeaders = Object.entries(miniGamePoints)
+      .map(([playerId, score]) => ({
+          player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+          score
+      }))
+      .filter(item => item.score !== 0) // Only show players with points? Or all? Let's show all involved or non-zero.
+      .sort((a, b) => b.score - a.score);
   
   // If neither is active, show empty state
   if (!isTournamentMode && !isRoundActive) {
@@ -515,6 +609,15 @@ export default function Leaderboard() {
               </TabsTrigger>
             ))}
 
+            {showMiniGames && (
+                <TabsTrigger 
+                  value="mini-games" 
+                  className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium whitespace-nowrap"
+                >
+                  Mini Games
+                </TabsTrigger>
+            )}
+
             <TabsTrigger 
               value="games-summary" 
               className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium whitespace-nowrap"
@@ -522,6 +625,49 @@ export default function Leaderboard() {
               Games Summary
             </TabsTrigger>
           </TabsList>
+
+          <TabsContent value="mini-games" className="mt-0 space-y-3">
+             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
+               <div className="col-span-2 text-center">Rank</div>
+               <div className="col-span-7">Player</div>
+               <div className="col-span-3 text-right">Points</div>
+             </div>
+             
+             {sortedMiniGameLeaders.length > 0 ? (
+                 sortedMiniGameLeaders.map((item, index) => (
+                   <div 
+                     key={item.player.id} 
+                     className={`
+                       grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
+                       transform transition-all hover:scale-[1.01] hover:shadow-md
+                       ${index === 0 ? 'border-accent border-2' : ''}
+                     `}
+                   >
+                     <div className="col-span-2 flex justify-center">
+                        {index === 0 ? (
+                           <Trophy size={20} className="text-yellow-500" />
+                        ) : (
+                           <span className="font-bold text-muted-foreground">{index + 1}</span>
+                        )}
+                     </div>
+                     <div className="col-span-7 flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white">
+                           {item.player.avatar}
+                        </div>
+                        <p className="font-bold text-foreground text-sm">{item.player.name}</p>
+                     </div>
+                     <div className="col-span-3 text-right">
+                        <span className="text-lg font-bold text-foreground">{item.score.toFixed(2)}</span>
+                        <span className="text-xs text-muted-foreground ml-1">pts</span>
+                     </div>
+                   </div>
+                 ))
+             ) : (
+                 <div className="text-center py-12 text-muted-foreground">
+                    No mini game activity yet.
+                 </div>
+             )}
+          </TabsContent>
 
           <TabsContent value="games-summary" className="mt-0">
              <Card>
