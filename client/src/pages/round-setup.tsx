@@ -112,6 +112,7 @@ export default function RoundSetup() {
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
+  const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(true);
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
@@ -292,55 +293,64 @@ export default function RoundSetup() {
                             {/* Selected Players List with Quick Assign */}
                             {selectedPlayerIds.length > 0 && (
                                 <div className="space-y-2 animate-in slide-in-from-top-2">
-                                    <div className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex justify-between items-center">
-                                        <span>Selected Players</span>
+                                    <div 
+                                        className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex justify-between items-center cursor-pointer hover:text-primary transition-colors select-none"
+                                        onClick={() => setIsPlayersListExpanded(!isPlayersListExpanded)}
+                                    >
+                                        <div className="flex items-center gap-1">
+                                            <span>Selected Players ({selectedPlayerIds.length})</span>
+                                            {isPlayersListExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                                        </div>
                                         {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
                                             <span className="text-[10px] text-primary">Assign Teams</span>
                                         )}
                                     </div>
-                                    <div className="grid grid-cols-1 gap-2">
-                                        {selectedPlayerIds.map(pid => {
-                                            const p = MOCK_PLAYERS.find(mp => mp.id === pid);
-                                            if(!p) return null;
-                                            
-                                            // Check current assignment
-                                            const match = pairings[activeRoundId]?.[0];
-                                            const team1 = match?.team1PlayerIds || [];
-                                            const team2 = match?.team2PlayerIds || [];
-                                            
-                                            const isTeam1 = team1.includes(pid);
-                                            const isTeam2 = team2.includes(pid);
-                                            
-                                            return (
-                                                <div key={pid} className="flex items-center justify-between p-2 rounded border bg-card/50">
-                                                    <div className="flex items-center gap-2">
-                                                        <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
-                                                            {p.avatar}
+                                    
+                                    {isPlayersListExpanded && (
+                                        <div className="grid grid-cols-1 gap-2 animate-in slide-in-from-top-2">
+                                            {selectedPlayerIds.map(pid => {
+                                                const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                                if(!p) return null;
+                                                
+                                                // Check current assignment
+                                                const match = pairings[activeRoundId]?.[0];
+                                                const team1 = match?.team1PlayerIds || [];
+                                                const team2 = match?.team2PlayerIds || [];
+                                                
+                                                const isTeam1 = team1.includes(pid);
+                                                const isTeam2 = team2.includes(pid);
+                                                
+                                                return (
+                                                    <div key={pid} className="flex items-center justify-between p-2 rounded border bg-card/50">
+                                                        <div className="flex items-center gap-2">
+                                                            <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
+                                                                {p.avatar}
+                                                            </div>
+                                                            <span className="text-sm font-medium">{p.username || p.name}</span>
                                                         </div>
-                                                        <span className="text-sm font-medium">{p.username || p.name}</span>
+                                                        
+                                                        {/* Only show 1/2 if it's a team game */}
+                                                        {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
+                                                            <div className="flex gap-1">
+                                                                 <Button 
+                                                                    size="sm" 
+                                                                    variant={isTeam1 ? "default" : "outline"}
+                                                                    className={cn("h-6 w-6 p-0 rounded-full text-xs transition-all", isTeam1 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:border-primary hover:text-primary")}
+                                                                    onClick={() => assignTeamRound(pid, 0)}
+                                                                 >1</Button>
+                                                                 <Button 
+                                                                    size="sm" 
+                                                                    variant={isTeam2 ? "default" : "outline"}
+                                                                    className={cn("h-6 w-6 p-0 rounded-full text-xs transition-all", isTeam2 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:border-primary hover:text-primary")}
+                                                                    onClick={() => assignTeamRound(pid, 1)}
+                                                                 >2</Button>
+                                                            </div>
+                                                        )}
                                                     </div>
-                                                    
-                                                    {/* Only show 1/2 if it's a team game */}
-                                                    {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
-                                                        <div className="flex gap-1">
-                                                             <Button 
-                                                                size="sm" 
-                                                                variant={isTeam1 ? "default" : "outline"}
-                                                                className={cn("h-6 w-6 p-0 rounded-full text-xs transition-all", isTeam1 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:border-primary hover:text-primary")}
-                                                                onClick={() => assignTeamRound(pid, 0)}
-                                                             >1</Button>
-                                                             <Button 
-                                                                size="sm" 
-                                                                variant={isTeam2 ? "default" : "outline"}
-                                                                className={cn("h-6 w-6 p-0 rounded-full text-xs transition-all", isTeam2 ? "bg-primary text-primary-foreground hover:bg-primary/90" : "hover:border-primary hover:text-primary")}
-                                                                onClick={() => assignTeamRound(pid, 1)}
-                                                             >2</Button>
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )
-                                        })}
-                                    </div>
+                                                )
+                                            })}
+                                        </div>
+                                    )}
                                 </div>
                             )}
 
