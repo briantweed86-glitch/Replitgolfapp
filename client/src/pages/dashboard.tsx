@@ -1007,7 +1007,7 @@ export default function Dashboard() {
                 <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
             )}
 
-            {displayedRound && (
+            {displayedRound && (headerTitle === "Active Game" || (headerTitle === "Next Game" && tournamentSetup.status === 'active')) && (
                 <Link href="/games">
                 <a className="text-xs text-primary font-medium hover:underline">Manage</a>
                 </Link>
