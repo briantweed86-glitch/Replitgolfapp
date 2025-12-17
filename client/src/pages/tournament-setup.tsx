@@ -669,6 +669,39 @@ export default function TournamentSetup() {
       setTeams(newTeams);
   };
 
+  const handleRandomizeTeams = () => {
+      if (teams.length === 0) {
+          toast.error("Please select the number of teams first.");
+          return;
+      }
+      
+      const allPlayerIds = getAllSelectedIds();
+      // Shuffle
+      const shuffled = [...allPlayerIds].sort(() => Math.random() - 0.5);
+      
+      const newItems = { ...items };
+      // Clear current assignments
+      newItems.pool = [];
+      teams.forEach(t => newItems[t.id] = []);
+      
+      // Distribute
+      shuffled.forEach((pid, index) => {
+          const teamIndex = index % teams.length;
+          const teamId = teams[teamIndex].id;
+          newItems[teamId].push(pid);
+      });
+      
+      setItems(newItems);
+      
+      // Sync context
+      const updatedTeams = teams.map(t => ({
+          ...t,
+          playerIds: newItems[t.id]
+      }));
+      setTeams(updatedTeams);
+      toast.success("Teams randomized!");
+  };
+
   const renderStep3 = () => {
     const allAssigned = items.pool.length === 0;
 
@@ -704,10 +737,22 @@ export default function TournamentSetup() {
              {/* Player Assignment List (Replacing Drop Area for assignment) */}
             <Card className="border-border mb-8">
                 <CardHeader className="pb-3 border-b bg-muted/20">
-                    <h3 className="font-bold text-sm uppercase tracking-wider flex items-center justify-between">
-                        <span>All Players</span>
-                        <Badge variant="outline">{selectedIds.length} Total</Badge>
-                    </h3>
+                    <div className="flex items-center justify-between">
+                        <h3 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2">
+                            <span>All Players</span>
+                            <Badge variant="outline">{selectedIds.length} Total</Badge>
+                        </h3>
+                        {teams.length > 0 && (
+                            <Button 
+                                size="sm" 
+                                variant="outline" 
+                                className="h-7 text-xs gap-1 bg-background"
+                                onClick={handleRandomizeTeams}
+                            >
+                                <Shuffle size={12} /> Randomize
+                            </Button>
+                        )}
+                    </div>
                 </CardHeader>
                 <CardContent className="pt-4 space-y-2">
                     {selectedIds.sort((a,b) => {
