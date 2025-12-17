@@ -29,7 +29,7 @@ import {
 
 export default function Dashboard() {
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -1061,7 +1061,7 @@ export default function Dashboard() {
           )}
 
           {/* Show Next Game Box Only if Tournament and Multiple Rounds */}
-          {displayedRound && isNextGame && rounds.length > 1 && (
+          {displayedRound && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
                <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all opacity-90">
                 <CardContent className="p-0">
                   <div className="bg-secondary/50 p-4 flex justify-between items-center text-foreground">
@@ -1084,7 +1084,7 @@ export default function Dashboard() {
           )}
           
           {/* Fallback Empty State - Only show if NO active game and NO relevant next game logic applies */}
-          {(!displayedRound || (isNextGame && rounds.length <= 1) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
+          {(!displayedRound || (isNextGame && (rounds.length <= 1 || tournamentSetup.status !== 'active')) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
               <div className="p-8 bg-card rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
                   <div className="bg-secondary/50 p-3 rounded-full">
                       <Users className="w-6 h-6 text-muted-foreground" />
@@ -1101,7 +1101,7 @@ export default function Dashboard() {
         </div>
 
         {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
-        {teams.length > 0 && (
+        {teams.length > 0 && (tournamentSetup.status === 'active' || (displayedRound && pairings[displayedRound.id]?.length > 0)) && (
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
