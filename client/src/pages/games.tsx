@@ -813,7 +813,7 @@ export default function Games() {
           )})}
         </div>
 
-        <MiniGamesSection />
+        {/* MiniGamesSection removed per user request - mini games are configured in round setup */}
 
         {/* Info Card about Teams */}
         <Card className="border-dashed border-border bg-transparent shadow-none">
