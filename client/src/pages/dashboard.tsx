@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -886,6 +886,11 @@ export default function Dashboard() {
   const [expandedLeaderboard, setExpandedLeaderboard] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState(false);
 
+  // --- Recent Rounds Logic ---
+  const completedRounds = rounds.filter(r => roundStatus[r.id] === 'completed').reverse();
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const visibleHistory = showAllHistory ? completedRounds : completedRounds.slice(0, 3);
+
   return (
     <Layout>
       <div className="min-h-screen bg-slate-50 pb-20">
@@ -936,6 +941,51 @@ export default function Dashboard() {
 
         <div className="p-4 space-y-6">
         
+        {/* Recent Rounds - Above Active Game */}
+        {completedRounds.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+             <div className="flex items-center gap-2">
+               <History size={18} className="text-accent-foreground" />
+               <h2 className="text-lg font-serif font-semibold">Recent Rounds</h2>
+             </div>
+             {completedRounds.length > 3 && (
+                <Button variant="ghost" size="sm" onClick={() => setShowAllHistory(!showAllHistory)} className="text-xs h-6">
+                    {showAllHistory ? 'Show Less' : 'View All'}
+                </Button>
+             )}
+          </div>
+          <Card className="overflow-hidden border-border shadow-sm group hover:shadow-md transition-all">
+             <CardContent className="p-0">
+                 {/* Green Header */}
+                 <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                    <div className="font-bold text-lg">History</div>
+                    <History size={24} className="text-accent" />
+                 </div>
+                 
+                 <div className="divide-y divide-border bg-card">
+                    {visibleHistory.map(round => (
+                        <div key={round.id} className="p-4 flex justify-between items-center hover:bg-muted/20 transition-colors">
+                             <div>
+                                 <div className="font-bold text-sm">{round.name}</div>
+                                 <div className="text-xs text-muted-foreground flex items-center gap-1">
+                                    <Calendar size={10} />
+                                    {round.gameType}
+                                 </div>
+                             </div>
+                             <div className="text-right">
+                                <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground">
+                                    Completed
+                                </span>
+                             </div>
+                        </div>
+                    ))}
+                 </div>
+             </CardContent>
+          </Card>
+        </div>
+        )}
+
         {/* Active Game Preview - Moved to Top */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
@@ -1053,16 +1103,16 @@ export default function Dashboard() {
 
         {/* Games Summary Box */}
         <div className="space-y-4">
-             <Card>
-                <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
+             <Card className="overflow-hidden">
+                <CardContent className="p-0">
+                    <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
                         <div className="flex items-center gap-2">
-                            <Trophy size={18} className="text-accent-foreground" />
-                            <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
+                            <Trophy size={24} className="text-accent" />
+                            <h2 className="text-lg font-bold text-primary-foreground">Games Summary</h2>
                         </div>
                     </div>
                     
-                    <div className="space-y-4">
+                    <div className="space-y-4 p-6">
                         {/* Game Types */}
                         <div>
                             <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
