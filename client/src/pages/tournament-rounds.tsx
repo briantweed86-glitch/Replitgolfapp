@@ -27,6 +27,9 @@ import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
+import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
 import { SelectPlayersContent } from '@/components/select-players-dialog';
@@ -117,9 +120,12 @@ export default function TournamentRounds() {
   const roundMiniGamesExpanded = tournamentSetup.roundMiniGamesExpanded;
   const roundDates = tournamentSetup.roundDates || {};
   const roundTimes = tournamentSetup.roundTimes || {};
+  const selectedHoles = tournamentSetup.selectedHoles || {};
+  const miniGameModes = tournamentSetup.miniGameModes || {};
 
   // Track initial state to detect changes
   const [initialState, setInitialState] = useState<string>('');
+  const [holeSelectorOpen, setHoleSelectorOpen] = useState<{roundIdx: number, gameId: string} | null>(null);
   
   useEffect(() => {
     // Capture initial state on mount
@@ -131,7 +137,9 @@ export default function TournamentRounds() {
         activeMiniGames: tournamentSetup.activeMiniGames,
         selectedParticipants: tournamentSetup.selectedParticipants,
         roundDates: tournamentSetup.roundDates,
-        roundTimes: tournamentSetup.roundTimes
+        roundTimes: tournamentSetup.roundTimes,
+        selectedHoles: tournamentSetup.selectedHoles,
+        miniGameModes: tournamentSetup.miniGameModes
     };
     setInitialState(JSON.stringify(stateToTrack));
   }, []); // Run only once on mount
@@ -145,7 +153,9 @@ export default function TournamentRounds() {
         activeMiniGames: tournamentSetup.activeMiniGames,
         selectedParticipants: tournamentSetup.selectedParticipants,
         roundDates: tournamentSetup.roundDates,
-        roundTimes: tournamentSetup.roundTimes
+        roundTimes: tournamentSetup.roundTimes,
+        selectedHoles: tournamentSetup.selectedHoles,
+        miniGameModes: tournamentSetup.miniGameModes
     };
     return JSON.stringify(currentState) !== initialState;
   };
@@ -218,13 +228,43 @@ export default function TournamentRounds() {
       const newActiveMiniGames = { ...activeMiniGames, [key]: enabled };
       const newExpandedMiniGames = { ...expandedMiniGames };
 
+      // Initialize default mode if enabling
+      let newMiniGameModes = { ...miniGameModes };
+      if (enabled && !newMiniGameModes[key]) {
+          newMiniGameModes[key] = 'all';
+      }
+
       if (!enabled) {
           newExpandedMiniGames[key] = false;
       }
       
       updateSetup({
           activeMiniGames: newActiveMiniGames,
-          expandedMiniGames: newExpandedMiniGames
+          expandedMiniGames: newExpandedMiniGames,
+          miniGameModes: newMiniGameModes
+      });
+  };
+
+  const handleMiniGameModeChange = (roundIdx: number, gameId: string, mode: 'all' | 'select') => {
+      const key = `${roundIdx}-${gameId}`;
+      updateSetup({
+          miniGameModes: { ...miniGameModes, [key]: mode }
+      });
+
+      if (mode === 'select') {
+          setHoleSelectorOpen({ roundIdx, gameId });
+      }
+  };
+
+  const handleHoleToggle = (roundIdx: number, gameId: string, holeNumber: number) => {
+      const key = `${roundIdx}-${gameId}`;
+      const currentHoles = selectedHoles[key] || [];
+      const newHoles = currentHoles.includes(holeNumber)
+          ? currentHoles.filter(h => h !== holeNumber)
+          : [...currentHoles, holeNumber];
+          
+      updateSetup({
+          selectedHoles: { ...selectedHoles, [key]: newHoles }
       });
   };
 
@@ -316,7 +356,9 @@ export default function TournamentRounds() {
             roundMiniGamesExpanded: {},
             status: 'setup',
             roundDates: {},
-            roundTimes: {}
+            roundTimes: {},
+            selectedHoles: {},
+            miniGameModes: {}
         });
         restartRound(activeRoundId);
         setLocation('/');
@@ -596,6 +638,13 @@ export default function TournamentRounds() {
                                             const key = `${idx}-${game.id}`;
                                             const isActive = activeMiniGames[key] || false;
                                             const isExpanded = expandedMiniGames[key];
+                                            const mode = miniGameModes[key] || 'all';
+                                            const currentSelectedHoles = selectedHoles[key] || [];
+                                            
+                                            // Determine Par filter
+                                            let parFilter = 0;
+                                            if (game.id === 'longest-drive') parFilter = 5;
+                                            else if (game.id === 'closest-pin') parFilter = 3;
                                             
                                             return (
                                                 <Card 
@@ -635,6 +684,48 @@ export default function TournamentRounds() {
                                                         {/* Expanded Content: Participants & Sliders */}
                                                         {isActive && isExpanded && (
                                                             <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
+                                                                
+                                                                {/* Hole Selection Logic (Only for LD and KP) */}
+                                                                {(game.id === 'longest-drive' || game.id === 'closest-pin') && (
+                                                                    <div className="space-y-3">
+                                                                        <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Hole Selection</h4>
+                                                                        <RadioGroup 
+                                                                            value={mode} 
+                                                                            onValueChange={(val) => handleMiniGameModeChange(idx, game.id, val as 'all' | 'select')}
+                                                                            className="flex flex-col gap-2"
+                                                                        >
+                                                                            <div className="flex items-center space-x-2">
+                                                                                <RadioGroupItem value="all" id={`${key}-all`} />
+                                                                                <Label htmlFor={`${key}-all`}>All Par {parFilter}s (Default)</Label>
+                                                                            </div>
+                                                                            <div className="flex items-center space-x-2">
+                                                                                <RadioGroupItem value="select" id={`${key}-select`} />
+                                                                                <Label htmlFor={`${key}-select`}>Select Par {parFilter}s</Label>
+                                                                                {mode === 'select' && (
+                                                                                    <Button 
+                                                                                        variant="outline" 
+                                                                                        size="sm" 
+                                                                                        className="h-6 text-xs ml-2"
+                                                                                        onClick={() => setHoleSelectorOpen({ roundIdx: idx, gameId: game.id })}
+                                                                                    >
+                                                                                        Edit Selection ({currentSelectedHoles.length})
+                                                                                    </Button>
+                                                                                )}
+                                                                            </div>
+                                                                        </RadioGroup>
+                                                                        
+                                                                        <MiniGameHoleSelector 
+                                                                            isOpen={holeSelectorOpen?.roundIdx === idx && holeSelectorOpen?.gameId === game.id}
+                                                                            onOpenChange={(open) => !open && setHoleSelectorOpen(null)}
+                                                                            courseId={roundCourses[idx]}
+                                                                            parFilter={parFilter}
+                                                                            selectedHoles={currentSelectedHoles}
+                                                                            onToggleHole={(holeNum) => handleHoleToggle(idx, game.id, holeNum)}
+                                                                            gameTitle={game.title}
+                                                                        />
+                                                                    </div>
+                                                                )}
+
                                                                 {/* Participants Section */}
                                                                 <MiniGameParticipantsSelector 
                                                                     roundIdx={idx}

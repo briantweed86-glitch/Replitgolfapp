@@ -51,6 +51,9 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
 import { SelectPlayersContent } from '@/components/select-players-dialog';
+import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
 
 const MINI_GAMES = [
   {
@@ -188,20 +191,66 @@ export default function RoundSetup() {
       }
   };
 
-  const toggleMiniGameActive = (gameId: string, enabled: boolean) => {
+    const [holeSelectorOpen, setHoleSelectorOpen] = useState<string | null>(null);
+
+    const toggleMiniGameActive = (gameId: string, enabled: boolean) => {
       // Default participants should be ONLY the selected players for the round
       // If no players are selected (e.g. empty selection), it might default to empty or MOCK_PLAYERS based on preference, 
       // but user asked for "selected players".
       
       const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id);
       
-      updateMiniGameSetting(activeRoundId, gameId, enabled, 1, defaultParticipants);
+      // Default to "all" mode if not set
+      const currentSetting = currentMiniGameSettings.games[gameId];
+      const mode = currentSetting?.mode || 'all';
+      const selectedHoles = currentSetting?.selectedHoles || [];
+
+      updateMiniGameSetting(activeRoundId, gameId, enabled, 1, defaultParticipants, selectedHoles, mode);
       if (enabled) {
           setExpandedMiniGames(prev => ({ ...prev, [gameId]: true }));
       } else {
           setExpandedMiniGames(prev => ({ ...prev, [gameId]: false }));
       }
-  };
+    };
+
+    const handleMiniGameModeChange = (gameId: string, mode: 'all' | 'select') => {
+        const setting = currentMiniGameSettings.games[gameId];
+        if (!setting) return;
+        
+        updateMiniGameSetting(
+            activeRoundId, 
+            gameId, 
+            true, 
+            setting.startHole, 
+            setting.participants,
+            setting.selectedHoles || [],
+            mode
+        );
+
+        if (mode === 'select') {
+            setHoleSelectorOpen(gameId);
+        }
+    };
+
+    const handleHoleToggle = (gameId: string, holeNumber: number) => {
+        const setting = currentMiniGameSettings.games[gameId];
+        if (!setting) return;
+
+        const currentHoles = setting.selectedHoles || [];
+        const newHoles = currentHoles.includes(holeNumber) 
+            ? currentHoles.filter(h => h !== holeNumber)
+            : [...currentHoles, holeNumber];
+            
+        updateMiniGameSetting(
+            activeRoundId, 
+            gameId, 
+            true, 
+            setting.startHole, 
+            setting.participants,
+            newHoles,
+            setting.mode
+        );
+    };
 
   const toggleMiniGameExpand = (gameId: string) => {
       if (!currentMiniGameSettings.games[gameId]?.enabled) return;
@@ -220,7 +269,7 @@ export default function RoundSetup() {
       
       // We need to pass all args to updateMiniGameSetting
       const setting = currentMiniGameSettings.games[gameId] || { enabled: true, startHole: 1 };
-      updateMiniGameSetting(activeRoundId, gameId, true, setting.startHole, newParticipants);
+      updateMiniGameSetting(activeRoundId, gameId, true, setting.startHole, newParticipants, setting.selectedHoles, setting.mode);
   };
 
   const assignTeamRound = (playerId: string, teamIndex: number) => {
@@ -625,8 +674,16 @@ export default function RoundSetup() {
                 {selectedCourseId && selectedGameType && currentMiniGameSettings.master && miniGamesExpanded && (
                     <div className="mt-2 space-y-3 animate-in slide-in-from-top-2 duration-300">
                         {MINI_GAMES.map(game => {
-                            const isActive = currentMiniGameSettings.games[game.id]?.enabled || false;
+                            const setting = currentMiniGameSettings.games[game.id];
+                            const isActive = setting?.enabled || false;
                             const isExpanded = expandedMiniGames[game.id];
+                            const mode = setting?.mode || 'all';
+                            const selectedHoles = setting?.selectedHoles || [];
+                            
+                            // Determine Par filter based on game type
+                            let parFilter = 0;
+                            if (game.id === 'longest-drive') parFilter = 5;
+                            else if (game.id === 'closest-pin') parFilter = 3;
                             
                             return (
                                 <Card 
@@ -663,9 +720,51 @@ export default function RoundSetup() {
                                             </div>
                                         </div>
 
-                                        {/* Expanded Content: Participants */}
+                                        {/* Expanded Content: Settings & Participants */}
                                         {isActive && isExpanded && (
                                             <div className="bg-secondary/10 border-t border-border p-4 space-y-6 animate-in slide-in-from-top-2">
+                                                
+                                                {/* Hole Selection Logic (Only for LD and KP) */}
+                                                {(game.id === 'longest-drive' || game.id === 'closest-pin') && (
+                                                    <div className="space-y-3">
+                                                        <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Hole Selection</h4>
+                                                        <RadioGroup 
+                                                            value={mode} 
+                                                            onValueChange={(val) => handleMiniGameModeChange(game.id, val as 'all' | 'select')}
+                                                            className="flex flex-col gap-2"
+                                                        >
+                                                            <div className="flex items-center space-x-2">
+                                                                <RadioGroupItem value="all" id={`${game.id}-all`} />
+                                                                <Label htmlFor={`${game.id}-all`}>All Par {parFilter}s (Default)</Label>
+                                                            </div>
+                                                            <div className="flex items-center space-x-2">
+                                                                <RadioGroupItem value="select" id={`${game.id}-select`} />
+                                                                <Label htmlFor={`${game.id}-select`}>Select Par {parFilter}s</Label>
+                                                                {mode === 'select' && (
+                                                                     <Button 
+                                                                        variant="outline" 
+                                                                        size="sm" 
+                                                                        className="h-6 text-xs ml-2"
+                                                                        onClick={() => setHoleSelectorOpen(game.id)}
+                                                                     >
+                                                                        Edit Selection ({selectedHoles.length})
+                                                                     </Button>
+                                                                )}
+                                                            </div>
+                                                        </RadioGroup>
+                                                        
+                                                        <MiniGameHoleSelector 
+                                                            isOpen={holeSelectorOpen === game.id}
+                                                            onOpenChange={(open) => !open && setHoleSelectorOpen(null)}
+                                                            courseId={selectedCourseId}
+                                                            parFilter={parFilter}
+                                                            selectedHoles={selectedHoles}
+                                                            onToggleHole={(holeNum) => handleHoleToggle(game.id, holeNum)}
+                                                            gameTitle={game.title}
+                                                        />
+                                                    </div>
+                                                )}
+
                                                 <div className="space-y-3">
                                                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
                                                     <div className="grid grid-cols-2 gap-2">

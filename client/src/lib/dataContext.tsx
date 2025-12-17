@@ -78,8 +78,8 @@ interface DataContextType {
   setActiveRoundId: (id: string) => void;
   activeCourseId: string;
   setActiveCourseId: (id: string) => void;
-  miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[] }> }>;
-  updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number, participants?: string[]) => void;
+  miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>;
+  updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number, participants?: string[], selectedHoles?: number[], mode?: 'all' | 'select') => void;
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
   playerRoundStatus: Record<string, Record<string, 'active' | 'completed' | 'archived'>>;
   roundHistory: Record<string, Array<{
@@ -131,6 +131,8 @@ export interface TournamentSetup {
   miniGameConfigs: Record<number, boolean>;
   activeMiniGames: Record<string, boolean>;
   selectedParticipants: Record<string, string[]>;
+  selectedHoles: Record<string, number[]>;
+  miniGameModes: Record<string, 'all' | 'select'>;
   expandedMiniGames: Record<string, boolean>;
   roundMiniGamesExpanded: Record<number, boolean>;
   status: 'setup' | 'active' | 'completed';
@@ -196,6 +198,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     miniGameConfigs: {},
     activeMiniGames: {},
     selectedParticipants: {},
+    selectedHoles: {},
+    miniGameModes: {},
     expandedMiniGames: {},
     roundMiniGamesExpanded: {},
     status: 'setup',
@@ -207,7 +211,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   });
   
   // Mini Game Settings
-  const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number }> }>>({});
+  const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>>({});
   
   // Round Status
   const [roundStatus, setRoundStatus] = useState<Record<string, 'pending' | 'active' | 'completed'>>({
@@ -697,7 +701,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, ...prev]);
   };
 
-  const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[]) => {
+  const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[], selectedHoles?: number[], mode?: 'all' | 'select') => {
     setMiniGameSettings(prev => {
         const roundSettings = prev[roundId] || { master: false, games: {} };
         
@@ -710,7 +714,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
                     ...roundSettings, 
                     games: { 
                         ...roundSettings.games, 
-                        [setting]: { enabled: value, startHole, participants } 
+                        [setting]: { enabled: value, startHole, participants, selectedHoles, mode } 
                     } 
                 } 
             };
