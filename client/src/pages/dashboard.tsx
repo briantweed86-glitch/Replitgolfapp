@@ -942,7 +942,6 @@ export default function Dashboard() {
         <div className="p-4 space-y-6">
         
         {/* Recent Rounds - Above Active Game */}
-        {completedRounds.length > 0 && (
         <div className="space-y-2">
           <div className="flex justify-between items-center">
              <div className="flex items-center gap-2">
@@ -964,27 +963,36 @@ export default function Dashboard() {
                  </div>
                  
                  <div className="divide-y divide-border bg-card">
-                    {visibleHistory.map(round => (
-                        <div key={round.id} className="p-4 flex justify-between items-center hover:bg-muted/20 transition-colors">
-                             <div>
-                                 <div className="font-bold text-sm">{round.name}</div>
-                                 <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                    <Calendar size={10} />
-                                    {round.gameType}
-                                 </div>
-                             </div>
-                             <div className="text-right">
-                                <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground">
-                                    Completed
-                                </span>
-                             </div>
+                    {visibleHistory.length > 0 ? (
+                        visibleHistory.map(round => (
+                            <div key={round.id} className="p-4 flex justify-between items-center hover:bg-muted/20 transition-colors">
+                                <div>
+                                    <div className="font-bold text-sm">{round.name}</div>
+                                    <div className="text-xs text-muted-foreground flex items-center gap-1">
+                                        <Calendar size={10} />
+                                        {round.gameType}
+                                    </div>
+                                </div>
+                                <div className="text-right">
+                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground">
+                                        Completed
+                                    </span>
+                                </div>
+                            </div>
+                        ))
+                    ) : (
+                        <div className="p-8 flex flex-col items-center justify-center text-center space-y-2">
+                            <div className="bg-secondary/50 p-3 rounded-full">
+                                <History className="w-6 h-6 text-muted-foreground opacity-50" />
+                            </div>
+                            <p className="text-sm font-medium text-muted-foreground">No completed rounds yet</p>
+                            <p className="text-xs text-muted-foreground/70">Complete your first round to see history here.</p>
                         </div>
-                    ))}
+                    )}
                  </div>
              </CardContent>
           </Card>
         </div>
-        )}
 
         {/* Active Game Preview - Moved to Top */}
         <div className="space-y-2">
