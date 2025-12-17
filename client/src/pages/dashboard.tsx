@@ -1000,7 +1000,7 @@ export default function Dashboard() {
             {headerTitle === "Active Game" && displayedRound && roundStatus[displayedRound.id] === 'active' && (
                 <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
             )}
-            {headerTitle === "Next Game" && isNextGame && rounds.length > 1 && (
+            {headerTitle === "Next Game" && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
                 <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
             )}
             {headerTitle === "Game Completed" && (
