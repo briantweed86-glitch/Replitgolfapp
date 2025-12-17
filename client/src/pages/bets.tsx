@@ -14,6 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { toast } from "sonner";
+import { Link } from 'wouter';
 import { 
   DollarSign, 
   Trophy, 
@@ -30,7 +31,8 @@ import {
   Clock,
   Zap,
   Shield,
-  MapPin
+  MapPin,
+  PlayCircle
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
@@ -47,8 +49,14 @@ export default function Bets() {
     funds,
     requestDeposit,
     scores,
-    greenInRegulation // Include this
+    greenInRegulation, // Include this
+    roundStatus,
+    tournamentSetup
   } = useData();
+
+  const isTournamentMode = tournamentSetup.status === 'active';
+  const isRoundActive = activeRoundId && roundStatus[activeRoundId] === 'active';
+  const isGameActive = isTournamentMode || isRoundActive;
 
   const [activeTab, setActiveTab] = useState('active');
   const [isPlaceBetOpen, setIsPlaceBetOpen] = useState(false);
@@ -350,6 +358,27 @@ export default function Bets() {
                  </Button>
                </DialogTrigger>
                <DialogContent className="max-h-[90vh] overflow-y-auto">
+                 {!isGameActive ? (
+                   <div className="flex flex-col items-center justify-center py-8 text-center space-y-6">
+                       <div className="bg-secondary/30 p-6 rounded-full">
+                           <Trophy size={48} className="text-muted-foreground opacity-50" />
+                       </div>
+                       <div className="space-y-2 max-w-xs mx-auto">
+                           <h3 className="text-xl font-serif font-bold text-foreground">No Active Event</h3>
+                           <p className="text-muted-foreground text-sm">
+                               You need to start a round or tournament to place bets.
+                           </p>
+                       </div>
+                       
+                       <Link href="/play">
+                           <Button size="lg" className="gap-2 font-bold shadow-lg hover:shadow-xl transition-all" onClick={() => setIsPlaceBetOpen(false)}>
+                               <PlayCircle size={20} />
+                               Start a Round or Tournament
+                           </Button>
+                       </Link>
+                   </div>
+                 ) : (
+                 <>
                  <DialogHeader>
                    <DialogTitle>Place New Bet</DialogTitle>
                    <DialogDescription>Challenge other players in the current round.</DialogDescription>
@@ -544,6 +573,8 @@ export default function Bets() {
                         Place Bet (${(parseFloat(betAmount) * selectedTargets.length).toFixed(2)})
                     </Button>
                  </DialogFooter>
+                 </>
+                 )}
                </DialogContent>
              </Dialog>
              
