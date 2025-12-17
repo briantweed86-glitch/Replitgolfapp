@@ -112,7 +112,7 @@ export default function RoundSetup() {
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
-  const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(true);
+  const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
