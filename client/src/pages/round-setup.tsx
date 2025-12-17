@@ -15,7 +15,9 @@ import {
   Calendar,
   CalendarDays,
   Clock,
-  Shuffle
+  Shuffle,
+  RotateCcw,
+  CheckCircle
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
@@ -28,7 +30,7 @@ import {
 import { useData } from '@/lib/dataContext';
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -94,7 +96,10 @@ export default function RoundSetup() {
     roundStatus,
     restartRound,
     invitePlayer,
-    respondToInvitation
+    respondToInvitation,
+    rounds,
+    scores,
+    finishRound
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -114,6 +119,45 @@ export default function RoundSetup() {
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
+
+  const checkRoundCompletion = (roundId: string) => {
+      // Find round and course
+      const round = rounds.find(r => r.id === roundId);
+      if (!round) return false;
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      if (!course) return false;
+      
+      // Check every player, every hole
+      for (const player of MOCK_PLAYERS) {
+          for (const hole of course.holes) {
+              const scoreKey = `${roundId}-${player.id}-${hole.number}`;
+              if (scores[scoreKey] === undefined) {
+                  return false;
+              }
+          }
+      }
+      return true;
+  };
+  
+  const handleFinishRound = () => {
+      if (!checkRoundCompletion(activeRoundId)) {
+          toast.error("Cannot finish round. One or more scores are missing.");
+          return;
+      }
+      finishRound(activeRoundId);
+      toast.success("Round completed successfully!");
+      setLocation('/');
+  };
+
+  const handleRestartRound = () => {
+      restartRound(activeRoundId);
+      toast.success("Round restarted. Scores have been cleared.");
+  };
+
+  const status = roundStatus[activeRoundId] || 'pending';
+  const isActive = status === 'active';
+  const isCompleted = status === 'completed';
+  const isRoundComplete = checkRoundCompletion(activeRoundId);
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
@@ -654,17 +698,79 @@ export default function RoundSetup() {
                 )}
             </div>
             
-            {/* Start Round Button */}
-            <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
-                <Button 
-                    className="w-full h-12 text-lg font-bold gap-2" 
-                    size="lg"
-                    disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
-                    onClick={handleStartRound}
-                >
-                    <Trophy size={18} />
-                    Start Round
-                </Button>
+            {/* Start/Finish Round Button */}
+            <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20 flex gap-2 justify-center">
+                {!isActive && !isCompleted ? (
+                    <Button 
+                        className="w-full h-12 text-lg font-bold gap-2" 
+                        size="lg"
+                        disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
+                        onClick={handleStartRound}
+                    >
+                        <Trophy size={18} />
+                        Start Round
+                    </Button>
+                ) : (
+                    <div className="w-full flex items-center justify-between gap-4">
+                        {isActive && (
+                            <>
+                                <Dialog>
+                                    <DialogTrigger asChild>
+                                        <Button 
+                                            size="lg" 
+                                            variant="outline"
+                                            className="gap-2 text-destructive border-destructive/20 hover:bg-destructive/10 flex-1"
+                                        >
+                                            <RotateCcw size={18} />
+                                            Restart Round
+                                        </Button>
+                                    </DialogTrigger>
+                                    <DialogContent>
+                                        <DialogHeader>
+                                            <DialogTitle>Restart Round?</DialogTitle>
+                                            <DialogDescription>
+                                                Are you sure you want to restart this round? This will clear all scores and mini-game progress for this round. This action cannot be undone.
+                                            </DialogDescription>
+                                        </DialogHeader>
+                                        <DialogFooter className="gap-2 sm:gap-0">
+                                            <DialogClose asChild>
+                                                <Button variant="outline">No, Continue Round</Button>
+                                            </DialogClose>
+                                            <DialogClose asChild>
+                                                <Button variant="destructive" onClick={handleRestartRound}>Yes, Restart Round</Button>
+                                            </DialogClose>
+                                        </DialogFooter>
+                                    </DialogContent>
+                                </Dialog>
+
+                                <div className="flex-1 flex flex-col items-end gap-1">
+                                    {!isRoundComplete && (
+                                        <span className="text-xs text-muted-foreground italic">
+                                            Scores incomplete
+                                        </span>
+                                    )}
+                                    <Button 
+                                        size="lg" 
+                                        className={cn(
+                                            "w-full gap-2 transition-colors",
+                                            isRoundComplete 
+                                                ? "bg-green-700 hover:bg-green-800 text-white" 
+                                                : "bg-green-100 text-green-700 hover:bg-green-100 opacity-80 cursor-not-allowed"
+                                        )}
+                                        onClick={() => isRoundComplete && handleFinishRound()}
+                                        disabled={!isRoundComplete}
+                                    >
+                                        <CheckCircle size={18} />
+                                        Finish Round
+                                    </Button>
+                                </div>
+                            </>
+                        )}
+                        {isCompleted && (
+                             <Button disabled variant="outline" className="w-full h-12">Round Completed</Button>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
       </div>
