@@ -172,18 +172,12 @@ export default function Dashboard() {
             // Identify if this match matters for the current team
             // We calculate the winner of the match, and if the current team won, add a point.
             
-            // Calculate T1 Pair Score (Best Ball)
+            // Calculate T1 Pair Score
             let t1Score = 0;
             for (let i = 1; i <= 18; i++) {
                 const hole = course.holes.find(h => h.number === i);
                 const par = hole ? hole.par : 4;
                 
-                // Only count holes where at least one player has a score? 
-                // Or follow "Current Standing" logic:
-                // If a hole has NO scores from anyone, it's unplayed.
-                // We should only sum played holes?
-                
-                // Let's check if the hole is "played" by at least one person in the match
                 let holePlayed = false;
                 for (const pid of allMatchPlayers) {
                     if (scores[`${round.id}-${pid}-${i}`] !== undefined) {
@@ -195,11 +189,17 @@ export default function Dashboard() {
                 if (holePlayed) {
                      const p1Val = scores[`${round.id}-${match.team1PlayerIds[0]}-${i}`] || par;
                      const p2Val = scores[`${round.id}-${match.team1PlayerIds[1]}-${i}`] || par;
-                     t1Score += Math.min(p1Val, p2Val);
+                     
+                     if (round.gameType === '2v2') {
+                         t1Score += (p1Val + p2Val);
+                     } else {
+                         // Two Ball / Best Ball
+                         t1Score += Math.min(p1Val, p2Val);
+                     }
                 }
             }
 
-            // Calculate T2 Pair Score (Best Ball)
+            // Calculate T2 Pair Score
             let t2Score = 0;
             for (let i = 1; i <= 18; i++) {
                 const hole = course.holes.find(h => h.number === i);
@@ -216,7 +216,13 @@ export default function Dashboard() {
                 if (holePlayed) {
                     const p1Val = scores[`${round.id}-${match.team2PlayerIds[0]}-${i}`] || par;
                     const p2Val = scores[`${round.id}-${match.team2PlayerIds[1]}-${i}`] || par;
-                    t2Score += Math.min(p1Val, p2Val);
+                    
+                    if (round.gameType === '2v2') {
+                        t2Score += (p1Val + p2Val);
+                    } else {
+                        // Two Ball / Best Ball
+                        t2Score += Math.min(p1Val, p2Val);
+                    }
                 }
             }
 

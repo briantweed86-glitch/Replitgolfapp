@@ -1197,8 +1197,8 @@ export default function Games() {
                <div className="bg-secondary/30 p-3 rounded-lg text-sm text-muted-foreground flex gap-2 items-start mb-2">
                   <Trophy size={16} className="mt-0.5 text-primary shrink-0" />
                   <div>
-                    {round.gameType === 'Two Ball' && "Best score of the pair counts for the team score on each hole."}
-                    {round.gameType === '2v2' && "Both scores for the team will be added together for each hole. The lowest team total for the round will win."}
+                    {round.gameType === 'Two Ball' && "Best score of the pair counts for the team score on each hole. Match is decided by cumulative stroke difference of the Best Ball scores."}
+                    {round.gameType === '2v2' && "Both scores for the team will be added together for each hole. Match is decided by cumulative stroke difference of the Aggregate scores."}
                     {round.gameType === 'Captains Choice' && "Scramble format (Stroke Play): The best score by the team is the taken score. Lowest total score at the end wins."}
                     {round.gameType === 'Stroke Play' && "Individual Stroke Play. Normal scoring for all players. Team standings are NOT updated for this round."}
                   </div>

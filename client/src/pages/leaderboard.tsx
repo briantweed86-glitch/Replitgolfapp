@@ -35,8 +35,13 @@ const calculateMatchStatus = (match: any, activeRound: any, scores: Record<strin
     if (!activeRound || !match) return { status: 'tied', text: 'VS', holesPlayed: 0, diff: 0, t1Wins: 0, t2Wins: 0 };
 
     let holesPlayed = 0;
-    let t1Wins = 0;
-    let t2Wins = 0;
+    // Track Cumulative Stroke Difference (Net Score)
+    // Positive = T1 Leading (T1 Total < T2 Total) -> wait, lower is better in golf.
+    // If T1 Total (3) < T2 Total (5), T1 is leading by 2.
+    // Let's use: netStrokeDiff = T2_Total - T1_Total.
+    // If Positive: T1 is winning (T2 has more strokes).
+    // If Negative: T2 is winning (T1 has more strokes).
+    let netStrokeDiff = 0;
 
     for (let i = 1; i <= 18; i++) {
         // Check if ALL players in the match have a score for this hole
@@ -48,34 +53,41 @@ const calculateMatchStatus = (match: any, activeRound: any, scores: Record<strin
         let t1Score: number | null = null;
         let t2Score: number | null = null;
         
-        // Get best score for T1
-        const t1Scores = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
-        if (t1Scores.length > 0) t1Score = Math.min(...t1Scores);
-
-        // Get best score for T2
-        const t2Scores = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
-        if (t2Scores.length > 0) t2Score = Math.min(...t2Scores);
+        if (activeRound.gameType === '2v2') {
+             // Aggregate (Sum)
+             const t1Vals = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+             if (t1Vals.length === 2) t1Score = t1Vals.reduce((a: number, b: number) => a + b, 0);
+             if (t2Vals.length === 2) t2Score = t2Vals.reduce((a: number, b: number) => a + b, 0);
+        } else {
+             // Best Ball (Two Ball) or Default
+             const t1Vals = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+             if (t1Vals.length > 0) t1Score = Math.min(...t1Vals);
+             if (t2Vals.length > 0) t2Score = Math.min(...t2Vals);
+        }
 
         if (t1Score !== null && t2Score !== null) {
             holesPlayed++;
-            if (t1Score < t2Score) t1Wins++;
-            else if (t2Score < t1Score) t2Wins++;
+            // Add difference to net total
+            // If T1=3, T2=5 -> T2 - T1 = 2. Positive means T1 is ahead by 2 strokes.
+            netStrokeDiff += (t2Score - t1Score);
         }
     }
 
-    const diff = Math.abs(t1Wins - t2Wins);
+    const diff = Math.abs(netStrokeDiff);
     let status = 'tied';
     let text = holesPlayed > 0 ? `THRU ${holesPlayed}` : 'VS';
 
-    if (t1Wins > t2Wins) {
+    if (netStrokeDiff > 0) {
         status = 't1';
         text = `THRU ${holesPlayed}`;
-    } else if (t2Wins > t1Wins) {
+    } else if (netStrokeDiff < 0) {
         status = 't2';
         text = `THRU ${holesPlayed}`;
     }
 
-    return { status, text, holesPlayed, diff, t1Wins, t2Wins };
+    return { status, text, holesPlayed, diff, t1Wins: 0, t2Wins: 0 }; // Wins not used for status anymore
 };
 
 const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeRound: any, scores: Record<string, number> }) => {
