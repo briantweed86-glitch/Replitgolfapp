@@ -14,7 +14,8 @@ import {
   Trophy,
   Calendar,
   CalendarDays,
-  Clock
+  Clock,
+  Shuffle
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
@@ -226,6 +227,27 @@ export default function RoundSetup() {
       setPairings(activeRoundId, [updatedMatch]);
   };
 
+  const handleRandomizeTeams = () => {
+      if (selectedPlayerIds.length === 0) return;
+      
+      // Shuffle players
+      const shuffled = [...selectedPlayerIds].sort(() => Math.random() - 0.5);
+      const midpoint = Math.ceil(shuffled.length / 2);
+      
+      const team1 = shuffled.slice(0, midpoint);
+      const team2 = shuffled.slice(midpoint);
+      
+      const match = { 
+          id: `match-${Date.now()}`, 
+          roundId: activeRoundId, 
+          team1PlayerIds: team1, 
+          team2PlayerIds: team2 
+      };
+      
+      setPairings(activeRoundId, [match]);
+      toast.success("Teams randomized!");
+  };
+
   const handleStartRound = () => {
     if (selectedCourseId) {
         startRound(activeRoundId);
@@ -301,9 +323,24 @@ export default function RoundSetup() {
                                             <span>Selected Players ({selectedPlayerIds.length})</span>
                                             {isPlayersListExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                                         </div>
-                                        {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
-                                            <span className="text-[10px] text-primary">Assign Teams</span>
-                                        )}
+                                        <div className="flex items-center gap-2">
+                                            {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && isPlayersListExpanded && (
+                                                <Button 
+                                                    size="sm" 
+                                                    variant="ghost" 
+                                                    className="h-5 px-2 text-[10px] text-primary hover:bg-primary/10 gap-1"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        handleRandomizeTeams();
+                                                    }}
+                                                >
+                                                    <Shuffle size={10} /> Randomize
+                                                </Button>
+                                            )}
+                                            {['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '') && (
+                                                <span className="text-[10px] text-primary">Assign Teams</span>
+                                            )}
+                                        </div>
                                     </div>
                                     
                                     {isPlayersListExpanded && (

@@ -636,16 +636,7 @@ export default function Leaderboard() {
               Overall
             </TabsTrigger>
             
-            {isTournamentMode && (
-                <TabsTrigger 
-                  value="team" 
-                  className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
-                >
-                  Team
-                </TabsTrigger>
-            )}
-
-            {!isTournamentMode && hasMatch && (
+            {(isTournamentMode || hasMatch) && (
                 <TabsTrigger 
                   value="match" 
                   className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
@@ -654,7 +645,7 @@ export default function Leaderboard() {
                 </TabsTrigger>
             )}
 
-            {isTournamentMode && rounds.map((round) => (
+            {isTournamentMode && rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map((round) => (
               <TabsTrigger 
                 key={round.id} 
                 value={round.id}
@@ -940,61 +931,6 @@ export default function Leaderboard() {
             )}
           </TabsContent>
 
-          <TabsContent value="team" className="space-y-3 mt-0">
-             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-               <div className="col-span-2 text-center">Rank</div>
-               <div className="col-span-6">Team</div>
-               <div className="col-span-4 text-right">Points</div>
-             </div>
-
-             {sortedTeams.map((team, index) => {
-                const pointsBehind = leaderPoints - team.points;
-                return (
-                  <div 
-                    key={team.id} 
-                    className={`
-                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
-                      transform transition-all hover:scale-[1.01] hover:shadow-md
-                      ${index === 0 ? 'border-accent border-2' : ''}
-                    `}
-                  >
-                    <div className="col-span-2 flex justify-center">
-                       {index === 0 ? (
-                          <Trophy size={20} className="text-yellow-500" />
-                       ) : (
-                          <span className="font-bold text-muted-foreground">{index + 1}</span>
-                       )}
-                    </div>
-                    <div className="col-span-6">
-                       <p className="font-bold text-foreground text-sm">{team.name}</p>
-                       <div className="flex -space-x-1 mt-1">
-                          {team.playerIds.map(pid => {
-                             const p = MOCK_PLAYERS.find(pl => pl.id === pid);
-                             return p ? (
-                               <div key={pid} className="h-5 w-5 rounded-full bg-secondary border border-white flex items-center justify-center text-[9px] font-bold text-primary" title={p.name}>
-                                  {p.avatar}
-                               </div>
-                             ) : null;
-                          })}
-                       </div>
-                    </div>
-                    <div className="col-span-4 text-right">
-                       <span className="text-lg font-bold text-foreground">{team.points}</span>
-                       <span className="text-xs text-muted-foreground ml-1">pts</span>
-                       {index > 0 && (
-                         <div className="text-[10px] text-muted-foreground">-{pointsBehind}</div>
-                       )}
-                    </div>
-                  </div>
-                );
-             })}
-             
-             <div className="mt-4 p-3 bg-secondary/30 rounded-lg border border-secondary">
-                <p className="text-xs text-muted-foreground text-center">
-                   Points awarded per round: 1st (7), 2nd (5), 3rd (3), 4th (1)
-                </p>
-             </div>
-          </TabsContent>
 
           <TabsContent value="match" className="space-y-6 mt-0">
                 {/* Active Match Card - Now using EXACT scoring logic from PairingsBox */}
