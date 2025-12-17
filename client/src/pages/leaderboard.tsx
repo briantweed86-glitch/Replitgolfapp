@@ -101,9 +101,29 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
             <div className="p-4">
                 {/* Pairings List */}
                 <div className="space-y-3">
-                    {matches.map((match) => {
+                    {matches
+                        .map(match => {
+                            const statusData = calculateMatchStatus(match, activeRound, scores);
+                            return { match, ...statusData };
+                        })
+                        .sort((a, b) => {
+                            // Sort by status: Decided (T1/T2) > Tied
+                            // Then by magnitude of lead
+                            
+                            const getScore = (item: any) => {
+                                if (item.status === 'tied') return 0;
+                                return item.diff;
+                            };
+                            
+                            // If one is tied and other is not, the non-tied one comes first
+                            if (a.status === 'tied' && b.status !== 'tied') return 1;
+                            if (a.status !== 'tied' && b.status === 'tied') return -1;
+                            
+                            // Both decided or both tied. Sort by diff (descending)
+                            return getScore(b) - getScore(a);
+                        })
+                        .map(({ match, status, text, diff }) => {
                         const isSelected = selectedMatchId === match.id;
-                        const { status, text, diff } = calculateMatchStatus(match, activeRound, scores);
                         
                         // Sorting Logic for Display:
                         // If Team 2 is winning (status === 't2'), we want them on the LEFT (First position).
@@ -1031,25 +1051,28 @@ export default function Leaderboard() {
                             <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
                         </div>
                     </div>
-                    <Card className="bg-[#1e293b] border-none shadow-lg overflow-hidden text-white">
+                    <Card className="border-border shadow-sm overflow-hidden bg-white">
+                        <div className="bg-emerald-700 p-3 text-center">
+                            <span className="font-serif font-bold tracking-widest text-sm uppercase text-white">Match Forecast</span>
+                        </div>
                         <CardContent className="p-4">
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center gap-3">
                                    <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                        <span className="font-bold text-blue-400 text-xs">T1</span>
+                                        <span className="font-bold text-blue-600 text-xs">T1</span>
                                    </div>
                                    <div>
-                                        <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mb-0.5">Team 1</p>
-                                        <h3 className="text-2xl font-bold text-white">{currentT1Prob.toFixed(0)}%</h3>
+                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5">Team 1</p>
+                                        <h3 className="text-2xl font-bold text-foreground">{currentT1Prob.toFixed(0)}%</h3>
                                    </div>
                                 </div>
                                 <div className="flex items-center gap-3 text-right">
                                     <div>
-                                        <p className="text-[10px] text-gray-400 font-medium uppercase tracking-widest mb-0.5">Team 2</p>
-                                        <h3 className="text-2xl font-bold text-white">{currentT2Prob.toFixed(0)}%</h3>
+                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5">Team 2</p>
+                                        <h3 className="text-2xl font-bold text-foreground">{currentT2Prob.toFixed(0)}%</h3>
                                     </div>
                                     <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
-                                        <span className="font-bold text-red-400 text-xs">T2</span>
+                                        <span className="font-bold text-red-600 text-xs">T2</span>
                                     </div>
                                 </div>
                             </div>

@@ -997,64 +997,101 @@ export default function Dashboard() {
         {/* Active Game Preview - Moved to Top */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
-            <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+            {headerTitle === "Active Game" && displayedRound && roundStatus[displayedRound.id] === 'active' && (
+                <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+            )}
+            {headerTitle === "Next Game" && isNextGame && rounds.length > 1 && (
+                <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+            )}
+            {headerTitle === "Game Completed" && (
+                <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+            )}
+
             {displayedRound && (
                 <Link href="/games">
                 <a className="text-xs text-primary font-medium hover:underline">Manage</a>
                 </Link>
             )}
           </div>
-          {displayedRound ? (
-          <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
-            <CardContent className="p-0">
-              <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                <div>
-                  <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
-                    {displayedRound.gameType}
+          
+          {/* Conditionally Show Active Game Box */}
+          {displayedRound && roundStatus[displayedRound.id] === 'active' && (
+              <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
+                <CardContent className="p-0">
+                  <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                    <div>
+                      <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
+                        {displayedRound.gameType}
+                      </div>
+                      <p className="text-xs opacity-80">{displayedRound.name}</p>
+                    </div>
+                    <Trophy size={24} className="text-accent" />
                   </div>
-                  <p className="text-xs opacity-80">{displayedRound.name}</p>
-                </div>
-                <Trophy size={24} className="text-accent" />
-              </div>
-              
-              {displayedRound.gameType === 'Stroke Play' ? (
+                  
+                  {displayedRound.gameType === 'Stroke Play' ? (
+                      <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
+                          <p>Individual scoring active.</p>
+                          <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
+                      </div>
+                  ) : (
+                  <div className="p-0 bg-card">
+                      <div className="divide-y divide-border">
+                         {activeGameStandings.map((team, idx) => (
+                            <div key={team.id} className="flex justify-between items-center p-3 text-sm">
+                               <div className="flex items-center gap-3">
+                                  <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                                    {idx + 1}
+                                  </div>
+                                  <div>
+                                     <span className="font-bold text-foreground">{team.name}</span>
+                                  </div>
+                               </div>
+                               <div className="font-bold text-foreground">
+                                  {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
+                                    ? `${team.score} pts` 
+                                    : (team.score > 0 ? `${team.score}` : 'E')}
+                               </div>
+                            </div>
+                         ))}
+                      </div>
+                  </div>
+                  )}
+                </CardContent>
+              </Card>
+          )}
+
+          {/* Show Next Game Box Only if Tournament and Multiple Rounds */}
+          {displayedRound && isNextGame && rounds.length > 1 && (
+               <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all opacity-90">
+                <CardContent className="p-0">
+                  <div className="bg-secondary/50 p-4 flex justify-between items-center text-foreground">
+                    <div>
+                      <div className="font-bold text-lg flex items-center gap-2">
+                        {displayedRound.gameType}
+                      </div>
+                      <p className="text-xs text-muted-foreground">Up Next: {displayedRound.name}</p>
+                    </div>
+                    <Calendar size={24} className="text-muted-foreground" />
+                  </div>
                   <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
-                      <p>Individual scoring active.</p>
-                      <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
+                      <p>Round not started.</p>
+                      <Link href="/round-setup">
+                        <Button size="sm" variant="outline" className="mt-2">Setup Round</Button>
+                      </Link>
                   </div>
-              ) : (
-              <div className="p-0 bg-card">
-                  <div className="divide-y divide-border">
-                     {activeGameStandings.map((team, idx) => (
-                        <div key={team.id} className="flex justify-between items-center p-3 text-sm">
-                           <div className="flex items-center gap-3">
-                              <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                {idx + 1}
-                              </div>
-                              <div>
-                                 <span className="font-bold text-foreground">{team.name}</span>
-                              </div>
-                           </div>
-                           <div className="font-bold text-foreground">
-                              {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
-                                ? `${team.score} pts` 
-                                : (team.score > 0 ? `${team.score}` : 'E')}
-                           </div>
-                        </div>
-                     ))}
-                  </div>
-              </div>
-              )}
-            </CardContent>
-          </Card>
-          ) : (
+                </CardContent>
+              </Card>
+          )}
+          
+          {/* Fallback Empty State - Only show if NO active game and NO relevant next game logic applies */}
+          {(!displayedRound || (isNextGame && rounds.length <= 1) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
               <div className="p-8 bg-card rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
                   <div className="bg-secondary/50 p-3 rounded-full">
                       <Users className="w-6 h-6 text-muted-foreground" />
                   </div>
                   <div>
-                      <h3 className="font-bold text-foreground">No Active Teams</h3>
-                      <p className="text-xs text-muted-foreground">There is currently no active team game.</p>
+                      <h3 className="font-bold text-foreground">No Active Game</h3>
+                      <p className="text-xs text-muted-foreground">Start a round to see live scores.</p>
                   </div>
                   <Link href="/games">
                       <Button size="sm" variant="outline">Start a Game</Button>
@@ -1063,7 +1100,8 @@ export default function Dashboard() {
           )}
         </div>
 
-        {/* Team Leaderboard (Points) */}
+        {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
+        {teams.length > 0 && (
         <div className="space-y-2">
           <div className="flex justify-between items-center">
             <div className="flex items-center gap-2">
@@ -1108,6 +1146,7 @@ export default function Dashboard() {
             Points: Match Wins (1pt/win, 0.5pts/tie)
           </p>
         </div>
+        )}
 
         {/* Games Summary Box */}
         <div className="space-y-4">
