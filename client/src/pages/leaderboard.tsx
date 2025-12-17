@@ -268,7 +268,30 @@ export default function Leaderboard() {
     lostBalls
   } = useData();
 
-  const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
+  const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
+
+  const togglePlayer = (id: string, e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      setExpandedPlayerIds(prev => {
+          const newSet = new Set(prev);
+          if (newSet.has(id)) {
+              newSet.delete(id);
+          } else {
+              newSet.add(id);
+          }
+          return newSet;
+      });
+  };
+
+  const expandPlayer = (id: string) => {
+      setExpandedPlayerIds(prev => {
+          const newSet = new Set(prev);
+          if (!newSet.has(id)) {
+              newSet.add(id);
+          }
+          return newSet;
+      });
+  };
 
   const [activeTab, setActiveTab] = useState("overall");
 
@@ -814,12 +837,12 @@ export default function Leaderboard() {
                 sortedPlayers.map((player, index) => (
                   <div 
                     key={player.id} 
-                    onClick={() => setExpandedPlayerId(expandedPlayerId === player.id ? null : player.id)}
+                    onClick={() => expandPlayer(player.id)}
                     className={`
                       grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border cursor-pointer
                       transform transition-all hover:scale-[1.01] hover:shadow-md
                       ${index === 0 ? 'border-accent border-2' : ''}
-                      ${expandedPlayerId === player.id ? 'bg-secondary/10 ring-1 ring-primary' : ''}
+                      ${expandedPlayerIds.has(player.id) ? 'bg-secondary/10 ring-1 ring-primary' : ''}
                     `}
                   >
                     <div className="col-span-1 text-center font-bold text-muted-foreground">
@@ -832,7 +855,9 @@ export default function Leaderboard() {
                       <div>
                         <div className="flex items-center gap-2">
                             <p className="font-bold text-foreground text-sm">{player.name}</p>
-                            {expandedPlayerId === player.id ? <ChevronUp size={14} className="text-muted-foreground"/> : <ChevronDown size={14} className="text-muted-foreground"/>}
+                            <div onClick={(e) => togglePlayer(player.id, e)} className="p-1 -m-1 hover:bg-black/5 rounded-full transition-colors cursor-pointer">
+                                {expandedPlayerIds.has(player.id) ? <ChevronUp size={14} className="text-muted-foreground"/> : <ChevronDown size={14} className="text-muted-foreground"/>}
+                            </div>
                         </div>
                         <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
                           <span className="text-green-600 font-medium">{player.birdies} Birdies</span>
@@ -849,62 +874,60 @@ export default function Leaderboard() {
                     </div>
 
                     {/* Expanded Scorecard View */}
-                    {expandedPlayerId === player.id && (
-                        <div className="col-span-12 mt-4 pt-4 border-t border-border/50 animate-in slide-in-from-top-2 duration-200">
-                             <div className="grid grid-cols-9 gap-1 text-center mb-2">
-                                 {[1,2,3,4,5,6,7,8,9].map(h => (
-                                     <div key={h} className="text-[10px] text-muted-foreground font-mono">
-                                         {h}
-                                     </div>
-                                 ))}
-                             </div>
-                             <div className="grid grid-cols-9 gap-1 text-center mb-4">
-                                 {[1,2,3,4,5,6,7,8,9].map(h => {
-                                     // Find score for active round hole h
-                                     // Assuming activeRoundId is available
-                                     const scoreKey = `${activeRoundId}-${player.id}-${h}`;
-                                     const score = scores[scoreKey];
-                                     const course = MOCK_COURSES.find(c => c.id === rounds.find(r => r.id === activeRoundId)?.courseId);
-                                     const par = course?.holes.find(hole => hole.number === h)?.par || 4;
-                                     
-                                     let colorClass = "text-foreground";
-                                     if (score < par) colorClass = "text-red-600 font-bold";
-                                     if (score > par) colorClass = "text-blue-600";
-                                     if (!score) colorClass = "text-muted-foreground/30";
+                    {expandedPlayerIds.has(player.id) && (
+                        <div className="col-span-12 mt-2 pt-2 animate-in slide-in-from-top-2 duration-200">
+                             {/* Green Strip: Score & Holes - Replicated from Scorecard Tab */}
+                             <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden rounded-lg">
+                                {/* Score Stat */}
+                                <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
+                                    <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                                    <span className="text-xl font-bold text-foreground">
+                                        {player.totalStrokes > 0 ? player.totalStrokes : '-'}
+                                    </span>
+                                </div>
 
-                                     return (
-                                         <div key={h} className={`text-xs font-medium p-1 rounded bg-secondary/30 ${colorClass}`}>
-                                             {score || '-'}
-                                         </div>
-                                     );
-                                 })}
-                             </div>
-                             
-                             <div className="grid grid-cols-9 gap-1 text-center mb-2">
-                                 {[10,11,12,13,14,15,16,17,18].map(h => (
-                                     <div key={h} className="text-[10px] text-muted-foreground font-mono">
-                                         {h}
-                                     </div>
-                                 ))}
-                             </div>
-                             <div className="grid grid-cols-9 gap-1 text-center">
-                                 {[10,11,12,13,14,15,16,17,18].map(h => {
-                                     const scoreKey = `${activeRoundId}-${player.id}-${h}`;
-                                     const score = scores[scoreKey];
-                                     const course = MOCK_COURSES.find(c => c.id === rounds.find(r => r.id === activeRoundId)?.courseId);
-                                     const par = course?.holes.find(hole => hole.number === h)?.par || 4;
-                                     
-                                     let colorClass = "text-foreground";
-                                     if (score < par) colorClass = "text-red-600 font-bold";
-                                     if (score > par) colorClass = "text-blue-600";
-                                     if (!score) colorClass = "text-muted-foreground/30";
+                                {/* Scrollable Holes */}
+                                <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
+                                    <div className="flex gap-2 pr-2">
+                                    {(() => {
+                                        // Get course for active round
+                                        const activeRound = rounds.find(r => r.id === activeRoundId);
+                                        const course = MOCK_COURSES.find(c => c.id === activeRound?.courseId);
+                                        
+                                        if (!course) return <div className="text-xs text-muted-foreground">No course data</div>;
 
-                                     return (
-                                         <div key={h} className={`text-xs font-medium p-1 rounded bg-secondary/30 ${colorClass}`}>
-                                             {score || '-'}
-                                         </div>
-                                     );
-                                 })}
+                                        return course.holes.map((h, idx) => {
+                                            const scoreKey = `${activeRoundId}-${player.id}-${h.number}`;
+                                            const score = scores[scoreKey];
+                                            
+                                            let bgClass = "bg-white";
+                                            let textClass = "text-muted-foreground";
+                                            
+                                            if (score) {
+                                                const diff = score - h.par;
+                                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                            } else {
+                                                bgClass = "bg-white/60 border-transparent";
+                                            }
+
+                                            return (
+                                                <div 
+                                                    key={h.number} 
+                                                    className={`
+                                                        flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all
+                                                        ${bgClass}
+                                                    `}
+                                                >
+                                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                                    <span className={textClass}>{score || '-'}</span>
+                                                </div>
+                                            );
+                                        });
+                                    })()}
+                                    </div>
+                                </div>
                              </div>
                         </div>
                     )}
