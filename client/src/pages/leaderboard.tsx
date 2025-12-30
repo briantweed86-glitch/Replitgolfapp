@@ -956,6 +956,13 @@ export default function Leaderboard() {
                   </p>
                 </div>
                 )}
+                {/* New Pairings Box Component - Duplicated from Round Leaderboard */}
+                {activeRoundMatches.length > 0 && (
+                    <div className="mb-6">
+                        <PairingsBox matches={activeRoundMatches} activeRound={rounds.find(r => r.id === activeRoundId)} scores={scores} />
+                    </div>
+                )}
+
                 {/* Active Match Card - Now using EXACT scoring logic from PairingsBox */}
                 <Card className="overflow-hidden border-border shadow-sm">
                     <CardContent className="p-0">
