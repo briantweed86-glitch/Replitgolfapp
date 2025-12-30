@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
@@ -96,7 +96,26 @@ export default function Scorecard() {
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
 
   // Mini Game Settings for current round
-  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+  const currentMiniGameSettings = useMemo(() => {
+      if (isTournamentActive) {
+          // Construct settings from tournamentSetup
+          const roundIndex = parseInt(activeRoundId.replace('r', '')) - 1;
+          const masterEnabled = tournamentSetup.miniGameConfigs?.[roundIndex] || false;
+          
+          const games: Record<string, any> = {};
+          ['longest-drive', 'closest-pin', 'lost-balls'].forEach(gameId => {
+              const key = `${roundIndex}-${gameId}`;
+              const enabled = tournamentSetup.activeMiniGames?.[key] || false;
+              // We can add logic for selectedHoles if we want strict parity
+              const startHole = 1; // Default
+              games[gameId] = { enabled, startHole };
+          });
+          
+          return { master: masterEnabled, games };
+      }
+      return miniGameSettings[activeRoundId] || { master: false, games: {} };
+  }, [activeRoundId, isTournamentActive, tournamentSetup, miniGameSettings]);
+
   const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
   
   // Helper to check if a specific game is enabled for the current hole

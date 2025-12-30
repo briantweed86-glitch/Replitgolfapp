@@ -615,6 +615,45 @@ export default function Leaderboard() {
   const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
   const leaderPoints = sortedTeams[0]?.points || 0;
 
+  // --- Active Game Standings (Team) ---
+  const activeRound = rounds.find(r => r.id === activeRoundId);
+  
+  const activeGameStandings = useMemo(() => {
+      if (!isTournamentMode || !activeRound || !teams.length) return [];
+      
+      const roundPairings = pairings[activeRoundId || ''] || [];
+      
+      // Map teams to their score in this round
+      const teamScores = teams.map(team => {
+          let score = 0;
+          
+          if (activeRound.gameType === 'Stroke Play') {
+              score = 0;
+          } else {
+             // Match Play logic (Points) - Calculate Virtual Points based on CURRENT standing
+             roundPairings.forEach(match => {
+                 const t1Ids = match.team1PlayerIds;
+                 const t2Ids = match.team2PlayerIds;
+                 
+                 const isTeam1 = t1Ids.some((id: string) => team.playerIds.includes(id));
+                 const isTeam2 = t2Ids.some((id: string) => team.playerIds.includes(id));
+                 
+                 if (!isTeam1 && !isTeam2) return;
+                 
+                 const statusData = calculateMatchStatus(match, activeRound, scores);
+                 
+                 if (statusData.status === 't1' && isTeam1) score += 1; 
+                 else if (statusData.status === 't2' && isTeam2) score += 1; 
+                 else if (statusData.status === 'tied' && statusData.holesPlayed > 0) score += 0.5; 
+             });
+          }
+          
+          return { ...team, score };
+      });
+      
+      return teamScores.sort((a, b) => b.score - a.score);
+  }, [teams, activeRound, pairings, activeRoundId, scores, isTournamentMode]);
+
   return (
     <Layout>
       <div className="p-6 pt-8 pb-24">
@@ -869,6 +908,54 @@ export default function Leaderboard() {
 
 
           <TabsContent value="match" className="space-y-6 mt-0">
+                {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
+                {teams.length > 0 && isTournamentMode && (
+                <div className="space-y-2 mb-6">
+                  <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2">
+                       <Users size={18} className="text-accent-foreground" />
+                       <h2 className="text-lg font-serif font-semibold">Team Standings</h2>
+                    </div>
+                  </div>
+                  <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+                    <CardContent className="p-0 divide-y divide-border">
+                      {activeGameStandings.map((team, index) => {
+                        const leaderScore = activeGameStandings[0]?.score || 0;
+                        const pointsBehind = leaderScore - team.score;
+                        return (
+                          <div key={team.id} className="flex items-center justify-between p-3">
+                            <div className="flex items-center gap-3">
+                              <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                              <div>
+                                <span className="text-sm font-bold text-foreground block">{team.name}</span>
+                                <div className="flex -space-x-1 mt-1">
+                                   {team.playerIds.map(pid => {
+                                      const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                      return p ? (
+                                        <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
+                                           {p.avatar}
+                                        </div>
+                                      ) : null;
+                                   })}
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1 text-sm">
+                              <span className="font-bold text-foreground">{team.score}</span>
+                              <span className="text-muted-foreground text-xs w-8 text-right">
+                                 {index === 0 ? 'pts' : `(-${pointsBehind})`}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </CardContent>
+                  </Card>
+                  <p className="text-[10px] text-muted-foreground text-right px-2">
+                    Points: Match Wins (1pt/win, 0.5pts/tie)
+                  </p>
+                </div>
+                )}
                 {/* Active Match Card - Now using EXACT scoring logic from PairingsBox */}
                 <Card className="overflow-hidden border-border shadow-sm">
                     <CardContent className="p-0">
