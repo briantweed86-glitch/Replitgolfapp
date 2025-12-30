@@ -167,23 +167,29 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
   };
 
   const handleRandomize = () => {
-    // Strategy: For each match, shuffle players from the selected team1 and team2
+    // 1. Create a shuffled pool of players for EACH team
+    const teamPools: Record<string, string[]> = {};
+    teams.forEach(t => {
+        teamPools[t.id] = [...t.playerIds].sort(() => Math.random() - 0.5);
+    });
+
+    // 2. Assign to matches sequentially
     const newMatches = matches.map(m => {
-        const team1 = teams.find(t => t.id === m.team1Id);
-        const team2 = teams.find(t => t.id === m.team2Id);
+        const t1Pool = teamPools[m.team1Id] || [];
+        const t2Pool = teamPools[m.team2Id] || [];
+
+        // Take up to 2 players for this match from the pools
+        // We shift() from the pool so they are "consumed"
+        const p1_1 = t1Pool.shift();
+        const p1_2 = t1Pool.shift();
         
-        if (!team1 || !team2) return m;
-        
-        // Shuffle helper
-        const shuffle = (arr: string[]) => [...arr].sort(() => Math.random() - 0.5);
-        
-        const t1Players = shuffle(team1.playerIds).slice(0, 2);
-        const t2Players = shuffle(team2.playerIds).slice(0, 2);
-        
+        const p2_1 = t2Pool.shift();
+        const p2_2 = t2Pool.shift();
+
         return {
             ...m,
-            t1: [t1Players[0], t1Players[1]] as [string | undefined, string | undefined],
-            t2: [t2Players[0], t2Players[1]] as [string | undefined, string | undefined]
+            t1: [p1_1, p1_2] as [string | undefined, string | undefined],
+            t2: [p2_1, p2_2] as [string | undefined, string | undefined]
         };
     });
 
