@@ -499,7 +499,7 @@ export default function Scorecard() {
                          >
                             <ChevronLeft size={32} />
                             {currentHoleIndex > 0 && (
-                                <span className="text-xs uppercase tracking-wider font-extrabold">Hole {currentHole.number - 1}</span>
+                                <span className="text-xs uppercase tracking-wider font-extrabold">Prev</span>
                             )}
                          </Button>
 
@@ -516,7 +516,7 @@ export default function Scorecard() {
                          >
                             <ChevronRight size={32} />
                             {currentHoleIndex < 17 && (
-                                <span className="text-xs uppercase tracking-wider font-extrabold">Hole {currentHole.number + 1}</span>
+                                <span className="text-xs uppercase tracking-wider font-extrabold">Next</span>
                             )}
                          </Button>
                      </div>
