@@ -1063,6 +1063,7 @@ export default function Scorecard() {
                                         title="Lost Balls"
                                         value={lostBallCount}
                                         onChange={(val) => handleLostBallsChange(player.id, val.toString())}
+                                        onClear={() => handleLostBallsChange(player.id, "0")}
                                         min={1}
                                         max={12}
                                         unit="balls"
@@ -1090,6 +1091,7 @@ function NumberPickerDialog({
   title, 
   value, 
   onChange, 
+  onClear,
   min, 
   max, 
   unit,
@@ -1099,11 +1101,12 @@ function NumberPickerDialog({
   title: string; 
   value: number | undefined; 
   onChange: (val: number) => void; 
+  onClear?: () => void;
   min: number; 
   max: number; 
   unit: string;
   disabled?: boolean;
-  className?: string; // Added className prop
+  className?: string; 
 }) {
   const [open, setOpen] = useState(false);
   
@@ -1138,8 +1141,22 @@ function NumberPickerDialog({
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-[300px] p-0 gap-0 overflow-hidden bg-card border-border">
-          <div className="p-3 border-b border-border bg-muted/30 text-center">
+          <div className="p-3 border-b border-border bg-muted/30 flex items-center justify-center relative">
               <h3 className="font-bold text-sm">{title}</h3>
+              {onClear && value !== undefined && (
+                  <Button 
+                      variant="ghost" 
+                      size="icon" 
+                      className="h-6 w-6 absolute right-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      onClick={(e) => {
+                          e.stopPropagation();
+                          onClear();
+                          setOpen(false);
+                      }}
+                  >
+                      <X size={14} />
+                  </Button>
+              )}
           </div>
           <ScrollArea className="h-[300px] w-full">
               <div className="flex flex-col p-1">
