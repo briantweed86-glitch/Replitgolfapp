@@ -390,32 +390,6 @@ export default function Leaderboard() {
       .filter(item => item.score !== 0) // Only show players with points? Or all? Let's show all involved or non-zero.
       .sort((a, b) => b.score - a.score);
   
-  // If neither is active, show empty state
-  if (!isTournamentMode && !isRoundActive) {
-      return (
-        <Layout>
-            <div className="p-6 pt-8 pb-24 flex flex-col items-center justify-center min-h-[80vh] text-center space-y-6">
-                <div className="bg-secondary/30 p-6 rounded-full">
-                    <Trophy size={48} className="text-muted-foreground opacity-50" />
-                </div>
-                <div className="space-y-2 max-w-xs mx-auto">
-                    <h1 className="text-2xl font-serif font-bold text-foreground">No Active Event</h1>
-                    <p className="text-muted-foreground text-sm">
-                        There is currently no active round or tournament in progress. Start a game to see the leaderboard.
-                    </p>
-                </div>
-                
-                <Link href="/play">
-                    <Button size="lg" className="gap-2 font-bold shadow-lg hover:shadow-xl transition-all">
-                        <PlayCircle size={20} />
-                        Start a Round or Tournament
-                    </Button>
-                </Link>
-            </div>
-        </Layout>
-      );
-  }
-
   const headerTitle = isTournamentMode ? "Tournament Leaderboard" : "Round Leaderboard";
   
   // --- Filter Players ---
@@ -524,6 +498,32 @@ export default function Leaderboard() {
       }
 
   }, [activeRoundMatches, scores, activeRoundId, rounds]);
+
+  // If neither is active, show empty state
+  if (!isTournamentMode && !isRoundActive) {
+      return (
+        <Layout>
+            <div className="p-6 pt-8 pb-24 flex flex-col items-center justify-center min-h-[80vh] text-center space-y-6">
+                <div className="bg-secondary/30 p-6 rounded-full">
+                    <Trophy size={48} className="text-muted-foreground opacity-50" />
+                </div>
+                <div className="space-y-2 max-w-xs mx-auto">
+                    <h1 className="text-2xl font-serif font-bold text-foreground">No Active Event</h1>
+                    <p className="text-muted-foreground text-sm">
+                        There is currently no active round or tournament in progress. Start a game to see the leaderboard.
+                    </p>
+                </div>
+                
+                <Link href="/play">
+                    <Button size="lg" className="gap-2 font-bold shadow-lg hover:shadow-xl transition-all">
+                        <PlayCircle size={20} />
+                        Start a Round or Tournament
+                    </Button>
+                </Link>
+            </div>
+        </Layout>
+      );
+  }
 
   const currentT1Prob = winProbData[winProbData.length - 1]?.t1 || 50;
   const currentT2Prob = winProbData[winProbData.length - 1]?.t2 || 50;
