@@ -11,13 +11,7 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceL
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-
-// Import components from Games page for summary
-import { 
-    GameRulesContent, 
-    SideBetRulesContent, 
-    MiniGameRulesContent 
-} from '@/pages/games';
+import { GamesSummaryContent } from '@/components/games-summary-content';
 
 // Import MatchupWizard to reuse
 import { MatchupWizard } from '@/components/matchup-wizard';
@@ -668,38 +662,14 @@ export default function Leaderboard() {
                         Games Summary
                     </Button>
                 </DialogTrigger>
-                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-                    <div className="space-y-4">
-                        <Card className="shadow-sm border-border overflow-hidden">
-                            <div className="bg-primary/5 border-b border-primary/10 p-4 flex items-center gap-2">
-                                <Trophy className="w-5 h-5 text-primary" />
-                                <span className="font-serif font-bold text-primary">Game Rules</span>
-                            </div>
-                            <CardContent className="p-6">
-                                <GameRulesContent />
-                            </CardContent>
-                        </Card>
-
-                        <Card className="shadow-sm border-border overflow-hidden">
-                            <div className="bg-blue-50 border-b border-blue-100 p-4 flex items-center gap-2">
-                                <Users className="w-5 h-5 text-blue-700" />
-                                <span className="font-serif font-bold text-blue-700">Side Bets</span>
-                            </div>
-                            <CardContent className="p-6">
-                                <SideBetRulesContent />
-                            </CardContent>
-                        </Card>
-
-                        <Card className="shadow-sm border-border overflow-hidden">
-                            <div className="bg-orange-50 border-b border-orange-100 p-4 flex items-center gap-2">
-                                <Target className="w-5 h-5 text-orange-700" />
-                                <span className="font-serif font-bold text-orange-700">Mini Games</span>
-                            </div>
-                            <CardContent className="p-6">
-                                <MiniGameRulesContent />
-                            </CardContent>
-                        </Card>
+                <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center gap-2">
+                            <Trophy size={18} className="text-accent-foreground" />
+                            <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
+                        </div>
                     </div>
+                    <GamesSummaryContent />
                 </DialogContent>
             </Dialog>
             <Badge variant="outline" className="bg-white border-primary text-primary">Live Updates</Badge>
@@ -1288,40 +1258,11 @@ export default function Leaderboard() {
           })}
             {/* --- NEW TAB: GAMES SUMMARY --- */}
             <TabsContent value="games-summary" className="mt-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Game Rules Card */}
-                    <Card className="shadow-sm border-border overflow-hidden">
-                        <div className="bg-primary/5 border-b border-primary/10 p-4 flex items-center gap-2">
-                            <Trophy className="w-5 h-5 text-primary" />
-                            <span className="font-serif font-bold text-primary">Game Rules</span>
-                        </div>
-                        <CardContent className="p-6">
-                            <GameRulesContent />
-                        </CardContent>
-                    </Card>
-
-                    {/* Side Bets Card */}
-                    <Card className="shadow-sm border-border overflow-hidden">
-                        <div className="bg-blue-50 border-b border-blue-100 p-4 flex items-center gap-2">
-                            <Users className="w-5 h-5 text-blue-700" />
-                            <span className="font-serif font-bold text-blue-700">Side Bets</span>
-                        </div>
-                        <CardContent className="p-6">
-                            <SideBetRulesContent />
-                        </CardContent>
-                    </Card>
-
-                    {/* Mini Games Card */}
-                    <Card className="shadow-sm border-border overflow-hidden md:col-span-2">
-                        <div className="bg-orange-50 border-b border-orange-100 p-4 flex items-center gap-2">
-                            <Target className="w-5 h-5 text-orange-700" />
-                            <span className="font-serif font-bold text-orange-700">Mini Games</span>
-                        </div>
-                        <CardContent className="p-6">
-                            <MiniGameRulesContent />
-                        </CardContent>
-                    </Card>
-                </div>
+                <Card className="shadow-sm border-border overflow-hidden">
+                    <CardContent className="p-6">
+                        <GamesSummaryContent />
+                    </CardContent>
+                </Card>
             </TabsContent>
         </Tabs>
       </div>
