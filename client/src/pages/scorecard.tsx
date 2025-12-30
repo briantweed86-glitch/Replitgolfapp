@@ -516,7 +516,7 @@ export default function Scorecard() {
                          >
                             <ChevronRight size={32} />
                             {currentHoleIndex < 17 && (
-                                <span className="text-xs font-medium uppercase tracking-wider">Hole {currentHole.number + 1}</span>
+                                <span className="text-xs uppercase tracking-wider font-extrabold">Hole {currentHole.number + 1}</span>
                             )}
                          </Button>
                      </div>
