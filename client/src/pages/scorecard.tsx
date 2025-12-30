@@ -56,7 +56,8 @@ export default function Scorecard() {
     playerRoundStatus,
     resumeRound,
     invitations,
-    respondToInvitation
+    respondToInvitation,
+    bettingState
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -1026,8 +1027,18 @@ export default function Scorecard() {
                                 </div>
                              )}
 
-                             {/* Green in Regulation for Par 3s - Always Show */}
-                             {currentHole.par === 3 && (
+                             {/* Green in Regulation for Par 3s - Conditionally Show based on Bets */}
+                             {currentHole.par === 3 && (() => {
+                                 // Check if there are any active bets involving GIR for this player on this hole
+                                 const roundBets = bettingState[currentRound.id]?.bets || [];
+                                 const hasActiveGIRBet = roundBets.some(b => 
+                                     b.type === 'green' && 
+                                     b.holeNumber === currentHole.number &&
+                                     (b.status === 'accepted' || b.status === 'pending') &&
+                                     (b.initiatorId === player.id || b.targetId === player.id)
+                                 );
+                                 return hasActiveGIRBet;
+                             })() && (
                                 <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                                     <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                         <MapPin size={12} className="text-emerald-600" /> Green in Regulation
