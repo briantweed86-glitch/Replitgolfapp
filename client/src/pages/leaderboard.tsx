@@ -1,9 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
@@ -624,7 +625,50 @@ export default function Leaderboard() {
                 {isTournamentMode ? "Tournament Standings" : (rounds.find(r => r.id === activeRoundId)?.name || "Current Round")}
             </p>
           </div>
-          <Badge variant="outline" className="bg-white border-primary text-primary">Live Updates</Badge>
+          <div className="flex items-center gap-2">
+            <Dialog>
+                <DialogTrigger asChild>
+                    <Button variant="outline" size="sm" className="gap-2 bg-white border-primary/20 text-primary hover:bg-primary/5">
+                        <Info size={16} />
+                        Games Summary
+                    </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+                    <div className="space-y-4">
+                        <Card className="shadow-sm border-border overflow-hidden">
+                            <div className="bg-primary/5 border-b border-primary/10 p-4 flex items-center gap-2">
+                                <Trophy className="w-5 h-5 text-primary" />
+                                <span className="font-serif font-bold text-primary">Game Rules</span>
+                            </div>
+                            <CardContent className="p-6">
+                                <GameRulesContent />
+                            </CardContent>
+                        </Card>
+
+                        <Card className="shadow-sm border-border overflow-hidden">
+                            <div className="bg-blue-50 border-b border-blue-100 p-4 flex items-center gap-2">
+                                <Users className="w-5 h-5 text-blue-700" />
+                                <span className="font-serif font-bold text-blue-700">Side Bets</span>
+                            </div>
+                            <CardContent className="p-6">
+                                <SideBetRulesContent />
+                            </CardContent>
+                        </Card>
+
+                        <Card className="shadow-sm border-border overflow-hidden">
+                            <div className="bg-orange-50 border-b border-orange-100 p-4 flex items-center gap-2">
+                                <Target className="w-5 h-5 text-orange-700" />
+                                <span className="font-serif font-bold text-orange-700">Mini Games</span>
+                            </div>
+                            <CardContent className="p-6">
+                                <MiniGameRulesContent />
+                            </CardContent>
+                        </Card>
+                    </div>
+                </DialogContent>
+            </Dialog>
+            <Badge variant="outline" className="bg-white border-primary text-primary">Live Updates</Badge>
+          </div>
         </div>
 
         <Tabs defaultValue="overall" className="w-full" onValueChange={setActiveTab}>
@@ -663,13 +707,6 @@ export default function Leaderboard() {
                   Mini Games
                 </TabsTrigger>
             )}
-
-            <TabsTrigger 
-              value="games-summary" 
-              className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium whitespace-nowrap"
-            >
-              Games Summary
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="mini-games" className="mt-0 space-y-3">
@@ -713,107 +750,6 @@ export default function Leaderboard() {
                     No mini game activity yet.
                  </div>
              )}
-          </TabsContent>
-
-          <TabsContent value="games-summary" className="mt-0">
-             <Card>
-                <CardContent className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="flex items-center gap-2">
-                            <Trophy size={18} className="text-accent-foreground" />
-                            <h2 className="text-lg font-serif font-semibold">Games Summary</h2>
-                        </div>
-                    </div>
-                    
-                    <div className="space-y-4">
-                        {/* Game Types */}
-                        <div>
-                            <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
-                                <Calendar size={14} /> Game Types
-                            </h3>
-                            <div className="grid gap-2">
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">2v2 Matches</span>
-                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    1 point available for each pairing. The pair with the lowest combined score wins a point for their team.
-                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
-                                </p>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">Two Ball</span>
-                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    Best score of the pair counts against the best score of the opposing pair.
-                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
-                                </p>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">Captains Choice</span>
-                                    <span className="text-[10px] bg-orange-500/10 text-orange-600 px-1.5 py-0.5 rounded-full font-bold">Scramble</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    4-player Scramble. All players tee off, pick best shot, play from there.
-                                    <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
-                                </p>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">Stroke Play</span>
-                                    <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    Standard individual play. Every shot counts.
-                                    <br/><span className="font-medium text-foreground">No Team Points Awarded</span>
-                                </p>
-                                </div>
-                            </div>
-                        </div>
-        
-                        {/* Mini Games */}
-                        <div>
-                            <h3 className="text-sm font-bold text-accent-foreground mb-2 flex items-center gap-1">
-                                <Target size={14} /> Mini Games Breakdown
-                            </h3>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
-                                <span className="text-xs font-bold text-foreground">Longest Drive</span>
-                                <div className="flex justify-between items-end mt-1">
-                                    <span className="text-[10px] text-muted-foreground">Par 5s Only</span>
-                                    <span className="text-sm font-bold text-green-600">+1.0</span>
-                                </div>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
-                                <span className="text-xs font-bold text-foreground">Closest to Pin</span>
-                                <div className="flex justify-between items-end mt-1">
-                                    <span className="text-[10px] text-muted-foreground">Par 3s Only</span>
-                                    <span className="text-sm font-bold text-green-600">+3.0</span>
-                                </div>
-                                </div>
-                                <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
-                                <div className="flex justify-between items-start">
-                                    <span className="text-xs font-bold text-red-900">Lost Ball</span>
-                                    <span className="text-sm font-bold text-red-600">-0.25</span>
-                                </div>
-                                <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball</span>
-                                </div>
-                                <div className="bg-green-50 p-2 rounded-md border border-green-100 flex flex-col justify-between">
-                                <div className="flex justify-between items-start">
-                                    <span className="text-xs font-bold text-green-900">Betting</span>
-                                    <span className="text-sm font-bold text-green-600">Custom</span>
-                                </div>
-                                <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </CardContent>
-             </Card>
           </TabsContent>
 
           <TabsContent value="overall" className="space-y-3 mt-0">

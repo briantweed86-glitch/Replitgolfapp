@@ -343,6 +343,22 @@ export default function RoundSetup() {
 
   const handleStartRound = () => {
     if (selectedCourseId) {
+        // Validation for Team Games
+        if (['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '')) {
+            const currentPairings = pairings[activeRoundId] || [];
+            // Check if we have at least one match/team set up
+            if (currentPairings.length === 0) {
+                 toast.error("Please set up teams and matchups before starting the round.");
+                 return;
+            }
+            // Check if teams are full/valid
+            const match = currentPairings[0];
+            if ((match.team1PlayerIds?.length || 0) === 0 || (match.team2PlayerIds?.length || 0) === 0) {
+                 toast.error("Both teams must have players assigned.");
+                 return;
+            }
+        }
+
         startRound(activeRoundId);
         
         // Invite Selected Players

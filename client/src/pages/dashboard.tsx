@@ -29,7 +29,7 @@ import {
 
 export default function Dashboard() {
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -1035,27 +1035,73 @@ export default function Dashboard() {
                   </div>
                   
                   {displayedRound.gameType === 'Stroke Play' ? (
-                      <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
-                          <p>Individual scoring active.</p>
-                          <p className="text-xs mt-1 opacity-70">Team standings are not updated for this round.</p>
+                      <div className="p-4 bg-card">
+                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-2">Active Players</p>
+                          <div className="space-y-2">
+                             {MOCK_PLAYERS.map(player => {
+                                // Filter by invitation if needed, but for now show all MOCK_PLAYERS or just a subset
+                                // Check if invited/accepted
+                                const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
+                                if (inviteStatus !== 'accepted' && player.id !== currentUser.id) return null;
+
+                                return (
+                                 <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
+                                     <div className="flex items-center gap-3">
+                                         <Avatar className="h-8 w-8 border border-border">
+                                             <AvatarImage src={player.image || undefined} />
+                                             <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                                                 {player.avatar}
+                                             </AvatarFallback>
+                                         </Avatar>
+                                         <div>
+                                             <span className="text-sm font-bold text-foreground block">{player.name}</span>
+                                             <span className="text-[10px] text-muted-foreground">Stroke Play</span>
+                                         </div>
+                                     </div>
+                                     <div className="font-mono font-bold text-foreground">
+                                         {/* Simple score or status */}
+                                         {scores[`${displayedRound?.id}-${player.id}-18`] ? 'F' : 'Active'}
+                                     </div>
+                                 </div>
+                                )
+                             })}
+                          </div>
                       </div>
                   ) : (
                   <div className="p-0 bg-card">
                       <div className="divide-y divide-border">
                          {activeGameStandings.map((team, idx) => (
-                            <div key={team.id} className="flex justify-between items-center p-3 text-sm">
-                               <div className="flex items-center gap-3">
-                                  <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                    {idx + 1}
-                                  </div>
-                                  <div>
-                                     <span className="font-bold text-foreground">{team.name}</span>
-                                  </div>
+                            <div key={team.id} className="flex flex-col p-3 text-sm">
+                               <div className="flex justify-between items-center mb-2">
+                                   <div className="flex items-center gap-3">
+                                      <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                                        {idx + 1}
+                                      </div>
+                                      <div>
+                                         <span className="font-bold text-foreground">{team.name}</span>
+                                      </div>
+                                   </div>
+                                   <div className="font-bold text-foreground">
+                                      {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
+                                        ? `${team.score} pts` 
+                                        : (team.score > 0 ? `${team.score}` : 'E')}
+                                   </div>
                                </div>
-                               <div className="font-bold text-foreground">
-                                  {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
-                                    ? `${team.score} pts` 
-                                    : (team.score > 0 ? `${team.score}` : 'E')}
+                               
+                               {/* Player List for Team */}
+                               <div className="pl-10 grid grid-cols-2 gap-2">
+                                   {team.playerIds.map(pid => {
+                                       const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                       if (!p) return null;
+                                       return (
+                                           <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
+                                               <div className="h-4 w-4 rounded-full bg-secondary flex items-center justify-center text-[8px] font-bold border border-border">
+                                                   {p.avatar}
+                                               </div>
+                                               <span className="truncate">{p.name}</span>
+                                           </div>
+                                       );
+                                   })}
                                </div>
                             </div>
                          ))}
