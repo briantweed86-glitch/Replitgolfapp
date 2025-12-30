@@ -439,6 +439,7 @@ export default function TournamentSetup() {
                                     mode="single"
                                     selected={tournamentSetup.startDate}
                                     onSelect={(date) => setTournamentSetup(prev => ({ ...prev, startDate: date }))}
+                                    disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
                                     initialFocus
                                 />
                             </PopoverContent>
@@ -464,6 +465,11 @@ export default function TournamentSetup() {
                                     mode="single"
                                     selected={tournamentSetup.endDate}
                                     onSelect={(date) => setTournamentSetup(prev => ({ ...prev, endDate: date }))}
+                                    disabled={(date) => {
+                                        const today = new Date(new Date().setHours(0, 0, 0, 0));
+                                        const startDate = tournamentSetup.startDate ? new Date(tournamentSetup.startDate.setHours(0, 0, 0, 0)) : today;
+                                        return date < startDate;
+                                    }}
                                     initialFocus
                                 />
                             </PopoverContent>
