@@ -1037,9 +1037,7 @@ export default function Leaderboard() {
                 </Card>
 
                 {/* New Pairings Box Component */}
-                {activeRoundMatches.length > 0 && (
-                    <PairingsBox matches={activeRoundMatches} activeRound={rounds.find(r => r.id === activeRoundId)} scores={scores} />
-                )}
+                {/* Removed duplicate PairingsBox */}
 
                 <div className="space-y-2">
                     <div className="flex justify-between items-center px-1">
