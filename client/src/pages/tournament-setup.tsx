@@ -465,6 +465,7 @@ export default function TournamentSetup() {
                                     mode="single"
                                     selected={tournamentSetup.endDate}
                                     onSelect={(date) => setTournamentSetup(prev => ({ ...prev, endDate: date }))}
+                                    defaultMonth={tournamentSetup.startDate}
                                     disabled={(date) => {
                                         const today = new Date(new Date().setHours(0, 0, 0, 0));
                                         const startDate = tournamentSetup.startDate ? new Date(tournamentSetup.startDate.setHours(0, 0, 0, 0)) : today;
