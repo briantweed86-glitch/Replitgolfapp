@@ -107,10 +107,6 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
 
     return (
         <div className="w-full rounded-xl overflow-hidden shadow-sm border border-border mt-6 bg-card">
-            <div className="bg-emerald-700 p-3 text-center">
-                <span className="font-serif font-bold tracking-widest text-sm uppercase text-white">Matchup Scoreboard</span>
-            </div>
-
             <div className="p-4">
                 {/* Pairings List */}
                 <div className="space-y-3">
