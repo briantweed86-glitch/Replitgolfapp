@@ -449,623 +449,621 @@ export default function Scorecard() {
   }
 
   return (
-    <Layout>
-      <div className="flex flex-col h-[calc(100vh-80px)]">
-        {/* Expanded Header Area - "Current Hole" Section */}
-        {isRoundStarted || isTournamentActive ? (
-        <div className="bg-primary text-primary-foreground rounded-b-[2.5rem] shadow-xl relative z-10 pb-8 transition-all duration-300">
-          
-          {/* Top Controls: Round & Tee (Compact Row) */}
-          <div className="px-6 pt-6 pb-2 flex justify-between items-center opacity-90">
-             <div className="flex gap-2 items-center">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild disabled={!isTournamentActive}>
-                    <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
-                      {currentRound.name}
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">{visibleRounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
-                </DropdownMenu>
-                
-                <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
-                  {currentCourse.name}
-                </span>
-             </div>
-             
-             <div className="flex gap-3 items-center">
-                 <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
-                        <div className={`w-1.5 h-1.5 rounded-full ${teeColors[currentTee]}`}></div>
-                        {currentTee}
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">{tees.map(t=><DropdownMenuItem key={t} onClick={()=>setCurrentTee(t)}><div className={`w-2 h-2 rounded-full ${teeColors[t]} mr-2`}/>{t}</DropdownMenuItem>)}</DropdownMenuContent>
-                 </DropdownMenu>
-                 <span className="text-white/60 text-xs font-black tracking-wider italic">{totalYardage}</span>
-             </div>
-          </div>
+      <Layout>
+          <div className="flex flex-col h-[calc(100vh-80px)]">
+            {/* Expanded Header Area - "Current Hole" Section */}
+            {isRoundStarted || isTournamentActive ? (
+            <div className="bg-primary text-primary-foreground rounded-b-[2.5rem] shadow-xl relative z-10 pb-8 transition-all duration-300">
+              
+              {/* Top Controls: Round & Tee (Compact Row) */}
+              <div className="px-6 pt-6 pb-2 flex justify-between items-center opacity-90">
+                 <div className="flex gap-2 items-center">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild disabled={!isTournamentActive}>
+                        <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
+                          {currentRound.name}
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="start">{visibleRounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
+                    </DropdownMenu>
+                    
+                    <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
+                      {currentCourse.name}
+                    </span>
+                 </div>
+                 
+                 <div className="flex gap-3 items-center">
+                     <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
+                            <div className={`w-1.5 h-1.5 rounded-full ${teeColors[currentTee]}`}></div>
+                            {currentTee}
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">{tees.map(t=><DropdownMenuItem key={t} onClick={()=>setCurrentTee(t)}><div className={`w-2 h-2 rounded-full ${teeColors[t]} mr-2`}/>{t}</DropdownMenuItem>)}</DropdownMenuContent>
+                     </DropdownMenu>
+                     <span className="text-white/60 text-xs font-black tracking-wider italic">{totalYardage}</span>
+                 </div>
+              </div>
 
-          {/* Current Hole Main Info */}
-          <div className="px-6 mt-2 mb-6">
-             <div className="flex flex-col items-center mb-6">
-                 {/* Navigation & Hole Number */}
-                 <div className="grid grid-cols-3 w-full mb-6 items-center">
-                     <Button 
-                        variant="ghost" 
-                        onClick={handlePrevHole}
-                        disabled={currentHoleIndex === 0}
-                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-start"
-                     >
-                        <ChevronLeft size={32} />
-                        {currentHoleIndex > 0 && (
-                            <span className="text-xs font-medium uppercase tracking-wider">Hole {currentHole.number - 1}</span>
-                        )}
-                     </Button>
+              {/* Current Hole Main Info */}
+              <div className="px-6 mt-2 mb-6">
+                 <div className="flex flex-col items-center mb-6">
+                     {/* Navigation & Hole Number */}
+                     <div className="grid grid-cols-3 w-full mb-6 items-center">
+                         <Button 
+                            variant="ghost" 
+                            onClick={handlePrevHole}
+                            disabled={currentHoleIndex === 0}
+                            className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-start"
+                         >
+                            <ChevronLeft size={32} />
+                            {currentHoleIndex > 0 && (
+                                <span className="text-xs uppercase tracking-wider font-extrabold">Hole {currentHole.number - 1}</span>
+                            )}
+                         </Button>
 
-                     <div className="flex flex-col items-center justify-self-center">
-                         <h2 className="text-sm uppercase tracking-widest text-white/90 font-black mb-1">Hole</h2>
-                         <span className="text-3xl font-bold leading-none">{currentHole.number}</span>
+                         <div className="flex flex-col items-center justify-self-center">
+                             <h2 className="text-sm uppercase tracking-widest text-white/90 font-black mb-1">Hole</h2>
+                             <span className="text-3xl font-bold leading-none">{currentHole.number}</span>
+                         </div>
+
+                         <Button 
+                            variant="ghost" 
+                            onClick={handleNextHole}
+                            disabled={currentHoleIndex === 17}
+                            className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-end"
+                         >
+                            <ChevronRight size={32} />
+                            {currentHoleIndex < 17 && (
+                                <span className="text-xs font-medium uppercase tracking-wider">Hole {currentHole.number + 1}</span>
+                            )}
+                         </Button>
                      </div>
 
-                     <Button 
-                        variant="ghost" 
-                        onClick={handleNextHole}
-                        disabled={currentHoleIndex === 17}
-                        className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-end"
-                     >
-                        <ChevronRight size={32} />
-                        {currentHoleIndex < 17 && (
-                            <span className="text-xs font-medium uppercase tracking-wider">Hole {currentHole.number + 1}</span>
-                        )}
-                     </Button>
+                     {/* Stats Row */}
+                     <div className="grid grid-cols-3 gap-8 w-full px-4">
+                        <div className="flex flex-col items-center">
+                            <span className="text-3xl font-bold">{currentHole.par}</span>
+                            <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">Par</span>
+                        </div>
+                        <div className="flex flex-col items-center border-x border-white/10">
+                            <span className="text-3xl font-bold">{currentHole.yardage}</span>
+                            <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">Yards</span>
+                        </div>
+                        <div className="flex flex-col items-center">
+                            <span className="text-3xl font-bold">{currentHole.handicap}</span>
+                            <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">HCP</span>
+                        </div>
+                     </div>
                  </div>
+              </div>
 
-                 {/* Stats Row */}
-                 <div className="grid grid-cols-3 gap-8 w-full px-4">
-                    <div className="flex flex-col items-center">
-                        <span className="text-3xl font-bold">{currentHole.par}</span>
-                        <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">Par</span>
-                    </div>
-                    <div className="flex flex-col items-center border-x border-white/10">
-                        <span className="text-3xl font-bold">{currentHole.yardage}</span>
-                        <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">Yards</span>
-                    </div>
-                    <div className="flex flex-col items-center">
-                        <span className="text-3xl font-bold">{currentHole.handicap}</span>
-                        <span className="text-xs uppercase tracking-wider opacity-70 font-medium mt-1">HCP</span>
-                    </div>
-                 </div>
-             </div>
-          </div>
-
-          {/* Active Player Controls (My Score) */}
-          <div className="mx-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-inner flex flex-col items-center justify-center">
-              {previousRoundInProgressName ? (
-                  <div className="text-center py-2">
-                      <div className="font-bold text-lg text-white/90 mb-1">
-                          {previousRoundInProgressName} still in progress
+              {/* Active Player Controls (My Score) */}
+              <div className="mx-6 bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20 shadow-inner flex flex-col items-center justify-center">
+                  {previousRoundInProgressName ? (
+                      <div className="text-center py-2">
+                          <div className="font-bold text-lg text-white/90 mb-1">
+                              {previousRoundInProgressName} still in progress
+                          </div>
+                          <p className="text-xs text-white/70">Complete and save previous round to unlock</p>
                       </div>
-                      <p className="text-xs text-white/70">Complete and save previous round to unlock</p>
-                  </div>
-              ) : isCurrentRoundLocked && !isRoundArchived ? (
-                  <div className="text-center py-2 w-full">
-                      <div className="font-bold text-lg text-white/90 mb-2">
-                          Round Completed
-                      </div>
-                      <div className="flex gap-2">
-                        <Button 
-                            variant="outline"
-                            onClick={() => resumeRound(activeRoundId, currentUser.id)}
-                            className="flex-1 border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
-                        >
-                            Edit Scores
-                        </Button>
-                        <Dialog>
-                          <DialogTrigger asChild>
-                              <Button 
-                                  variant="outline"
-                                  className="flex-1 border-white/20 hover:bg-white/10 text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-500 font-bold"
-                              >
-                                  Save & Archive
-                              </Button>
-                          </DialogTrigger>
-                          <DialogContent className="bg-[#1e2330] border-white/10 text-white">
-                              <div className="py-4">
-                                  <h3 className="text-xl font-bold mb-2">Confirm Move to History</h3>
-                                  <p className="text-white/70 mb-4">
-                                      Are you sure you want to archive this round? This will move the round data to your history and lock it from further editing.
-                                  </p>
-                                  <div className="bg-white/5 p-4 rounded-xl border border-white/10 mb-4">
-                                      <div className="flex justify-between items-center mb-2">
-                                          <span className="text-white/60 text-sm">Round</span>
-                                          <span className="font-bold">{currentRound.name}</span>
-                                      </div>
-                                      <div className="flex justify-between items-center mb-2">
-                                          <span className="text-white/60 text-sm">Course</span>
-                                          <span className="font-bold">{currentCourse.name}</span>
-                                      </div>
-                                      <div className="flex justify-between items-center">
-                                          <span className="text-white/60 text-sm">Total Score</span>
-                                          <div className="text-right">
-                                              <span className="font-bold text-white text-lg block">{totalGrossScore}</span>
-                                              <span className={cn("text-xs font-bold", currentUserRoundScore > 0 ? "text-red-400" : "text-emerald-400")}>
-                                                  {currentUserRoundScore === 0 ? 'E' : (currentUserRoundScore > 0 ? `+${currentUserRoundScore}` : currentUserRoundScore)}
-                                              </span>
+                  ) : isCurrentRoundLocked && !isRoundArchived ? (
+                      <div className="text-center py-2 w-full">
+                          <div className="font-bold text-lg text-white/90 mb-2">
+                              Round Completed
+                          </div>
+                          <div className="flex gap-2">
+                            <Button 
+                                variant="outline"
+                                onClick={() => resumeRound(activeRoundId, currentUser.id)}
+                                className="flex-1 border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
+                            >
+                                Edit Scores
+                            </Button>
+                            <Dialog>
+                              <DialogTrigger asChild>
+                                  <Button 
+                                      variant="outline"
+                                      className="flex-1 border-white/20 hover:bg-white/10 text-white bg-emerald-600 hover:bg-emerald-700 border-emerald-500 font-bold"
+                                  >
+                                      Save & Archive
+                                  </Button>
+                              </DialogTrigger>
+                              <DialogContent className="bg-[#1e2330] border-white/10 text-white">
+                                  <div className="py-4">
+                                      <h3 className="text-xl font-bold mb-2">Confirm Move to History</h3>
+                                      <p className="text-white/70 mb-4">
+                                          Are you sure you want to archive this round? This will move the round data to your history and lock it from further editing.
+                                      </p>
+                                      <div className="bg-white/5 p-4 rounded-xl border border-white/10 mb-4">
+                                          <div className="flex justify-between items-center mb-2">
+                                              <span className="text-white/60 text-sm">Round</span>
+                                              <span className="font-bold">{currentRound.name}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center mb-2">
+                                              <span className="text-white/60 text-sm">Course</span>
+                                              <span className="font-bold">{currentCourse.name}</span>
+                                          </div>
+                                          <div className="flex justify-between items-center">
+                                              <span className="text-white/60 text-sm">Total Score</span>
+                                              <div className="text-right">
+                                                  <span className="font-bold text-white text-lg block">{totalGrossScore}</span>
+                                                  <span className={cn("text-xs font-bold", currentUserRoundScore > 0 ? "text-red-400" : "text-emerald-400")}>
+                                                      {currentUserRoundScore === 0 ? 'E' : (currentUserRoundScore > 0 ? `+${currentUserRoundScore}` : currentUserRoundScore)}
+                                                  </span>
+                                              </div>
                                           </div>
                                       </div>
-                                  </div>
-                                  <div className="flex gap-3 justify-end">
-                                      <Button variant="ghost" className="text-white/70 hover:text-white">Cancel</Button>
-                                      <Button 
-                                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
-                                          onClick={() => {
-                                              archiveRound(activeRoundId, currentUser.id);
-                                              toast.success("Round archived to history");
-                                              
-                                              // Logic to "refresh" to setup state for next round or empty state
-                                              if (isTournamentActive) {
-                                                  // Find next pending round
-                                                  const currentRoundIndex = visibleRounds.findIndex(r => r.id === activeRoundId);
-                                                  if (currentRoundIndex !== -1 && currentRoundIndex < visibleRounds.length - 1) {
-                                                      setActiveRoundId(visibleRounds[currentRoundIndex + 1].id);
+                                      <div className="flex gap-3 justify-end">
+                                          <Button variant="ghost" className="text-white/70 hover:text-white">Cancel</Button>
+                                          <Button 
+                                              className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold"
+                                              onClick={() => {
+                                                  archiveRound(activeRoundId, currentUser.id);
+                                                  toast.success("Round archived to history");
+                                                  
+                                                  // Logic to "refresh" to setup state for next round or empty state
+                                                  if (isTournamentActive) {
+                                                      // Find next pending round
+                                                      const currentRoundIndex = visibleRounds.findIndex(r => r.id === activeRoundId);
+                                                      if (currentRoundIndex !== -1 && currentRoundIndex < visibleRounds.length - 1) {
+                                                          setActiveRoundId(visibleRounds[currentRoundIndex + 1].id);
+                                                      }
+                                                  } else {
+                                                      // Single Round Mode: Resetting to a "setup" state means clearing context?
+                                                      // For mockup purposes, let's switch to next round ID to simulate "fresh start"
+                                                      if (activeRoundId === 'r1') setActiveRoundId('r2');
+                                                      else if (activeRoundId === 'r2') setActiveRoundId('r3');
+                                                      else if (activeRoundId === 'r3') setActiveRoundId('r4');
+                                                      else setActiveRoundId('r1'); // Loop back
                                                   }
-                                              } else {
-                                                  // Single Round Mode: Resetting to a "setup" state means clearing context?
-                                                  // For mockup purposes, let's switch to next round ID to simulate "fresh start"
-                                                  if (activeRoundId === 'r1') setActiveRoundId('r2');
-                                                  else if (activeRoundId === 'r2') setActiveRoundId('r3');
-                                                  else if (activeRoundId === 'r3') setActiveRoundId('r4');
-                                                  else setActiveRoundId('r1'); // Loop back
-                                              }
-                                          }}
-                                      >
-                                          Confirm & Archive
-                                      </Button>
+                                              }}
+                                          >
+                                              Confirm & Archive
+                                          </Button>
+                                      </div>
                                   </div>
+                              </DialogContent>
+                            </Dialog>
+                          </div>
+                      </div>
+                  ) : isRoundArchived ? (
+                      <div className="text-center py-2 w-full">
+                          <div className="font-bold text-lg text-white/90 mb-2">
+                              Round Archived
+                          </div>
+                          <Link href="/round-history">
+                            <Button 
+                                variant="outline"
+                                className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
+                            >
+                                View in History
+                            </Button>
+                          </Link>
+                      </div>
+                  ) : (
+                      <>
+                      <div className="font-bold text-lg mb-2 text-white/90">Score</div>
+                      
+                      <div className="w-full relative flex justify-center items-center">
+                          <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
+                              <Button 
+                                onClick={() => updateScore(currentUser.id, -1)}
+                                className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
+                                variant="ghost"
+                              >
+                                <span className="text-xl font-bold">-</span>
+                              </Button>
+                              <button 
+                                onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par)}
+                                className="text-3xl font-bold w-12 text-center font-mono cursor-pointer hover:scale-110 transition-transform active:scale-95 text-white"
+                              >
+                                  {currentUserHoleScore || '-'}
+                              </button>
+                              <Button 
+                                onClick={() => updateScore(currentUser.id, 1)}
+                                className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
+                              >
+                                <span className="text-xl">+</span>
+                              </Button>
+                          </div>
+
+                          {/* Clear Score X Button */}
+                          <div className="absolute right-0">
+                              <Button
+                                onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, undefined)}
+                                className="h-8 w-8 rounded-full text-white/70 hover:text-white hover:bg-white/10"
+                                variant="ghost"
+                                size="icon"
+                              >
+                                <X size={16} />
+                              </Button>
+                          </div>
+                      </div>
+                      </>
+                  )}
+              </div>
+            </div>
+            ) : (
+            <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-xl relative z-10 pb-6 pt-6 px-6 transition-all duration-300">
+                 <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-inner flex flex-col items-center justify-center text-center">
+                     <Trophy className="text-white/80 mb-3 h-10 w-10" />
+                     <h2 className="text-xl font-bold mb-1">Setup a Round or Tournament</h2>
+                     <p className="text-sm text-white/70">Go to Play Golf to start your game</p>
+                 </div>
+            </div>
+            )}
+
+            {/* Scoring List */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-4">
+              {currentRound.gameType === 'Captains Choice' ? (
+                teams.filter(team => isAdmin || team.playerIds.includes(currentUser.id)).map(team => {
+                    const firstPlayerId = team.playerIds[0];
+                    const scoreKey = `${currentRound.id}-${firstPlayerId}-${currentHole.number}`;
+                    const score = scores[scoreKey];
+                    const scoreDiff = score ? score - currentHole.par : 0;
+                    
+                    let scoreColor = "bg-secondary text-primary"; 
+                    if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; 
+                    else if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; 
+                    else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; 
+                    else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
+
+                    // Allow any team member (or admin) to edit
+                    const canEdit = isAdmin || team.playerIds.includes(currentUser.id);
+                    
+                    // Always expanded logic
+                    const isExpanded = true; 
+
+                    return (
+                      <Card key={team.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
+                        {/* Top Row: Name & Avatar */}
+                        <div className="flex items-center p-3 pb-1">
+                          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0 border border-border">
+                             {team.name.substring(0, 2).toUpperCase()}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                              <div className="font-bold text-foreground text-sm">{team.name}</div>
+                              <div className="text-[10px] text-muted-foreground truncate">
+                                  {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
                               </div>
-                          </DialogContent>
-                        </Dialog>
-                      </div>
-                  </div>
-              ) : isRoundArchived ? (
-                  <div className="text-center py-2 w-full">
-                      <div className="font-bold text-lg text-white/90 mb-2">
-                          Round Archived
-                      </div>
-                      <Link href="/round-history">
-                        <Button 
-                            variant="outline"
-                            className="w-full border-white/20 hover:bg-white/10 text-primary bg-white font-bold"
-                        >
-                            View in History
-                        </Button>
-                      </Link>
-                  </div>
+                          </div>
+                          <div className="flex items-center shrink-0">
+                              {!isRoundStarted && previousRoundInProgressName ? (
+                                  <span className="text-xs text-muted-foreground italic">Pending Start</span>
+                              ) : isCurrentRoundComplete && !isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
+                                  <Button 
+                                    size="sm" 
+                                    onClick={() => finishRound(activeRoundId)}
+                                    className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
+                                  >
+                                    Save Round
+                                  </Button>
+                              ) : isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
+                                  <Button 
+                                    size="sm" 
+                                    variant="outline"
+                                    onClick={() => startRound(activeRoundId)}
+                                    className="h-7 text-xs border-primary text-primary hover:bg-primary/5"
+                                  >
+                                    Edit Scores
+                                  </Button>
+                              ) : null}
+                          </div>
+                        </div>
+                        
+                        {/* Green Strip: Score & Holes */}
+                        <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden mt-2">
+                            {/* Score Stat */}
+                            <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
+                                <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                                <span className="text-xl font-bold text-foreground">{score !== undefined ? score : '-'}</span>
+                            </div>
+
+                            {/* Scrollable Holes */}
+                            <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
+                                <div className="flex gap-2 pr-2">
+                                {currentHoles.map((h, idx) => {
+                                const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
+                                const hScore = scores[hScoreKey];
+                                const isCurrent = idx === currentHoleIndex;
+                                
+                                let bgClass = "bg-white";
+                                let textClass = "text-muted-foreground";
+                                
+                                if (hScore) {
+                                    const diff = hScore - h.par;
+                                    if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                    else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                    else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                } else {
+                                    bgClass = "bg-white/60 border-transparent";
+                                }
+
+                                return (
+                                    <div 
+                                        key={h.number} 
+                                        onClick={() => setCurrentHoleIndex(idx)}
+                                        className={cn(
+                                            "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
+                                            bgClass,
+                                            isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
+                                        )}
+                                    >
+                                        <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                        <span className={textClass}>{hScore || '-'}</span>
+                                    </div>
+                                );
+                                })}
+                                </div>
+                            </div>
+                        </div>
+                      </Card>
+                    );
+                })
               ) : (
-                  <>
-                  <div className="font-bold text-lg mb-2 text-white/90">Score</div>
-                  
-                  <div className="w-full relative flex justify-center items-center">
-                      <div className="flex items-center gap-3 bg-black/20 rounded-full p-1 pl-1 pr-1">
-                          <Button 
-                            onClick={() => updateScore(currentUser.id, -1)}
-                            className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
-                            variant="ghost"
-                          >
-                            <span className="text-xl font-bold">-</span>
-                          </Button>
-                          <button 
-                            onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par)}
-                            className="text-3xl font-bold w-12 text-center font-mono cursor-pointer hover:scale-110 transition-transform active:scale-95 text-white"
-                          >
-                              {currentUserHoleScore || '-'}
-                          </button>
-                          <Button 
-                            onClick={() => updateScore(currentUser.id, 1)}
-                            className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
-                          >
-                            <span className="text-xl">+</span>
-                          </Button>
-                      </div>
+              (() => {
+                  // Only show Current User scorecard
+                  const playersToShow = [currentUser];
 
-                      {/* Clear Score X Button */}
-                      <div className="absolute right-0">
-                          <Button
-                            onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, undefined)}
-                            className="h-8 w-8 rounded-full text-white/70 hover:text-white hover:bg-white/10"
-                            variant="ghost"
-                            size="icon"
-                          >
-                            <X size={16} />
-                          </Button>
-                      </div>
-                  </div>
-                  </>
-              )}
-          </div>
-        </div>
-        ) : (
-        <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-xl relative z-10 pb-6 pt-6 px-6 transition-all duration-300">
-             <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-inner flex flex-col items-center justify-center text-center">
-                 <Trophy className="text-white/80 mb-3 h-10 w-10" />
-                 <h2 className="text-xl font-bold mb-1">Setup a Round or Tournament</h2>
-                 <p className="text-sm text-white/70">Go to Play Golf to start your game</p>
-             </div>
-        </div>
-        )}
-
-        {/* Scoring List */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {currentRound.gameType === 'Captains Choice' ? (
-            teams.filter(team => isAdmin || team.playerIds.includes(currentUser.id)).map(team => {
-                const firstPlayerId = team.playerIds[0];
-                const scoreKey = `${currentRound.id}-${firstPlayerId}-${currentHole.number}`;
+                  return playersToShow.map(player => {
+                const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
                 const score = scores[scoreKey];
                 const scoreDiff = score ? score - currentHole.par : 0;
+                const driveKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
+                const driveDist = driveDistances[driveKey];
+                const pinDist = closestPinDistances[driveKey]; // Reuse key logic since it's per hole/player
+                const lostBallCount = lostBalls[driveKey];
                 
-                let scoreColor = "bg-secondary text-primary"; 
-                if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; 
-                else if (scoreDiff < 0) scoreColor = "bg-red-100 text-red-700 border-red-200"; 
-                else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; 
+                // Calculate Totals for Projected & Current Status
+                let totalCurrentScore = 0;
+                let totalPlayedPar = 0;
+                let totalCoursePar = 0;
+
+                currentHoles.forEach(h => {
+                    totalCoursePar += h.par;
+                    const sKey = `${currentRound.id}-${player.id}-${h.number}`;
+                    const s = scores[sKey];
+                    if (s) {
+                        totalCurrentScore += s;
+                        totalPlayedPar += h.par;
+                    }
+                });
+
+                const currentDiff = totalCurrentScore - totalPlayedPar;
+                const projectedScore = totalCoursePar + currentDiff;
+                
+                const scoreDisplay = totalPlayedPar === 0 ? 'E' : (currentDiff === 0 ? 'E' : (currentDiff > 0 ? `+${currentDiff}` : `${currentDiff}`));
+                const projectedDisplay = totalPlayedPar === 0 ? '-' : projectedScore;
+
+                // Determine longest drive (Par 5)
+                let isLongestDrive = false;
+                if (currentHole.par === 5 && driveDist) {
+                    const allDrives = MOCK_PLAYERS.map(p => driveDistances[`${currentRound.id}-${p.id}-${currentHole.number}`] || 0);
+                    const maxDrive = Math.max(...allDrives);
+                    if (maxDrive > 0 && driveDist === maxDrive) {
+                        isLongestDrive = true;
+                    }
+                }
+
+                // Determine closest to pin (Par 3)
+                let isClosestPin = false;
+                if (currentHole.par === 3 && pinDist) {
+                    // Get all valid distances (> 0)
+                    const allPins = MOCK_PLAYERS
+                        .map(p => closestPinDistances[`${currentRound.id}-${p.id}-${currentHole.number}`])
+                        .filter((d): d is number => d !== undefined && d !== null);
+                    
+                    if (allPins.length > 0) {
+                        const minPin = Math.min(...allPins);
+                        if (pinDist === minPin) {
+                            isClosestPin = true;
+                        }
+                    }
+                }
+                
+                let scoreColor = "bg-secondary text-primary"; // Par
+                if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
+                else if (isLongestDrive || isClosestPin) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Winner Highlight
+                else if (scoreDiff < 0) scoreColor = "bg-secondary/10 text-red-700 font-bold border-border"; // Birdie+ (Red Text only, normal bg)
+                else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
                 else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
 
-                // Allow any team member (or admin) to edit
-                const canEdit = isAdmin || team.playerIds.includes(currentUser.id);
+                const canEdit = isAdmin || player.id === currentUser.id;
+                
+                // Helper to show which hole they are on
+                const playerHoleIndex = playerHoles[player.id] || 0;
+                const playerHoleNumber = currentHoles[playerHoleIndex]?.number || 1;
                 
                 // Always expanded logic
                 const isExpanded = true; 
-
-                return (
-                  <Card key={team.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
-                    {/* Top Row: Name & Avatar */}
-                    <div className="flex items-center p-3 pb-1">
-                      <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0 border border-border">
-                         {team.name.substring(0, 2).toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                          <div className="font-bold text-foreground text-sm">{team.name}</div>
-                          <div className="text-[10px] text-muted-foreground truncate">
-                              {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
-                          </div>
-                      </div>
-                      <div className="flex items-center shrink-0">
-                          {!isRoundStarted && previousRoundInProgressName ? (
-                              <span className="text-xs text-muted-foreground italic">Pending Start</span>
-                          ) : isCurrentRoundComplete && !isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
-                              <Button 
-                                size="sm" 
-                                onClick={() => finishRound(activeRoundId)}
-                                className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
-                              >
-                                Save Round
-                              </Button>
-                          ) : isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
-                              <Button 
-                                size="sm" 
-                                variant="outline"
-                                onClick={() => startRound(activeRoundId)}
-                                className="h-7 text-xs border-primary text-primary hover:bg-primary/5"
-                              >
-                                Edit Scores
-                              </Button>
-                          ) : null}
-                      </div>
-                    </div>
-                    
-                    {/* Green Strip: Score & Holes */}
-                    <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden mt-2">
-                        {/* Score Stat */}
-                        <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
-                            <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
-                            <span className="text-xl font-bold text-foreground">{score !== undefined ? score : '-'}</span>
-                        </div>
-
-                        {/* Scrollable Holes */}
-                        <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
-                            <div className="flex gap-2 pr-2">
-                            {currentHoles.map((h, idx) => {
-                            const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
-                            const hScore = scores[hScoreKey];
-                            const isCurrent = idx === currentHoleIndex;
-                            
-                            let bgClass = "bg-white";
-                            let textClass = "text-muted-foreground";
-                            
-                            if (hScore) {
-                                const diff = hScore - h.par;
-                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                            } else {
-                                bgClass = "bg-white/60 border-transparent";
-                            }
-
-                            return (
-                                <div 
-                                    key={h.number} 
-                                    onClick={() => setCurrentHoleIndex(idx)}
-                                    className={cn(
-                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
-                                        bgClass,
-                                        isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
-                                    )}
-                                >
-                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                    <span className={textClass}>{hScore || '-'}</span>
-                                </div>
-                            );
-                            })}
-                            </div>
-                        </div>
-                    </div>
-                  </Card>
-                );
-            })
-          ) : (
-          (() => {
-              // Only show Current User scorecard
-              const playersToShow = [currentUser];
-
-              return playersToShow.map(player => {
-            const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
-            const score = scores[scoreKey];
-            const scoreDiff = score ? score - currentHole.par : 0;
-            const driveKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
-            const driveDist = driveDistances[driveKey];
-            const pinDist = closestPinDistances[driveKey]; // Reuse key logic since it's per hole/player
-            const lostBallCount = lostBalls[driveKey];
-            
-            // Calculate Totals for Projected & Current Status
-            let totalCurrentScore = 0;
-            let totalPlayedPar = 0;
-            let totalCoursePar = 0;
-
-            currentHoles.forEach(h => {
-                totalCoursePar += h.par;
-                const sKey = `${currentRound.id}-${player.id}-${h.number}`;
-                const s = scores[sKey];
-                if (s) {
-                    totalCurrentScore += s;
-                    totalPlayedPar += h.par;
-                }
-            });
-
-            const currentDiff = totalCurrentScore - totalPlayedPar;
-            const projectedScore = totalCoursePar + currentDiff;
-            
-            const scoreDisplay = totalPlayedPar === 0 ? 'E' : (currentDiff === 0 ? 'E' : (currentDiff > 0 ? `+${currentDiff}` : `${currentDiff}`));
-            const projectedDisplay = totalPlayedPar === 0 ? '-' : projectedScore;
-
-            // Determine longest drive (Par 5)
-            let isLongestDrive = false;
-            if (currentHole.par === 5 && driveDist) {
-                const allDrives = MOCK_PLAYERS.map(p => driveDistances[`${currentRound.id}-${p.id}-${currentHole.number}`] || 0);
-                const maxDrive = Math.max(...allDrives);
-                if (maxDrive > 0 && driveDist === maxDrive) {
-                    isLongestDrive = true;
-                }
-            }
-
-            // Determine closest to pin (Par 3)
-            let isClosestPin = false;
-            if (currentHole.par === 3 && pinDist) {
-                // Get all valid distances (> 0)
-                const allPins = MOCK_PLAYERS
-                    .map(p => closestPinDistances[`${currentRound.id}-${p.id}-${currentHole.number}`])
-                    .filter((d): d is number => d !== undefined && d !== null);
                 
-                if (allPins.length > 0) {
-                    const minPin = Math.min(...allPins);
-                    if (pinDist === minPin) {
-                        isClosestPin = true;
-                    }
-                }
-            }
-            
-            let scoreColor = "bg-secondary text-primary"; // Par
-            if (!score) scoreColor = "bg-secondary/30 text-muted-foreground border-dashed border-border"; // Empty
-            else if (isLongestDrive || isClosestPin) scoreColor = "bg-green-100 text-green-700 border-green-500 ring-2 ring-green-500 ring-offset-2"; // Winner Highlight
-            else if (scoreDiff < 0) scoreColor = "bg-secondary/10 text-red-700 font-bold border-border"; // Birdie+ (Red Text only, normal bg)
-            else if (scoreDiff > 0) scoreColor = "bg-slate-100 text-slate-700 border-slate-200"; // Bogey+
-            else if (scoreDiff === 0) scoreColor = "bg-white border-border text-foreground";
+                return (
+                    <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
+                        {/* Top Row: Avatar + Name */}
+                        <div className="flex items-center p-3 pb-1">
+                          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0">
+                            {player.avatar}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                              <div className="font-bold text-foreground text-sm">{player.name}</div>
+                          </div>
+                          <div className="flex items-center shrink-0">
+                              {!isRoundStarted && previousRoundInProgressName ? (
+                                  <span className="text-xs text-muted-foreground italic">Pending Start</span>
+                              ) : isCurrentRoundComplete && !isCurrentRoundLocked && player.id === currentUser.id ? (
+                                  <Button 
+                                    size="sm" 
+                                    onClick={() => finishRound(activeRoundId, currentUser.id)}
+                                    className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
+                                  >
+                                    Save Round
+                                  </Button>
+                              ) : isCurrentRoundLocked && player.id === currentUser.id ? (
+                                 // If locked/completed, we don't show edit anymore here, as logic moved to top green box
+                                 (<span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
+                                     <Lock size={12} />Saved
+                                                              </span>)
+                              ) : null}
+                          </div>
+                        </div>
+                        {/* Green Strip: Stats + Scrollable Holes */}
+                        <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden h-16 mt-2">
+                           {/* Stats Block */}
+                           <div className="flex flex-col justify-center gap-1 pr-4 mr-2 border-r border-green-200/50 shrink-0 min-w-[90px]">
+                               <div className="flex justify-between items-center text-xs w-full">
+                                   <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Score</span>
+                                   <span className="font-bold text-foreground">{scoreDisplay}</span>
+                               </div>
+                               <div className="flex justify-between items-center text-xs w-full">
+                                   <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Proj</span>
+                                   <span className="font-bold text-foreground">{projectedDisplay}</span>
+                               </div>
+                               <div className="flex justify-between items-center text-xs w-full">
+                                   <span className="text-green-800/70 font-medium uppercase tracking-wider text-[10px]">Total</span>
+                                   <span className="text-muted-foreground font-medium text-[10px]">{totalPlayedPar === 0 ? '-' : totalCurrentScore}</span>
+                               </div>
+                           </div>
 
-            const canEdit = isAdmin || player.id === currentUser.id;
-            
-            // Helper to show which hole they are on
-            const playerHoleIndex = playerHoles[player.id] || 0;
-            const playerHoleNumber = currentHoles[playerHoleIndex]?.number || 1;
-            
-            // Always expanded logic
-            const isExpanded = true; 
-            
-            return (
-              <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
-                {/* Top Row: Avatar + Name */}
-                <div className="flex items-center p-3 pb-1">
-                  <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0">
-                    {player.avatar}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                      <div className="font-bold text-foreground text-sm">{player.name}</div>
-                  </div>
-                  <div className="flex items-center shrink-0">
-                      {!isRoundStarted && previousRoundInProgressName ? (
-                          <span className="text-xs text-muted-foreground italic">Pending Start</span>
-                      ) : isCurrentRoundComplete && !isCurrentRoundLocked && player.id === currentUser.id ? (
-                          <Button 
-                            size="sm" 
-                            onClick={() => finishRound(activeRoundId, currentUser.id)}
-                            className="h-7 text-xs bg-green-600 hover:bg-green-700 text-white font-bold"
-                          >
-                            Save Round
-                          </Button>
-                      ) : isCurrentRoundLocked && player.id === currentUser.id ? (
-                         // If locked/completed, we don't show edit anymore here, as logic moved to top green box
-                         <span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                             <Lock size={12} /> Saved
-                         </span>
-                      ) : null}
-                  </div>
-                </div>
+                           {/* Scrollable Holes */}
+                           <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full">
+                               <div className="flex gap-2 px-1">
+                                    {currentHoles.map((h, idx) => {
+                                    const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
+                                    const hScore = scores[hScoreKey];
+                                    const isCurrent = idx === currentHoleIndex;
+                                    
+                                    let bgClass = "bg-white";
+                                    let textClass = "text-muted-foreground";
+                                    
+                                    if (hScore) {
+                                        const diff = hScore - h.par;
+                                        if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                        else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                        else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                    } else {
+                                        bgClass = "bg-white/60 border-transparent";
+                                    }
 
-                {/* Green Strip: Stats + Scrollable Holes */}
-                <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden h-16 mt-2">
-                   {/* Stats Block */}
-                   <div className="flex flex-col justify-center gap-1 pr-4 mr-2 border-r border-green-200/50 shrink-0 min-w-[90px]">
-                       <div className="flex justify-between items-center text-xs w-full">
-                           <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Score</span>
-                           <span className="font-bold text-foreground">{scoreDisplay}</span>
-                       </div>
-                       <div className="flex justify-between items-center text-xs w-full">
-                           <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Proj</span>
-                           <span className="font-bold text-foreground">{projectedDisplay}</span>
-                       </div>
-                       <div className="flex justify-between items-center text-xs w-full">
-                           <span className="text-green-800/70 font-medium uppercase tracking-wider text-[10px]">Total</span>
-                           <span className="text-muted-foreground font-medium text-[10px]">{totalPlayedPar === 0 ? '-' : totalCurrentScore}</span>
-                       </div>
-                   </div>
-
-                   {/* Scrollable Holes */}
-                   <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full">
-                       <div className="flex gap-2 px-1">
-                            {currentHoles.map((h, idx) => {
-                            const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
-                            const hScore = scores[hScoreKey];
-                            const isCurrent = idx === currentHoleIndex;
-                            
-                            let bgClass = "bg-white";
-                            let textClass = "text-muted-foreground";
-                            
-                            if (hScore) {
-                                const diff = hScore - h.par;
-                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                            } else {
-                                bgClass = "bg-white/60 border-transparent";
-                            }
-
-                            return (
-                                <div 
-                                    key={h.number} 
-                                    onClick={() => setCurrentHoleIndex(idx)}
-                                    className={cn(
-                                        "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
-                                        bgClass,
-                                        isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
-                                    )}
-                                >
-                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                    <span className={textClass}>{hScore || '-'}</span>
+                                    return (
+                                        <div 
+                                            key={h.number} 
+                                            onClick={() => setCurrentHoleIndex(idx)}
+                                            className={cn(
+                                                "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
+                                                bgClass,
+                                                isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
+                                            )}
+                                        >
+                                            <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                            <span className={textClass}>{hScore || '-'}</span>
+                                        </div>
+                                    );
+                                    })}
+                               </div>
+                           </div>
+                        </div>
+                        {/* Expanded Drive/Pin Distance Input */}
+                        {isRoundStarted && (
+                        <div className="bg-white p-3 space-y-3">
+                             {/* Longest Drive Input for Par 5s */}
+                             {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
+                                <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                                    <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                        <Trophy size={12} className="text-green-600" /> Drive Distance
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <NumberPickerDialog 
+                                            title="Drive Distance"
+                                            value={driveDist}
+                                            onChange={(val) => handleDriveDistanceChange(player.id, val.toString())}
+                                            min={200}
+                                            max={350}
+                                            unit="yds"
+                                            disabled={!canEdit}
+                                        />
+                                    </div>
                                 </div>
-                            );
-                            })}
-                       </div>
-                   </div>
-                </div>
+                             )}
 
-                {/* Expanded Drive/Pin Distance Input */}
-                {isRoundStarted && (
-                <div className="bg-white p-3 space-y-3">
-                     {/* Longest Drive Input for Par 5s */}
-                     {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
-                        <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
-                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
-                                <Trophy size={12} className="text-green-600" /> Drive Distance
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <NumberPickerDialog 
-                                    title="Drive Distance"
-                                    value={driveDist}
-                                    onChange={(val) => handleDriveDistanceChange(player.id, val.toString())}
-                                    min={200}
-                                    max={350}
-                                    unit="yds"
-                                    disabled={!canEdit}
-                                />
-                            </div>
-                        </div>
-                     )}
-
-                     {/* Closest to Pin Input for Par 3s */}
-                     {currentHole.par === 3 && isGameEnabledForHole('closest-pin') && (
-                        <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
-                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
-                                <Target size={12} className="text-red-600" /> Pin Distance
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <NumberPickerDialog 
-                                    title="Pin Distance"
-                                    value={pinDist}
-                                    onChange={(val) => handleClosestPinDistanceChange(player.id, val.toString())}
-                                    min={1}
-                                    max={50}
-                                    unit="ft"
-                                    disabled={!canEdit}
-                                />
-                            </div>
-                        </div>
-                     )}
-
-                     {/* Green in Regulation for Par 3s - Always Show */}
-                     {currentHole.par === 3 && (
-                        <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
-                            <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
-                                <MapPin size={12} className="text-emerald-600" /> Green in Regulation
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <RadioGroup 
-                                    value={greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "yes" : "no"}
-                                    onValueChange={(val) => handleGreenInRegulationChange(player.id, val === "yes")}
-                                    className="flex gap-2"
-                                    disabled={!canEdit}
-                                >
-                                    <div className="flex items-center space-x-1">
-                                        <RadioGroupItem value="yes" id={`gir-yes-${player.id}`} className="h-4 w-4" />
-                                        <Label htmlFor={`gir-yes-${player.id}`} className="text-xs font-medium cursor-pointer">Yes</Label>
+                             {/* Closest to Pin Input for Par 3s */}
+                             {currentHole.par === 3 && isGameEnabledForHole('closest-pin') && (
+                                <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                                    <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                        <Target size={12} className="text-red-600" /> Pin Distance
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <NumberPickerDialog 
+                                            title="Pin Distance"
+                                            value={pinDist}
+                                            onChange={(val) => handleClosestPinDistanceChange(player.id, val.toString())}
+                                            min={1}
+                                            max={50}
+                                            unit="ft"
+                                            disabled={!canEdit}
+                                        />
                                     </div>
-                                    <div className="flex items-center space-x-1">
-                                        <RadioGroupItem value="no" id={`gir-no-${player.id}`} className="h-4 w-4" />
-                                        <Label htmlFor={`gir-no-${player.id}`} className="text-xs font-medium cursor-pointer">No</Label>
+                                </div>
+                             )}
+
+                             {/* Green in Regulation for Par 3s - Always Show */}
+                             {currentHole.par === 3 && (
+                                <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                                    <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                        <MapPin size={12} className="text-emerald-600" /> Green in Regulation
+                                    </span>
+                                    <div className="flex items-center gap-2">
+                                        <RadioGroup 
+                                            value={greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "yes" : "no"}
+                                            onValueChange={(val) => handleGreenInRegulationChange(player.id, val === "yes")}
+                                            className="flex gap-2"
+                                            disabled={!canEdit}
+                                        >
+                                            <div className="flex items-center space-x-1">
+                                                <RadioGroupItem value="yes" id={`gir-yes-${player.id}`} className="h-4 w-4" />
+                                                <Label htmlFor={`gir-yes-${player.id}`} className="text-xs font-medium cursor-pointer">Yes</Label>
+                                            </div>
+                                            <div className="flex items-center space-x-1">
+                                                <RadioGroupItem value="no" id={`gir-no-${player.id}`} className="h-4 w-4" />
+                                                <Label htmlFor={`gir-no-${player.id}`} className="text-xs font-medium cursor-pointer">No</Label>
+                                            </div>
+                                        </RadioGroup>
                                     </div>
-                                </RadioGroup>
-                            </div>
-                        </div>
-                     )}
+                                </div>
+                             )}
 
-                     {/* Lost Balls Input - Any Hole */}
-                     {isGameEnabledForHole('lost-balls') && (
-                     <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
-                        <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
-                            <AlertOctagon size={12} className="text-amber-600" /> Lost Balls
-                        </span>
-                        <div className="flex items-center gap-2">
-                            <NumberPickerDialog 
-                                title="Lost Balls"
-                                value={lostBallCount}
-                                onChange={(val) => handleLostBallsChange(player.id, val.toString())}
-                                min={1}
-                                max={12}
-                                unit="balls"
-                                disabled={!canEdit}
-                            />
+                             {/* Lost Balls Input - Any Hole */}
+                             {isGameEnabledForHole('lost-balls') && (
+                             <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
+                                <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
+                                    <AlertOctagon size={12} className="text-amber-600" /> Lost Balls
+                                </span>
+                                <div className="flex items-center gap-2">
+                                    <NumberPickerDialog 
+                                        title="Lost Balls"
+                                        value={lostBallCount}
+                                        onChange={(val) => handleLostBallsChange(player.id, val.toString())}
+                                        min={1}
+                                        max={12}
+                                        unit="balls"
+                                        disabled={!canEdit}
+                                    />
+                                </div>
+                             </div>
+                             )}
                         </div>
-                     </div>
-                     )}
-                </div>
-                )}
-              </Card>
-            );
-          })
-          })()
-          )}
-        </div>
+                        )}
+                    </Card>
+                );
+              });
+              })()
+              )}
+            </div>
 
-        {/* Save Button Removed - Auto Save */}
-      </div>
-    </Layout>
+            {/* Save Button Removed - Auto Save */}
+          </div>
+      </Layout>
   );
 }
 
