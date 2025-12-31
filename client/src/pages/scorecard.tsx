@@ -94,7 +94,7 @@ export default function Scorecard() {
   }, [activeRoundId, isTournamentActive, tournamentSetup, activeCourseId, rounds, updateRoundGameType]);
 
   // Round Status Check
-  const isRoundStarted = true; // Always allow viewing/scoring
+  const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
 
   // Mini Game Settings for current round
   const currentMiniGameSettings = useMemo(() => {
