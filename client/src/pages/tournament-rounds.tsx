@@ -104,7 +104,8 @@ export default function TournamentRounds() {
     restartRound,
     activeRoundId,
     invitePlayer,
-    respondToInvitation
+    respondToInvitation,
+    roundStatus
   } = useData();
   const { currentUser } = useUser();
   
