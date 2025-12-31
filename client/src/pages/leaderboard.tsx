@@ -308,7 +308,8 @@ export default function Leaderboard() {
   const isRoundActive = activeRoundId && roundStatus[activeRoundId] === 'active';
   
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
-  const showMiniGames = currentMiniGameSettings.master;
+  // Show mini games tab if ANY round has them enabled (for tournament context) or if the active round has them
+  const showMiniGames = Object.values(miniGameSettings).some(s => s.master);
 
   // --- Mini Games Leaderboard Logic ---
   const miniGamePoints: Record<string, number> = {};
