@@ -1109,7 +1109,46 @@ export default function Dashboard() {
                                                </span>
                                                )}
                                                {!isActive && !isCompleted && (
-                                                   <span className="text-muted-foreground opacity-50">Pending</span>
+                                                   <>
+                                                       {/* Logic to show "Start Round" only for the NEXT pending round */}
+                                                       {/* We need to determine if this is the "next up" round */}
+                                                       {/* Check if previous round is completed or if it's the first round */}
+                                                       {(() => {
+                                                            const isNextUp = idx === 0 || roundStatus[`r${idx}`] === 'completed';
+                                                            
+                                                            // Also ensure this round isn't already started (handled by outer condition !isActive)
+                                                            // And make sure previous round is indeed done.
+                                                            
+                                                            if (isNextUp) {
+                                                                return (
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        className="h-7 text-xs gap-1 font-bold animate-pulse"
+                                                                        onClick={() => {
+                                                                            startRound(rId);
+                                                                            // Invitations logic
+                                                                            const allPlayers = teams.flatMap(t => t.playerIds);
+                                                                            const uniquePlayers = Array.from(new Set(allPlayers));
+                                                                            uniquePlayers.forEach(pid => {
+                                                                                 if (pid !== currentUser.id) {
+                                                                                      // invitePlayer(rId, pid); 
+                                                                                 } else {
+                                                                                      // respondToInvitation(rId, pid, 'accepted');
+                                                                                 }
+                                                                            });
+                                                                        }}
+                                                                    >
+                                                                        <Play size={10} className="fill-current" />
+                                                                        Start Round
+                                                                    </Button>
+                                                                );
+                                                            } else {
+                                                                return (
+                                                                    <span className="text-muted-foreground opacity-50">Pending</span>
+                                                                );
+                                                            }
+                                                       })()}
+                                                   </>
                                                )}
                                            </div>
                                        </div>
@@ -1157,44 +1196,7 @@ export default function Dashboard() {
                 )}
               </div>
               
-              {/* Start Round Logic for Active Tournament */}
-              {tournamentSetup.status === 'active' && displayedRound && roundStatus[displayedRound.id] !== 'active' && roundStatus[displayedRound.id] !== 'completed' && (
-                  <Card className="overflow-hidden border-border shadow-sm mb-4">
-                      <CardContent className="p-0">
-                          <div className="bg-primary/5 p-6 flex flex-col items-center justify-center text-center space-y-4">
-                              <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mb-2">
-                                  <Trophy size={32} className="text-primary" />
-                              </div>
-                              <div>
-                                  <h2 className="text-xl font-bold text-foreground">Ready to Start?</h2>
-                                  <p className="text-sm text-muted-foreground mt-1 max-w-[250px] mx-auto">
-                                      {displayedRound.name} is set up. Click below to enable scoring.
-                                  </p>
-                              </div>
-                              <Button 
-                                  size="lg" 
-                                  className="w-full max-w-xs font-bold gap-2 text-lg shadow-lg hover:shadow-xl transition-all hover:scale-105"
-                                  onClick={() => {
-                                      startRound(displayedRound!.id);
-                                      // Invitations
-                                      const allPlayers = teams.flatMap(t => t.playerIds);
-                                      const uniquePlayers = Array.from(new Set(allPlayers));
-                                      uniquePlayers.forEach(pid => {
-                                           if (pid !== currentUser.id) {
-                                                // invitePlayer(displayedRound!.id, pid); // Already managed by setup?
-                                           } else {
-                                                // respondToInvitation(displayedRound!.id, pid, 'accepted');
-                                           }
-                                      });
-                                  }}
-                              >
-                                  <Play size={20} className="fill-current" />
-                                  Start {displayedRound.name}
-                              </Button>
-                          </div>
-                      </CardContent>
-                  </Card>
-              )}
+              {/* Start Round Logic for Active Tournament - REMOVED TO INTEGRATE INTO LIST */}
               
               {/* Conditionally Show Active Game Box (Only if active) */}
               {displayedRound && roundStatus[displayedRound.id] === 'active' && (
