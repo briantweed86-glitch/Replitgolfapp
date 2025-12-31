@@ -307,6 +307,25 @@ export default function Leaderboard() {
   const isTournamentMode = tournamentSetup.status === 'active';
   const isRoundActive = activeRoundId && roundStatus[activeRoundId] === 'active';
   
+  // --- Filter Players ---
+  const activePlayers = useMemo(() => {
+    if (isTournamentMode) {
+      const teamPlayerIds = new Set(teams.flatMap(t => t.playerIds));
+      if (teamPlayerIds.size === 0) return MOCK_PLAYERS; 
+      return MOCK_PLAYERS.filter(p => teamPlayerIds.has(p.id));
+    } else {
+      const currentRoundId = activeRoundId || rounds[0]?.id;
+      const roundInvites = invitations[currentRoundId] || {};
+      const acceptedIds = Object.keys(roundInvites).filter(pid => roundInvites[pid] === 'accepted');
+      
+      if (acceptedIds.length === 0) {
+          return MOCK_PLAYERS; 
+      }
+      
+      return MOCK_PLAYERS.filter(p => acceptedIds.includes(p.id));
+    }
+  }, [isTournamentMode, teams, invitations, activeRoundId, rounds]);
+
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   // Show mini games tab if ANY round has them enabled (for tournament context) or if the active round has them
   // Or if the tournament setup indicates mini games are enabled
@@ -428,25 +447,6 @@ export default function Leaderboard() {
   
   const headerTitle = isTournamentMode ? "Tournament Leaderboard" : "Round Leaderboard";
   
-  // --- Filter Players ---
-  const activePlayers = useMemo(() => {
-    if (isTournamentMode) {
-      const teamPlayerIds = new Set(teams.flatMap(t => t.playerIds));
-      if (teamPlayerIds.size === 0) return MOCK_PLAYERS; 
-      return MOCK_PLAYERS.filter(p => teamPlayerIds.has(p.id));
-    } else {
-      const currentRoundId = activeRoundId || rounds[0]?.id;
-      const roundInvites = invitations[currentRoundId] || {};
-      const acceptedIds = Object.keys(roundInvites).filter(pid => roundInvites[pid] === 'accepted');
-      
-      if (acceptedIds.length === 0) {
-          return MOCK_PLAYERS; 
-      }
-      
-      return MOCK_PLAYERS.filter(p => acceptedIds.includes(p.id));
-    }
-  }, [isTournamentMode, teams, invitations, activeRoundId, rounds]);
-
   // --- Match Logic (for Round Mode) ---
   const activeRoundMatches = pairings[activeRoundId] || [];
   const hasMatch = activeRoundMatches.length > 0;
