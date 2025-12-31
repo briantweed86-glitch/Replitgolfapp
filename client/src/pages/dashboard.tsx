@@ -1042,10 +1042,23 @@ export default function Dashboard() {
                                const isCompleted = status === 'completed';
 
                                // Check if scores are entered for all players (hole 18 check as proxy)
-                               const isScoresComplete = MOCK_PLAYERS.every(p => {
-                                   // In a real app we'd filter for tournament participants only
-                                   return scores[`${rId}-${p.id}-18`] !== undefined;
-                               });
+                               const isScoresComplete = (() => {
+                                   // Use teams to find participating players
+                                   const participatingPlayerIds = teams.flatMap(t => t.playerIds);
+                                   
+                                   // If no teams set up yet, maybe check all players? Or return false?
+                                   // For safety, if no teams, we assume not complete or just use MOCK_PLAYERS (legacy)
+                                   const playersToCheck = participatingPlayerIds.length > 0 
+                                       ? participatingPlayerIds 
+                                       : MOCK_PLAYERS.map(p => p.id);
+                                       
+                                   // If no players at all, it's not complete
+                                   if (playersToCheck.length === 0) return false;
+
+                                   return playersToCheck.every(pid => {
+                                       return scores[`${rId}-${pid}-18`] !== undefined;
+                                   });
+                               })();
 
                                return (
                                    <div key={rId} className={cn(
