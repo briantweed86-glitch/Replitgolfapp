@@ -38,12 +38,14 @@ const MiniGameParticipantsSelector = ({
     roundIdx, 
     gameId, 
     selectedIds, 
-    onToggle 
+    onToggle,
+    disabled
 }: { 
     roundIdx: number, 
     gameId: string, 
     selectedIds: string[], 
-    onToggle: (id: string) => void 
+    onToggle: (id: string) => void,
+    disabled?: boolean
 }) => {
     const [open, setOpen] = useState(false);
     
@@ -56,7 +58,7 @@ const MiniGameParticipantsSelector = ({
                 <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
                 <Dialog open={open} onOpenChange={setOpen}>
                     <DialogTrigger asChild>
-                        <Button variant="outline" size="sm" className="h-7 text-xs gap-1">
+                        <Button variant="outline" size="sm" className="h-7 text-xs gap-1" disabled={disabled}>
                             <Users size={12} />
                             Manage
                         </Button>
@@ -421,7 +423,7 @@ export default function TournamentRounds() {
                         <p className="text-sm text-muted-foreground">Select total rounds</p>
                     </div>
                     <div className="w-[200px]">
-                        <Select value={rounds} onValueChange={handleSetRounds}>
+                        <Select value={rounds} onValueChange={handleSetRounds} disabled={isTournamentActive}>
                             <SelectTrigger>
                                 <SelectValue placeholder="Select Rounds" />
                             </SelectTrigger>
@@ -545,15 +547,31 @@ export default function TournamentRounds() {
                                 </DialogContent>
                             </Dialog>
                         </div>
-                        {Array.from({ length: parseInt(rounds) }).map((_, idx) => (
+                        {Array.from({ length: parseInt(rounds) }).map((_, idx) => {
+                            const roundId = `r${idx + 1}`;
+                            const status = roundStatus[roundId];
+                            // Lock settings if round is active or completed
+                            const isLocked = status === 'active' || status === 'completed';
+
+                            return (
                             <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
                                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                                     <div className="flex flex-col gap-2 pt-2 min-w-[120px]">
                                         <div className="flex items-center gap-3">
-                                            <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                                            <div className={cn(
+                                                "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
+                                                isLocked ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
+                                            )}>
                                                 {idx + 1}
                                             </div>
-                                            <span className="font-bold">Round {idx + 1}</span>
+                                            <div className="flex flex-col">
+                                                <span className="font-bold">Round {idx + 1}</span>
+                                                {isLocked && (
+                                                    <span className="text-[10px] uppercase font-bold text-muted-foreground">
+                                                        {status === 'active' ? 'In Progress' : 'Completed'}
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
@@ -562,6 +580,7 @@ export default function TournamentRounds() {
                                             <Select 
                                                 value={roundCourses[idx]} 
                                                 onValueChange={(val) => updateRoundCourse(idx, val)}
+                                                disabled={isLocked}
                                             >
                                                 <SelectTrigger className="bg-background">
                                                     <SelectValue placeholder="Select Course" />
@@ -579,6 +598,7 @@ export default function TournamentRounds() {
                                             <Select 
                                                 value={roundConfigs[idx]} 
                                                 onValueChange={(val) => updateGameType(idx, val)}
+                                                disabled={isLocked}
                                             >
                                                 <SelectTrigger className="bg-background">
                                                     <SelectValue placeholder="Select Game Type" />
@@ -596,7 +616,7 @@ export default function TournamentRounds() {
                                             {roundConfigs[idx] && ['2v2', 'Two Ball'].includes(roundConfigs[idx]) && (
                                                 <Dialog>
                                                     <DialogTrigger asChild>
-                                                        <Button variant="outline" size="sm" className={cn(
+                                                        <Button variant="outline" size="sm" disabled={isLocked} className={cn(
                                                             "w-full gap-2 border-primary/20 hover:border-primary/50 text-primary hover:text-primary hover:bg-primary/5",
                                                             pairings[`r${idx + 1}`]?.length >= requiredMatches && "bg-primary/10 border-primary/50 text-primary"
                                                         )}>
@@ -630,6 +650,7 @@ export default function TournamentRounds() {
                                                 <Switch 
                                                     checked={miniGameConfigs[idx] || false}
                                                     onCheckedChange={(checked) => updateMiniGame(idx, checked)}
+                                                    disabled={isLocked}
                                                 />
                                             </div>
                                         )}
@@ -671,6 +692,7 @@ export default function TournamentRounds() {
                                                                         checked={isActive} 
                                                                         onCheckedChange={(checked) => toggleMiniGameActive(idx, game.id, checked)}
                                                                         className="scale-75 origin-right"
+                                                                        disabled={isLocked}
                                                                     />
                                                                 </div>
                                                                 <p className="text-xs text-muted-foreground mb-2 line-clamp-1 cursor-pointer" onClick={() => toggleMiniGameExpand(idx, game.id)}>{game.description}</p>
@@ -698,6 +720,7 @@ export default function TournamentRounds() {
                                                                             value={mode} 
                                                                             onValueChange={(val) => handleMiniGameModeChange(idx, game.id, val as 'all' | 'select')}
                                                                             className="flex flex-col gap-2"
+                                                                            disabled={isLocked}
                                                                         >
                                                                             <div className="flex items-center space-x-2">
                                                                                 <RadioGroupItem value="all" id={`${key}-all`} />
@@ -712,6 +735,7 @@ export default function TournamentRounds() {
                                                                                         size="sm" 
                                                                                         className="h-6 text-xs ml-2"
                                                                                         onClick={() => setHoleSelectorOpen({ roundIdx: idx, gameId: game.id })}
+                                                                                        disabled={isLocked}
                                                                                     >
                                                                                         Edit Selection ({currentSelectedHoles.length})
                                                                                     </Button>
@@ -737,6 +761,7 @@ export default function TournamentRounds() {
                                                                     gameId={game.id}
                                                                     selectedIds={selectedParticipants[`${idx}-${game.id}`] || []}
                                                                     onToggle={(id) => toggleParticipant(idx, game.id, id)}
+                                                                    disabled={isLocked}
                                                                 />
                                                             </div>
                                                         )}
@@ -747,7 +772,8 @@ export default function TournamentRounds() {
                                     </div>
                                 )}
                             </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 )}
             </div>
