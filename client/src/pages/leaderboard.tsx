@@ -669,7 +669,7 @@ export default function Leaderboard() {
                   value="match" 
                   className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
                 >
-                  Match
+                  Tournament
                 </TabsTrigger>
             )}
 
@@ -992,7 +992,7 @@ export default function Leaderboard() {
                                 I will use the PairingsBox component which has the card style.
                             */}
                             
-                            <div className="-mt-6"> 
+                            <div className=""> 
                                 {/* PairingsBox adds its own margin-top, so we negate it or adjust component. 
                                     Better to inline the pairing list logic here to control header/style completely.
                                 */}
@@ -1082,7 +1082,7 @@ export default function Leaderboard() {
                     <div className="flex justify-between items-center px-1">
                         <div className="flex items-center gap-2">
                             <TrendingUp size={18} className="text-accent-foreground" />
-                            <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
+                            <h2 className="text-lg font-serif font-semibold">Current Match Prediction</h2>
                         </div>
                     </div>
                     <Card className="border-border shadow-sm overflow-hidden bg-white">
