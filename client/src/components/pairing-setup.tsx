@@ -173,27 +173,52 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
         teamPools[t.id] = [...t.playerIds].sort(() => Math.random() - 0.5);
     });
 
-    // 2. Assign to matches sequentially
-    const newMatches = matches.map(m => {
-        const t1Pool = teamPools[m.team1Id] || [];
-        const t2Pool = teamPools[m.team2Id] || [];
-
-        // Take up to 2 players for this match from the pools
-        // We shift() from the pool so they are "consumed"
-        const p1_1 = t1Pool.shift();
-        const p1_2 = t1Pool.shift();
-        
-        const p2_1 = t2Pool.shift();
-        const p2_2 = t2Pool.shift();
-
-        return {
-            ...m,
-            t1: [p1_1, p1_2] as [string | undefined, string | undefined],
-            t2: [p2_1, p2_2] as [string | undefined, string | undefined]
-        };
+    // 2. Break teams into "Pairs" (Chunks) to ensure we keep teammates together if we can, 
+    // or just players from the same team.
+    // The previous logic assumed 2 players per side.
+    const chunks: Array<{ teamId: string, p1: string, p2?: string }> = [];
+    
+    Object.entries(teamPools).forEach(([teamId, players]) => {
+        while (players.length > 0) {
+            const p1 = players.shift()!;
+            const p2 = players.shift(); // might be undefined if odd number in team
+            chunks.push({ teamId, p1, p2 });
+        }
     });
 
-    setMatches(newMatches);
+    // 3. Shuffle the chunks to randomize matchups
+    const shuffledChunks = chunks.sort(() => Math.random() - 0.5);
+
+    // 4. Create new matches from chunks
+    const newMatches: typeof matches = [];
+    
+    while (shuffledChunks.length > 0) {
+        // Take 2 chunks for a match
+        const chunk1 = shuffledChunks.shift();
+        const chunk2 = shuffledChunks.shift(); // might be undefined if odd number of chunks
+
+        if (chunk1) {
+             newMatches.push({
+                team1Id: chunk1.teamId,
+                team2Id: chunk2?.teamId || '', // Handle odd chunk
+                t1: [chunk1.p1, chunk1.p2],
+                t2: [chunk2?.p1, chunk2?.p2] as [string | undefined, string | undefined]
+            });
+        }
+    }
+    
+    // Fallback if no players or teams
+    if (newMatches.length === 0) {
+         const defaultMatches = Array.from({ length: numMatches }).map((_, i) => ({
+            team1Id: teams[0]?.id || '',
+            team2Id: teams[1 % teams.length]?.id || '',
+            t1: [undefined, undefined] as [string | undefined, string | undefined],
+            t2: [undefined, undefined] as [string | undefined, string | undefined]
+        }));
+        setMatches(defaultMatches);
+    } else {
+        setMatches(newMatches);
+    }
   };
 
   const handleSave = () => {
