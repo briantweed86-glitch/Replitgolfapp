@@ -1018,20 +1018,20 @@ export default function Dashboard() {
             {tournamentSetup.status === 'active' && (
                <div className="space-y-2 mb-6">
                    {/* Header */}
-                   <div className="bg-green-600 rounded-t-xl p-4 shadow-sm">
+                   <div className="bg-primary rounded-t-xl p-4 shadow-sm">
                        <div className="flex justify-between items-center">
-                           <div className="flex items-center gap-2 text-white">
+                           <div className="flex items-center gap-2 text-primary-foreground">
                                 <Trophy size={20} className="text-yellow-300 fill-yellow-300" />
                                 <h2 className="font-bold text-lg">Active Tournament</h2>
                            </div>
-                           <div className="text-white/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-[#ffffff1a]">
+                           <div className="text-primary-foreground/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-primary-foreground/10">
                                 {tournamentSetup.eventName || 'Championship'}
                            </div>
                        </div>
                    </div>
 
                    {/* Content Box */}
-                   <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-green-600/20">
+                   <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-primary/20">
                        <CardContent className="p-0 divide-y divide-border">
                            {/* Loop through rounds */}
                            {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
@@ -1050,14 +1050,14 @@ export default function Dashboard() {
                                return (
                                    <div key={rId} className={cn(
                                        "p-4 flex flex-col gap-3 transition-colors",
-                                       isActive ? "bg-green-50/50" : ""
+                                       isActive ? "bg-primary/5" : ""
                                    )}>
                                        <div className="flex justify-between items-center">
                                            <div className="flex items-center gap-3">
                                                 <div className={cn(
                                                     "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                                                    isActive ? "bg-green-600 text-white" : 
-                                                    isCompleted ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
+                                                    isActive ? "bg-primary text-primary-foreground" : 
+                                                    isCompleted ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                                                 )}>
                                                     {roundNum}
                                                 </div>
@@ -1077,8 +1077,8 @@ export default function Dashboard() {
                                                    </span>
                                                )}
                                                {isActive && isScoresComplete && (
-                                                   <span className="text-green-600 font-bold flex items-center gap-1.5">
-                                                       <CheckCircle size={14} className="fill-green-100" />
+                                                   <span className="text-primary font-bold flex items-center gap-1.5">
+                                                       <CheckCircle size={14} className="fill-primary/20" />
                                                        Scoring Complete
                                                    </span>
                                                )}
@@ -1086,7 +1086,7 @@ export default function Dashboard() {
                                                    <span className="text-muted-foreground flex items-center gap-1.5">
                                                        <CheckCircle size={14} />
                                                        Finished
-                                                   </span>
+                                               </span>
                                                )}
                                                {!isActive && !isCompleted && (
                                                    <span className="text-muted-foreground opacity-50">Pending</span>
@@ -1098,7 +1098,7 @@ export default function Dashboard() {
                                        {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && (
                                            <div className="pt-2 animate-in fade-in slide-in-from-top-1">
                                                 <Button 
-                                                    className="w-full bg-green-600 hover:bg-green-700 text-white shadow-md transition-all hover:scale-[1.01]"
+                                                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all hover:scale-[1.01]"
                                                     size="lg"
                                                     onClick={() => handleStartNextRound(roundNum)}
                                                 >
