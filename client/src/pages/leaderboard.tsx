@@ -655,15 +655,8 @@ export default function Leaderboard() {
           </div>
         </div>
 
-        <Tabs defaultValue="overall" className="w-full" onValueChange={setActiveTab}>
+        <Tabs defaultValue={isTournamentMode || hasMatch ? "match" : "overall"} className="w-full" onValueChange={setActiveTab}>
           <TabsList className="w-full flex overflow-x-auto bg-secondary/50 p-1 mb-6 rounded-xl no-scrollbar">
-            <TabsTrigger 
-              value="overall" 
-              className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
-            >
-              Individual
-            </TabsTrigger>
-            
             {(isTournamentMode || hasMatch) && (
                 <TabsTrigger 
                   value="match" 
@@ -672,6 +665,13 @@ export default function Leaderboard() {
                   Tournament
                 </TabsTrigger>
             )}
+
+            <TabsTrigger 
+              value="overall" 
+              className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
+            >
+              Individual
+            </TabsTrigger>
 
             {showMiniGames && (
                 <TabsTrigger 
@@ -944,7 +944,10 @@ export default function Leaderboard() {
                         <div className="flex items-center gap-2">
                              {matchupsRoundId && (
                                 <Badge variant="secondary" className="text-xs font-normal hidden sm:inline-flex">
-                                    {rounds.find(r => r.id === matchupsRoundId)?.gameType}
+                                    {(() => {
+                                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
+                                        return tournamentSetup.roundConfigs[rIdx] || rounds.find(r => r.id === matchupsRoundId)?.gameType;
+                                    })()}
                                 </Badge>
                              )}
                              <Select value={matchupsRoundId} onValueChange={setMatchupsRoundId}>
@@ -971,7 +974,10 @@ export default function Leaderboard() {
                                     {rounds.find(r => r.id === matchupsRoundId)?.name} Matches
                                 </span>
                                 <span className="text-xs opacity-80 font-mono uppercase">
-                                    {rounds.find(r => r.id === matchupsRoundId)?.gameType}
+                                    {(() => {
+                                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
+                                        return tournamentSetup.roundConfigs[rIdx] || rounds.find(r => r.id === matchupsRoundId)?.gameType;
+                                    })()}
                                 </span>
                             </div>
                              
