@@ -912,515 +912,515 @@ export default function Dashboard() {
   const visibleHistory = showAllHistory ? completedRounds : completedRounds.slice(0, 3);
 
   return (
-    <Layout>
-      <div className="min-h-screen bg-slate-50 pb-20">
-        
-        {/* New Header */}
-        <div className="bg-primary p-4 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-10 text-primary-foreground">
-            <div className="flex items-center gap-3">
-                <div className="relative cursor-pointer group" onClick={() => profileImageInputRef.current?.click()}>
-                    <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
-                        <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
-                        <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
-                            {currentUser.name.substring(0, 2).toUpperCase()}
-                        </AvatarFallback>
-                    </Avatar>
-                    <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                        <Upload className="w-6 h-6 text-white" />
+      <Layout>
+          <div className="min-h-screen bg-slate-50 pb-20">
+            
+            {/* New Header */}
+            <div className="bg-primary p-4 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-10 text-primary-foreground">
+                <div className="flex items-center gap-3">
+                    <div className="relative cursor-pointer group" onClick={() => profileImageInputRef.current?.click()}>
+                        <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
+                            <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
+                            <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
+                                {currentUser.name.substring(0, 2).toUpperCase()}
+                            </AvatarFallback>
+                        </Avatar>
+                        <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                            <Upload className="w-6 h-6 text-white" />
+                        </div>
+                        <input 
+                            type="file" 
+                            ref={profileImageInputRef} 
+                            className="hidden" 
+                            accept="image/*" 
+                            onChange={handleProfileImageUpload}
+                        />
                     </div>
-                    <input 
-                        type="file" 
-                        ref={profileImageInputRef} 
-                        className="hidden" 
-                        accept="image/*" 
-                        onChange={handleProfileImageUpload}
-                    />
+
+                    <div className="text-left">
+                        <div className="font-bold text-sm text-primary-foreground leading-tight">{currentUser.name}</div>
+                        <div className="text-xs text-primary-foreground/80 font-medium mb-1">
+                            {currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}
+                        </div>
+                        
+                        <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+                            <DialogTrigger asChild>
+                                <button className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide hover:underline hover:text-white">
+                                    Profile
+                                </button>
+                            </DialogTrigger>
+                            <DialogContent className="max-w-3xl h-[90vh] p-0">
+                                 <ProfileView />
+                            </DialogContent>
+                        </Dialog>
+                    </div>
                 </div>
 
-                <div className="text-left">
-                    <div className="font-bold text-sm text-primary-foreground leading-tight">{currentUser.name}</div>
-                    <div className="text-xs text-primary-foreground/80 font-medium mb-1">
-                        {currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}
-                    </div>
-                    
-                    <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
-                        <DialogTrigger asChild>
-                            <button className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide hover:underline hover:text-white">
-                                Profile
-                            </button>
-                        </DialogTrigger>
-                        <DialogContent className="max-w-3xl h-[90vh] p-0">
-                             <ProfileView />
-                        </DialogContent>
-                    </Dialog>
-                </div>
+                <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
             </div>
 
-            <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
-        </div>
-
-        <div className="p-4 space-y-6">
-        
-        {/* Recent Rounds - Above Active Game */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-             <div className="flex items-center gap-2">
-               <History size={18} className="text-accent-foreground" />
-               <h2 className="text-lg font-serif font-semibold">Recent Rounds</h2>
-             </div>
-             {completedRounds.length > 3 && (
-                <Button variant="ghost" size="sm" onClick={() => setShowAllHistory(!showAllHistory)} className="text-xs h-6">
-                    {showAllHistory ? 'Show Less' : 'View All'}
-                </Button>
-             )}
-          </div>
-          <Card className="overflow-hidden border-border shadow-sm group hover:shadow-md transition-all">
-             <CardContent className="p-0">
-                 {/* Green Header */}
-                 <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                    <div className="font-bold text-lg">History</div>
-                    <History size={24} className="text-accent" />
+            <div className="p-4 space-y-6">
+            
+            {/* Recent Rounds - Above Active Game */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                 <div className="flex items-center gap-2">
+                   <History size={18} className="text-accent-foreground" />
+                   <h2 className="text-lg font-serif font-semibold">Recent Rounds</h2>
                  </div>
-                 
-                 <div className="divide-y divide-border bg-card">
-                    {visibleHistory.length > 0 ? (
-                        visibleHistory.map(round => (
-                            <div key={round.id} className="p-4 flex justify-between items-center hover:bg-muted/20 transition-colors">
-                                <div>
-                                    <div className="font-bold text-sm">{round.name}</div>
-                                    <div className="text-xs text-muted-foreground flex items-center gap-1">
-                                        <Calendar size={10} />
-                                        {round.gameType}
+                 {completedRounds.length > 3 && (
+                    <Button variant="ghost" size="sm" onClick={() => setShowAllHistory(!showAllHistory)} className="text-xs h-6">
+                        {showAllHistory ? 'Show Less' : 'View All'}
+                    </Button>
+                 )}
+              </div>
+              <Card className="overflow-hidden border-border shadow-sm group hover:shadow-md transition-all">
+                 <CardContent className="p-0">
+                     {/* Green Header */}
+                     <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                        <div className="font-bold text-lg">History</div>
+                        <History size={24} className="text-accent" />
+                     </div>
+                     
+                     <div className="divide-y divide-border bg-card">
+                        {visibleHistory.length > 0 ? (
+                            visibleHistory.map(round => (
+                                <div key={round.id} className="p-4 flex justify-between items-center hover:bg-muted/20 transition-colors">
+                                    <div>
+                                        <div className="font-bold text-sm">{round.name}</div>
+                                        <div className="text-xs text-muted-foreground flex items-center gap-1">
+                                            <Calendar size={10} />
+                                            {round.gameType}
+                                        </div>
+                                    </div>
+                                    <div className="text-right">
+                                        <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground">
+                                            Completed
+                                        </span>
                                     </div>
                                 </div>
-                                <div className="text-right">
-                                    <span className="inline-flex items-center px-2 py-1 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground">
-                                        Completed
-                                    </span>
+                            ))
+                        ) : (
+                            <div className="p-8 flex flex-col items-center justify-center text-center space-y-2">
+                                <div className="bg-secondary/50 p-3 rounded-full">
+                                    <History className="w-6 h-6 text-muted-foreground opacity-50" />
                                 </div>
+                                <p className="text-sm font-medium text-muted-foreground">No completed rounds yet</p>
+                                <p className="text-xs text-muted-foreground/70">Complete your first round to see history here.</p>
                             </div>
-                        ))
-                    ) : (
-                        <div className="p-8 flex flex-col items-center justify-center text-center space-y-2">
-                            <div className="bg-secondary/50 p-3 rounded-full">
-                                <History className="w-6 h-6 text-muted-foreground opacity-50" />
-                            </div>
-                            <p className="text-sm font-medium text-muted-foreground">No completed rounds yet</p>
-                            <p className="text-xs text-muted-foreground/70">Complete your first round to see history here.</p>
-                        </div>
-                    )}
-                 </div>
-             </CardContent>
-          </Card>
-        </div>
+                        )}
+                     </div>
+                 </CardContent>
+              </Card>
+            </div>
 
-        {/* Active Tournament Box */}
-        {tournamentSetup.status === 'active' && (
-           <div className="space-y-2 mb-6">
-               {/* Header */}
-               <div className="bg-green-600 rounded-t-xl p-4 shadow-sm">
-                   <div className="flex justify-between items-center">
-                       <div className="flex items-center gap-2 text-white">
-                            <Trophy size={20} className="text-yellow-300 fill-yellow-300" />
-                            <h2 className="font-bold text-lg">Active Tournament</h2>
-                       </div>
-                       <div className="text-white/90 text-sm font-medium bg-white/10 px-3 py-1 rounded-full backdrop-blur-sm">
-                            {tournamentSetup.eventName || 'Championship'}
+            {/* Active Tournament Box */}
+            {tournamentSetup.status === 'active' && (
+               <div className="space-y-2 mb-6">
+                   {/* Header */}
+                   <div className="bg-green-600 rounded-t-xl p-4 shadow-sm">
+                       <div className="flex justify-between items-center">
+                           <div className="flex items-center gap-2 text-white">
+                                <Trophy size={20} className="text-yellow-300 fill-yellow-300" />
+                                <h2 className="font-bold text-lg">Active Tournament</h2>
+                           </div>
+                           <div className="text-white/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-[#ffffff1a]">
+                                {tournamentSetup.eventName || 'Championship'}
+                           </div>
                        </div>
                    </div>
-               </div>
 
-               {/* Content Box */}
-               <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-green-600/20">
-                   <CardContent className="p-0 divide-y divide-border">
-                       {/* Loop through rounds */}
-                       {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
-                           const roundNum = idx + 1;
-                           const rId = `r${roundNum}`; 
-                           const status = roundStatus[rId];
-                           const isActive = status === 'active';
-                           const isCompleted = status === 'completed';
+                   {/* Content Box */}
+                   <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-green-600/20">
+                       <CardContent className="p-0 divide-y divide-border">
+                           {/* Loop through rounds */}
+                           {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
+                               const roundNum = idx + 1;
+                               const rId = `r${roundNum}`; 
+                               const status = roundStatus[rId];
+                               const isActive = status === 'active';
+                               const isCompleted = status === 'completed';
 
-                           // Check if scores are entered for all players (hole 18 check as proxy)
-                           const isScoresComplete = MOCK_PLAYERS.every(p => {
-                               // In a real app we'd filter for tournament participants only
-                               return scores[`${rId}-${p.id}-18`] !== undefined;
-                           });
+                               // Check if scores are entered for all players (hole 18 check as proxy)
+                               const isScoresComplete = MOCK_PLAYERS.every(p => {
+                                   // In a real app we'd filter for tournament participants only
+                                   return scores[`${rId}-${p.id}-18`] !== undefined;
+                               });
 
-                           return (
-                               <div key={rId} className={cn(
-                                   "p-4 flex flex-col gap-3 transition-colors",
-                                   isActive ? "bg-green-50/50" : ""
-                               )}>
-                                   <div className="flex justify-between items-center">
-                                       <div className="flex items-center gap-3">
-                                            <div className={cn(
-                                                "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                                                isActive ? "bg-green-600 text-white" : 
-                                                isCompleted ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
-                                            )}>
-                                                {roundNum}
-                                            </div>
-                                            <div>
-                                                <div className="font-bold text-sm">Round {roundNum}</div>
-                                                <div className="text-xs text-muted-foreground">
-                                                    {tournamentSetup.roundConfigs[idx] || 'Stroke Play'}
+                               return (
+                                   <div key={rId} className={cn(
+                                       "p-4 flex flex-col gap-3 transition-colors",
+                                       isActive ? "bg-green-50/50" : ""
+                                   )}>
+                                       <div className="flex justify-between items-center">
+                                           <div className="flex items-center gap-3">
+                                                <div className={cn(
+                                                    "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
+                                                    isActive ? "bg-green-600 text-white" : 
+                                                    isCompleted ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
+                                                )}>
+                                                    {roundNum}
                                                 </div>
-                                            </div>
+                                                <div>
+                                                    <div className="font-bold text-sm">Round {roundNum}</div>
+                                                    <div className="text-xs text-muted-foreground">
+                                                        {tournamentSetup.roundConfigs[idx] || 'Stroke Play'}
+                                                    </div>
+                                                </div>
+                                           </div>
+                                           
+                                           <div className="text-sm font-medium">
+                                               {isActive && !isScoresComplete && (
+                                                   <span className="text-amber-600 flex items-center gap-1.5 animate-pulse">
+                                                       <Loader2 size={14} className="animate-spin" />
+                                                       Scoring in progress
+                                                   </span>
+                                               )}
+                                               {isActive && isScoresComplete && (
+                                                   <span className="text-green-600 font-bold flex items-center gap-1.5">
+                                                       <CheckCircle size={14} className="fill-green-100" />
+                                                       Scoring Complete
+                                                   </span>
+                                               )}
+                                               {isCompleted && (
+                                                   <span className="text-muted-foreground flex items-center gap-1.5">
+                                                       <CheckCircle size={14} />
+                                                       Finished
+                                                   </span>
+                                               )}
+                                               {!isActive && !isCompleted && (
+                                                   <span className="text-muted-foreground opacity-50">Pending</span>
+                                               )}
+                                           </div>
                                        </div>
-                                       
-                                       <div className="text-sm font-medium">
-                                           {isActive && !isScoresComplete && (
-                                               <span className="text-amber-600 flex items-center gap-1.5 animate-pulse">
-                                                   <Loader2 size={14} className="animate-spin" />
-                                                   Scoring in progress
-                                               </span>
-                                           )}
-                                           {isActive && isScoresComplete && (
-                                               <span className="text-green-600 font-bold flex items-center gap-1.5">
-                                                   <CheckCircle size={14} className="fill-green-100" />
-                                                   Scoring Complete
-                                               </span>
-                                           )}
-                                           {isCompleted && (
-                                               <span className="text-muted-foreground flex items-center gap-1.5">
-                                                   <CheckCircle size={14} />
-                                                   Finished
-                                               </span>
-                                           )}
-                                           {!isActive && !isCompleted && (
-                                               <span className="text-muted-foreground opacity-50">Pending</span>
-                                           )}
-                                       </div>
+
+                                       {/* Start Next Round Button */}
+                                       {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && (
+                                           <div className="pt-2 animate-in fade-in slide-in-from-top-1">
+                                                <Button 
+                                                    className="w-full bg-green-600 hover:bg-green-700 text-white shadow-md transition-all hover:scale-[1.01]"
+                                                    size="lg"
+                                                    onClick={() => handleStartNextRound(roundNum)}
+                                                >
+                                                    Start Round {roundNum + 1}
+                                                    <ChevronRight size={16} className="ml-1" />
+                                                </Button>
+                                                <p className="text-[10px] text-center text-muted-foreground mt-2">
+                                                    Clicking this will finish Round {roundNum} and activate scorecards for Round {roundNum + 1}
+                                                </p>
+                                           </div>
+                                       )}
                                    </div>
-
-                                   {/* Start Next Round Button */}
-                                   {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && (
-                                       <div className="pt-2 animate-in fade-in slide-in-from-top-1">
-                                            <Button 
-                                                className="w-full bg-green-600 hover:bg-green-700 text-white shadow-md transition-all hover:scale-[1.01]"
-                                                size="lg"
-                                                onClick={() => handleStartNextRound(roundNum)}
-                                            >
-                                                Start Round {roundNum + 1}
-                                                <ChevronRight size={16} className="ml-1" />
-                                            </Button>
-                                            <p className="text-[10px] text-center text-muted-foreground mt-2">
-                                                Clicking this will finish Round {roundNum} and activate scorecards for Round {roundNum + 1}
-                                            </p>
-                                       </div>
-                                   )}
-                               </div>
-                           );
-                       })}
-                   </CardContent>
-               </Card>
-           </div>
-        )}
-
-        {/* Active Game Preview - Moved to Top */}
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            {headerTitle === "Active Game" && displayedRound && roundStatus[displayedRound.id] === 'active' && (
-                <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
-            )}
-            {headerTitle === "Next Game" && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
-                <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
-            )}
-            {headerTitle === "Game Completed" && (
-                <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+                               );
+                           })}
+                       </CardContent>
+                   </Card>
+               </div>
             )}
 
-            {displayedRound && (headerTitle === "Active Game" || (headerTitle === "Next Game" && tournamentSetup.status === 'active')) && (
-                /* Manage Button Removed */
-                null
-            )}
-          </div>
-          
-          {/* Conditionally Show Active Game Box */}
-          {displayedRound && roundStatus[displayedRound.id] === 'active' && (
-              <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
-                <CardContent className="p-0">
-                  <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                    <div>
-                      <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
-                        {displayedRound.gameType}
+            {/* Active Game Preview - Moved to Top */}
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                {headerTitle === "Active Game" && displayedRound && roundStatus[displayedRound.id] === 'active' && (
+                    <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+                )}
+                {headerTitle === "Next Game" && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
+                    <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+                )}
+                {headerTitle === "Game Completed" && (
+                    <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
+                )}
+
+                {displayedRound && (headerTitle === "Active Game" || (headerTitle === "Next Game" && tournamentSetup.status === 'active')) && (
+                    /* Manage Button Removed */
+                    (null)
+                )}
+              </div>
+              
+              {/* Conditionally Show Active Game Box */}
+              {displayedRound && roundStatus[displayedRound.id] === 'active' && (
+                  <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
+                    <CardContent className="p-0">
+                      <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                        <div>
+                          <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
+                            {displayedRound.gameType}
+                          </div>
+                          <p className="text-xs opacity-80">{displayedRound.name}</p>
+                        </div>
+                        <Trophy size={24} className="text-accent" />
                       </div>
-                      <p className="text-xs opacity-80">{displayedRound.name}</p>
-                    </div>
-                    <Trophy size={24} className="text-accent" />
-                  </div>
-                  
-                  {displayedRound.gameType === 'Stroke Play' ? (
-                      <div className="p-4 bg-card">
-                          <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-2">Active Players</p>
-                          <div className="space-y-2">
-                             {MOCK_PLAYERS.map(player => {
-                                // Filter by invitation if needed, but for now show all MOCK_PLAYERS or just a subset
-                                // Check if invited/accepted
-                                const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
-                                if (inviteStatus !== 'accepted' && player.id !== currentUser.id) return null;
+                      
+                      {displayedRound.gameType === 'Stroke Play' ? (
+                          <div className="p-4 bg-card">
+                              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-2">Active Players</p>
+                              <div className="space-y-2">
+                                 {MOCK_PLAYERS.map(player => {
+                                    // Filter by invitation if needed, but for now show all MOCK_PLAYERS or just a subset
+                                    // Check if invited/accepted
+                                    const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
+                                    if (inviteStatus !== 'accepted' && player.id !== currentUser.id) return null;
 
-                                return (
-                                 <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
-                                     <div className="flex items-center gap-3">
-                                         <Avatar className="h-8 w-8 border border-border">
-                                             <AvatarImage src={player.image || undefined} />
-                                             <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                                                 {player.avatar}
-                                             </AvatarFallback>
-                                         </Avatar>
-                                         <div>
-                                             <span className="text-sm font-bold text-foreground block">{player.name}</span>
-                                             <span className="text-[10px] text-muted-foreground">Stroke Play</span>
+                                    return (
+                                     <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
+                                         <div className="flex items-center gap-3">
+                                             <Avatar className="h-8 w-8 border border-border">
+                                                 <AvatarImage src={player.image || undefined} />
+                                                 <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                                                     {player.avatar}
+                                                 </AvatarFallback>
+                                             </Avatar>
+                                             <div>
+                                                 <span className="text-sm font-bold text-foreground block">{player.name}</span>
+                                                 <span className="text-[10px] text-muted-foreground">Stroke Play</span>
+                                             </div>
+                                         </div>
+                                         <div className="font-mono font-bold text-foreground">
+                                             {/* Simple score or status */}
+                                             {scores[`${displayedRound?.id}-${player.id}-18`] ? 'F' : 'Active'}
                                          </div>
                                      </div>
-                                     <div className="font-mono font-bold text-foreground">
-                                         {/* Simple score or status */}
-                                         {scores[`${displayedRound?.id}-${player.id}-18`] ? 'F' : 'Active'}
-                                     </div>
-                                 </div>
-                                )
-                             })}
+                                    )
+                                 })}
+                              </div>
+                          </div>
+                      ) : (
+                      <div className="p-0 bg-card">
+                          <div className="divide-y divide-border">
+                             {activeGameStandings.map((team, idx) => (
+                                <div key={team.id} className="flex flex-col p-3 text-sm">
+                                   <div className="flex justify-between items-center mb-2">
+                                       <div className="flex items-center gap-3">
+                                          <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
+                                            {idx + 1}
+                                          </div>
+                                          <div>
+                                             <span className="font-bold text-foreground">{team.name}</span>
+                                          </div>
+                                       </div>
+                                       <div className="font-bold text-foreground">
+                                          {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
+                                            ? `${team.score} pts` 
+                                            : (team.score > 0 ? `${team.score}` : 'E')}
+                                       </div>
+                                   </div>
+                                   
+                                   {/* Player List for Team */}
+                                   <div className="pl-10 grid grid-cols-2 gap-2">
+                                       {team.playerIds.map(pid => {
+                                           const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                           if (!p) return null;
+                                           return (
+                                               <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
+                                                   <div className="h-4 w-4 rounded-full bg-secondary flex items-center justify-center text-[8px] font-bold border border-border">
+                                                       {p.avatar}
+                                                   </div>
+                                                   <span className="truncate">{p.name}</span>
+                                               </div>
+                                           );
+                                       })}
+                                   </div>
+                                </div>
+                             ))}
                           </div>
                       </div>
-                  ) : (
-                  <div className="p-0 bg-card">
-                      <div className="divide-y divide-border">
-                         {activeGameStandings.map((team, idx) => (
-                            <div key={team.id} className="flex flex-col p-3 text-sm">
-                               <div className="flex justify-between items-center mb-2">
-                                   <div className="flex items-center gap-3">
-                                      <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                        {idx + 1}
-                                      </div>
-                                      <div>
-                                         <span className="font-bold text-foreground">{team.name}</span>
-                                      </div>
-                                   </div>
-                                   <div className="font-bold text-foreground">
-                                      {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
-                                        ? `${team.score} pts` 
-                                        : (team.score > 0 ? `${team.score}` : 'E')}
-                                   </div>
-                               </div>
-                               
-                               {/* Player List for Team */}
-                               <div className="pl-10 grid grid-cols-2 gap-2">
-                                   {team.playerIds.map(pid => {
-                                       const p = MOCK_PLAYERS.find(mp => mp.id === pid);
-                                       if (!p) return null;
-                                       return (
-                                           <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
-                                               <div className="h-4 w-4 rounded-full bg-secondary flex items-center justify-center text-[8px] font-bold border border-border">
-                                                   {p.avatar}
-                                               </div>
-                                               <span className="truncate">{p.name}</span>
-                                           </div>
-                                       );
-                                   })}
-                               </div>
-                            </div>
-                         ))}
-                      </div>
-                  </div>
-                  )}
-                </CardContent>
-              </Card>
-          )}
+                      )}
+                    </CardContent>
+                  </Card>
+              )}
 
-          {/* Show Next Game Box Only if Tournament and Multiple Rounds */}
-          {displayedRound && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
-               <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all opacity-90">
-                <CardContent className="p-0">
-                  <div className="bg-secondary/50 p-4 flex justify-between items-center text-foreground">
-                    <div>
-                      <div className="font-bold text-lg flex items-center gap-2">
-                        {displayedRound.gameType}
+              {/* Show Next Game Box Only if Tournament and Multiple Rounds */}
+              {displayedRound && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
+                   <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all opacity-90">
+                    <CardContent className="p-0">
+                      <div className="bg-secondary/50 p-4 flex justify-between items-center text-foreground">
+                        <div>
+                          <div className="font-bold text-lg flex items-center gap-2">
+                            {displayedRound.gameType}
+                          </div>
+                          <p className="text-xs text-muted-foreground">Up Next: {displayedRound.name}</p>
+                        </div>
+                        <Calendar size={24} className="text-muted-foreground" />
                       </div>
-                      <p className="text-xs text-muted-foreground">Up Next: {displayedRound.name}</p>
-                    </div>
-                    <Calendar size={24} className="text-muted-foreground" />
-                  </div>
-                  <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
-                      <p>Round not started.</p>
-                      <Link href="/round-setup">
-                        <Button size="sm" variant="outline" className="mt-2">Setup Round</Button>
+                      <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
+                          <p>Round not started.</p>
+                          <Link href="/round-setup">
+                            <Button size="sm" variant="outline" className="mt-2">Setup Round</Button>
+                          </Link>
+                      </div>
+                    </CardContent>
+                  </Card>
+              )}
+              
+              {/* Fallback Empty State - Only show if NO active game and NO relevant next game logic applies */}
+              {(!displayedRound || (isNextGame && (rounds.length <= 1 || tournamentSetup.status !== 'active')) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
+                  <div className="p-8 bg-card rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
+                      <div className="bg-secondary/50 p-3 rounded-full">
+                          <Users className="w-6 h-6 text-muted-foreground" />
+                      </div>
+                      <div>
+                          <h3 className="font-bold text-foreground">No Active Game</h3>
+                          <p className="text-xs text-muted-foreground">Start a round to see live scores.</p>
+                      </div>
+                      <Link href="/games">
+                          <Button size="sm" variant="outline">Start a Game</Button>
                       </Link>
                   </div>
-                </CardContent>
-              </Card>
-          )}
-          
-          {/* Fallback Empty State - Only show if NO active game and NO relevant next game logic applies */}
-          {(!displayedRound || (isNextGame && (rounds.length <= 1 || tournamentSetup.status !== 'active')) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
-              <div className="p-8 bg-card rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
-                  <div className="bg-secondary/50 p-3 rounded-full">
-                      <Users className="w-6 h-6 text-muted-foreground" />
-                  </div>
-                  <div>
-                      <h3 className="font-bold text-foreground">No Active Game</h3>
-                      <p className="text-xs text-muted-foreground">Start a round to see live scores.</p>
-                  </div>
-                  <Link href="/games">
-                      <Button size="sm" variant="outline">Start a Game</Button>
-                  </Link>
-              </div>
-          )}
-        </div>
-
-        {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
-        {teams.length > 0 && (tournamentSetup.status === 'active' || (displayedRound && pairings[displayedRound.id]?.length > 0)) && (
-        <div className="space-y-2">
-          <div className="flex justify-between items-center">
-            <div className="flex items-center gap-2">
-               <Users size={18} className="text-accent-foreground" />
-               <h2 className="text-lg font-serif font-semibold">Team Standings</h2>
+              )}
             </div>
-          </div>
-          <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
-            <CardContent className="p-0 divide-y divide-border">
-              {sortedTeams.map((team, index) => {
-                const pointsBehind = leaderPoints - team.points;
-                return (
-                  <div key={team.id} className="flex items-center justify-between p-3">
-                    <div className="flex items-center gap-3">
-                      <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
-                      <div>
-                        <span className="text-sm font-bold text-foreground block">{team.name}</span>
-                        <div className="flex -space-x-1 mt-1">
-                           {team.playerIds.map(pid => {
-                              const p = MOCK_PLAYERS.find(pl => pl.id === pid);
-                              return p ? (
-                                <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
-                                   {p.avatar}
-                                </div>
-                              ) : null;
-                           })}
+
+            {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
+            {teams.length > 0 && (tournamentSetup.status === 'active' || (displayedRound && pairings[displayedRound.id]?.length > 0)) && (
+            <div className="space-y-2">
+              <div className="flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                   <Users size={18} className="text-accent-foreground" />
+                   <h2 className="text-lg font-serif font-semibold">Team Standings</h2>
+                </div>
+              </div>
+              <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
+                <CardContent className="p-0 divide-y divide-border">
+                  {sortedTeams.map((team, index) => {
+                    const pointsBehind = leaderPoints - team.points;
+                    return (
+                      <div key={team.id} className="flex items-center justify-between p-3">
+                        <div className="flex items-center gap-3">
+                          <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
+                          <div>
+                            <span className="text-sm font-bold text-foreground block">{team.name}</span>
+                            <div className="flex -space-x-1 mt-1">
+                               {team.playerIds.map(pid => {
+                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                  return p ? (
+                                    <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
+                                       {p.avatar}
+                                    </div>
+                                  ) : null;
+                               })}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1 text-sm">
+                          <span className="font-bold text-foreground">{team.points}</span>
+                          <span className="text-muted-foreground text-xs w-8 text-right">
+                             {index === 0 ? 'pts' : `(-${pointsBehind})`}
+                          </span>
                         </div>
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1 text-sm">
-                      <span className="font-bold text-foreground">{team.points}</span>
-                      <span className="text-muted-foreground text-xs w-8 text-right">
-                         {index === 0 ? 'pts' : `(-${pointsBehind})`}
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </CardContent>
-          </Card>
-          <p className="text-[10px] text-muted-foreground text-right px-2">
-            Points: Match Wins (1pt/win, 0.5pts/tie)
-          </p>
-        </div>
-        )}
-
-        {/* Games Summary Box */}
-        <div className="space-y-4">
-             <Card className="overflow-hidden">
-                <CardContent className="p-0">
-                    <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                        <div className="flex items-center gap-2">
-                            <Trophy size={24} className="text-accent" />
-                            <h2 className="text-lg font-bold text-primary-foreground">Games Summary</h2>
-                        </div>
-                    </div>
-                    
-                    <div className="space-y-4 p-6">
-                        {/* Game Types */}
-                        <div>
-                            <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
-                                <Calendar size={14} /> Game Types
-                            </h3>
-                            <div className="grid gap-2">
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">2v2 Matches</span>
-                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    1 point available for each pairing. The pair with the lowest combined score wins a point for their team.
-                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
-                                </p>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">Two Ball</span>
-                                    <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    Best score of the pair counts against the best score of the opposing pair.
-                                    <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
-                                </p>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">Captains Choice</span>
-                                    <span className="text-[10px] bg-orange-500/10 text-orange-600 px-1.5 py-0.5 rounded-full font-bold">Scramble</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    4-player Scramble. All players tee off, pick best shot, play from there.
-                                    <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
-                                </p>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
-                                <div className="flex justify-between items-baseline mb-1">
-                                    <span className="text-sm font-bold">Stroke Play</span>
-                                    <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
-                                </div>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    Standard individual play. Every shot counts.
-                                    <br/><span className="font-medium text-foreground">No Team Points Awarded</span>
-                                </p>
-                                </div>
-                            </div>
-                        </div>
-        
-                        {/* Mini Games */}
-                        <div>
-                            <h3 className="text-sm font-bold text-accent-foreground mb-2 flex items-center gap-1">
-                                <Target size={14} /> Mini Games Breakdown
-                            </h3>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
-                                <span className="text-xs font-bold text-foreground">Longest Drive</span>
-                                <div className="flex justify-between items-end mt-1">
-                                    <span className="text-[10px] text-muted-foreground">Par 5s Only</span>
-                                    <span className="text-sm font-bold text-green-600">+1.0</span>
-                                </div>
-                                </div>
-                                <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
-                                <span className="text-xs font-bold text-foreground">Closest to Pin</span>
-                                <div className="flex justify-between items-end mt-1">
-                                    <span className="text-[10px] text-muted-foreground">Par 3s Only</span>
-                                    <span className="text-sm font-bold text-green-600">+3.0</span>
-                                </div>
-                                </div>
-                                <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
-                                <div className="flex justify-between items-start">
-                                    <span className="text-xs font-bold text-red-900">Lost Ball</span>
-                                    <span className="text-sm font-bold text-red-600">-0.25</span>
-                                </div>
-                                <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball</span>
-                                </div>
-                                <div className="bg-green-50 p-2 rounded-md border border-green-100 flex flex-col justify-between">
-                                <div className="flex justify-between items-start">
-                                    <span className="text-xs font-bold text-green-900">Betting</span>
-                                    <span className="text-sm font-bold text-green-600">Custom</span>
-                                </div>
-                                <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+                    );
+                  })}
                 </CardContent>
-             </Card>
-        </div>
-        </div>
+              </Card>
+              <p className="text-[10px] text-muted-foreground text-right px-2">
+                Points: Match Wins (1pt/win, 0.5pts/tie)
+              </p>
+            </div>
+            )}
 
-      </div>
-    </Layout>
+            {/* Games Summary Box */}
+            <div className="space-y-4">
+                 <Card className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
+                            <div className="flex items-center gap-2">
+                                <Trophy size={24} className="text-accent" />
+                                <h2 className="text-lg font-bold text-primary-foreground">Games Summary</h2>
+                            </div>
+                        </div>
+                        
+                        <div className="space-y-4 p-6">
+                            {/* Game Types */}
+                            <div>
+                                <h3 className="text-sm font-bold text-primary mb-2 flex items-center gap-1">
+                                    <Calendar size={14} /> Game Types
+                                </h3>
+                                <div className="grid gap-2">
+                                    <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                    <div className="flex justify-between items-baseline mb-1">
+                                        <span className="text-sm font-bold">2v2 Matches</span>
+                                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        1 point available for each pairing. The pair with the lowest combined score wins a point for their team.
+                                        <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                                    </p>
+                                    </div>
+                                    <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                    <div className="flex justify-between items-baseline mb-1">
+                                        <span className="text-sm font-bold">Two Ball</span>
+                                        <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">Points</span>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        Best score of the pair counts against the best score of the opposing pair.
+                                        <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                                    </p>
+                                    </div>
+                                    <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                    <div className="flex justify-between items-baseline mb-1">
+                                        <span className="text-sm font-bold">Captains Choice</span>
+                                        <span className="text-[10px] bg-orange-500/10 text-orange-600 px-1.5 py-0.5 rounded-full font-bold">Scramble</span>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        4-player Scramble. All players tee off, pick best shot, play from there.
+                                        <br/><span className="font-medium text-foreground">Win: 1pt (Lowest Team Score) | Tie: 0.5pts</span>
+                                    </p>
+                                    </div>
+                                    <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                                    <div className="flex justify-between items-baseline mb-1">
+                                        <span className="text-sm font-bold">Stroke Play</span>
+                                        <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
+                                    </div>
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        Standard individual play. Every shot counts.
+                                        <br/><span className="font-medium text-foreground">No Team Points Awarded</span>
+                                    </p>
+                                    </div>
+                                </div>
+                            </div>
+            
+                            {/* Mini Games */}
+                            <div>
+                                <h3 className="text-sm font-bold text-accent-foreground mb-2 flex items-center gap-1">
+                                    <Target size={14} /> Mini Games Breakdown
+                                </h3>
+                                <div className="grid grid-cols-2 gap-2">
+                                    <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                                    <span className="text-xs font-bold text-foreground">Longest Drive</span>
+                                    <div className="flex justify-between items-end mt-1">
+                                        <span className="text-[10px] text-muted-foreground">Par 5s Only</span>
+                                        <span className="text-sm font-bold text-green-600">+1.0</span>
+                                    </div>
+                                    </div>
+                                    <div className="bg-secondary/30 p-2 rounded-md border border-border/50 flex flex-col justify-between">
+                                    <span className="text-xs font-bold text-foreground">Closest to Pin</span>
+                                    <div className="flex justify-between items-end mt-1">
+                                        <span className="text-[10px] text-muted-foreground">Par 3s Only</span>
+                                        <span className="text-sm font-bold text-green-600">+3.0</span>
+                                    </div>
+                                    </div>
+                                    <div className="bg-red-50 p-2 rounded-md border border-red-100 flex flex-col justify-between">
+                                    <div className="flex justify-between items-start">
+                                        <span className="text-xs font-bold text-red-900">Lost Ball</span>
+                                        <span className="text-sm font-bold text-red-600">-0.25</span>
+                                    </div>
+                                    <span className="text-[10px] text-red-700/70 mt-0.5">Penalty per ball</span>
+                                    </div>
+                                    <div className="bg-green-50 p-2 rounded-md border border-green-100 flex flex-col justify-between">
+                                    <div className="flex justify-between items-start">
+                                        <span className="text-xs font-bold text-green-900">Betting</span>
+                                        <span className="text-sm font-bold text-green-600">Custom</span>
+                                    </div>
+                                    <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </CardContent>
+                 </Card>
+            </div>
+            </div>
+
+          </div>
+      </Layout>
   );
 }
