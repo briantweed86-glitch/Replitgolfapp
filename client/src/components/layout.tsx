@@ -1,7 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'wouter';
 import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag, Banknote } from 'lucide-react';
-import bgPattern from '@assets/generated_images/subtle_topographic_map_pattern.png';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 
@@ -43,7 +42,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <div 
         className="fixed inset-0 opacity-5 pointer-events-none z-0"
         style={{ 
-          backgroundImage: `url(${bgPattern})`,
+          backgroundImage: `url(/subtle_topographic_map_pattern.png)`,
           backgroundSize: '400px',
           backgroundRepeat: 'repeat'
         }}
