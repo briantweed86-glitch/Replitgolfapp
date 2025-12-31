@@ -985,7 +985,7 @@ export default function Scorecard() {
                            </div>
                         </div>
                         {/* Expanded Drive/Pin Distance Input */}
-                        {isRoundStarted && (
+                        {(isRoundStarted || isTournamentActive) && (
                         <div className="bg-white p-3 space-y-3">
                              {/* Longest Drive Input for Par 5s */}
                              {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
@@ -1001,7 +1001,7 @@ export default function Scorecard() {
                                             min={200}
                                             max={350}
                                             unit="yds"
-                                            disabled={!canEdit}
+                                            disabled={!canEdit || !isRoundStarted}
                                         />
                                     </div>
                                 </div>
@@ -1021,7 +1021,7 @@ export default function Scorecard() {
                                             min={1}
                                             max={50}
                                             unit="ft"
-                                            disabled={!canEdit}
+                                            disabled={!canEdit || !isRoundStarted}
                                         />
                                     </div>
                                 </div>
@@ -1048,7 +1048,7 @@ export default function Scorecard() {
                                             value={greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "yes" : "no"}
                                             onValueChange={(val) => handleGreenInRegulationChange(player.id, val === "yes")}
                                             className="flex gap-2"
-                                            disabled={!canEdit}
+                                            disabled={!canEdit || !isRoundStarted}
                                         >
                                             <div className="flex items-center space-x-1">
                                                 <RadioGroupItem value="yes" id={`gir-yes-${player.id}`} className="h-4 w-4" />
@@ -1077,7 +1077,7 @@ export default function Scorecard() {
                                         min={0}
                                         max={12}
                                         unit="balls"
-                                        disabled={!canEdit}
+                                        disabled={!canEdit || !isRoundStarted}
                                     />
                                 </div>
                              </div>
