@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle, Settings } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -1024,8 +1024,15 @@ export default function Dashboard() {
                                 <Trophy size={20} className="text-yellow-300 fill-yellow-300" />
                                 <h2 className="font-bold text-lg">Active Tournament</h2>
                            </div>
-                           <div className="text-primary-foreground/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-primary-foreground/10">
-                                {tournamentSetup.eventName || 'Championship'}
+                           <div className="flex items-center gap-2">
+                               <div className="text-primary-foreground/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-primary-foreground/10">
+                                    {tournamentSetup.eventName || 'Championship'}
+                               </div>
+                               <Link href="/play/tournament-rounds">
+                                   <Button size="icon" variant="ghost" className="h-8 w-8 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10">
+                                       <Settings size={18} />
+                                   </Button>
+                               </Link>
                            </div>
                        </div>
                    </div>
@@ -1150,7 +1157,46 @@ export default function Dashboard() {
                 )}
               </div>
               
-              {/* Conditionally Show Active Game Box */}
+              {/* Start Round Logic for Active Tournament */}
+              {tournamentSetup.status === 'active' && displayedRound && roundStatus[displayedRound.id] !== 'active' && roundStatus[displayedRound.id] !== 'completed' && (
+                  <Card className="overflow-hidden border-border shadow-sm mb-4">
+                      <CardContent className="p-0">
+                          <div className="bg-primary/5 p-6 flex flex-col items-center justify-center text-center space-y-4">
+                              <div className="h-16 w-16 bg-primary/10 rounded-full flex items-center justify-center mb-2">
+                                  <Trophy size={32} className="text-primary" />
+                              </div>
+                              <div>
+                                  <h2 className="text-xl font-bold text-foreground">Ready to Start?</h2>
+                                  <p className="text-sm text-muted-foreground mt-1 max-w-[250px] mx-auto">
+                                      {displayedRound.name} is set up. Click below to enable scoring.
+                                  </p>
+                              </div>
+                              <Button 
+                                  size="lg" 
+                                  className="w-full max-w-xs font-bold gap-2 text-lg shadow-lg hover:shadow-xl transition-all hover:scale-105"
+                                  onClick={() => {
+                                      startRound(displayedRound!.id);
+                                      // Invitations
+                                      const allPlayers = teams.flatMap(t => t.playerIds);
+                                      const uniquePlayers = Array.from(new Set(allPlayers));
+                                      uniquePlayers.forEach(pid => {
+                                           if (pid !== currentUser.id) {
+                                                // invitePlayer(displayedRound!.id, pid); // Already managed by setup?
+                                           } else {
+                                                // respondToInvitation(displayedRound!.id, pid, 'accepted');
+                                           }
+                                      });
+                                  }}
+                              >
+                                  <Play size={20} className="fill-current" />
+                                  Start {displayedRound.name}
+                              </Button>
+                          </div>
+                      </CardContent>
+                  </Card>
+              )}
+              
+              {/* Conditionally Show Active Game Box (Only if active) */}
               {displayedRound && roundStatus[displayedRound.id] === 'active' && (
                   <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
                     <CardContent className="p-0">

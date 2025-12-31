@@ -780,10 +780,10 @@ export default function TournamentRounds() {
                             updateRoundGameType(firstRoundId, firstRoundGameType);
                         }
 
-                        // Mark first round as active
-                        startRound(firstRoundId);
+                        // DO NOT start the round yet. The user must explicitly start it from dashboard.
+                        // startRound(firstRoundId);
 
-                        // Invite all players in teams
+                        // Invite all players in teams (can invite, but they won't see active scoring yet)
                         const allPlayers = teams.flatMap(t => t.playerIds);
                         // Filter out duplicates
                         const uniquePlayers = Array.from(new Set(allPlayers));
@@ -797,12 +797,12 @@ export default function TournamentRounds() {
                              }
                         });
 
-                        // Redirect to scorecard
-                        setLocation('/scorecard');
+                        // Redirect to Home
+                        setLocation('/');
                     }}
                 >
                     <Trophy size={18} />
-                    Start Tournament
+                    Create Tournament
                 </Button>
             )}
 
