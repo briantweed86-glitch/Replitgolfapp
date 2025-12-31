@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle } from 'lucide-react';
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -29,7 +29,7 @@ import {
 
 export default function Dashboard() {
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -116,6 +116,20 @@ export default function Dashboard() {
           headerTitle = "Game Completed";
       }
   }
+
+  const handleStartNextRound = (nextRoundIdx: number) => {
+      // 1. Finish current round
+      // Assuming previous round is nextRoundIdx - 1 (0-based) -> so roundId r{nextRoundIdx}
+      const currentRoundId = `r${nextRoundIdx}`;
+      finishRound(currentRoundId);
+      
+      // 2. Start next round
+      const nextRoundId = `r${nextRoundIdx + 1}`;
+      startRound(nextRoundId);
+      setActiveRoundId(nextRoundId);
+      
+      // Force refresh/update if needed
+  };
   
   // Calculate active game scores
   const calculateActiveRoundTeamScore = (team: typeof teams[0]) => {
@@ -1000,6 +1014,110 @@ export default function Dashboard() {
           </Card>
         </div>
 
+        {/* Active Tournament Box */}
+        {tournamentSetup.status === 'active' && (
+           <div className="space-y-2 mb-6">
+               {/* Header */}
+               <div className="bg-green-600 rounded-t-xl p-4 shadow-sm">
+                   <div className="flex justify-between items-center">
+                       <div className="flex items-center gap-2 text-white">
+                            <Trophy size={20} className="text-yellow-300 fill-yellow-300" />
+                            <h2 className="font-bold text-lg">Active Tournament</h2>
+                       </div>
+                       <div className="text-white/90 text-sm font-medium bg-white/10 px-3 py-1 rounded-full backdrop-blur-sm">
+                            {tournamentSetup.eventName || 'Championship'}
+                       </div>
+                   </div>
+               </div>
+
+               {/* Content Box */}
+               <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-green-600/20">
+                   <CardContent className="p-0 divide-y divide-border">
+                       {/* Loop through rounds */}
+                       {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
+                           const roundNum = idx + 1;
+                           const rId = `r${roundNum}`; 
+                           const status = roundStatus[rId];
+                           const isActive = status === 'active';
+                           const isCompleted = status === 'completed';
+
+                           // Check if scores are entered for all players (hole 18 check as proxy)
+                           const isScoresComplete = MOCK_PLAYERS.every(p => {
+                               // In a real app we'd filter for tournament participants only
+                               return scores[`${rId}-${p.id}-18`] !== undefined;
+                           });
+
+                           return (
+                               <div key={rId} className={cn(
+                                   "p-4 flex flex-col gap-3 transition-colors",
+                                   isActive ? "bg-green-50/50" : ""
+                               )}>
+                                   <div className="flex justify-between items-center">
+                                       <div className="flex items-center gap-3">
+                                            <div className={cn(
+                                                "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
+                                                isActive ? "bg-green-600 text-white" : 
+                                                isCompleted ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
+                                            )}>
+                                                {roundNum}
+                                            </div>
+                                            <div>
+                                                <div className="font-bold text-sm">Round {roundNum}</div>
+                                                <div className="text-xs text-muted-foreground">
+                                                    {tournamentSetup.roundConfigs[idx] || 'Stroke Play'}
+                                                </div>
+                                            </div>
+                                       </div>
+                                       
+                                       <div className="text-sm font-medium">
+                                           {isActive && !isScoresComplete && (
+                                               <span className="text-amber-600 flex items-center gap-1.5 animate-pulse">
+                                                   <Loader2 size={14} className="animate-spin" />
+                                                   Scoring in progress
+                                               </span>
+                                           )}
+                                           {isActive && isScoresComplete && (
+                                               <span className="text-green-600 font-bold flex items-center gap-1.5">
+                                                   <CheckCircle size={14} className="fill-green-100" />
+                                                   Scoring Complete
+                                               </span>
+                                           )}
+                                           {isCompleted && (
+                                               <span className="text-muted-foreground flex items-center gap-1.5">
+                                                   <CheckCircle size={14} />
+                                                   Finished
+                                               </span>
+                                           )}
+                                           {!isActive && !isCompleted && (
+                                               <span className="text-muted-foreground opacity-50">Pending</span>
+                                           )}
+                                       </div>
+                                   </div>
+
+                                   {/* Start Next Round Button */}
+                                   {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && (
+                                       <div className="pt-2 animate-in fade-in slide-in-from-top-1">
+                                            <Button 
+                                                className="w-full bg-green-600 hover:bg-green-700 text-white shadow-md transition-all hover:scale-[1.01]"
+                                                size="lg"
+                                                onClick={() => handleStartNextRound(roundNum)}
+                                            >
+                                                Start Round {roundNum + 1}
+                                                <ChevronRight size={16} className="ml-1" />
+                                            </Button>
+                                            <p className="text-[10px] text-center text-muted-foreground mt-2">
+                                                Clicking this will finish Round {roundNum} and activate scorecards for Round {roundNum + 1}
+                                            </p>
+                                       </div>
+                                   )}
+                               </div>
+                           );
+                       })}
+                   </CardContent>
+               </Card>
+           </div>
+        )}
+
         {/* Active Game Preview - Moved to Top */}
         <div className="space-y-2">
           <div className="flex justify-between items-center">
@@ -1014,9 +1132,8 @@ export default function Dashboard() {
             )}
 
             {displayedRound && (headerTitle === "Active Game" || (headerTitle === "Next Game" && tournamentSetup.status === 'active')) && (
-                <Link href="/games">
-                <a className="text-xs text-primary font-medium hover:underline">Manage</a>
-                </Link>
+                /* Manage Button Removed */
+                null
             )}
           </div>
           
