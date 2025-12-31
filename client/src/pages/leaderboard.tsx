@@ -352,12 +352,50 @@ export default function Leaderboard() {
   // Calculate scores only if we have active round or tournament
   const roundsToCalc = isTournamentMode ? rounds : (activeRoundId ? [rounds.find(r => r.id === activeRoundId)].filter(Boolean) as typeof rounds : []);
 
-  roundsToCalc.forEach(round => {
+  roundsToCalc.forEach((round, idx) => {
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
 
+      // Helper to resolve settings (Local vs Tournament)
+      const getSettings = (gameId: string) => {
+          // 1. Try local state (Standard Play / Scorecard Override)
+          const local = miniGameSettings[round.id]?.games[gameId];
+          if (local?.enabled) return local;
+
+          // 2. Try tournament setup
+          if (isTournamentMode) {
+              // Find index of this round in the tournament rounds list
+              const rIndex = rounds.findIndex(r => r.id === round.id);
+              if (rIndex === -1) return null;
+
+              const key = `${rIndex}-${gameId}`;
+              
+              // Check specific activation first
+              const specificActive = tournamentSetup.activeMiniGames?.[key];
+              
+              // Check global activation for round (if specific not set)
+              const globalActive = tournamentSetup.miniGameConfigs?.[rIndex]; 
+
+              // If specific is explicitly false, it's disabled.
+              // If specific is true, enabled.
+              // If specific is undefined, fall back to globalActive.
+              const isEnabled = specificActive === true || (specificActive === undefined && globalActive === true);
+
+              if (isEnabled) {
+                  // Get participants
+                  const participants = tournamentSetup.selectedParticipants?.[key];
+                  
+                  return {
+                      enabled: true,
+                      participants: participants && participants.length > 0 ? participants : undefined
+                  };
+              }
+          }
+          return null;
+      };
+
       // Longest Drive
-      const ldSettings = miniGameSettings[round.id]?.games['longest-drive'];
+      const ldSettings = getSettings('longest-drive');
       if (ldSettings?.enabled) {
           addParticipants(ldSettings.participants);
           const participants = ldSettings.participants;
@@ -381,7 +419,7 @@ export default function Leaderboard() {
       }
 
       // Closest Pin
-      const cpSettings = miniGameSettings[round.id]?.games['closest-pin'];
+      const cpSettings = getSettings('closest-pin');
       if (cpSettings?.enabled) {
           addParticipants(cpSettings.participants);
           const participants = cpSettings.participants;
@@ -411,7 +449,7 @@ export default function Leaderboard() {
       }
 
       // Lost Balls
-      const lbSettings = miniGameSettings[round.id]?.games['lost-balls'];
+      const lbSettings = getSettings('lost-balls');
       if (lbSettings?.enabled) {
           addParticipants(lbSettings.participants);
           const participants = lbSettings.participants;
