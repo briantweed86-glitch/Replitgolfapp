@@ -541,8 +541,8 @@ export function ProfileView() {
       });
       
       toast({
-          title: "Squad Updated",
-          description: `${MOCK_PLAYERS.find(p => p.id === playerId)?.name} added to your squad.`,
+          title: "Friends Updated",
+          description: `${MOCK_PLAYERS.find(p => p.id === playerId)?.name} added to your friends.`,
       });
       setInviteDialogOpen(false);
       setSearchQuery('');
@@ -558,8 +558,8 @@ export function ProfileView() {
       });
       
       toast({
-          title: "Squad Updated",
-          description: "Player removed from your squad.",
+          title: "Friends Updated",
+          description: "Player removed from your friends.",
       });
   };
 
@@ -722,7 +722,7 @@ export function ProfileView() {
             <div className="flex items-center justify-between mb-4">
                 <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
                     <Users className="text-primary" size={24} />
-                    My Squad
+                    Friends
                 </h2>
                 <Dialog open={inviteDialogOpen} onOpenChange={setInviteDialogOpen}>
                     <DialogTrigger asChild>
@@ -732,9 +732,9 @@ export function ProfileView() {
                     </DialogTrigger>
                     <DialogContent className="sm:max-w-md bg-card border-border">
                         <DialogHeader>
-                            <DialogTitle>Add to Squad</DialogTitle>
+                            <DialogTitle>Add to Friends</DialogTitle>
                             <DialogDescription>
-                                Search for players to invite to your squad.
+                                Search for players to invite to your friends list.
                             </DialogDescription>
                         </DialogHeader>
                         <div className="py-4">

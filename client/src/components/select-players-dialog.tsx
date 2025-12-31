@@ -102,7 +102,7 @@ export function SelectPlayersContent({
                 {squadPlayers.length > 0 && !searchQuery && (
                     <div className="space-y-2">
                         <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                            <Users size={12} /> My Squad
+                            <Users size={12} /> Friends
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                             {squadPlayers.map(p => (

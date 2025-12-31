@@ -572,7 +572,7 @@ export default function TournamentSetup() {
                   {mySquadPlayers.length > 0 && !playerSearchQuery && (
                       <div className="space-y-3">
                           <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                              <Users size={14} /> My Squad
+                              <Users size={14} /> Friends
                           </h4>
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                               {mySquadPlayers.map(p => {
