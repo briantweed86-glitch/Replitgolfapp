@@ -529,6 +529,7 @@ export default function Leaderboard() {
         let scoreToPar = 0;
         let birdies = 0;
         let pars = 0;
+        let holesCompleted = 0;
 
         // Iterate all rounds or active rounds
         const roundsToUse = isTournamentMode ? rounds : (activeRoundId ? [rounds.find(r => r.id === activeRoundId)].filter(Boolean) as typeof rounds : []);
@@ -545,6 +546,7 @@ export default function Leaderboard() {
                     
                     if (score < h.par) birdies++;
                     else if (score === h.par) pars++;
+                    holesCompleted++;
                 }
             });
         });
@@ -554,7 +556,8 @@ export default function Leaderboard() {
             totalStrokes,
             scoreToPar,
             birdies,
-            pars
+            pars,
+            holesCompleted
         };
     }).sort((a, b) => {
         // 1. Total Strokes
@@ -729,8 +732,9 @@ export default function Leaderboard() {
           <TabsContent value="overall" className="mt-0 space-y-3">
             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
               <div className="col-span-1 text-center">Rank</div>
-              <div className="col-span-7">Player</div>
-              <div className="col-span-2 text-center">Thru</div>
+              <div className="col-span-6">Player</div>
+              <div className="col-span-1 text-center">Thru</div>
+              <div className="col-span-2 text-center">Total</div>
               <div className="col-span-2 text-right">To Par</div>
             </div>
 
@@ -748,7 +752,7 @@ export default function Leaderboard() {
                     <div className="col-span-1 text-center font-bold text-muted-foreground">
                       {index + 1}
                     </div>
-                    <div className="col-span-7 flex items-center gap-3">
+                    <div className="col-span-6 flex items-center gap-3">
                       <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white">
                         {player.avatar}
                       </div>
@@ -765,6 +769,9 @@ export default function Leaderboard() {
                           <span className="text-blue-600 font-medium">{player.pars} Pars</span>
                         </div>
                       </div>
+                    </div>
+                    <div className="col-span-1 text-center font-medium text-foreground">
+                      {player.holesCompleted > 0 ? player.holesCompleted : '-'}
                     </div>
                     <div className="col-span-2 text-center font-medium text-foreground">
                       {player.totalStrokes > 0 ? player.totalStrokes : '-'}

@@ -180,7 +180,16 @@ export default function TournamentSetup() {
   } = useData();
   
   // Wizard Step State
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2 | 3>(() => {
+    // Check URL search params for step
+    if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const stepParam = params.get('step');
+        if (stepParam === '2') return 2;
+        if (stepParam === '3') return 3;
+    }
+    return 1;
+  });
 
   // Search State for Step 2
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');

@@ -404,7 +404,7 @@ export default function TournamentRounds() {
     <Layout>
       <div className="p-6 pb-32">
         <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => window.history.back()}>
+            <Button variant="ghost" size="icon" onClick={() => setLocation('/play/tournament-setup?step=3')}>
                 <ArrowLeft size={24} />
             </Button>
             <h1 className="text-2xl font-bold">Tournament Setup</h1>
