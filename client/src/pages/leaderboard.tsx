@@ -4,7 +4,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info, ChevronRight, FileSpreadsheet } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
@@ -12,6 +12,13 @@ import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { GamesSummaryContent } from '@/components/games-summary-content';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 // Import MatchupWizard to reuse
 import { MatchupWizard } from '@/components/matchup-wizard';
@@ -260,6 +267,19 @@ export default function Leaderboard() {
   } = useData();
 
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
+  const [selectedPlayerRound, setSelectedPlayerRound] = useState<Record<string, string | null>>({});
+
+  // Matchups Tab State
+  const [matchupsRoundId, setMatchupsRoundId] = useState<string>('');
+
+  // Initialize matchups round selection
+  useEffect(() => {
+    if (!matchupsRoundId && activeRoundId) {
+        setMatchupsRoundId(activeRoundId);
+    } else if (!matchupsRoundId && rounds.length > 0) {
+        setMatchupsRoundId(rounds[0].id);
+    }
+  }, [activeRoundId, rounds, matchupsRoundId]);
 
   const togglePlayer = (id: string, e?: React.MouseEvent) => {
       e?.stopPropagation();
@@ -274,14 +294,11 @@ export default function Leaderboard() {
       });
   };
 
-  const expandPlayer = (id: string) => {
-      setExpandedPlayerIds(prev => {
-          const newSet = new Set(prev);
-          if (!newSet.has(id)) {
-              newSet.add(id);
-          }
-          return newSet;
-      });
+  const togglePlayerRound = (playerId: string, roundId: string) => {
+      setSelectedPlayerRound(prev => ({
+          ...prev,
+          [playerId]: prev[playerId] === roundId ? null : roundId
+      }));
   };
 
   const [activeTab, setActiveTab] = useState("overall");
@@ -493,135 +510,97 @@ export default function Leaderboard() {
   if (!isTournamentMode && !isRoundActive) {
       return (
         <Layout>
-            <div className="p-6 pt-8 pb-24 flex flex-col items-center justify-center min-h-[80vh] text-center space-y-6">
-                <div className="bg-secondary/30 p-6 rounded-full">
-                    <Trophy size={48} className="text-muted-foreground opacity-50" />
-                </div>
-                <div className="space-y-2 max-w-xs mx-auto">
-                    <h1 className="text-2xl font-serif font-bold text-foreground">No Active Event</h1>
-                    <p className="text-muted-foreground text-sm">
-                        There is currently no active round or tournament in progress. Start a game to see the leaderboard.
-                    </p>
-                </div>
-                
-                <Link href="/play">
-                    <Button size="lg" className="gap-2 font-bold shadow-lg hover:shadow-xl transition-all">
-                        <PlayCircle size={20} />
-                        Start a Round or Tournament
-                    </Button>
-                </Link>
-            </div>
+          <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
+             <Trophy size={48} className="text-muted-foreground/30 mb-4" />
+             <h2 className="text-xl font-bold mb-2">No Active Leaderboard</h2>
+             <p className="text-muted-foreground mb-6 max-w-md">Start a round or create a tournament to see the leaderboard.</p>
+             <Link href="/">
+                <Button>Go to Home</Button>
+             </Link>
+          </div>
         </Layout>
       );
   }
 
-  const currentT1Prob = winProbData[winProbData.length - 1]?.t1 || 50;
-  const currentT2Prob = winProbData[winProbData.length - 1]?.t2 || 50;
+  // Calculate sorted rankings with stats
+  const sortedPlayers = useMemo(() => {
+    return activePlayers.map(player => {
+        let totalStrokes = 0;
+        let scoreToPar = 0;
+        let birdies = 0;
+        let pars = 0;
 
-  // --- Helper to calculate total score and score to par ---
-  const getPlayerStats = (playerId: string) => {
-    let totalStrokes = 0;
-    let currentTotalPar = 0;
-    let pars = 0;
-    let birdies = 0;
+        // Iterate all rounds or active rounds
+        const roundsToUse = isTournamentMode ? rounds : (activeRoundId ? [rounds.find(r => r.id === activeRoundId)].filter(Boolean) as typeof rounds : []);
 
-    const roundsToCount = isTournamentMode 
-        ? rounds.filter(r => r.gameType !== 'Captains Choice') 
-        : rounds.filter(r => r.id === activeRoundId);
+        roundsToUse.forEach(round => {
+            const course = MOCK_COURSES.find(c => c.id === round.courseId);
+            if (!course) return;
 
-    roundsToCount.forEach(round => {
-        const course = MOCK_COURSES.find(c => c.id === round.courseId);
-        if (!course) return;
-
-        course.holes.forEach(hole => {
-            const scoreKey = `${round.id}-${playerId}-${hole.number}`;
-            const score = scores[scoreKey];
-            
-            if (score !== undefined) {
-                totalStrokes += score;
-                currentTotalPar += hole.par;
-                
-                if (score === hole.par) pars++;
-                if (score < hole.par) birdies++;
-            }
+            course.holes.forEach(h => {
+                const score = scores[`${round.id}-${player.id}-${h.number}`];
+                if (score) {
+                    totalStrokes += score;
+                    scoreToPar += (score - h.par);
+                    
+                    if (score < h.par) birdies++;
+                    else if (score === h.par) pars++;
+                }
+            });
         });
-    });
 
-    const scoreToPar = totalStrokes - currentTotalPar;
-    return { totalStrokes, scoreToPar, pars, birdies };
-  };
-
-  const sortedPlayers = [...activePlayers].map(player => {
-    const stats = getPlayerStats(player.id);
-    return { ...player, ...stats };
-  }).sort((a, b) => a.scoreToPar - b.scoreToPar);
-
-  // --- Team Leaderboard Logic (Tournament Mode Only?) ---
-  const calculateTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
-    const course = MOCK_COURSES.find(c => c.id === round.courseId);
-    if (!course) return 0;
-    
-    let totalScore = 0;
-    
-    for (let i = 1; i <= 18; i++) {
-        const hole = course.holes.find(h => h.number === i);
-        const par = hole ? hole.par : 4;
-        
-        const p1Key = `${round.id}-${team.playerIds[0]}-${i}`;
-        const p2Key = `${round.id}-${team.playerIds[1]}-${i}`;
-
-        const p1Score = scores[p1Key] || par;
-        const p2Score = scores[p2Key] || par;
-
-        if (round.gameType === '2v2') {
-            totalScore += (p1Score + p2Score);
-        } else if (round.gameType === 'Captains Choice') {
-            totalScore += Math.min(p1Score, p2Score);
-        } else if (round.gameType === 'Two Ball') {
-             totalScore += Math.min(p1Score, p2Score);
-        } else if (round.gameType === 'Stroke Play') {
-             return 0; 
-        } else {
-             totalScore += (p1Score + p2Score);
+        return {
+            ...player,
+            totalStrokes,
+            scoreToPar,
+            birdies,
+            pars
+        };
+    }).sort((a, b) => {
+        // 1. Total Strokes
+        if (a.totalStrokes !== b.totalStrokes) {
+            // If strokes are 0 (not started), push to bottom
+            if (a.totalStrokes === 0) return 1;
+            if (b.totalStrokes === 0) return -1;
+            return a.totalStrokes - b.totalStrokes;
         }
-    }
-    return totalScore;
-  };
+        // 2. Score to Par (same as total strokes really)
+        return a.scoreToPar - b.scoreToPar;
+    });
+  }, [activePlayers, scores, rounds, isTournamentMode, activeRoundId]);
 
-  const teamPoints = teams.map(team => ({ ...team, points: 0 }));
-  if (isTournamentMode) {
-      rounds.forEach(round => {
-          const roundResults = teams.map(team => ({
-              id: team.id,
-              score: calculateTeamRoundScore(team, round)
-          })).sort((a, b) => a.score - b.score);
+  // Derived current probabilities
+  const currentT1Prob = winProbData.length > 0 ? winProbData[winProbData.length - 1].t1 : 50;
+  const currentT2Prob = winProbData.length > 0 ? winProbData[winProbData.length - 1].t2 : 50;
 
-          if (roundResults[0]) teamPoints.find(t => t.id === roundResults[0].id)!.points += 7;
-          if (roundResults[1]) teamPoints.find(t => t.id === roundResults[1].id)!.points += 5;
-          if (roundResults[2]) teamPoints.find(t => t.id === roundResults[2].id)!.points += 3;
-          if (roundResults[3]) teamPoints.find(t => t.id === roundResults[3].id)!.points += 1;
-      });
-  }
-  const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
-  const leaderPoints = sortedTeams[0]?.points || 0;
-
-  // --- Active Game Standings (Team) ---
-  const activeRound = rounds.find(r => r.id === activeRoundId);
-  
+  // Calculate Team Standings if in Tournament Mode
   const activeGameStandings = useMemo(() => {
-      if (!isTournamentMode || !activeRound || !teams.length) return [];
+      if (!isTournamentMode) return [];
       
-      const roundPairings = pairings[activeRoundId || ''] || [];
-      
-      // Map teams to their score in this round
       const teamScores = teams.map(team => {
           let score = 0;
           
-          if (activeRound.gameType === 'Stroke Play') {
-              score = 0;
-          } else {
-             // Match Play logic (Points) - Calculate Virtual Points based on CURRENT standing
-             roundPairings.forEach(match => {
+          // Calculate score based on tournament rules (e.g. 1 point per match win)
+          // For now, let's look at completed/active rounds and award points
+          
+          if (isTournamentMode) {
+             // Iterate rounds
+             rounds.forEach(round => {
+                 const roundMatches = pairings[round.id] || [];
+                 // Find match involving this team
+                 const match = roundMatches.find(m => 
+                     m.team1PlayerIds.some((id: string) => team.playerIds.includes(id)) || 
+                     m.team2PlayerIds.some((id: string) => team.playerIds.includes(id))
+                 );
+                 
+                 if (!match) return;
+                 
+                 const activeRound = rounds.find(r => r.id === activeRoundId);
+                 if (!activeRound && round.id !== activeRoundId) {
+                    // For past rounds, we should ideally have stored results. 
+                    // But for mockup, we can recalc if scores persist.
+                 }
+                 
                  const t1Ids = match.team1PlayerIds;
                  const t2Ids = match.team2PlayerIds;
                  
@@ -630,7 +609,7 @@ export default function Leaderboard() {
                  
                  if (!isTeam1 && !isTeam2) return;
                  
-                 const statusData = calculateMatchStatus(match, activeRound, scores);
+                 const statusData = calculateMatchStatus(match, round, scores);
                  
                  if (statusData.status === 't1' && isTeam1) score += 1; 
                  else if (statusData.status === 't2' && isTeam2) score += 1; 
@@ -642,7 +621,7 @@ export default function Leaderboard() {
       });
       
       return teamScores.sort((a, b) => b.score - a.score);
-  }, [teams, activeRound, pairings, activeRoundId, scores, isTournamentMode]);
+  }, [teams, activeRoundId, pairings, scores, isTournamentMode, rounds]);
 
   return (
     <Layout>
@@ -682,7 +661,7 @@ export default function Leaderboard() {
               value="overall" 
               className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium"
             >
-              Overall
+              Individual
             </TabsTrigger>
             
             {(isTournamentMode || hasMatch) && (
@@ -693,16 +672,6 @@ export default function Leaderboard() {
                   Match
                 </TabsTrigger>
             )}
-
-            {isTournamentMode && rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map((round) => (
-              <TabsTrigger 
-                key={round.id} 
-                value={round.id}
-                className="flex-1 min-w-[80px] rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm data-[state=active]:text-primary font-medium whitespace-nowrap"
-              >
-                {round.name}
-              </TabsTrigger>
-            ))}
 
             {showMiniGames && (
                 <TabsTrigger 
@@ -752,26 +721,25 @@ export default function Leaderboard() {
                  ))
              ) : (
                  <div className="text-center py-12 text-muted-foreground">
-                    No mini game activity yet.
+                    No active players found for this event.
                  </div>
              )}
           </TabsContent>
 
-          <TabsContent value="overall" className="space-y-3 mt-0">
+          <TabsContent value="overall" className="mt-0 space-y-3">
             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              <div className="col-span-1 text-center">#</div>
+              <div className="col-span-1 text-center">Rank</div>
               <div className="col-span-7">Player</div>
-              <div className="col-span-2 text-center">Tot</div>
-              <div className="col-span-2 text-right">Par</div>
+              <div className="col-span-2 text-center">Thru</div>
+              <div className="col-span-2 text-right">To Par</div>
             </div>
 
             {sortedPlayers.length > 0 ? (
                 sortedPlayers.map((player, index) => (
                   <div 
                     key={player.id} 
-                    onClick={() => expandPlayer(player.id)}
                     className={`
-                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border cursor-pointer
+                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
                       transform transition-all hover:scale-[1.01] hover:shadow-md
                       ${index === 0 ? 'border-accent border-2' : ''}
                       ${expandedPlayerIds.has(player.id) ? 'bg-secondary/10 ring-1 ring-primary' : ''}
@@ -807,58 +775,101 @@ export default function Leaderboard() {
 
                     {/* Expanded Scorecard View */}
                     {expandedPlayerIds.has(player.id) && (
-                        <div className="col-span-12 mt-2 pt-2 animate-in slide-in-from-top-2 duration-200">
-                             {/* Green Strip: Score & Holes - Replicated from Scorecard Tab */}
-                             <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden rounded-lg">
-                                {/* Score Stat */}
-                                <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
-                                    <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
-                                    <span className="text-xl font-bold text-foreground">
-                                        {player.totalStrokes > 0 ? player.totalStrokes : '-'}
-                                    </span>
-                                </div>
-
-                                {/* Scrollable Holes */}
-                                <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
-                                    <div className="flex gap-2 pr-2">
-                                    {(() => {
-                                        // Get course for active round
-                                        const activeRound = rounds.find(r => r.id === activeRoundId);
-                                        const course = MOCK_COURSES.find(c => c.id === activeRound?.courseId);
+                        <div className="col-span-12 mt-2 pt-2 animate-in slide-in-from-top-2 duration-200 border-t border-border/50">
+                             
+                             {/* Round Selection */}
+                             <div className="mb-2">
+                                <h4 className="text-xs font-bold text-muted-foreground mb-2">Rounds</h4>
+                                <div className="space-y-1">
+                                    {rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map(round => {
+                                        const isSelected = selectedPlayerRound[player.id] === round.id;
                                         
-                                        if (!course) return <div className="text-xs text-muted-foreground">No course data</div>;
+                                        // Calculate score for this round if possible
+                                        const course = MOCK_COURSES.find(c => c.id === round.courseId);
+                                        let roundTotal = 0;
+                                        let roundToPar = 0;
+                                        
+                                        if (course) {
+                                            course.holes.forEach(h => {
+                                                const score = scores[`${round.id}-${player.id}-${h.number}`];
+                                                if (score) {
+                                                    roundTotal += score;
+                                                    roundToPar += (score - h.par);
+                                                }
+                                            });
+                                        }
 
-                                        return course.holes.map((h, idx) => {
-                                            const scoreKey = `${activeRoundId}-${player.id}-${h.number}`;
-                                            const score = scores[scoreKey];
-                                            
-                                            let bgClass = "bg-white";
-                                            let textClass = "text-muted-foreground";
-                                            
-                                            if (score) {
-                                                const diff = score - h.par;
-                                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                                            } else {
-                                                bgClass = "bg-white/60 border-transparent";
-                                            }
-
-                                            return (
+                                        return (
+                                            <div key={round.id}>
                                                 <div 
-                                                    key={h.number} 
                                                     className={`
-                                                        flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all
-                                                        ${bgClass}
+                                                        flex items-center justify-between p-2 rounded cursor-pointer transition-colors
+                                                        ${isSelected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-secondary text-muted-foreground'}
                                                     `}
+                                                    onClick={() => togglePlayerRound(player.id, round.id)}
                                                 >
-                                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                                    <span className={textClass}>{score || '-'}</span>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs">{round.name}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="text-xs font-mono">{roundTotal > 0 ? roundTotal : '-'}</span>
+                                                        {isSelected ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                                                    </div>
                                                 </div>
-                                            );
-                                        });
-                                    })()}
-                                    </div>
+                                                
+                                                {/* Scorecard for selected round */}
+                                                {isSelected && course && (
+                                                    <div className="mt-2 mb-2 animate-in slide-in-from-top-1">
+                                                         {/* Green Strip: Score & Holes */}
+                                                         <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden rounded-lg">
+                                                            {/* Score Stat */}
+                                                            <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
+                                                                <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                                                                <span className="text-xl font-bold text-foreground">
+                                                                    {roundTotal > 0 ? roundTotal : '-'}
+                                                                </span>
+                                                            </div>
+
+                                                            {/* Scrollable Holes */}
+                                                            <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
+                                                                <div className="flex gap-2 pr-2">
+                                                                {course.holes.map((h, idx) => {
+                                                                    const scoreKey = `${round.id}-${player.id}-${h.number}`;
+                                                                    const score = scores[scoreKey];
+                                                                    
+                                                                    let bgClass = "bg-white";
+                                                                    let textClass = "text-muted-foreground";
+                                                                    
+                                                                    if (score) {
+                                                                        const diff = score - h.par;
+                                                                        if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                                                        else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                                                        else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                                                    } else {
+                                                                        bgClass = "bg-white/60 border-transparent";
+                                                                    }
+
+                                                                    return (
+                                                                        <div 
+                                                                            key={h.number} 
+                                                                            className={`
+                                                                                flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all
+                                                                                ${bgClass}
+                                                                            `}
+                                                                        >
+                                                                            <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                                                            <span className={textClass}>{score || '-'}</span>
+                                                                        </div>
+                                                                    );
+                                                                })}
+                                                                </div>
+                                                            </div>
+                                                         </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        );
+                                    })}
                                 </div>
                              </div>
                         </div>
@@ -922,93 +933,151 @@ export default function Leaderboard() {
                   </p>
                 </div>
                 )}
-                {/* New Pairings Box Component - Duplicated from Round Leaderboard */}
-                {activeRoundMatches.length > 0 && (
-                    <div className="mb-6">
-                        <PairingsBox matches={activeRoundMatches} activeRound={rounds.find(r => r.id === activeRoundId)} scores={scores} />
+
+                {/* Matchups Section */}
+                <div className="mb-6">
+                    <div className="flex justify-between items-center px-1 mb-2">
+                        <div className="flex items-center gap-2">
+                            <Users size={18} className="text-accent-foreground" />
+                            <h2 className="text-lg font-serif font-semibold">Matchups</h2>
+                        </div>
+                        <div className="flex items-center gap-2">
+                             {matchupsRoundId && (
+                                <Badge variant="secondary" className="text-xs font-normal hidden sm:inline-flex">
+                                    {rounds.find(r => r.id === matchupsRoundId)?.gameType}
+                                </Badge>
+                             )}
+                             <Select value={matchupsRoundId} onValueChange={setMatchupsRoundId}>
+                                <SelectTrigger className="w-[120px] h-8 text-xs bg-card">
+                                    <SelectValue placeholder="Select Round" />
+                                </SelectTrigger>
+                                <SelectContent align="end">
+                                    {rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map(r => (
+                                        <SelectItem key={r.id} value={r.id} className="text-xs">
+                                            {r.name}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                             </Select>
+                        </div>
                     </div>
-                )}
 
-                {/* Active Match Card - Now using EXACT scoring logic from PairingsBox */}
-                <Card className="overflow-hidden border-border shadow-sm">
-                    <CardContent className="p-0">
-                        <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
-                            <span className="font-bold flex items-center gap-2">
-                                <Users size={18} />
-                                Active Match
-                            </span>
-                            <span className="text-xs opacity-80">
-                                {rounds.find(r => r.id === activeRoundId)?.gameType}
-                            </span>
+                    {/* Pairings Box Component - Filtered by Selected Round */}
+                    {matchupsRoundId && pairings[matchupsRoundId]?.length > 0 ? (
+                        <div className="rounded-xl overflow-hidden shadow-sm border border-border bg-card">
+                             <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
+                                <span className="font-bold flex items-center gap-2 text-sm">
+                                    <FileSpreadsheet size={16} />
+                                    {rounds.find(r => r.id === matchupsRoundId)?.name} Matches
+                                </span>
+                                <span className="text-xs opacity-80 font-mono uppercase">
+                                    {rounds.find(r => r.id === matchupsRoundId)?.gameType}
+                                </span>
+                            </div>
+                             
+                            {/* We reuse the internal logic of PairingsBox but render custom to fit style request if needed, 
+                                but user said "Give it the same style as the active match box below".
+                                Wait, "active match box below" refers to "Match Prediction" box styling?
+                                Or the previous "Active Match" card? 
+                                User said: "Give it the same style as the active match box below".
+                                The "Active Match" box below (lines 933-1007 in old code) is what I am replacing/modifying here essentially.
+                                
+                                Let's render the PairingsBox contents here manually to ensure it matches the style requested.
+                                Actually, the user asked for a "Matchups" header and a dropdown. 
+                                AND "Give it the same style as the active match box below". 
+                                The active match box below (lines 1019 in old code was "Match Prediction"). 
+                                BUT lines 933 was "Active Match".
+                                
+                                I think the user means the box that shows the matches (PairingsBox). 
+                                I will use the PairingsBox component which has the card style.
+                            */}
+                            
+                            <div className="-mt-6"> 
+                                {/* PairingsBox adds its own margin-top, so we negate it or adjust component. 
+                                    Better to inline the pairing list logic here to control header/style completely.
+                                */}
+                                <div className="p-0">
+                                    {/* Using PairingsBox logic directly inside for full control */}
+                                    <div className="space-y-0 divide-y divide-border">
+                                        {pairings[matchupsRoundId].map(match => {
+                                             const round = rounds.find(r => r.id === matchupsRoundId);
+                                             const statusData = calculateMatchStatus(match, round, scores);
+                                             
+                                             // Determine status text
+                                             let statusText = statusData.text;
+                                             if (statusData.status === 't1') {
+                                                 const diff = statusData.diff;
+                                                 statusText = `T1 UP ${diff}`;
+                                             } else if (statusData.status === 't2') {
+                                                 const diff = statusData.diff;
+                                                 statusText = `T2 UP ${diff}`;
+                                             }
+
+                                             return (
+                                                <div key={match.id} className="flex flex-col bg-card">
+                                                     <div className="flex items-stretch min-h-[60px]">
+                                                         {/* Team 1 Side */}
+                                                         <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${statusData.status === 't1' ? 'bg-blue-50/50' : ''}`}>
+                                                              {match.team1PlayerIds.map((pid: string) => {
+                                                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                                  if (!p) return null;
+                                                                  return (
+                                                                      <div key={pid} className="flex items-center justify-end gap-2 mb-1 last:mb-0">
+                                                                          <span className={`text-xs font-bold ${statusData.status === 't1' ? 'text-blue-700' : 'text-foreground'}`}>{p.name}</span>
+                                                                          <Avatar className="h-6 w-6 border border-border">
+                                                                              {p.image ? <AvatarImage src={p.image} /> : null}
+                                                                              <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                          </Avatar>
+                                                                      </div>
+                                                                  );
+                                                              })}
+                                                         </div>
+                                                         
+                                                         {/* Status Center */}
+                                                         <div className="w-[80px] flex items-center justify-center bg-secondary/10 shrink-0">
+                                                             <div className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap border ${
+                                                                 statusData.status === 't1' ? 'bg-blue-100 text-blue-700 border-blue-200' : 
+                                                                 statusData.status === 't2' ? 'bg-red-100 text-red-700 border-red-200' : 
+                                                                 'bg-secondary text-muted-foreground border-border'
+                                                             }`}>
+                                                                 {statusData.status === 'tied' ? 'TIED' : 
+                                                                  statusData.status === 't1' ? `${statusData.diff} UP` : 
+                                                                  `${statusData.diff} UP`}
+                                                             </div>
+                                                         </div>
+
+                                                         {/* Team 2 Side */}
+                                                         <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${statusData.status === 't2' ? 'bg-red-50/50' : ''}`}>
+                                                              {match.team2PlayerIds.map((pid: string) => {
+                                                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                                  if (!p) return null;
+                                                                  return (
+                                                                      <div key={pid} className="flex items-center justify-start gap-2 mb-1 last:mb-0">
+                                                                          <Avatar className="h-6 w-6 border border-border">
+                                                                              {p.image ? <AvatarImage src={p.image} /> : null}
+                                                                              <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                          </Avatar>
+                                                                          <span className={`text-xs font-bold ${statusData.status === 't2' ? 'text-red-700' : 'text-foreground'}`}>{p.name}</span>
+                                                                      </div>
+                                                                  );
+                                                              })}
+                                                         </div>
+                                                     </div>
+                                                </div>
+                                             );
+                                        })}
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div className="divide-y divide-border">
-                             {teams
-                                 .sort((a, b) => {
-                                     // Calculate status to sort
-                                     // NOTE: sorting inside map is inefficient but fine for mockup size
-                                     const activeRound = rounds.find(r => r.id === activeRoundId);
-                                     if (!activeRoundMatches[0]) return 0;
-                                     const { status } = calculateMatchStatus(activeRoundMatches[0], activeRound, scores);
-                                     
-                                     // If T1 (index 0) winning, T1 on top.
-                                     // If T2 (index 1) winning, T2 on top.
-                                     // Sort: -1 puts a first.
-                                     
-                                     // Find sorting logic:
-                                     const aIdx = teams.findIndex(t => t.id === a.id);
-                                     // const bIdx = teams.findIndex(t => t.id === b.id);
-                                     
-                                     // If T1 winning (status 't1'), T1 (idx 0) should be first.
-                                     if (status === 't1') {
-                                         return aIdx === 0 ? -1 : 1;
-                                     }
-                                     // If T2 winning (status 't2'), T2 (idx 1) should be first.
-                                     if (status === 't2') {
-                                         return aIdx === 1 ? -1 : 1;
-                                     }
-                                     // Tie, keep order
-                                     return 0;
-                                 })
-                                 .map((team) => {
-                                    // Use shared logic for display
-                                    const activeRound = rounds.find(r => r.id === activeRoundId);
-                                    const matchStatus = activeRoundMatches[0] ? calculateMatchStatus(activeRoundMatches[0], activeRound, scores) : null;
-                                    const originalIdx = teams.findIndex(t => t.id === team.id);
-                                    
-                                    let statusText = '-';
-                                    if (matchStatus) {
-                                        if (matchStatus.status === 'tied') {
-                                            statusText = 'TIED';
-                                        } else if (matchStatus.status === 't1' && originalIdx === 0) {
-                                            statusText = `${matchStatus.diff} UP`;
-                                        } else if (matchStatus.status === 't2' && originalIdx === 1) {
-                                            statusText = `${matchStatus.diff} UP`;
-                                        }
-                                    }
-
-                                    return (
-                                        <div key={team.id} className="flex justify-between items-center p-3 text-sm bg-card">
-                                           <div className="flex items-center gap-3">
-                                              <div className={`font-mono text-xs font-bold w-4 text-center ${originalIdx === 0 ? 'text-blue-600' : 'text-red-600'}`}>
-                                                {originalIdx === 0 ? 'T1' : 'T2'}
-                                              </div>
-                                              <div>
-                                                 <span className="font-bold text-foreground">{team.name}</span>
-                                              </div>
-                                           </div>
-                                           <div className="font-bold text-foreground">
-                                              {statusText}
-                                           </div>
-                                        </div>
-                                    );
-                                 })}
+                    ) : (
+                        <div className="text-center py-8 border-2 border-dashed border-border rounded-xl text-muted-foreground text-sm">
+                            No matchups found for this round.
                         </div>
-                    </CardContent>
-                </Card>
+                    )}
+                </div>
 
-                {/* New Pairings Box Component */}
-                {/* Removed duplicate PairingsBox */}
-
+                {/* Match Prediction Chart */}
                 <div className="space-y-2">
                     <div className="flex justify-between items-center px-1">
                         <div className="flex items-center gap-2">
@@ -1138,132 +1207,11 @@ export default function Leaderboard() {
                                         />
                                     </AreaChart>
                                 </ResponsiveContainer>
-
-                                {winProbData.length > 0 && (
-                                        <div className="absolute right-[50px] top-0 bottom-[20px] pointer-events-none" style={{ width: '1px' }}>
-                                           <div 
-                                             className="absolute right-0 translate-x-1/2 flex items-center transition-all duration-500"
-                                             style={{ 
-                                                 bottom: `${currentT1Prob}%`,
-                                                 zIndex: currentT1Prob > currentT2Prob ? 20 : 10
-                                             }}
-                                           >
-                                              <div className="bg-[#007AFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
-                                                 {currentT1Prob.toFixed(0)}%
-                                              </div>
-                                           </div>
-                                           <div 
-                                             className="absolute right-0 translate-x-1/2 flex items-center transition-all duration-500"
-                                             style={{ 
-                                                 bottom: `${currentT2Prob}%`,
-                                                 zIndex: currentT2Prob > currentT1Prob ? 20 : 10
-                                             }}
-                                           >
-                                              <div className="bg-[#FF3B30] text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full shadow-lg border border-white/20 whitespace-nowrap">
-                                                 {currentT2Prob.toFixed(0)}%
-                                              </div>
-                                           </div>
-                                        </div>
-                                    )}
                             </div>
                         </CardContent>
                     </Card>
                 </div>
           </TabsContent>
-
-          {isTournamentMode && rounds.map(round => {
-            if (round.gameType === 'Captains Choice') {
-              const roundTeamScores = teams.map(team => ({
-                 id: team.id,
-                 name: team.name,
-                 playerIds: team.playerIds,
-                 score: calculateTeamRoundScore(team, round)
-              })).sort((a, b) => a.score - b.score);
-
-              const roundLeaderScore = roundTeamScores[0]?.score || 0;
-
-              return (
-                <TabsContent key={round.id} value={round.id} className="space-y-3 mt-0">
-                   <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                     <div className="col-span-2 text-center">Rank</div>
-                     <div className="col-span-6">Team</div>
-                     <div className="col-span-4 text-right">Score</div>
-                   </div>
-
-                   {roundTeamScores.map((team, index) => {
-                      const strokesBehind = team.score - roundLeaderScore;
-                      return (
-                        <div 
-                          key={team.id} 
-                          className={`
-                            grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
-                            transform transition-all hover:scale-[1.01] hover:shadow-md
-                            ${index === 0 ? 'border-accent border-2' : ''}
-                          `}
-                        >
-                          <div className="col-span-2 flex justify-center">
-                             {index === 0 ? (
-                                <Trophy size={20} className="text-yellow-500" />
-                             ) : (
-                                <span className="font-bold text-muted-foreground">{index + 1}</span>
-                             )}
-                          </div>
-                          <div className="col-span-6">
-                             <p className="font-bold text-foreground text-sm">{team.name}</p>
-                             <div className="flex -space-x-1 mt-1">
-                                {team.playerIds.map(pid => {
-                                   const p = MOCK_PLAYERS.find(pl => pl.id === pid);
-                                   return p ? (
-                                     <div key={pid} className="h-5 w-5 rounded-full bg-secondary border border-white flex items-center justify-center text-[9px] font-bold text-primary" title={p.name}>
-                                        {p.avatar}
-                                     </div>
-                                   ) : null;
-                                })}
-                             </div>
-                          </div>
-                          <div className="col-span-4 text-right">
-                             <span className="text-lg font-bold text-foreground">{team.score > 0 ? team.score : 'E'}</span>
-                             <span className="text-xs text-muted-foreground ml-1">
-                               {index > 0 && strokesBehind > 0 ? `(+${strokesBehind})` : ''}
-                             </span>
-                          </div>
-                        </div>
-                      );
-                   })}
-                   <div className="mt-4 p-3 bg-secondary/30 rounded-lg border border-secondary text-center">
-                      <p className="text-xs text-muted-foreground">
-                         Format: {round.gameType} (Team Scramble)
-                      </p>
-                   </div>
-                </TabsContent>
-              );
-            }
-
-            return (
-            <TabsContent key={round.id} value={round.id} className="space-y-3 mt-0">
-               <div className="text-center py-12 bg-white/50 rounded-xl border border-dashed border-border">
-                 <p className="text-muted-foreground">Scorecard data for {round.name}...</p>
-                 <div className="mt-4 space-y-3 px-0 opacity-50 grayscale hover:grayscale-0 transition-all">
-                    {sortedPlayers.slice(0,3).map((player, index) => (
-                       <div key={player.id} className="grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border">
-                          <div className="col-span-1 text-center font-bold">{index + 1}</div>
-                          <div className="col-span-7 font-medium">{player.name}</div>
-                          <div className="col-span-4 text-right text-muted-foreground">Pending...</div>
-                       </div>
-                    ))}
-                 </div>
-               </div>
-            </TabsContent>
-            );
-          })}
-            {/* --- NEW TAB: GAMES SUMMARY --- */}
-            <TabsContent value="games-summary" className="mt-6">
-                <Card className="shadow-sm border-border overflow-hidden">
-                    <CardContent className="p-6">
-                        <GamesSummaryContent />
-                    </CardContent>
-                </Card>
-            </TabsContent>
         </Tabs>
       </div>
     </Layout>
