@@ -1290,28 +1290,9 @@ export default function Dashboard() {
                   </Card>
               )}
 
-              {/* Show Next Game Box Only if Tournament and Multiple Rounds */}
-              {displayedRound && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
-                   <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all opacity-90">
-                    <CardContent className="p-0">
-                      <div className="bg-secondary/50 p-4 flex justify-between items-center text-foreground">
-                        <div>
-                          <div className="font-bold text-lg flex items-center gap-2">
-                            {displayedRound.gameType}
-                          </div>
-                          <p className="text-xs text-muted-foreground">Up Next: {displayedRound.name}</p>
-                        </div>
-                        <Calendar size={24} className="text-muted-foreground" />
-                      </div>
-                      <div className="p-6 text-center text-muted-foreground text-sm italic bg-card">
-                          <p>Round not started.</p>
-                          <Link href="/round-setup">
-                            <Button size="sm" variant="outline" className="mt-2">Setup Round</Button>
-                          </Link>
-                      </div>
-                    </CardContent>
-                  </Card>
-              )}
+              {/* Show Next Game Box - REMOVED as per user request to avoid errors */}
+              {/* displayedRound && isNextGame ... block was here */}
+
               
               {/* Fallback Empty State - Only show if NO active game and NO relevant next game logic applies */}
               {(!displayedRound || (isNextGame && (rounds.length <= 1 || tournamentSetup.status !== 'active')) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
