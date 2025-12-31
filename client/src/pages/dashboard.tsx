@@ -1178,49 +1178,6 @@ export default function Dashboard() {
             )}
 
 
-            {/* Mini Games Leaderboard */}
-            {Object.values(miniGameSettings).some(s => s.master) && (
-             <div className="space-y-2 mb-6">
-                <div className="flex justify-between items-center">
-                  <div className="flex items-center gap-2">
-                     <Target size={18} className="text-accent-foreground" />
-                     <h2 className="text-lg font-serif font-semibold">Mini Games</h2>
-                  </div>
-                </div>
-                <Card className="overflow-hidden border-border shadow-sm">
-                  <CardContent className="p-0">
-                    <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                       <div className="font-bold text-lg">Leaderboard</div>
-                       <Trophy size={24} className="text-accent" />
-                    </div>
-                    <div className="divide-y divide-border bg-card">
-                       {sortedMiniGameLeaders.length > 0 ? (
-                           sortedMiniGameLeaders.map((item, idx) => (
-                             <div key={item.player.id} className="p-3 flex justify-between items-center hover:bg-muted/20 transition-colors">
-                                <div className="flex items-center gap-3">
-                                   <span className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-yellow-600' : 'text-muted-foreground'}`}>{idx + 1}</span>
-                                   <div className="flex items-center gap-2">
-                                      <Avatar className="h-8 w-8 border border-border">
-                                          <AvatarImage src={item.player.image || undefined} />
-                                          <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">{item.player.avatar}</AvatarFallback>
-                                      </Avatar>
-                                      <span className="text-sm font-bold text-foreground">{item.player.name}</span>
-                                   </div>
-                                </div>
-                                <div className="font-bold text-foreground bg-secondary px-2 py-0.5 rounded text-sm">
-                                   {item.score > 0 ? `+${item.score}` : item.score} pts
-                                </div>
-                             </div>
-                           ))
-                       ) : (
-                           <div className="p-4 text-center text-sm text-muted-foreground">No points awarded yet</div>
-                       )}
-                    </div>
-                  </CardContent>
-                </Card>
-             </div>
-            )}
-
             {/* Active Game Preview - Moved to Top */}
             <div className="space-y-2">
               <div className="flex justify-between items-center">

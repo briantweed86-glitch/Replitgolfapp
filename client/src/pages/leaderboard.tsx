@@ -717,7 +717,7 @@ export default function Leaderboard() {
                         <p className="font-bold text-foreground text-sm">{item.player.name}</p>
                      </div>
                      <div className="col-span-3 text-right">
-                        <span className="text-lg font-bold text-foreground">{item.score.toFixed(2)}</span>
+                        <span className="text-lg font-bold text-foreground">{item.score > 0 ? `+${item.score}` : item.score}</span>
                         <span className="text-xs text-muted-foreground ml-1">pts</span>
                      </div>
                    </div>
@@ -729,7 +729,7 @@ export default function Leaderboard() {
              )}
           </TabsContent>
 
-          <TabsContent value="overall" className="mt-0 space-y-3">
+        <TabsContent value="overall" className="mt-0 space-y-3">
             <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
               <div className="col-span-1 text-center">Rank</div>
               <div className="col-span-6">Player</div>
