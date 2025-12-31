@@ -807,15 +807,26 @@ export default function TournamentRounds() {
 
             {isTournamentActive && (
                 <>
-                    <Button 
-                        className="w-full h-12 text-lg font-bold gap-2 bg-green-600 hover:bg-green-700 text-white" 
-                        size="lg"
-                        disabled={!hasChanges()}
-                        onClick={handleSaveChanges}
-                    >
-                        <Save size={18} />
-                        Save Changes
-                    </Button>
+                    {!hasChanges() ? (
+                        <Button 
+                            variant="outline"
+                            className="w-full h-12 text-lg font-bold gap-2" 
+                            size="lg"
+                            onClick={() => setLocation('/')}
+                        >
+                            <ArrowLeft size={18} />
+                            Back to Home
+                        </Button>
+                    ) : (
+                        <Button 
+                            className="w-full h-12 text-lg font-bold gap-2 bg-green-600 hover:bg-green-700 text-white" 
+                            size="lg"
+                            onClick={handleSaveChanges}
+                        >
+                            <Save size={18} />
+                            Save Changes
+                        </Button>
+                    )}
                     
                     <Button 
                         variant="destructive"
