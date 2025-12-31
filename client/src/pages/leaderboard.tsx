@@ -316,7 +316,19 @@ export default function Leaderboard() {
 
   // --- Mini Games Leaderboard Logic ---
   const miniGamePoints: Record<string, number> = {};
-  MOCK_PLAYERS.forEach(p => miniGamePoints[p.id] = 0);
+  
+  // Calculate participant IDs (players involved in at least one mini game)
+  const participantIds = new Set<string>();
+
+  // Helper to add participants
+  const addParticipants = (participants?: string[]) => {
+     if (participants && participants.length > 0) {
+         participants.forEach(pid => participantIds.add(pid));
+     } else {
+         // If "Open to All", add all active players in the tournament/round
+         activePlayers.forEach(p => participantIds.add(p.id));
+     }
+  };
 
   // Calculate scores only if we have active round or tournament
   const roundsToCalc = isTournamentMode ? rounds : (activeRoundId ? [rounds.find(r => r.id === activeRoundId)].filter(Boolean) as typeof rounds : []);
@@ -328,6 +340,7 @@ export default function Leaderboard() {
       // Longest Drive
       const ldSettings = miniGameSettings[round.id]?.games['longest-drive'];
       if (ldSettings?.enabled) {
+          addParticipants(ldSettings.participants);
           const participants = ldSettings.participants;
           course.holes.forEach(hole => {
               if (hole.par === 5) {
@@ -351,6 +364,7 @@ export default function Leaderboard() {
       // Closest Pin
       const cpSettings = miniGameSettings[round.id]?.games['closest-pin'];
       if (cpSettings?.enabled) {
+          addParticipants(cpSettings.participants);
           const participants = cpSettings.participants;
           course.holes.forEach(hole => {
               if (hole.par === 3) {
@@ -380,6 +394,7 @@ export default function Leaderboard() {
       // Lost Balls
       const lbSettings = miniGameSettings[round.id]?.games['lost-balls'];
       if (lbSettings?.enabled) {
+          addParticipants(lbSettings.participants);
           const participants = lbSettings.participants;
           course.holes.forEach(hole => {
                MOCK_PLAYERS.forEach(p => {
@@ -392,13 +407,23 @@ export default function Leaderboard() {
           });
       }
   });
+  
+  // If no specific participants were found but games are enabled, assume everyone?
+  // But we handle "empty participants list" inside addParticipants by using activePlayers.
+  // If no games enabled, participantIds is empty.
+  // If games enabled but filtered out (e.g. strict participant list), we respect that.
+  
+  // Initialize points for all participants (even if 0)
+  participantIds.forEach(pid => {
+      if (miniGamePoints[pid] === undefined) miniGamePoints[pid] = 0;
+  });
 
-  const sortedMiniGameLeaders = Object.entries(miniGamePoints)
-      .map(([playerId, score]) => ({
+  const sortedMiniGameLeaders = Array.from(participantIds)
+      .map(playerId => ({
           player: MOCK_PLAYERS.find(p => p.id === playerId)!,
-          score
+          score: miniGamePoints[playerId] || 0
       }))
-      .filter(item => item.score !== 0) // Only show players with points? Or all? Let's show all involved or non-zero.
+      .filter(item => item.player) // Safety check
       .sort((a, b) => b.score - a.score);
   
   const headerTitle = isTournamentMode ? "Tournament Leaderboard" : "Round Leaderboard";
