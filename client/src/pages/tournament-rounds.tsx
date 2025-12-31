@@ -609,7 +609,7 @@ export default function TournamentRounds() {
                                                         </Button>
                                                     </DialogTrigger>
                                                     <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-                                                        <PairingSetup roundId={`r${idx + 1}`} />
+                                                        <PairingSetup roundId={`r${idx + 1}`} useDialogClose={true} />
                                                     </DialogContent>
                                                 </Dialog>
                                             )}

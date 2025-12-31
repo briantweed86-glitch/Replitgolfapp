@@ -17,7 +17,7 @@ import { DialogClose } from '@/components/ui/dialog';
 // Helper to get player object
 const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
-export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string, onSave?: () => void }) {
+export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = false }: { roundId: string, onSave?: () => void, useDialogClose?: boolean }) {
   const { teams, pairings, setPairings } = useData();
   // We don't check isAdmin here for the tournament setup context, assume user can edit
   const isAdmin = true; 
@@ -480,11 +480,17 @@ export function PairingSetup({ roundId, onSave: onSaveProp }: { roundId: string,
         })}
         
         <div className="flex justify-center pt-4">
-            <DialogClose asChild>
+            {useDialogClose ? (
+                <DialogClose asChild>
+                    <Button className="w-full sm:w-1/2" size="sm" onClick={handleSave}>
+                        <Save size={14} className="mr-2" /> Save Pairings
+                    </Button>
+                </DialogClose>
+            ) : (
                 <Button className="w-full sm:w-1/2" size="sm" onClick={handleSave}>
                     <Save size={14} className="mr-2" /> Save Pairings
                 </Button>
-            </DialogClose>
+            )}
         </div>
     </div>
   );
