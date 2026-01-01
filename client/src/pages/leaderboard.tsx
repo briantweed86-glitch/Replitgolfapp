@@ -956,6 +956,13 @@ export default function Leaderboard() {
 
                         <div className="flex items-center gap-4 shrink-0 pl-2">
                             <div className="text-center w-8">
+                                <span className="text-[10px] text-muted-foreground uppercase font-bold block">Thru</span>
+                                <span className="text-xs font-bold text-foreground block">
+                                    {player.holesCompleted > 0 ? player.holesCompleted : '-'}
+                                </span>
+                            </div>
+                            <div className="text-center w-8">
+                                <span className="text-[10px] text-muted-foreground uppercase font-bold block">Tot</span>
                                 <span className="text-xs font-bold text-foreground block">
                                     {player.totalStrokes > 0 ? player.totalStrokes : '-'}
                                 </span>
