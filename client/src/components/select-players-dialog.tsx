@@ -22,7 +22,7 @@ export function SelectPlayersContent({
     const [searchQuery, setSearchQuery] = useState('');
     
     // Squad Logic
-    const squadIds = currentUser.squad || [];
+    const squadIds = currentUser?.squad || [];
     
     // Players that are NOT in the "already assigned" list (e.g. not in team roster if that's passed)
     // But for mini-games, "alreadyAssignedIds" might not be relevant if we are selecting from ALL roster players.
