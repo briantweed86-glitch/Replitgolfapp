@@ -419,9 +419,10 @@ export default function Dashboard() {
   // Scroll to top on mount
   useEffect(() => {
      window.scrollTo(0, 0);
+     scrollToBottom(); // Scroll to bottom initially for chat
   }, []);
 
-  // Only auto-scroll for NEW messages or editing, but maybe we should prevent this on initial load?
+  // Only auto-scroll for NEW messages or editing
   const isFirstLoad = useRef(true);
 
   useEffect(() => {

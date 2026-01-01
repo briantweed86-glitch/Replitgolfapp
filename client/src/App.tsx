@@ -27,7 +27,6 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
-      <Route path="/play" component={PlayGolf} />
       {/* <Route path="/dashboard" component={Dashboard} /> Removed duplicate */}
       <Route path="/leaderboard" component={Leaderboard} />
       <Route path="/scorecard" component={Scorecard} />
