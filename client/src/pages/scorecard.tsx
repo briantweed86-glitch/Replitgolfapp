@@ -388,6 +388,10 @@ export default function Scorecard() {
   const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
   const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
 
+  // Find the actual active round ID (the one that is currently 'active' in the system)
+  const actualActiveRoundId = Object.keys(roundStatus).find(id => roundStatus[id] === 'active');
+  const isViewingActiveRound = !actualActiveRoundId || activeRoundId === actualActiveRoundId;
+
   // Check Invitation Status
   const myInvitationStatus = invitations[activeRoundId]?.[currentUser.id];
   const isInvited = myInvitationStatus === 'pending';
@@ -486,6 +490,16 @@ export default function Scorecard() {
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="start">{visibleRounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
                     </DropdownMenu>
+
+                    {!isViewingActiveRound && actualActiveRoundId && (
+                        <Button 
+                            size="sm" 
+                            className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in"
+                            onClick={() => setActiveRoundId(actualActiveRoundId)}
+                        >
+                            Return to Active
+                        </Button>
+                    )}
                     
                     <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
                       {currentCourse.name}
