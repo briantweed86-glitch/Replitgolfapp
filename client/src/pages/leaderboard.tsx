@@ -1,10 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
-import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info, ChevronRight, FileSpreadsheet } from 'lucide-react';
+import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info, ChevronRight, FileSpreadsheet, Flag, SearchX } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
@@ -268,6 +268,64 @@ export default function Leaderboard() {
 
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
   const [selectedPlayerRound, setSelectedPlayerRound] = useState<Record<string, string | null>>({});
+  const [selectedMiniGamePlayerId, setSelectedMiniGamePlayerId] = useState<string | null>(null);
+
+  // Helper to get detailed stats for a player
+  const getPlayerMiniGameStats = (playerId: string) => {
+    let ldWins = 0;
+    let cpWins = 0;
+    let lbCount = 0;
+    
+    // We iterate through rounds similar to how points are calculated, but focused on counts
+    roundsToCalc.forEach(round => {
+        const course = MOCK_COURSES.find(c => c.id === round.courseId);
+        if (!course) return;
+
+        // Longest Drive Wins
+        course.holes.forEach(hole => {
+            if (hole.par === 5) {
+                let maxDist = 0;
+                MOCK_PLAYERS.forEach(p => {
+                    const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
+                    if (dist > maxDist) maxDist = dist;
+                });
+                if (maxDist > 0) {
+                     const pDist = driveDistances[`${round.id}-${playerId}-${hole.number}`] || 0;
+                     if (pDist === maxDist) ldWins++;
+                }
+            }
+        });
+
+        // Closest Pin Wins
+        course.holes.forEach(hole => {
+            if (hole.par === 3) {
+                 let minDist = Infinity;
+                 let hasValidEntry = false;
+                 MOCK_PLAYERS.forEach(p => {
+                      const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
+                      if (dist !== undefined && dist !== null) {
+                          hasValidEntry = true;
+                          if (dist < minDist) minDist = dist;
+                      }
+                 });
+                 if (hasValidEntry) {
+                     const pDist = closestPinDistances[`${round.id}-${playerId}-${hole.number}`];
+                     if (pDist !== undefined && pDist !== null && pDist === minDist) {
+                         cpWins++;
+                     }
+                 }
+            }
+        });
+
+        // Lost Balls Count
+        course.holes.forEach(hole => {
+            const count = lostBalls[`${round.id}-${playerId}-${hole.number}`] || 0;
+            lbCount += count;
+        });
+    });
+
+    return { ldWins, cpWins, lbCount };
+  };
 
   // Matchups Tab State
   const [matchupsRoundId, setMatchupsRoundId] = useState<string>('');
@@ -761,12 +819,14 @@ export default function Leaderboard() {
              </div>
              
              {sortedMiniGameLeaders.length > 0 ? (
-                 sortedMiniGameLeaders.map((item, index) => (
+                 <>
+                 {sortedMiniGameLeaders.map((item, index) => (
                    <div 
                      key={item.player.id} 
+                     onClick={() => setSelectedMiniGamePlayerId(item.player.id)}
                      className={`
                        grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
-                       transform transition-all hover:scale-[1.01] hover:shadow-md
+                       transform transition-all hover:scale-[1.01] hover:shadow-md cursor-pointer
                        ${index === 0 ? 'border-accent border-2' : ''}
                      `}
                    >
@@ -788,7 +848,64 @@ export default function Leaderboard() {
                         <span className="text-xs text-muted-foreground ml-1">pts</span>
                      </div>
                    </div>
-                 ))
+                 ))}
+                 
+                 <Dialog open={!!selectedMiniGamePlayerId} onOpenChange={(open) => !open && setSelectedMiniGamePlayerId(null)}>
+                    <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                            <DialogTitle className="flex items-center gap-2">
+                                {(() => {
+                                    const p = MOCK_PLAYERS.find(p => p.id === selectedMiniGamePlayerId);
+                                    if (!p) return 'Player Stats';
+                                    return (
+                                        <>
+                                            <Avatar className="h-8 w-8">
+                                                <AvatarImage src={p.image} />
+                                                <AvatarFallback>{p.avatar}</AvatarFallback>
+                                            </Avatar>
+                                            {p.name}
+                                        </>
+                                    );
+                                })()}
+                            </DialogTitle>
+                            <DialogDescription>
+                                Mini Game Performance Summary
+                            </DialogDescription>
+                        </DialogHeader>
+                        <div className="grid grid-cols-3 gap-4 py-4">
+                            {(() => {
+                                if (!selectedMiniGamePlayerId) return null;
+                                const stats = getPlayerMiniGameStats(selectedMiniGamePlayerId);
+                                return (
+                                    <>
+                                        <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
+                                            <div className="bg-primary/10 p-2 rounded-full mb-2">
+                                                <Target size={20} className="text-primary" />
+                                            </div>
+                                            <span className="text-2xl font-bold">{stats.ldWins}</span>
+                                            <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Longest Drives</span>
+                                        </div>
+                                        <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
+                                            <div className="bg-green-500/10 p-2 rounded-full mb-2">
+                                                <Flag size={20} className="text-green-600" />
+                                            </div>
+                                            <span className="text-2xl font-bold">{stats.cpWins}</span>
+                                            <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Closest to Pins</span>
+                                        </div>
+                                        <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
+                                            <div className="bg-red-500/10 p-2 rounded-full mb-2">
+                                                <SearchX size={20} className="text-red-600" />
+                                            </div>
+                                            <span className="text-2xl font-bold">{stats.lbCount}</span>
+                                            <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Lost Balls</span>
+                                        </div>
+                                    </>
+                                );
+                            })()}
+                        </div>
+                    </DialogContent>
+                 </Dialog>
+                 </>
              ) : (
                  <div className="text-center py-12 text-muted-foreground">
                     No active players found for this event.
