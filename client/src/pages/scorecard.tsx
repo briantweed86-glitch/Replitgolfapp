@@ -672,18 +672,24 @@ export default function Scorecard() {
                                 onClick={() => updateScore(currentUser.id, -1)}
                                 className="h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 text-white border-0"
                                 variant="ghost"
+                                disabled={!isRoundStarted}
                               >
                                 <span className="text-xl font-bold">-</span>
                               </Button>
                               <button 
                                 onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par)}
-                                className="text-3xl font-bold w-12 text-center font-mono cursor-pointer hover:scale-110 transition-transform active:scale-95 text-white"
+                                className={cn(
+                                    "text-3xl font-bold w-12 text-center font-mono transition-transform text-white",
+                                    isRoundStarted ? "cursor-pointer hover:scale-110 active:scale-95" : "cursor-default opacity-80"
+                                )}
+                                disabled={!isRoundStarted}
                               >
                                   {currentUserHoleScore || '-'}
                               </button>
                               <Button 
                                 onClick={() => updateScore(currentUser.id, 1)}
                                 className="h-10 w-10 rounded-full bg-white hover:bg-white/90 text-primary font-bold shadow-md"
+                                disabled={!isRoundStarted}
                               >
                                 <span className="text-xl">+</span>
                               </Button>
@@ -696,6 +702,7 @@ export default function Scorecard() {
                                 className="h-8 w-8 rounded-full text-white/70 hover:text-white hover:bg-white/10"
                                 variant="ghost"
                                 size="icon"
+                                disabled={!isRoundStarted}
                               >
                                 <X size={16} />
                               </Button>
@@ -710,7 +717,7 @@ export default function Scorecard() {
                  <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-inner flex flex-col items-center justify-center text-center">
                      <Trophy className="text-white/80 mb-3 h-10 w-10" />
                      <h2 className="text-xl font-bold mb-1">Setup a Round or Tournament</h2>
-                     <p className="text-sm text-white/70">Go to Play Golf to start your game</p>
+                     <p className="text-sm text-white/70">Go to the Starter to start your game</p>
                  </div>
             </div>
             )}
