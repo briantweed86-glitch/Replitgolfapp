@@ -90,6 +90,8 @@ interface DataContextType {
     totalScore: number;
     scores: Record<number, number>;
   }>>;
+  tournamentHistory: TournamentHistoryItem[]; // New
+  archiveTournament: (data: TournamentHistoryItem) => void; // New
   startRound: (roundId: string) => void;
   finishRound: (roundId: string, playerId?: string) => void;
   archiveRound: (roundId: string, playerId: string) => void;
@@ -143,6 +145,15 @@ export interface TournamentSetup {
   roundTimes: Record<number, string>;
 }
 
+export interface TournamentHistoryItem {
+  id: string;
+  name: string;
+  date: number;
+  winner: { type: 'team' | 'player'; name: string; score: number; id: string };
+  miniGameWinners: Record<string, { winner: string; value: string }>;
+  rounds: Array<{ name: string; course: string; winner: string }>;
+}
+
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 export function DataProvider({ children }: { children: ReactNode }) {
@@ -169,6 +180,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
+  
+  const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
+
+  const archiveTournament = (data: TournamentHistoryItem) => {
+    setTournamentHistory(prev => [data, ...prev]);
+  };
 
   const invitePlayer = (roundId: string, playerId: string) => {
     setInvitations(prev => ({
@@ -880,7 +897,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       playerRoundStatus,
       roundHistory,
       archiveRound,
-      resumeRound
+      resumeRound,
+      tournamentHistory,
+      archiveTournament
     }}>
       {children}
     </DataContext.Provider>

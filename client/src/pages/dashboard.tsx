@@ -30,7 +30,7 @@ import {
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -101,6 +101,8 @@ export default function Dashboard() {
         reader.readAsDataURL(file);
     });
   };
+
+  const [tournamentResultOpen, setTournamentResultOpen] = useState(false); // New State
 
   // Active Game Logic
   let displayedRound = rounds.find(r => roundStatus[r.id] === 'active');
@@ -1043,7 +1045,40 @@ export default function Dashboard() {
                    </div>
 
                    {/* Content Box */}
-                   <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-primary/20">
+                   <Card className="rounded-t-none rounded-b-xl border-t-0 shadow-sm mt-0 border-primary/20 relative overflow-hidden">
+                       
+                       {/* Finalize Tournament Overlay */}
+                       {(() => {
+                           const totalRounds = parseInt(tournamentSetup.rounds || '0');
+                           // Check if all rounds are completed
+                           // A round is complete if status is 'completed' OR if it has scores for hole 18 for all participating players
+                           const allRoundsComplete = Array.from({ length: totalRounds }).every((_, idx) => {
+                               const rId = `r${idx + 1}`;
+                               if (roundStatus[rId] === 'completed') return true;
+                               
+                               // Check scores for hole 18
+                               const participatingPlayerIds = teams.flatMap(t => t.playerIds);
+                               const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : MOCK_PLAYERS.map(p => p.id);
+                               return playersToCheck.every(pid => scores[`${rId}-${pid}-18`] !== undefined);
+                           });
+
+                           if (allRoundsComplete && totalRounds > 0) {
+                               return (
+                                   <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-20 flex items-center justify-center p-6 animate-in fade-in duration-500">
+                                       <Button 
+                                            size="lg" 
+                                            className="w-full max-w-xs h-16 text-lg font-black shadow-2xl animate-bounce hover:scale-105 transition-transform bg-gradient-to-r from-yellow-400 to-amber-500 text-yellow-950 border-2 border-yellow-200"
+                                            onClick={() => setTournamentResultOpen(true)}
+                                       >
+                                           <Trophy className="mr-2 h-6 w-6" />
+                                           Finalize Tournament
+                                       </Button>
+                                   </div>
+                               );
+                           }
+                           return null;
+                       })()}
+
                        <CardContent className="p-0 divide-y divide-border">
                            {/* Loop through rounds */}
                            {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
@@ -1469,6 +1504,111 @@ export default function Dashboard() {
                     </CardContent>
                  </Card>
             </div>
+
+            {/* Tournament Results Dialog */}
+            <Dialog open={tournamentResultOpen} onOpenChange={setTournamentResultOpen}>
+                <DialogContent className="max-w-md bg-gradient-to-b from-background to-secondary/20 border-primary/20 max-h-[90vh] overflow-y-auto">
+                    <div className="text-center space-y-4 pt-4">
+                         <div className="mx-auto bg-yellow-100 p-4 rounded-full w-20 h-20 flex items-center justify-center border-4 border-yellow-200 shadow-xl animate-in zoom-in duration-500">
+                             <Trophy className="w-10 h-10 text-yellow-600 fill-yellow-600" />
+                         </div>
+                         <div>
+                             <h2 className="text-3xl font-black tracking-tight text-foreground">Tournament Complete!</h2>
+                             <p className="text-muted-foreground font-medium">{tournamentSetup.eventName || 'Championship'}</p>
+                         </div>
+
+                         {/* Calculate & Display Results */}
+                         {(() => {
+                             // Determine Winning Team using the calculated teamPoints (which includes points property)
+                             // We need to ensure we use teamPoints variable calculated in the component scope
+                             // However, teamPoints might not be sorted. Let's find the one with max points.
+                             
+                             // Re-calculate points here to be safe and explicit within this closure if needed, 
+                             // OR just access teamPoints if it's in scope.
+                             // teamPoints is defined in the component body.
+                             
+                             // Sort teams by points
+                             const rankedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
+                             const winningTeam = rankedTeams[0];
+                             const isTie = rankedTeams.every(t => t.points === winningTeam.points);
+                             
+                             // Mini Game Winners (Mock Logic or Real Logic if implemented)
+                             // For mockup, let's grab active mini games
+                             const activeMiniGames = Object.entries(miniGameSettings).flatMap(([rid, setting]) => 
+                                 Object.entries(setting.games).filter(([_, g]) => g.enabled).map(([gid, g]) => ({ rid, gid, ...g }))
+                             );
+                             
+                             return (
+                                 <div className="space-y-6 py-4">
+                                     <div className="bg-card border border-border/50 rounded-xl p-6 shadow-sm relative overflow-hidden">
+                                         <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50"></div>
+                                         <div className="text-sm uppercase tracking-widest font-bold text-muted-foreground mb-2">Winning Team</div>
+                                         <div className="text-4xl font-black text-primary mb-1">
+                                             {isTie ? 'Draw!' : winningTeam.name}
+                                         </div>
+                                         {!isTie && <div className="text-lg font-medium text-foreground/80">{winningTeam.points} Points</div>}
+                                     </div>
+
+                                     {/* Mini Game Winners - Simplified for Mockup */}
+                                     <div className="grid grid-cols-2 gap-3">
+                                         <Button variant="outline" className="h-auto py-3 flex flex-col gap-1 border-primary/20 hover:bg-primary/5">
+                                             <Target className="h-5 w-5 text-primary mb-1" />
+                                             <span className="font-bold text-sm">Mini Games</span>
+                                             <span className="text-[10px] text-muted-foreground">View Winners</span>
+                                         </Button>
+                                         <Button variant="outline" className="h-auto py-3 flex flex-col gap-1 border-primary/20 hover:bg-primary/5">
+                                             <Users className="h-5 w-5 text-primary mb-1" />
+                                             <span className="font-bold text-sm">MVP</span>
+                                             <span className="text-[10px] text-muted-foreground">Player Stats</span>
+                                         </Button>
+                                     </div>
+
+                                     <Button 
+                                        size="lg" 
+                                        className="w-full font-bold text-lg shadow-lg shadow-primary/20"
+                                        onClick={() => {
+                                            // Construct history item
+                                            const historyItem = {
+                                                id: `tourney-${Date.now()}`,
+                                                name: tournamentSetup.eventName || 'Championship',
+                                                date: Date.now(),
+                                                winner: { 
+                                                    type: 'team' as const, 
+                                                    name: isTie ? 'Draw' : winningTeam.name, 
+                                                    score: winningTeam.points, 
+                                                    id: winningTeam.id 
+                                                },
+                                                miniGameWinners: {
+                                                    // Mock Data for now as calculating real winners requires complex logic over all rounds
+                                                    'longest-drive': { winner: 'Hunter Tweed', value: '315 yds' },
+                                                    'closest-pin': { winner: 'Brian Tweed', value: '4 ft 2 in' }
+                                                },
+                                                rounds: rounds.slice(0, parseInt(tournamentSetup.rounds || '0')).map(r => ({
+                                                    name: r.name,
+                                                    course: MOCK_COURSES.find(c => c.id === r.courseId)?.name || 'Unknown',
+                                                    winner: 'Team 1' // Mock
+                                                }))
+                                            };
+                                            
+                                            // Save to history
+                                            archiveTournament(historyItem);
+                                            
+                                            // Reset Tournament Status or redirect
+                                            setTournamentSetup(prev => ({ ...prev, status: 'completed' }));
+                                            setTournamentResultOpen(false);
+                                            
+                                            // Optional: Navigate to history page
+                                            setLocation('/round-history');
+                                        }}
+                                     >
+                                         Save & Close
+                                     </Button>
+                                 </div>
+                             );
+                         })()}
+                    </div>
+                </DialogContent>
+            </Dialog>
             </div>
 
           </div>
