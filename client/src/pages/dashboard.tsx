@@ -7,7 +7,7 @@ import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, 
 import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export default function Dashboard() {
+  const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
   const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId } = useData();
   const bettingSettings = bettingState;
@@ -1136,6 +1137,9 @@ export default function Dashboard() {
                                                                                       // respondToInvitation(rId, pid, 'accepted');
                                                                                  }
                                                                             });
+                                                                            
+                                                                            // Redirect to scorecard
+                                                                            setLocation('/scorecard');
                                                                         }}
                                                                     >
                                                                         <Play size={10} className="fill-current" />
