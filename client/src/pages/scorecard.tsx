@@ -513,15 +513,6 @@ export default function Scorecard() {
                       </DropdownMenuContent>
                     </DropdownMenu>
 
-                    {!isViewingActiveRound && actualActiveRoundId && (
-                        <Button 
-                            size="sm" 
-                            className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in shadow-md"
-                            onClick={() => setActiveRoundId(actualActiveRoundId)}
-                        >
-                            Return to Active Game
-                        </Button>
-                    )}
                     
                     <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
                       {currentCourse.name}
@@ -770,15 +761,6 @@ export default function Scorecard() {
                           </DropdownMenuContent>
                         </DropdownMenu>
 
-                        {!isViewingActiveRound && actualActiveRoundId && (
-                            <Button 
-                                size="sm" 
-                                className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in shadow-md"
-                                onClick={() => setActiveRoundId(actualActiveRoundId)}
-                            >
-                                Return to Active Game
-                            </Button>
-                        )}
                         
                         <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
                           {currentCourse.name}
@@ -1171,6 +1153,18 @@ export default function Scorecard() {
               })()
               )}
             </div>
+
+            {!isViewingActiveRound && actualActiveRoundId && (
+                <div className="p-4 border-t border-border bg-card/50 backdrop-blur-sm z-20">
+                    <Button 
+                        size="lg" 
+                        className="w-full text-base bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in shadow-md"
+                        onClick={() => setActiveRoundId(actualActiveRoundId)}
+                    >
+                        Return to Active Round
+                    </Button>
+                </div>
+            )}
 
             {/* Save Button Removed - Auto Save */}
           </div>
