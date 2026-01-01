@@ -102,7 +102,7 @@ export default function Dashboard() {
     });
   };
 
-  const [tournamentResultOpen, setTournamentResultOpen] = useState(false); // New State
+  const [tournamentResultOpen, setTournamentResultOpen] = useState(true); // New State
 
   // Active Game Logic
   let displayedRound = rounds.find(r => roundStatus[r.id] === 'active');
