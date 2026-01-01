@@ -305,6 +305,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
           ...prev,
           [playerId]: [...(prev[playerId] || []), historyEntry]
       }));
+
+      // 3. Tournament Logic: Switch to next round if available
+      if (tournamentSetup.status === 'active') {
+        const currentRoundIndex = rounds.findIndex(r => r.id === roundId);
+        const nextRound = rounds[currentRoundIndex + 1];
+        
+        // If there is a next round and it's part of the configured tournament rounds
+        const totalTournamentRounds = parseInt(tournamentSetup.rounds || "0");
+        if (nextRound && (currentRoundIndex + 1) < totalTournamentRounds) {
+            setActiveRoundId(nextRound.id);
+            // Ensure next round is pending (it should be by default, but just in case)
+            // setRoundStatus(prev => ({ ...prev, [nextRound.id]: 'pending' })); 
+        }
+      }
   };
 
   const resumeRound = (roundId: string, playerId: string) => {

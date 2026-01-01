@@ -111,6 +111,9 @@ export default function Dashboard() {
       displayedRound = rounds.find(r => roundStatus[r.id] === 'pending');
       if (displayedRound) {
           headerTitle = "Next Game";
+          if (tournamentSetup.status === 'active') {
+             headerTitle = `Pending ${displayedRound.name} Start`;
+          }
           isNextGame = true;
       } else {
           displayedRound = rounds[rounds.length - 1];
