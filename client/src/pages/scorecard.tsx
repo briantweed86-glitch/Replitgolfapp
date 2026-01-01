@@ -476,6 +476,7 @@ export default function Scorecard() {
       <Layout>
           <div className="flex flex-col h-[calc(100vh-80px)]">
             {/* Active Round Return Banner */}
+            {/* 
             {!isViewingActiveRound && actualActiveRoundId && (
                 <div 
                     className="bg-amber-100 text-amber-900 px-4 py-2 text-center text-xs font-bold flex items-center justify-center gap-2 cursor-pointer border-b border-amber-200 animate-in slide-in-from-top-2 z-50 relative" 
@@ -486,6 +487,7 @@ export default function Scorecard() {
                     <span className="underline decoration-dotted hover:decoration-solid">Return to Active Round</span>
                 </div>
             )}
+            */}
 
             {/* Expanded Header Area - "Current Hole" Section */}
             {isRoundStarted ? (
@@ -514,10 +516,10 @@ export default function Scorecard() {
                     {!isViewingActiveRound && actualActiveRoundId && (
                         <Button 
                             size="sm" 
-                            className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in"
+                            className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in shadow-md"
                             onClick={() => setActiveRoundId(actualActiveRoundId)}
                         >
-                            Return to Active
+                            Return to Active Game
                         </Button>
                     )}
                     
