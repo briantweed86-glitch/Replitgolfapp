@@ -476,16 +476,16 @@ export default function Scorecard() {
       <Layout>
           <div className="flex flex-col h-[calc(100vh-80px)]">
             {/* Active Round Return Banner */}
-            {/* {!isViewingActiveRound && actualActiveRoundId && (
+            {!isViewingActiveRound && actualActiveRoundId && (
                 <div 
-                    className="bg-amber-100 text-amber-900 px-4 py-2 text-center text-xs font-bold flex items-center justify-center gap-2 cursor-pointer border-b border-amber-200 animate-in slide-in-from-top-2" 
+                    className="bg-amber-100 text-amber-900 px-4 py-2 text-center text-xs font-bold flex items-center justify-center gap-2 cursor-pointer border-b border-amber-200 animate-in slide-in-from-top-2 z-50 relative" 
                     onClick={() => setActiveRoundId(actualActiveRoundId)}
                 >
                     <AlertOctagon size={14} className="text-amber-600" />
                     <span>You are viewing a past round.</span>
                     <span className="underline decoration-dotted hover:decoration-solid">Return to Active Round</span>
                 </div>
-            )} */}
+            )}
 
             {/* Expanded Header Area - "Current Hole" Section */}
             {isRoundStarted ? (
