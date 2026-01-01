@@ -475,6 +475,18 @@ export default function Scorecard() {
   return (
       <Layout>
           <div className="flex flex-col h-[calc(100vh-80px)]">
+            {/* Active Round Return Banner */}
+            {!isViewingActiveRound && actualActiveRoundId && (
+                <div 
+                    className="bg-amber-100 text-amber-900 px-4 py-2 text-center text-xs font-bold flex items-center justify-center gap-2 cursor-pointer border-b border-amber-200 animate-in slide-in-from-top-2" 
+                    onClick={() => setActiveRoundId(actualActiveRoundId)}
+                >
+                    <AlertOctagon size={14} className="text-amber-600" />
+                    <span>You are viewing a past round.</span>
+                    <span className="underline decoration-dotted hover:decoration-solid">Return to Active Round</span>
+                </div>
+            )}
+
             {/* Expanded Header Area - "Current Hole" Section */}
             {isRoundStarted ? (
             <div className="bg-primary text-primary-foreground rounded-b-[2.5rem] shadow-xl relative z-10 pb-8 transition-all duration-300">
@@ -488,10 +500,18 @@ export default function Scorecard() {
                           {currentRound.name}
                         </Button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start">{visibleRounds.map(r => <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)}>{r.name}</DropdownMenuItem>)}</DropdownMenuContent>
+                      <DropdownMenuContent align="start">
+                          {visibleRounds.map(r => (
+                              <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)} className="justify-between gap-4">
+                                  <span>{r.name}</span>
+                                  {roundStatus[r.id] === 'active' && <span className="text-[10px] bg-green-500 text-white px-1.5 py-0.5 rounded-full font-bold">Active</span>}
+                                  {roundStatus[r.id] === 'completed' && <span className="text-[10px] text-muted-foreground italic">Done</span>}
+                              </DropdownMenuItem>
+                          ))}
+                      </DropdownMenuContent>
                     </DropdownMenu>
 
-                    {!isViewingActiveRound && actualActiveRoundId && (
+                    {/* {!isViewingActiveRound && actualActiveRoundId && (
                         <Button 
                             size="sm" 
                             className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in"
@@ -499,7 +519,7 @@ export default function Scorecard() {
                         >
                             Return to Active
                         </Button>
-                    )}
+                    )} */}
                     
                     <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
                       {currentCourse.name}
