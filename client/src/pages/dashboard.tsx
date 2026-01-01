@@ -102,7 +102,7 @@ export default function Dashboard() {
     });
   };
 
-  const [tournamentResultOpen, setTournamentResultOpen] = useState(true); // New State
+  const [tournamentResultOpen, setTournamentResultOpen] = useState(false); // New State
 
   // Active Game Logic
   let displayedRound = rounds.find(r => roundStatus[r.id] === 'active');
@@ -1032,14 +1032,6 @@ export default function Dashboard() {
                                 <h2 className="font-bold text-lg">Active Tournament</h2>
                            </div>
                            <div className="flex items-center gap-2">
-                               <Button 
-                                   size="sm" 
-                                   variant="ghost" 
-                                   className="h-6 text-[10px] bg-white/10 hover:bg-white/20 text-white mr-2 border border-white/20"
-                                   onClick={() => setTournamentResultOpen(true)}
-                               >
-                                   Demo Winner
-                               </Button>
                                <div className="text-primary-foreground/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-primary-foreground/10">
                                     {tournamentSetup.eventName || 'Championship'}
                                </div>
