@@ -476,7 +476,7 @@ export default function Scorecard() {
       <Layout>
           <div className="flex flex-col h-[calc(100vh-80px)]">
             {/* Active Round Return Banner */}
-            {!isViewingActiveRound && actualActiveRoundId && (
+            {/* {!isViewingActiveRound && actualActiveRoundId && (
                 <div 
                     className="bg-amber-100 text-amber-900 px-4 py-2 text-center text-xs font-bold flex items-center justify-center gap-2 cursor-pointer border-b border-amber-200 animate-in slide-in-from-top-2" 
                     onClick={() => setActiveRoundId(actualActiveRoundId)}
@@ -485,7 +485,7 @@ export default function Scorecard() {
                     <span>You are viewing a past round.</span>
                     <span className="underline decoration-dotted hover:decoration-solid">Return to Active Round</span>
                 </div>
-            )}
+            )} */}
 
             {/* Expanded Header Area - "Current Hole" Section */}
             {isRoundStarted ? (
@@ -511,7 +511,7 @@ export default function Scorecard() {
                       </DropdownMenuContent>
                     </DropdownMenu>
 
-                    {/* {!isViewingActiveRound && actualActiveRoundId && (
+                    {!isViewingActiveRound && actualActiveRoundId && (
                         <Button 
                             size="sm" 
                             className="h-6 text-[10px] px-2 bg-yellow-400 text-yellow-950 hover:bg-yellow-500 font-bold border-yellow-600 border animate-in fade-in"
@@ -519,7 +519,7 @@ export default function Scorecard() {
                         >
                             Return to Active
                         </Button>
-                    )} */}
+                    )}
                     
                     <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
                       {currentCourse.name}
