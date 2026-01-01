@@ -779,7 +779,6 @@ export default function Leaderboard() {
                     <GamesSummaryContent />
                 </DialogContent>
             </Dialog>
-            <Badge variant="outline" className="bg-white border-primary text-primary">Live Updates</Badge>
           </div>
         </div>
 
@@ -914,12 +913,11 @@ export default function Leaderboard() {
           </TabsContent>
 
         <TabsContent value="overall" className="mt-0 space-y-3">
-            <div className="grid grid-cols-12 gap-2 px-4 py-2 text-xs font-bold text-muted-foreground uppercase tracking-wider">
-              <div className="col-span-1 text-center">Rank</div>
-              <div className="col-span-6">Player</div>
-              <div className="col-span-1 text-center">Thru</div>
-              <div className="col-span-2 text-center">Total</div>
-              <div className="col-span-2 text-right">To Par</div>
+            <div className="grid grid-cols-12 gap-1 px-4 py-2 text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+              <div className="col-span-1 text-center">#</div>
+              <div className="col-span-7 pl-1">Player</div>
+              <div className="col-span-2 text-center">Tot</div>
+              <div className="col-span-2 text-right">Par</div>
             </div>
 
             {sortedPlayers.length > 0 ? (
@@ -927,41 +925,45 @@ export default function Leaderboard() {
                   <div 
                     key={player.id} 
                     className={`
-                      grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
-                      transform transition-all hover:scale-[1.01] hover:shadow-md
-                      ${index === 0 ? 'border-accent border-2' : ''}
+                      flex flex-col gap-2 p-3 bg-card rounded-xl shadow-sm border border-border
+                      transform transition-all active:scale-[0.99]
+                      ${index === 0 ? 'border-accent border-l-4' : ''}
                       ${expandedPlayerIds.has(player.id) ? 'bg-secondary/10 ring-1 ring-primary' : ''}
                     `}
                   >
-                    <div className="col-span-1 text-center font-bold text-muted-foreground">
-                      {index + 1}
-                    </div>
-                    <div className="col-span-6 flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white">
-                        {player.avatar}
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                            <p className="font-bold text-foreground text-sm">{player.name}</p>
-                            <div onClick={(e) => togglePlayer(player.id, e)} className="p-1 -m-1 hover:bg-black/5 rounded-full transition-colors cursor-pointer">
-                                {expandedPlayerIds.has(player.id) ? <ChevronUp size={14} className="text-muted-foreground"/> : <ChevronDown size={14} className="text-muted-foreground"/>}
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3 flex-1 min-w-0">
+                            <div className="font-bold text-muted-foreground w-4 text-center text-xs shrink-0">
+                                {index + 1}
+                            </div>
+                            <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white shrink-0">
+                                {player.avatar}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                    <p className="font-bold text-foreground text-sm truncate">{player.name}</p>
+                                    <div onClick={(e) => togglePlayer(player.id, e)} className="p-1 -m-1 hover:bg-black/5 rounded-full transition-colors cursor-pointer shrink-0">
+                                        {expandedPlayerIds.has(player.id) ? <ChevronUp size={14} className="text-muted-foreground"/> : <ChevronDown size={14} className="text-muted-foreground"/>}
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-2 text-[10px] text-muted-foreground truncate">
+                                  <span className="text-green-600 font-medium whitespace-nowrap">{player.birdies} Birdies</span>
+                                  <span>•</span>
+                                  <span className="text-blue-600 font-medium whitespace-nowrap">{player.pars} Pars</span>
+                                </div>
                             </div>
                         </div>
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                          <span className="text-green-600 font-medium">{player.birdies} Birdies</span>
-                          <span>•</span>
-                          <span className="text-blue-600 font-medium">{player.pars} Pars</span>
+
+                        <div className="flex items-center gap-4 shrink-0 pl-2">
+                            <div className="text-center w-8">
+                                <span className="text-xs font-bold text-foreground block">
+                                    {player.totalStrokes > 0 ? player.totalStrokes : '-'}
+                                </span>
+                            </div>
+                            <div className={`text-right font-bold w-8 ${player.scoreToPar < 0 ? 'text-red-500' : player.scoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                {player.totalStrokes === 0 ? 'E' : (player.scoreToPar === 0 ? 'E' : player.scoreToPar > 0 ? `+${player.scoreToPar}` : player.scoreToPar)}
+                            </div>
                         </div>
-                      </div>
-                    </div>
-                    <div className="col-span-1 text-center font-medium text-foreground">
-                      {player.holesCompleted > 0 ? player.holesCompleted : '-'}
-                    </div>
-                    <div className="col-span-2 text-center font-medium text-foreground">
-                      {player.totalStrokes > 0 ? player.totalStrokes : '-'}
-                    </div>
-                    <div className={`col-span-2 text-right font-bold ${player.scoreToPar < 0 ? 'text-red-500' : player.scoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
-                      {player.totalStrokes === 0 ? 'E' : (player.scoreToPar === 0 ? 'E' : player.scoreToPar > 0 ? `+${player.scoreToPar}` : player.scoreToPar)}
                     </div>
 
                     {/* Expanded Scorecard View */}
@@ -1079,10 +1081,10 @@ export default function Leaderboard() {
                 {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
                 {teams.length > 0 && isTournamentMode && (
                 <div className="space-y-2 mb-6">
-                  <div className="flex justify-between items-center">
+                  <div className="flex justify-between items-center px-1">
                     <div className="flex items-center gap-2">
-                       <Users size={18} className="text-accent-foreground" />
-                       <h2 className="text-lg font-serif font-semibold">Team Standings</h2>
+                       <Users size={16} className="text-accent-foreground" />
+                       <h2 className="text-base font-serif font-bold">Team Standings</h2>
                     </div>
                   </div>
                   <Card className="border-border shadow-sm bg-white/80 backdrop-blur-sm">
@@ -1096,11 +1098,11 @@ export default function Leaderboard() {
                               <div className="font-mono text-xs font-bold text-muted-foreground w-4 text-center">{index + 1}</div>
                               <div>
                                 <span className="text-sm font-bold text-foreground block">{team.name}</span>
-                                <div className="flex -space-x-1 mt-1">
+                                <div className="flex -space-x-1.5 mt-1">
                                    {team.playerIds.map(pid => {
                                       const p = MOCK_PLAYERS.find(pl => pl.id === pid);
                                       return p ? (
-                                        <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
+                                        <div key={pid} className="h-5 w-5 rounded-full bg-secondary border-2 border-white flex items-center justify-center text-[8px] font-bold text-primary shadow-sm" title={p.name}>
                                            {p.avatar}
                                         </div>
                                       ) : null;
