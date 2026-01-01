@@ -124,11 +124,14 @@ export default function RoundHistory() {
         {/* Header with gradient background */}
         <div className="bg-primary pt-24 pb-12 px-6 rounded-b-[2.5rem] shadow-xl mb-6">
           <div className="flex items-center mb-6">
-            <Link href="/profile">
-              <Button variant="ghost" size="icon" className="mr-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full">
-                <ChevronLeft className="h-6 w-6" />
-              </Button>
-            </Link>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="mr-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full"
+              onClick={() => window.history.back()}
+            >
+              <ChevronLeft className="h-6 w-6" />
+            </Button>
             <h1 className="text-2xl font-black text-white tracking-tight">Round History</h1>
           </div>
 
