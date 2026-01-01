@@ -106,7 +106,7 @@ export default function RoundSetup() {
     scores,
     finishRound
   } = useData();
-  const [selectedCourseId, setSelectedCourseId] = useState<string | undefined>(undefined);
+  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
@@ -415,6 +415,12 @@ export default function RoundSetup() {
                                     </Button>
                                 </DialogTrigger>
                                 <DialogContent className="max-w-md">
+                                    <DialogHeader>
+                                        <DialogTitle>Select Players</DialogTitle>
+                                        <DialogDescription>
+                                            Choose players for this round.
+                                        </DialogDescription>
+                                    </DialogHeader>
                                     <SelectPlayersContent 
                                         selectedIds={selectedPlayerIds}
                                         onToggle={handlePlayerToggle}
@@ -552,6 +558,12 @@ export default function RoundSetup() {
                                         </Button>
                                     </DialogTrigger>
                                     <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+                                        <DialogHeader>
+                                            <DialogTitle>Set Matchups</DialogTitle>
+                                            <DialogDescription>
+                                                Configure teams and pairings for the round.
+                                            </DialogDescription>
+                                        </DialogHeader>
                                         <MatchupWizard 
                                             selectedPlayerIds={selectedPlayerIds} 
                                             roundId={activeRoundId} 

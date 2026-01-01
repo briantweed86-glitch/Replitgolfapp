@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
 import { SelectPlayersContent } from '@/components/select-players-dialog';
@@ -33,6 +33,12 @@ export const MiniGameParticipantsSelector = ({
                         </Button>
                     </DialogTrigger>
                     <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+                        <DialogHeader>
+                            <DialogTitle>Manage Participants</DialogTitle>
+                            <DialogDescription>
+                                Select players to participate in this mini-game.
+                            </DialogDescription>
+                        </DialogHeader>
                         <SelectPlayersContent 
                             selectedIds={selectedIds}
                             onToggle={(id) => onToggle(id)}
