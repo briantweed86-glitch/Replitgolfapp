@@ -52,6 +52,7 @@ import { cn } from '@/lib/utils';
 
 import { SelectPlayersContent } from '@/components/select-players-dialog';
 import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
+import { MiniGameParticipantsSelector } from '@/components/mini-game-participants-selector';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { GamesSummaryContent } from '@/components/games-summary-content';
@@ -697,26 +698,11 @@ export default function RoundSetup() {
                                                 )}
 
                                                 <div className="space-y-3">
-                                                    <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
-                                                    <div className="grid grid-cols-2 gap-2">
-                                                        {MOCK_PLAYERS.map(player => {
-                                                            const currentParticipants = currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
-                                                            const isSelected = currentParticipants.includes(player.id);
-                                                            
-                                                            return (
-                                                                <div 
-                                                                    key={player.id} 
-                                                                    className={`flex items-center gap-2 p-2 rounded border cursor-pointer transition-colors ${isSelected ? 'bg-primary/10 border-primary' : 'bg-card border-border hover:border-primary/50'}`}
-                                                                    onClick={() => toggleParticipant(game.id, player.id)}
-                                                                >
-                                                                    <div className={`h-4 w-4 rounded-full border flex items-center justify-center transition-colors ${isSelected ? 'bg-primary border-primary' : 'border-muted-foreground'}`}>
-                                                                        {isSelected && <div className="h-2 w-2 bg-white rounded-full" />}
-                                                                    </div>
-                                                                    <span className="text-sm font-medium">{player.username || player.name}</span>
-                                                                </div>
-                                                            );
-                                                        })}
-                                                    </div>
+                                                    <MiniGameParticipantsSelector 
+                                                        gameId={game.id}
+                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id))}
+                                                        onToggle={(id) => toggleParticipant(game.id, id)}
+                                                    />
                                                 </div>
                                             </div>
                                         )}
