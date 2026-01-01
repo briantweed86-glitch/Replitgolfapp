@@ -209,7 +209,7 @@ export default function RoundSetup() {
 
       updateMiniGameSetting(activeRoundId, gameId, enabled, 1, defaultParticipants, selectedHoles, mode);
       if (enabled) {
-          setExpandedMiniGames(prev => ({ ...prev, [gameId]: true }));
+          // setExpandedMiniGames(prev => ({ ...prev, [gameId]: true }));
       } else {
           setExpandedMiniGames(prev => ({ ...prev, [gameId]: false }));
       }
