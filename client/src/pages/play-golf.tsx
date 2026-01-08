@@ -65,7 +65,25 @@ export default function PlayGolf() {
 
   const endTournament = () => {
     if (confirm("Are you sure you want to end the current tournament?")) {
-        setTournamentSetup(prev => ({ ...prev, status: 'setup' }));
+        // Reset tournament setup to default state
+        setTournamentSetup({
+          rounds: "",
+          roundConfigs: {},
+          roundCourses: {},
+          miniGameConfigs: {},
+          activeMiniGames: {},
+          selectedParticipants: {},
+          selectedHoles: {},
+          miniGameModes: {},
+          expandedMiniGames: {},
+          roundMiniGamesExpanded: {},
+          status: 'setup',
+          eventName: '',
+          startDate: undefined,
+          endDate: undefined,
+          roundDates: {},
+          roundTimes: {}
+        });
         // Also reset the active round so it doesn't persist as "Round in Progress"
         restartRound(activeRoundId);
     }
@@ -73,6 +91,25 @@ export default function PlayGolf() {
 
   const cancelRound = () => {
       if (confirm("Are you sure you want to cancel the current round? All progress will be lost.")) {
+          // Reset tournament setup to default state (clears round setup screens)
+          setTournamentSetup({
+            rounds: "",
+            roundConfigs: {},
+            roundCourses: {},
+            miniGameConfigs: {},
+            activeMiniGames: {},
+            selectedParticipants: {},
+            selectedHoles: {},
+            miniGameModes: {},
+            expandedMiniGames: {},
+            roundMiniGamesExpanded: {},
+            status: 'setup',
+            eventName: '',
+            startDate: undefined,
+            endDate: undefined,
+            roundDates: {},
+            roundTimes: {}
+          });
           restartRound(activeRoundId);
       }
   };
