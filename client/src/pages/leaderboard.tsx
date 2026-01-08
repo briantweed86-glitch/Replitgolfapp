@@ -992,7 +992,7 @@ export default function Leaderboard() {
                             <div className="text-center w-8">
                                 <span className="text-[10px] text-muted-foreground uppercase font-bold block">Tot</span>
                                 <span className="text-xs font-bold text-foreground block">
-                                    {player.adjustedTotalStrokes > 0 ? player.adjustedTotalStrokes : '-'}
+                                    {player.totalStrokes > 0 ? player.totalStrokes : '-'}
                                 </span>
                             </div>
                             <div className={`text-right font-bold w-8 ${player.adjustedScoreToPar < 0 ? 'text-red-500' : player.adjustedScoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
