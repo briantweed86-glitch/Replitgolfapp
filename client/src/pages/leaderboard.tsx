@@ -995,8 +995,8 @@ export default function Leaderboard() {
                                     {player.totalStrokes > 0 ? player.totalStrokes : '-'}
                                 </span>
                             </div>
-                            <div className={`text-right font-bold w-8 ${player.adjustedScoreToPar < 0 ? 'text-red-500' : player.adjustedScoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                {player.adjustedTotalStrokes === 0 ? 'E' : (player.adjustedScoreToPar === 0 ? 'E' : player.adjustedScoreToPar > 0 ? `+${player.adjustedScoreToPar}` : player.adjustedScoreToPar)}
+                            <div className={`text-right font-bold w-8 ${player.scoreToPar < 0 ? 'text-red-500' : player.scoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                {player.totalStrokes === 0 ? 'E' : (player.scoreToPar === 0 ? 'E' : player.scoreToPar > 0 ? `+${player.scoreToPar}` : player.scoreToPar)}
                             </div>
                         </div>
                     </div>
