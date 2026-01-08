@@ -56,6 +56,7 @@ import { MiniGameParticipantsSelector } from '@/components/mini-game-participant
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { GamesSummaryContent } from '@/components/games-summary-content';
+import { GiveStrokesModal } from '@/components/give-strokes-modal';
 
 const MINI_GAMES = [
   {
@@ -104,7 +105,8 @@ export default function RoundSetup() {
     respondToInvitation,
     rounds,
     scores,
-    finishRound
+    finishRound,
+    strokeAllocations
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -123,6 +125,10 @@ export default function RoundSetup() {
   // Local state for UI expansion
   const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
+  
+  // Give Strokes state
+  const [isGiveStrokesEnabled, setIsGiveStrokesEnabled] = useState(false);
+  const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
 
   const checkRoundCompletion = (roundId: string) => {
@@ -724,7 +730,42 @@ export default function RoundSetup() {
                         })}
                     </div>
                 )}
+
+                {/* Give Strokes Section */}
+                {selectedGameType && (
+                    <div className="flex items-center justify-between px-1 mt-4 pt-4 border-t border-border/50">
+                        <div className="flex flex-col">
+                            <span className="text-sm font-medium text-foreground">Give Strokes</span>
+                            <span className="text-xs text-muted-foreground">Assign handicap strokes to players</span>
+                        </div>
+                        <Switch 
+                            checked={isGiveStrokesEnabled}
+                            onCheckedChange={(checked) => {
+                                setIsGiveStrokesEnabled(checked);
+                                if (checked) {
+                                    setIsGiveStrokesModalOpen(true);
+                                }
+                            }}
+                            data-testid="switch-give-strokes"
+                        />
+                    </div>
+                )}
             </div>
+            
+            {/* Give Strokes Modal */}
+            <GiveStrokesModal 
+                isOpen={isGiveStrokesModalOpen}
+                onClose={() => {
+                    setIsGiveStrokesModalOpen(false);
+                    const hasStrokes = Object.keys(strokeAllocations[activeRoundId] || {}).length > 0;
+                    if (!hasStrokes) {
+                        setIsGiveStrokesEnabled(false);
+                    }
+                }}
+                roundId={activeRoundId}
+                courseId={selectedCourseId}
+                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id)}
+            />
             
             {/* Start/Finish Round Button */}
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20 flex gap-2 justify-center">
