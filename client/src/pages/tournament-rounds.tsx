@@ -910,7 +910,7 @@ export default function TournamentRounds() {
           }}
           roundId={`r${giveStrokesRoundIdx + 1}`}
           courseId={roundCourses[giveStrokesRoundIdx]}
-          playerIds={MOCK_PLAYERS.map(p => p.id)}
+          playerIds={teams.flatMap(t => t.playerIds)}
         />
       )}
     </Layout>
