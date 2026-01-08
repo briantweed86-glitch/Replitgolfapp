@@ -600,6 +600,26 @@ export default function RoundSetup() {
                             </Dialog>
                         </div>
                         
+                        {/* Give Strokes Section - Above Mini Games */}
+                        {selectedCourseId && (
+                            <div className="flex items-center justify-between px-1 mt-4 pt-4 border-t border-border/50">
+                                <div className="flex flex-col">
+                                    <span className="text-sm font-medium text-foreground">Give Strokes</span>
+                                    <span className="text-xs text-muted-foreground">Assign handicap strokes to players</span>
+                                </div>
+                                <Switch 
+                                    checked={isGiveStrokesEnabled}
+                                    onCheckedChange={(checked) => {
+                                        setIsGiveStrokesEnabled(checked);
+                                        if (checked) {
+                                            setIsGiveStrokesModalOpen(true);
+                                        }
+                                    }}
+                                    data-testid="switch-give-strokes"
+                                />
+                            </div>
+                        )}
+
                         {selectedGameType && (
                             <div className="flex items-center justify-between px-1 mt-2">
                                 <div 
@@ -731,25 +751,6 @@ export default function RoundSetup() {
                     </div>
                 )}
 
-                {/* Give Strokes Section */}
-                {selectedGameType && (
-                    <div className="flex items-center justify-between px-1 mt-4 pt-4 border-t border-border/50">
-                        <div className="flex flex-col">
-                            <span className="text-sm font-medium text-foreground">Give Strokes</span>
-                            <span className="text-xs text-muted-foreground">Assign handicap strokes to players</span>
-                        </div>
-                        <Switch 
-                            checked={isGiveStrokesEnabled}
-                            onCheckedChange={(checked) => {
-                                setIsGiveStrokesEnabled(checked);
-                                if (checked) {
-                                    setIsGiveStrokesModalOpen(true);
-                                }
-                            }}
-                            data-testid="switch-give-strokes"
-                        />
-                    </div>
-                )}
             </div>
             
             {/* Give Strokes Modal */}
