@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 interface GiveStrokesModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onSave?: () => void;
   roundId: string;
   courseId: string;
   playerIds: string[];
@@ -16,7 +17,7 @@ interface GiveStrokesModalProps {
 
 type ModalStep = 'select-players' | 'assign-strokes';
 
-export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds }: GiveStrokesModalProps) {
+export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, playerIds }: GiveStrokesModalProps) {
   const { strokeAllocations, setStrokeAllocations } = useData();
   const [step, setStep] = useState<ModalStep>('select-players');
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
@@ -90,7 +91,10 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
       });
       return newAllocations;
     });
-    handleClose();
+    setStep('select-players');
+    setSelectedPlayerIds([]);
+    setLocalAllocations({});
+    onSave?.();
   };
 
   if (!course) return null;

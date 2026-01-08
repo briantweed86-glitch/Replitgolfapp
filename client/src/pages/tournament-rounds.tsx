@@ -908,6 +908,10 @@ export default function TournamentRounds() {
             }
             setGiveStrokesRoundIdx(null);
           }}
+          onSave={() => {
+            setGiveStrokesEnabled(prev => ({ ...prev, [giveStrokesRoundIdx!]: true }));
+            setGiveStrokesRoundIdx(null);
+          }}
           roundId={`r${giveStrokesRoundIdx + 1}`}
           courseId={roundCourses[giveStrokesRoundIdx]}
           playerIds={teams.flatMap(t => t.playerIds)}

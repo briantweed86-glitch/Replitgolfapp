@@ -777,6 +777,10 @@ export default function RoundSetup() {
                         setIsGiveStrokesEnabled(false);
                     }
                 }}
+                onSave={() => {
+                    setIsGiveStrokesModalOpen(false);
+                    setIsGiveStrokesEnabled(true);
+                }}
                 roundId={activeRoundId}
                 courseId={selectedCourseId}
                 playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id)}
