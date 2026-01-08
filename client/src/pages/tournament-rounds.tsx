@@ -29,6 +29,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { GiveStrokesModal } from '@/components/give-strokes-modal';
 
 const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
 
@@ -107,9 +108,14 @@ export default function TournamentRounds() {
     activeRoundId,
     invitePlayer,
     respondToInvitation,
-    roundStatus
+    roundStatus,
+    strokeAllocations
   } = useData();
   const { currentUser } = useUser();
+  
+  // Give Strokes state for tournament rounds
+  const [giveStrokesRoundIdx, setGiveStrokesRoundIdx] = useState<number | null>(null);
+  const [giveStrokesEnabled, setGiveStrokesEnabled] = useState<Record<number, boolean>>({});
   
   const isTournamentActive = tournamentSetup.status === 'active';
 
@@ -636,6 +642,27 @@ export default function TournamentRounds() {
                                             )}
                                         </div>
                                         
+                                        {/* Give Strokes Toggle */}
+                                        {roundCourses[idx] && (
+                                            <div className="flex items-center justify-between px-1 mt-2 pt-2 border-t border-border/50">
+                                                <div className="flex flex-col">
+                                                    <span className="text-sm font-medium text-foreground">Give Strokes</span>
+                                                    <span className="text-xs text-muted-foreground">Assign handicap strokes</span>
+                                                </div>
+                                                <Switch 
+                                                    checked={giveStrokesEnabled[idx] || false}
+                                                    onCheckedChange={(checked) => {
+                                                        setGiveStrokesEnabled(prev => ({ ...prev, [idx]: checked }));
+                                                        if (checked) {
+                                                            setGiveStrokesRoundIdx(idx);
+                                                        }
+                                                    }}
+                                                    disabled={isLocked}
+                                                    data-testid={`switch-give-strokes-round-${idx}`}
+                                                />
+                                            </div>
+                                        )}
+
                                         {roundConfigs[idx] && (
                                             <div className="flex items-center justify-between px-1">
                                                 <div 
@@ -868,6 +895,24 @@ export default function TournamentRounds() {
             )}
         </div>
       </div>
+      
+      {/* Give Strokes Modal for Tournament Rounds */}
+      {giveStrokesRoundIdx !== null && roundCourses[giveStrokesRoundIdx] && (
+        <GiveStrokesModal 
+          isOpen={giveStrokesRoundIdx !== null}
+          onClose={() => {
+            const roundId = `r${giveStrokesRoundIdx + 1}`;
+            const hasStrokes = Object.keys(strokeAllocations[roundId] || {}).length > 0;
+            if (!hasStrokes) {
+              setGiveStrokesEnabled(prev => ({ ...prev, [giveStrokesRoundIdx]: false }));
+            }
+            setGiveStrokesRoundIdx(null);
+          }}
+          roundId={`r${giveStrokesRoundIdx + 1}`}
+          courseId={roundCourses[giveStrokesRoundIdx]}
+          playerIds={MOCK_PLAYERS.map(p => p.id)}
+        />
+      )}
     </Layout>
   );
 }
