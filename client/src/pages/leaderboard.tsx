@@ -939,10 +939,11 @@ export default function Leaderboard() {
                     key={player.id} 
                     className={`
                       flex flex-col gap-2 p-3 bg-card rounded-xl shadow-sm border border-border
-                      transform transition-all active:scale-[0.99]
+                      transform transition-all cursor-pointer
                       ${index === 0 ? 'border-accent border-l-4' : ''}
-                      ${expandedPlayerIds.has(player.id) ? 'bg-secondary/10 ring-1 ring-primary' : ''}
+                      ${expandedPlayerIds.has(player.id) ? 'bg-secondary/10 ring-1 ring-primary' : 'hover:bg-secondary/5 active:scale-[0.99]'}
                     `}
+                    onClick={(e) => togglePlayer(player.id, e)}
                   >
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
@@ -955,9 +956,6 @@ export default function Leaderboard() {
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                     <p className="font-bold text-foreground text-sm truncate">{player.name}</p>
-                                    <div onClick={(e) => togglePlayer(player.id, e)} className="p-1 -m-1 hover:bg-black/5 rounded-full transition-colors cursor-pointer shrink-0">
-                                        {expandedPlayerIds.has(player.id) ? <ChevronUp size={14} className="text-muted-foreground"/> : <ChevronDown size={14} className="text-muted-foreground"/>}
-                                    </div>
                                 </div>
                                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground truncate">
                                   <span className="text-amber-600 font-medium whitespace-nowrap">{player.eagles} 🦅</span>
@@ -988,104 +986,77 @@ export default function Leaderboard() {
                         </div>
                     </div>
 
-                    {/* Expanded Scorecard View */}
+                    {/* Expanded Scorecard View - All Rounds Shown */}
                     {expandedPlayerIds.has(player.id) && (
-                        <div className="col-span-12 mt-2 pt-2 animate-in slide-in-from-top-2 duration-200 border-t border-border/50">
-                             
-                             {/* Round Selection */}
-                             <div className="mb-2">
-                                <h4 className="text-xs font-bold text-muted-foreground mb-2">Rounds</h4>
-                                <div className="space-y-1">
-                                    {rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map(round => {
-                                        const isSelected = selectedPlayerRound[player.id] === round.id;
-                                        
-                                        // Calculate score for this round if possible
-                                        const course = MOCK_COURSES.find(c => c.id === round.courseId);
-                                        let roundTotal = 0;
-                                        let roundToPar = 0;
-                                        
-                                        if (course) {
-                                            course.holes.forEach(h => {
-                                                const score = scores[`${round.id}-${player.id}-${h.number}`];
-                                                if (score) {
-                                                    roundTotal += score;
-                                                    roundToPar += (score - h.par);
-                                                }
-                                            });
-                                        }
+                        <div className="col-span-12 mt-2 pt-2 animate-in slide-in-from-top-2 duration-200 border-t border-border/50" onClick={(e) => e.stopPropagation()}>
+                             <div className="space-y-3">
+                                {rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map(round => {
+                                    const course = MOCK_COURSES.find(c => c.id === round.courseId);
+                                    let roundTotal = 0;
+                                    
+                                    if (course) {
+                                        course.holes.forEach(h => {
+                                            const score = scores[`${round.id}-${player.id}-${h.number}`];
+                                            if (score) {
+                                                roundTotal += score;
+                                            }
+                                        });
+                                    }
 
-                                        return (
-                                            <div key={round.id}>
-                                                <div 
-                                                    className={`
-                                                        flex items-center justify-between p-2 rounded cursor-pointer transition-colors
-                                                        ${isSelected ? 'bg-primary/10 text-primary font-medium' : 'hover:bg-secondary text-muted-foreground'}
-                                                    `}
-                                                    onClick={() => togglePlayerRound(player.id, round.id)}
-                                                >
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-xs">{round.name}</span>
+                                    return (
+                                        <div key={round.id} className="space-y-2">
+                                            <div className="flex items-center justify-between px-1">
+                                                <span className="text-xs font-bold text-muted-foreground">{round.name}</span>
+                                                <span className="text-xs font-mono text-muted-foreground">{roundTotal > 0 ? roundTotal : '-'}</span>
+                                            </div>
+                                            
+                                            {course && (
+                                                <div className="flex items-center bg-green-50 border border-green-200 p-2 overflow-hidden rounded-lg">
+                                                    {/* Score Stat */}
+                                                    <div className="flex flex-col justify-center items-center px-4 border-r border-green-200 shrink-0 min-w-[80px]">
+                                                        <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                                                        <span className="text-xl font-bold text-foreground">
+                                                            {roundTotal > 0 ? roundTotal : '-'}
+                                                        </span>
                                                     </div>
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-xs font-mono">{roundTotal > 0 ? roundTotal : '-'}</span>
-                                                        {isSelected ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+
+                                                    {/* Scrollable Holes */}
+                                                    <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3">
+                                                        <div className="flex gap-2 pr-2">
+                                                        {course.holes.map((h) => {
+                                                            const scoreKey = `${round.id}-${player.id}-${h.number}`;
+                                                            const score = scores[scoreKey];
+                                                            
+                                                            let bgClass = "bg-white/60 border-transparent";
+                                                            let textClass = "text-muted-foreground";
+                                                            
+                                                            if (score) {
+                                                                const diff = score - h.par;
+                                                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
+                                                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                                            }
+
+                                                            return (
+                                                                <div 
+                                                                    key={h.number} 
+                                                                    className={`
+                                                                        flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all
+                                                                        ${bgClass}
+                                                                    `}
+                                                                >
+                                                                    <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                                                    <span className={textClass}>{score || '-'}</span>
+                                                                </div>
+                                                            );
+                                                        })}
+                                                        </div>
                                                     </div>
                                                 </div>
-                                                
-                                                {/* Scorecard for selected round */}
-                                                {isSelected && course && (
-                                                    <div className="mt-2 mb-2 animate-in slide-in-from-top-1">
-                                                         {/* Green Strip: Score & Holes */}
-                                                         <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden rounded-lg">
-                                                            {/* Score Stat */}
-                                                            <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
-                                                                <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
-                                                                <span className="text-xl font-bold text-foreground">
-                                                                    {roundTotal > 0 ? roundTotal : '-'}
-                                                                </span>
-                                                            </div>
-
-                                                            {/* Scrollable Holes */}
-                                                            <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
-                                                                <div className="flex gap-2 pr-2">
-                                                                {course.holes.map((h, idx) => {
-                                                                    const scoreKey = `${round.id}-${player.id}-${h.number}`;
-                                                                    const score = scores[scoreKey];
-                                                                    
-                                                                    let bgClass = "bg-white";
-                                                                    let textClass = "text-muted-foreground";
-                                                                    
-                                                                    if (score) {
-                                                                        const diff = score - h.par;
-                                                                        if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                                                        else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                                                        else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
-                                                                    } else {
-                                                                        bgClass = "bg-white/60 border-transparent";
-                                                                    }
-
-                                                                    return (
-                                                                        <div 
-                                                                            key={h.number} 
-                                                                            className={`
-                                                                                flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all
-                                                                                ${bgClass}
-                                                                            `}
-                                                                        >
-                                                                            <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                                                            <span className={textClass}>{score || '-'}</span>
-                                                                        </div>
-                                                                    );
-                                                                })}
-                                                                </div>
-                                                            </div>
-                                                         </div>
-                                                    </div>
-                                                )}
-                                            </div>
-                                        );
-                                    })}
-                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })}
                              </div>
                         </div>
                     )}
