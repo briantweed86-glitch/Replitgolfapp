@@ -201,7 +201,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                     <table className="text-sm border-collapse">
                       <thead>
                         <tr className="bg-muted/50">
-                          <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted/50 z-20 min-w-[100px] border-r">Player</th>
+                          <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted z-20 min-w-[100px] border-r">Player</th>
                           {course.holes.map(h => (
                             <th key={h.number} className={cn(
                               "px-1 py-2 text-center font-bold w-12",
@@ -214,7 +214,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                       <tbody>
                         {/* Yardage Row */}
                         <tr className="border-t bg-card">
-                          <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-card z-20 border-r">Yards</td>
+                          <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-white z-20 border-r">Yards</td>
                           {course.holes.map(h => (
                             <td key={h.number} className={cn(
                               "px-1 py-1 text-center text-[10px] text-muted-foreground",
@@ -227,7 +227,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                         </tr>
                         {/* Par Row */}
                         <tr className="border-t bg-card">
-                          <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-card z-20 border-r">Par</td>
+                          <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-white z-20 border-r">Par</td>
                           {course.holes.map(h => (
                             <td key={h.number} className={cn(
                               "px-1 py-1 text-center text-xs font-medium",
@@ -240,7 +240,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                         </tr>
                         {/* HCP Row */}
                         <tr className="border-t bg-blue-50/50">
-                          <td className="px-3 py-1 text-xs text-blue-700 font-bold sticky left-0 bg-blue-50/50 z-20 border-r">HCP</td>
+                          <td className="px-3 py-1 text-xs text-blue-700 font-bold sticky left-0 bg-blue-100 z-20 border-r">HCP</td>
                           {course.holes.map(h => (
                             <td key={h.number} className={cn(
                               "px-1 py-1 text-center text-xs font-bold text-blue-700",
@@ -258,7 +258,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                           
                           return (
                             <tr key={playerId} className="border-t bg-amber-50/50">
-                              <td className="px-3 py-2 sticky left-0 bg-amber-50/50 z-20 border-r">
+                              <td className="px-3 py-2 sticky left-0 bg-amber-100 z-20 border-r">
                                 <div className="flex items-center gap-2">
                                   <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
                                     {player.avatar}
