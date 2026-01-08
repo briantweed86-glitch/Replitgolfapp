@@ -57,7 +57,9 @@ export default function Scorecard() {
     resumeRound,
     invitations,
     respondToInvitation,
-    bettingState
+    bettingState,
+    getStrokesForHole,
+    getAdjustedScore
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -864,18 +866,29 @@ export default function Scorecard() {
                                     bgClass = "bg-white/60 border-transparent";
                                 }
 
+                                const strokesGiven = getStrokesForHole(currentRound.id, firstPlayerId, h.number);
+                                const adjustedScore = hScore && strokesGiven > 0 ? getAdjustedScore(currentRound.id, firstPlayerId, h.number, hScore) : null;
+                                
                                 return (
                                     <div 
                                         key={h.number} 
                                         onClick={() => setCurrentHoleIndex(idx)}
                                         className={cn(
-                                            "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
+                                            "flex flex-col items-center justify-center w-8 rounded border text-xs cursor-pointer transition-all",
+                                            strokesGiven > 0 ? "h-12" : "h-10",
                                             bgClass,
                                             isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
                                         )}
                                     >
                                         <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                        <span className={textClass}>{hScore || '-'}</span>
+                                        {hScore && strokesGiven > 0 ? (
+                                            <div className="flex flex-col items-center leading-tight italic">
+                                                <span className={cn(textClass, "text-[10px]")}>{hScore}</span>
+                                                <span className="text-[8px] text-muted-foreground border-t border-muted-foreground/30 w-full text-center">{adjustedScore}</span>
+                                            </div>
+                                        ) : (
+                                            <span className={textClass}>{hScore || '-'}</span>
+                                        )}
                                     </div>
                                 );
                                 })}
@@ -1029,18 +1042,29 @@ export default function Scorecard() {
                                         bgClass = "bg-white/60 border-transparent";
                                     }
 
+                                    const strokesGiven = getStrokesForHole(currentRound.id, player.id, h.number);
+                                    const adjustedScore = hScore && strokesGiven > 0 ? getAdjustedScore(currentRound.id, player.id, h.number, hScore) : null;
+                                    
                                     return (
                                         <div 
                                             key={h.number} 
                                             onClick={() => setCurrentHoleIndex(idx)}
                                             className={cn(
-                                                "flex flex-col items-center justify-center w-8 h-10 rounded border text-xs cursor-pointer transition-all",
+                                                "flex flex-col items-center justify-center w-8 rounded border text-xs cursor-pointer transition-all",
+                                                strokesGiven > 0 ? "h-12" : "h-10",
                                                 bgClass,
                                                 isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
                                             )}
                                         >
                                             <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                            <span className={textClass}>{hScore || '-'}</span>
+                                            {hScore && strokesGiven > 0 ? (
+                                                <div className="flex flex-col items-center leading-tight italic">
+                                                    <span className={cn(textClass, "text-[10px]")}>{hScore}</span>
+                                                    <span className="text-[8px] text-muted-foreground border-t border-muted-foreground/30 w-full text-center">{adjustedScore}</span>
+                                                </div>
+                                            ) : (
+                                                <span className={textClass}>{hScore || '-'}</span>
+                                            )}
                                         </div>
                                     );
                                     })}
