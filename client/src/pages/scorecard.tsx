@@ -839,15 +839,15 @@ export default function Scorecard() {
                         </div>
                         
                         {/* Green Strip: Score & Holes */}
-                        <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden mt-2">
+                        <div className="flex items-center bg-green-50 border-y border-green-200 p-2 mt-2">
                             {/* Score Stat */}
-                            <div className="flex flex-col justify-center items-center px-4 border-r border-green-200/50 shrink-0 min-w-[80px]">
+                            <div className="flex flex-col justify-center items-center px-4 border-r border-green-200 shrink-0 min-w-[80px]">
                                 <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
                                 <span className="text-xl font-bold text-foreground">{score !== undefined ? score : '-'}</span>
                             </div>
 
-                            {/* Scrollable Holes */}
-                            <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full pl-3">
+                            {/* Scrollable Holes - Horizontal only */}
+                            <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3" style={{ WebkitOverflowScrolling: 'touch' }}>
                                 <div className="flex gap-2 pr-2">
                                 {currentHoles.map((h, idx) => {
                                 const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
@@ -856,17 +856,24 @@ export default function Scorecard() {
                                 
                                 let bgClass = "bg-white";
                                 let textClass = "text-muted-foreground";
+                                let borderClass = "border-border";
+                                
+                                const strokesGiven = getStrokesForHole(currentRound.id, firstPlayerId, h.number);
                                 
                                 if (hScore) {
                                     const diff = hScore - h.par;
-                                    if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                    else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                    else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                    if (diff < 0) { bgClass = "bg-red-100"; borderClass = "border-red-200"; textClass = "text-red-700 font-bold"; }
+                                    else if (diff > 0) { bgClass = "bg-slate-100"; borderClass = "border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                    else { bgClass = "bg-white"; borderClass = "border-border"; textClass = "text-foreground font-bold"; }
+                                    
+                                    if (strokesGiven > 0) {
+                                        borderClass = "border-yellow-400 border-2";
+                                    }
                                 } else {
-                                    bgClass = "bg-white/60 border-transparent";
+                                    bgClass = "bg-white/60";
+                                    borderClass = "border-transparent";
                                 }
 
-                                const strokesGiven = getStrokesForHole(currentRound.id, firstPlayerId, h.number);
                                 const adjustedScore = hScore && strokesGiven > 0 ? getAdjustedScore(currentRound.id, firstPlayerId, h.number, hScore) : null;
                                 
                                 return (
@@ -874,9 +881,10 @@ export default function Scorecard() {
                                         key={h.number} 
                                         onClick={() => setCurrentHoleIndex(idx)}
                                         className={cn(
-                                            "flex flex-col items-center justify-center w-8 rounded border text-xs cursor-pointer transition-all",
+                                            "flex flex-col items-center justify-center w-8 rounded text-xs cursor-pointer transition-all",
                                             strokesGiven > 0 ? "h-12" : "h-10",
                                             bgClass,
+                                            borderClass,
                                             isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
                                         )}
                                     >
@@ -1005,9 +1013,9 @@ export default function Scorecard() {
                           </div>
                         </div>
                         {/* Green Strip: Stats + Scrollable Holes */}
-                        <div className="flex items-center bg-green-50/80 border-y border-green-100 p-2 overflow-hidden h-16 mt-2">
+                        <div className="flex items-center bg-green-50 border-y border-green-200 p-2 mt-2">
                            {/* Stats Block */}
-                           <div className="flex flex-col justify-center gap-1 pr-4 mr-2 border-r border-green-200/50 shrink-0 min-w-[90px]">
+                           <div className="flex flex-col justify-center gap-1 pr-4 mr-2 border-r border-green-200 shrink-0 min-w-[90px]">
                                <div className="flex justify-between items-center text-xs w-full">
                                    <span className="text-green-800 font-semibold uppercase tracking-wider text-[10px]">Score</span>
                                    <span className="font-bold text-foreground">{scoreDisplay}</span>
@@ -1022,8 +1030,8 @@ export default function Scorecard() {
                                </div>
                            </div>
 
-                           {/* Scrollable Holes */}
-                           <div className="flex-1 overflow-x-auto no-scrollbar items-center flex h-full">
+                           {/* Scrollable Holes - Horizontal only */}
+                           <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full" style={{ WebkitOverflowScrolling: 'touch' }}>
                                <div className="flex gap-2 px-1">
                                     {currentHoles.map((h, idx) => {
                                     const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
@@ -1032,17 +1040,24 @@ export default function Scorecard() {
                                     
                                     let bgClass = "bg-white";
                                     let textClass = "text-muted-foreground";
+                                    let borderClass = "border-border";
+                                    
+                                    const strokesGiven = getStrokesForHole(currentRound.id, player.id, h.number);
                                     
                                     if (hScore) {
                                         const diff = hScore - h.par;
-                                        if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                        else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                        else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                        if (diff < 0) { bgClass = "bg-red-100"; borderClass = "border-red-200"; textClass = "text-red-700 font-bold"; }
+                                        else if (diff > 0) { bgClass = "bg-slate-100"; borderClass = "border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                        else { bgClass = "bg-white"; borderClass = "border-border"; textClass = "text-foreground font-bold"; }
+                                        
+                                        if (strokesGiven > 0) {
+                                            borderClass = "border-yellow-400 border-2";
+                                        }
                                     } else {
-                                        bgClass = "bg-white/60 border-transparent";
+                                        bgClass = "bg-white/60";
+                                        borderClass = "border-transparent";
                                     }
 
-                                    const strokesGiven = getStrokesForHole(currentRound.id, player.id, h.number);
                                     const adjustedScore = hScore && strokesGiven > 0 ? getAdjustedScore(currentRound.id, player.id, h.number, hScore) : null;
                                     
                                     return (
@@ -1050,9 +1065,10 @@ export default function Scorecard() {
                                             key={h.number} 
                                             onClick={() => setCurrentHoleIndex(idx)}
                                             className={cn(
-                                                "flex flex-col items-center justify-center w-8 rounded border text-xs cursor-pointer transition-all",
+                                                "flex flex-col items-center justify-center w-8 rounded text-xs cursor-pointer transition-all",
                                                 strokesGiven > 0 ? "h-12" : "h-10",
                                                 bgClass,
+                                                borderClass,
                                                 isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
                                             )}
                                         >
