@@ -652,6 +652,7 @@ export default function Leaderboard() {
     return activePlayers.map(player => {
         let totalStrokes = 0;
         let scoreToPar = 0;
+        let eagles = 0;
         let birdies = 0;
         let pars = 0;
         let holesCompleted = 0;
@@ -669,7 +670,8 @@ export default function Leaderboard() {
                     totalStrokes += score;
                     scoreToPar += (score - h.par);
                     
-                    if (score < h.par) birdies++;
+                    if (score <= h.par - 2) eagles++;
+                    else if (score === h.par - 1) birdies++;
                     else if (score === h.par) pars++;
                     holesCompleted++;
                 }
@@ -680,6 +682,7 @@ export default function Leaderboard() {
             ...player,
             totalStrokes,
             scoreToPar,
+            eagles,
             birdies,
             pars,
             holesCompleted
@@ -947,7 +950,9 @@ export default function Leaderboard() {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-2 text-[10px] text-muted-foreground truncate">
-                                  <span className="text-green-600 font-medium whitespace-nowrap">{player.birdies} Birdies</span>
+                                  <span className="text-amber-600 font-medium whitespace-nowrap">{player.eagles} 🦅</span>
+                                  <span>•</span>
+                                  <span className="text-green-600 font-medium whitespace-nowrap">{player.birdies} 🐦</span>
                                   <span>•</span>
                                   <span className="text-blue-600 font-medium whitespace-nowrap">{player.pars} Pars</span>
                                 </div>
