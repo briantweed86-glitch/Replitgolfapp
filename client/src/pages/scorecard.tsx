@@ -847,8 +847,8 @@ export default function Scorecard() {
                             </div>
 
                             {/* Scrollable Holes - Horizontal only */}
-                            <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3" style={{ WebkitOverflowScrolling: 'touch' }}>
-                                <div className="flex gap-2 pr-2">
+                            <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+                                <div className="flex gap-2 pr-2 py-1">
                                 {currentHoles.map((h, idx) => {
                                 const hScoreKey = `${currentRound.id}-${firstPlayerId}-${h.number}`;
                                 const hScore = scores[hScoreKey];
@@ -1031,8 +1031,8 @@ export default function Scorecard() {
                            </div>
 
                            {/* Scrollable Holes - Horizontal only */}
-                           <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full" style={{ WebkitOverflowScrolling: 'touch' }}>
-                               <div className="flex gap-2 px-1">
+                           <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full py-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+                               <div className="flex gap-2 px-1 py-1">
                                     {currentHoles.map((h, idx) => {
                                     const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
                                     const hScore = scores[hScoreKey];
