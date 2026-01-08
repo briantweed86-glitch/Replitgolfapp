@@ -27,6 +27,69 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+// Helper function for real-time match status calculation
+const calculateMatchStatus = (
+    match: any, 
+    activeRound: any, 
+    scores: Record<string, number>,
+    getAdjustedScore?: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number
+) => {
+    if (!activeRound || !match) return { status: 'tied', text: 'VS', holesPlayed: 0, diff: 0, t1Wins: 0, t2Wins: 0 };
+
+    let holesPlayed = 0;
+    let netStrokeDiff = 0;
+
+    const getScore = (playerId: string, holeNum: number): number | undefined => {
+        const actualScore = scores[`${activeRound.id}-${playerId}-${holeNum}`];
+        if (actualScore === undefined) return undefined;
+        if (getAdjustedScore) {
+            return getAdjustedScore(activeRound.id, playerId, holeNum, actualScore);
+        }
+        return actualScore;
+    };
+
+    for (let i = 1; i <= 18; i++) {
+        const allPlayers = [...match.team1PlayerIds, ...match.team2PlayerIds];
+        const allHaveScores = allPlayers.every(pid => scores[`${activeRound.id}-${pid}-${i}`] !== undefined);
+
+        if (!allHaveScores) break;
+
+        let t1Score: number | null = null;
+        let t2Score: number | null = null;
+        
+        if (activeRound.gameType === '2v2') {
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             if (t1Vals.length === 2) t1Score = t1Vals.reduce((a: number, b: number) => a + b, 0);
+             if (t2Vals.length === 2) t2Score = t2Vals.reduce((a: number, b: number) => a + b, 0);
+        } else {
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             if (t1Vals.length > 0) t1Score = Math.min(...t1Vals);
+             if (t2Vals.length > 0) t2Score = Math.min(...t2Vals);
+        }
+
+        if (t1Score !== null && t2Score !== null) {
+            holesPlayed++;
+            netStrokeDiff += (t2Score - t1Score);
+        }
+    }
+
+    const diff = Math.abs(netStrokeDiff);
+    let status = 'tied';
+    let text = holesPlayed > 0 ? `THRU ${holesPlayed}` : 'VS';
+
+    if (netStrokeDiff > 0) {
+        status = 't1';
+        text = `THRU ${holesPlayed}`;
+    } else if (netStrokeDiff < 0) {
+        status = 't2';
+        text = `THRU ${holesPlayed}`;
+    }
+
+    return { status, text, holesPlayed, diff, t1Wins: 0, t2Wins: 0 };
+};
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
@@ -509,76 +572,80 @@ export default function Dashboard() {
 
   const leaderScore = playerStats[0]?.totalStrokes || 0;
 
-  // 2. Team Leaderboard Calculation (Points System)
+  // 2. Team Leaderboard Calculation (Points System) - Real-time update using calculateMatchStatus
   const teamPoints = teams.map(team => ({ ...team, points: 0 }));
 
   rounds.forEach(round => {
-      // Logic to check if round is complete:
-      // For simplicity, we check if the round ID is NOT the active round ID.
-      // This assumes previous rounds are complete when user moves to a new active round.
-      // Alternatively, checking if score exists for hole 18 for at least one player in a match?
-      
-      // Let's implement the check: Only count if round is NOT active OR if active but actually complete (optional).
-      // User request: "Don't update... until after each round is complete."
-      // Simplest interpretation: If it's the active round, don't count it yet.
-      // Wait, if I finish the round, it's still active until I switch.
-      // So I should check if it's "complete" by checking scores.
-      
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
 
-      // Check if hole 18 has been played by at least one person?
-      // Or check if ALL holes have scores?
-      // Let's check if hole 18 has ANY score recorded for this round.
-      let isRoundComplete = false;
-      for (const team of teams) {
-          for (const pid of team.playerIds) {
-             if (scores[`${round.id}-${pid}-18`] !== undefined) {
-                 isRoundComplete = true;
-                 break;
-             }
-          }
-          if (isRoundComplete) break;
-      }
-
-      if (!isRoundComplete) return;
-
-      const roundResults = teams.map(team => ({
-          id: team.id,
-          score: getTeamRoundScore(team, round)
-      })).sort((a, b) => {
-        if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
-            return b.score - a.score; // Higher is better (Points)
-        }
-        return a.score - b.score; // Lower is better (Strokes)
-      });
+      const roundPairings = pairings[round.id] || [];
 
       if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
-        // For Points-based games, we directly add the score (which IS the points earned)
-        // roundResults already contains { id, score: points }
-        roundResults.forEach(result => {
-            const team = teamPoints.find(t => t.id === result.id);
-            if (team) team.points += result.score;
+        // Use calculateMatchStatus for real-time updates (same as leaderboard)
+        roundPairings.forEach(match => {
+            const statusData = calculateMatchStatus(match, round, scores);
+            
+            // Only count points if at least 1 hole has been played
+            if (statusData.holesPlayed > 0) {
+                // Determine which team each pair belongs to
+                const t1Team = teams.find(t => 
+                    match.team1PlayerIds.some((id: string) => t.playerIds.includes(id))
+                );
+                const t2Team = teams.find(t => 
+                    match.team2PlayerIds.some((id: string) => t.playerIds.includes(id))
+                );
+                
+                if (statusData.status === 't1' && t1Team) {
+                    const tp = teamPoints.find(t => t.id === t1Team.id);
+                    if (tp) tp.points += 1;
+                } else if (statusData.status === 't2' && t2Team) {
+                    const tp = teamPoints.find(t => t.id === t2Team.id);
+                    if (tp) tp.points += 1;
+                } else if (statusData.status === 'tied') {
+                    // Tie - 0.5 each
+                    if (t1Team) {
+                        const tp1 = teamPoints.find(t => t.id === t1Team.id);
+                        if (tp1) tp1.points += 0.5;
+                    }
+                    if (t2Team) {
+                        const tp2 = teamPoints.find(t => t.id === t2Team.id);
+                        if (tp2) tp2.points += 0.5;
+                    }
+                }
+            }
         });
       } else if (round.gameType === 'Captains Choice') {
         // Captain's Choice is 4v4 (Team vs Team)
-        // Calculate score for both teams
-        const t1Score = getTeamRoundScore(teams.find(t => t.id === 't1')!, round);
-        const t2Score = getTeamRoundScore(teams.find(t => t.id === 't2')!, round);
-        
-        // Lower score wins 1 point
-        if (t1Score < t2Score) {
-            teamPoints.find(t => t.id === 't1')!.points += 1;
-        } else if (t2Score < t1Score) {
-            teamPoints.find(t => t.id === 't2')!.points += 1;
-        } else if (t1Score === t2Score && t1Score > 0) {
-            // Tie
-            teamPoints.find(t => t.id === 't1')!.points += 0.5;
-            teamPoints.find(t => t.id === 't2')!.points += 0.5;
+        // Check if any scores exist
+        let hasScores = false;
+        for (const team of teams) {
+            for (const pid of team.playerIds) {
+                if (scores[`${round.id}-${pid}-1`] !== undefined) {
+                    hasScores = true;
+                    break;
+                }
+            }
+            if (hasScores) break;
         }
-      } else if (round.gameType === 'Stroke Play') {
-          // Do not update team points
+        
+        if (hasScores) {
+            const t1Score = getTeamRoundScore(teams.find(t => t.id === 't1')!, round);
+            const t2Score = getTeamRoundScore(teams.find(t => t.id === 't2')!, round);
+            
+            // Lower score wins 1 point
+            if (t1Score < t2Score && t1Score > 0) {
+                teamPoints.find(t => t.id === 't1')!.points += 1;
+            } else if (t2Score < t1Score && t2Score > 0) {
+                teamPoints.find(t => t.id === 't2')!.points += 1;
+            } else if (t1Score === t2Score && t1Score > 0) {
+                // Tie
+                teamPoints.find(t => t.id === 't1')!.points += 0.5;
+                teamPoints.find(t => t.id === 't2')!.points += 0.5;
+            }
+        }
       }
+      // Stroke Play: Do not update team points
   });
 
   const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
