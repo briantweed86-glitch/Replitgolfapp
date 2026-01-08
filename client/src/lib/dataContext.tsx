@@ -124,6 +124,12 @@ interface DataContextType {
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;
   setTournamentSetup: React.Dispatch<React.SetStateAction<TournamentSetup>>;
+
+  // Stroke Allocations: roundId -> playerId -> holeNumber -> strokes given (0-2)
+  strokeAllocations: Record<string, Record<string, Record<number, number>>>;
+  setStrokeAllocations: React.Dispatch<React.SetStateAction<Record<string, Record<string, Record<number, number>>>>>;
+  getAdjustedScore: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number;
+  getStrokesForHole: (roundId: string, playerId: string, holeNumber: number) => number;
 }
 
 export interface TournamentSetup {
@@ -227,6 +233,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
     roundTimes: {}
   });
   
+  // Stroke Allocations State: roundId -> playerId -> holeNumber -> strokes given (0-2)
+  const [strokeAllocations, setStrokeAllocations] = useState<Record<string, Record<string, Record<number, number>>>>({});
+
+  // Helper function to get strokes for a specific hole
+  const getStrokesForHole = (roundId: string, playerId: string, holeNumber: number): number => {
+    return strokeAllocations[roundId]?.[playerId]?.[holeNumber] || 0;
+  };
+
+  // Helper function to get adjusted score (actual score minus strokes given)
+  const getAdjustedScore = (roundId: string, playerId: string, holeNumber: number, actualScore: number): number => {
+    const strokes = getStrokesForHole(roundId, playerId, holeNumber);
+    return actualScore - strokes;
+  };
+
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>>({});
   
@@ -899,7 +919,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       archiveRound,
       resumeRound,
       tournamentHistory,
-      archiveTournament
+      archiveTournament,
+      strokeAllocations,
+      setStrokeAllocations,
+      getAdjustedScore,
+      getStrokesForHole
     }}>
       {children}
     </DataContext.Provider>
