@@ -176,7 +176,8 @@ export default function TournamentSetup() {
     roundStatus, 
     restartRound,
     tournamentSetup,
-    setTournamentSetup
+    setTournamentSetup,
+    resetActiveGame
   } = useData();
   
   // Wizard Step State
@@ -948,18 +949,7 @@ export default function TournamentSetup() {
             <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
             <AlertDialogAction 
               onClick={() => {
-                setTournamentSetup(prev => ({
-                  ...prev,
-                  eventName: '',
-                  startDate: undefined,
-                  endDate: undefined,
-                  status: 'setup',
-                  rounds: '',
-                  roundConfigs: {},
-                  roundCourses: {},
-                  miniGameConfigs: {},
-                  activeMiniGames: {},
-                }));
+                resetActiveGame();
                 setLocation('/');
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

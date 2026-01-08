@@ -130,6 +130,7 @@ interface DataContextType {
   setStrokeAllocations: React.Dispatch<React.SetStateAction<Record<string, Record<string, Record<number, number>>>>>;
   getAdjustedScore: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number;
   getStrokesForHole: (roundId: string, playerId: string, holeNumber: number) => number;
+  resetActiveGame: () => void;
 }
 
 export interface TournamentSetup {
@@ -472,6 +473,73 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     // Reset status to pending so they can start over
     setRoundStatus(prev => ({ ...prev, [roundId]: 'pending' }));
+  };
+
+  // Reset all active game data (called when tournament/round is canceled)
+  const resetActiveGame = () => {
+    // Reset all round statuses to pending
+    setRoundStatus({
+      'r1': 'pending',
+      'r2': 'pending',
+      'r3': 'pending',
+      'r4': 'pending'
+    });
+    
+    // Clear all scores
+    setScores({});
+    
+    // Clear mini game data
+    setDriveDistances({});
+    setClosestPinDistances({});
+    setLostBalls({});
+    setGreenInRegulation({});
+    
+    // Clear player holes tracking
+    setPlayerHoles({});
+    
+    // Reset teams to default
+    setTeams(MOCK_TEAMS);
+    
+    // Clear pairings
+    setPairingsState({});
+    
+    // Clear mini game settings
+    setMiniGameSettings({});
+    
+    // Clear betting state
+    setBettingState({});
+    
+    // Reset tournament setup to initial state
+    setTournamentSetup({
+      rounds: '1',
+      roundConfigs: {},
+      roundCourses: {},
+      miniGameConfigs: {},
+      activeMiniGames: {},
+      selectedParticipants: {},
+      selectedHoles: {},
+      miniGameModes: {},
+      expandedMiniGames: {},
+      roundMiniGamesExpanded: {},
+      status: 'setup',
+      eventName: '',
+      startDate: undefined,
+      endDate: undefined,
+      roundDates: {},
+      roundTimes: {}
+    });
+    
+    // Clear stroke allocations
+    setStrokeAllocations({});
+    
+    // Clear invitations
+    setInvitations({});
+    
+    // Reset player round statuses
+    setPlayerRoundStatus({});
+    
+    // Reset active round to first round
+    setActiveRoundId('r1');
   };
 
   // Betting State
@@ -923,7 +991,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       strokeAllocations,
       setStrokeAllocations,
       getAdjustedScore,
-      getStrokesForHole
+      getStrokesForHole,
+      resetActiveGame
     }}>
       {children}
     </DataContext.Provider>

@@ -106,7 +106,8 @@ export default function RoundSetup() {
     rounds,
     scores,
     finishRound,
-    strokeAllocations
+    strokeAllocations,
+    resetActiveGame
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -875,7 +876,10 @@ export default function RoundSetup() {
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => setLocation('/')}
+              onClick={() => {
+                resetActiveGame();
+                setLocation('/');
+              }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-cancel-yes"
             >
