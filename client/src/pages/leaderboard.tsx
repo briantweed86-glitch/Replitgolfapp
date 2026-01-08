@@ -32,8 +32,13 @@ const getPlayerImage = (player: typeof MOCK_PLAYERS[0]) => {
     return null;
 };
 
-// Shared helper for match status
-const calculateMatchStatus = (match: any, activeRound: any, scores: Record<string, number>) => {
+// Shared helper for match status - uses NET scores (adjusted for strokes given)
+const calculateMatchStatus = (
+    match: any, 
+    activeRound: any, 
+    scores: Record<string, number>,
+    getAdjustedScore?: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number
+) => {
     if (!activeRound || !match) return { status: 'tied', text: 'VS', holesPlayed: 0, diff: 0, t1Wins: 0, t2Wins: 0 };
 
     let holesPlayed = 0;
@@ -44,6 +49,16 @@ const calculateMatchStatus = (match: any, activeRound: any, scores: Record<strin
     // If Positive: T1 is winning (T2 has more strokes).
     // If Negative: T2 is winning (T1 has more strokes).
     let netStrokeDiff = 0;
+
+    // Helper to get score (NET if getAdjustedScore provided, otherwise actual)
+    const getScore = (playerId: string, holeNum: number): number | undefined => {
+        const actualScore = scores[`${activeRound.id}-${playerId}-${holeNum}`];
+        if (actualScore === undefined) return undefined;
+        if (getAdjustedScore) {
+            return getAdjustedScore(activeRound.id, playerId, holeNum, actualScore);
+        }
+        return actualScore;
+    };
 
     for (let i = 1; i <= 18; i++) {
         // Check if ALL players in the match have a score for this hole
@@ -56,15 +71,15 @@ const calculateMatchStatus = (match: any, activeRound: any, scores: Record<strin
         let t2Score: number | null = null;
         
         if (activeRound.gameType === '2v2') {
-             // Aggregate (Sum)
-             const t1Vals = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+             // Aggregate (Sum) - use NET scores
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
              if (t1Vals.length === 2) t1Score = t1Vals.reduce((a: number, b: number) => a + b, 0);
              if (t2Vals.length === 2) t2Score = t2Vals.reduce((a: number, b: number) => a + b, 0);
         } else {
-             // Best Ball (Two Ball) or Default
-             const t1Vals = match.team1PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => scores[`${activeRound.id}-${pid}-${i}`]).filter((s: number) => s !== undefined);
+             // Best Ball (Two Ball) or Default - use NET scores
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
              if (t1Vals.length > 0) t1Score = Math.min(...t1Vals);
              if (t2Vals.length > 0) t2Score = Math.min(...t2Vals);
         }
@@ -92,7 +107,7 @@ const calculateMatchStatus = (match: any, activeRound: any, scores: Record<strin
     return { status, text, holesPlayed, diff, t1Wins: 0, t2Wins: 0 }; // Wins not used for status anymore
 };
 
-const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeRound: any, scores: Record<string, number> }) => {
+const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { matches: any[], activeRound: any, scores: Record<string, number>, getAdjustedScore?: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number }) => {
     const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
 
     // Default to first match selected if available
@@ -113,7 +128,7 @@ const PairingsBox = ({ matches, activeRound, scores }: { matches: any[], activeR
                 <div className="space-y-3">
                     {matches
                         .map(match => {
-                            const statusData = calculateMatchStatus(match, activeRound, scores);
+                            const statusData = calculateMatchStatus(match, activeRound, scores, getAdjustedScore);
                             return { match, ...statusData };
                         })
                         .sort((a, b) => {
@@ -679,10 +694,10 @@ export default function Leaderboard() {
                     adjustedTotalStrokes += adjustedScore;
                     adjustedScoreToPar += (adjustedScore - h.par);
                     
-                    // Track birdies/eagles based on adjusted scores for tournament
-                    if (adjustedScore <= h.par - 2) eagles++;
-                    else if (adjustedScore === h.par - 1) birdies++;
-                    else if (adjustedScore === h.par) pars++;
+                    // Track birdies/eagles based on ACTUAL scores (true performance stats)
+                    if (score <= h.par - 2) eagles++;
+                    else if (score === h.par - 1) birdies++;
+                    else if (score === h.par) pars++;
                     holesCompleted++;
                 }
             });
@@ -750,7 +765,7 @@ export default function Leaderboard() {
                  
                  if (!isTeam1 && !isTeam2) return;
                  
-                 const statusData = calculateMatchStatus(match, round, scores);
+                 const statusData = calculateMatchStatus(match, round, scores, getAdjustedScore);
                  
                  if (statusData.status === 't1' && isTeam1) score += 1; 
                  else if (statusData.status === 't2' && isTeam2) score += 1; 
@@ -993,12 +1008,17 @@ export default function Leaderboard() {
                                 {rounds.slice(0, parseInt(tournamentSetup.rounds || "1")).map(round => {
                                     const course = MOCK_COURSES.find(c => c.id === round.courseId);
                                     let roundTotal = 0;
+                                    let roundNetTotal = 0;
+                                    let hasStrokes = false;
                                     
                                     if (course) {
                                         course.holes.forEach(h => {
                                             const score = scores[`${round.id}-${player.id}-${h.number}`];
+                                            const strokesGiven = getStrokesForHole(round.id, player.id, h.number);
+                                            if (strokesGiven > 0) hasStrokes = true;
                                             if (score) {
                                                 roundTotal += score;
+                                                roundNetTotal += getAdjustedScore(round.id, player.id, h.number, score);
                                             }
                                         });
                                     }
@@ -1007,46 +1027,76 @@ export default function Leaderboard() {
                                         <div key={round.id} className="space-y-2">
                                             <div className="flex items-center justify-between px-1">
                                                 <span className="text-xs font-bold text-muted-foreground">{round.name}</span>
-                                                <span className="text-xs font-mono text-muted-foreground">{roundTotal > 0 ? roundTotal : '-'}</span>
+                                                <span className="text-xs font-mono text-muted-foreground">
+                                                    {roundTotal > 0 ? (hasStrokes ? `${roundTotal}/${roundNetTotal}` : roundTotal) : '-'}
+                                                </span>
                                             </div>
                                             
                                             {course && (
                                                 <div className="flex items-center bg-green-50 border border-green-200 p-2 overflow-hidden rounded-lg">
-                                                    {/* Score Stat */}
+                                                    {/* Score Stat - TOT/NET when strokes given */}
                                                     <div className="flex flex-col justify-center items-center px-4 border-r border-green-200 shrink-0 min-w-[80px]">
-                                                        <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
-                                                        <span className="text-xl font-bold text-foreground">
-                                                            {roundTotal > 0 ? roundTotal : '-'}
-                                                        </span>
+                                                        {hasStrokes ? (
+                                                            <>
+                                                                <span className="text-[10px] text-green-800 font-semibold uppercase tracking-wider">TOT/NET</span>
+                                                                <span className="text-lg font-bold text-foreground">
+                                                                    {roundTotal > 0 ? `${roundTotal}/${roundNetTotal}` : '-'}
+                                                                </span>
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                <span className="text-xs text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                                                                <span className="text-xl font-bold text-foreground">
+                                                                    {roundTotal > 0 ? roundTotal : '-'}
+                                                                </span>
+                                                            </>
+                                                        )}
                                                     </div>
 
                                                     {/* Scrollable Holes */}
-                                                    <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3">
-                                                        <div className="flex gap-2 pr-2">
+                                                    <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1">
+                                                        <div className="flex gap-2 pr-2 py-1">
                                                         {course.holes.map((h) => {
                                                             const scoreKey = `${round.id}-${player.id}-${h.number}`;
                                                             const score = scores[scoreKey];
+                                                            const strokesGiven = getStrokesForHole(round.id, player.id, h.number);
+                                                            const adjustedScore = score ? getAdjustedScore(round.id, player.id, h.number, score) : null;
                                                             
                                                             let bgClass = "bg-white/60 border-transparent";
                                                             let textClass = "text-muted-foreground";
+                                                            let borderClass = "";
                                                             
                                                             if (score) {
                                                                 const diff = score - h.par;
-                                                                if (diff < 0) { bgClass = "bg-red-100 border-red-200"; textClass = "text-red-700 font-bold"; }
-                                                                else if (diff > 0) { bgClass = "bg-slate-100 border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                                                else { bgClass = "bg-white border-border"; textClass = "text-foreground font-bold"; }
+                                                                if (diff < 0) { bgClass = "bg-red-100"; borderClass = "border-red-200"; textClass = "text-red-700 font-bold"; }
+                                                                else if (diff > 0) { bgClass = "bg-slate-100"; borderClass = "border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                                                else { bgClass = "bg-white"; borderClass = "border-border"; textClass = "text-foreground font-bold"; }
+                                                                
+                                                                // Yellow border for holes with strokes
+                                                                if (strokesGiven > 0) {
+                                                                    borderClass = "border-yellow-400 border-2";
+                                                                }
                                                             }
 
                                                             return (
                                                                 <div 
                                                                     key={h.number} 
                                                                     className={`
-                                                                        flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all
+                                                                        flex flex-col items-center justify-center w-8 rounded border text-xs transition-all
+                                                                        ${strokesGiven > 0 && score ? "h-12" : "h-10"}
                                                                         ${bgClass}
+                                                                        ${borderClass || "border-transparent"}
                                                                     `}
                                                                 >
                                                                     <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                                                    <span className={textClass}>{score || '-'}</span>
+                                                                    {score && strokesGiven > 0 ? (
+                                                                        <div className="flex flex-col items-center leading-tight italic">
+                                                                            <span className={`${textClass} text-[10px]`}>{score}</span>
+                                                                            <span className="text-[8px] text-muted-foreground border-t border-muted-foreground/30 w-full text-center">{adjustedScore}</span>
+                                                                        </div>
+                                                                    ) : (
+                                                                        <span className={textClass}>{score || '-'}</span>
+                                                                    )}
                                                                 </div>
                                                             );
                                                         })}
@@ -1193,7 +1243,7 @@ export default function Leaderboard() {
                                     <div className="space-y-0 divide-y divide-border">
                                         {pairings[matchupsRoundId].map(match => {
                                              const round = rounds.find(r => r.id === matchupsRoundId);
-                                             const statusData = calculateMatchStatus(match, round, scores);
+                                             const statusData = calculateMatchStatus(match, round, scores, getAdjustedScore);
                                              
                                              // Determine status text
                                              let statusText = statusData.text;
