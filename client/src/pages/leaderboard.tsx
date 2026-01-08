@@ -263,7 +263,9 @@ export default function Leaderboard() {
     miniGameSettings,
     driveDistances,
     closestPinDistances,
-    lostBalls
+    lostBalls,
+    getAdjustedScore,
+    getStrokesForHole
   } = useData();
 
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
@@ -652,6 +654,8 @@ export default function Leaderboard() {
     return activePlayers.map(player => {
         let totalStrokes = 0;
         let scoreToPar = 0;
+        let adjustedTotalStrokes = 0;
+        let adjustedScoreToPar = 0;
         let eagles = 0;
         let birdies = 0;
         let pars = 0;
@@ -670,9 +674,15 @@ export default function Leaderboard() {
                     totalStrokes += score;
                     scoreToPar += (score - h.par);
                     
-                    if (score <= h.par - 2) eagles++;
-                    else if (score === h.par - 1) birdies++;
-                    else if (score === h.par) pars++;
+                    // Use adjusted score for tournament scoring
+                    const adjustedScore = getAdjustedScore(round.id, player.id, h.number, score);
+                    adjustedTotalStrokes += adjustedScore;
+                    adjustedScoreToPar += (adjustedScore - h.par);
+                    
+                    // Track birdies/eagles based on adjusted scores for tournament
+                    if (adjustedScore <= h.par - 2) eagles++;
+                    else if (adjustedScore === h.par - 1) birdies++;
+                    else if (adjustedScore === h.par) pars++;
                     holesCompleted++;
                 }
             });
@@ -682,23 +692,23 @@ export default function Leaderboard() {
             ...player,
             totalStrokes,
             scoreToPar,
+            adjustedTotalStrokes,
+            adjustedScoreToPar,
             eagles,
             birdies,
             pars,
             holesCompleted
         };
     }).sort((a, b) => {
-        // 1. Total Strokes
-        if (a.totalStrokes !== b.totalStrokes) {
-            // If strokes are 0 (not started), push to bottom
-            if (a.totalStrokes === 0) return 1;
-            if (b.totalStrokes === 0) return -1;
-            return a.totalStrokes - b.totalStrokes;
+        // Sort by adjusted scores for tournament ranking
+        if (a.adjustedTotalStrokes !== b.adjustedTotalStrokes) {
+            if (a.adjustedTotalStrokes === 0) return 1;
+            if (b.adjustedTotalStrokes === 0) return -1;
+            return a.adjustedTotalStrokes - b.adjustedTotalStrokes;
         }
-        // 2. Score to Par (same as total strokes really)
-        return a.scoreToPar - b.scoreToPar;
+        return a.adjustedScoreToPar - b.adjustedScoreToPar;
     });
-  }, [activePlayers, scores, rounds, isTournamentMode, activeRoundId]);
+  }, [activePlayers, scores, rounds, isTournamentMode, activeRoundId, getAdjustedScore]);
 
   // Derived current probabilities
   const currentT1Prob = winProbData.length > 0 ? winProbData[winProbData.length - 1].t1 : 50;
@@ -969,11 +979,11 @@ export default function Leaderboard() {
                             <div className="text-center w-8">
                                 <span className="text-[10px] text-muted-foreground uppercase font-bold block">Tot</span>
                                 <span className="text-xs font-bold text-foreground block">
-                                    {player.totalStrokes > 0 ? player.totalStrokes : '-'}
+                                    {player.adjustedTotalStrokes > 0 ? player.adjustedTotalStrokes : '-'}
                                 </span>
                             </div>
-                            <div className={`text-right font-bold w-8 ${player.scoreToPar < 0 ? 'text-red-500' : player.scoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
-                                {player.totalStrokes === 0 ? 'E' : (player.scoreToPar === 0 ? 'E' : player.scoreToPar > 0 ? `+${player.scoreToPar}` : player.scoreToPar)}
+                            <div className={`text-right font-bold w-8 ${player.adjustedScoreToPar < 0 ? 'text-red-500' : player.adjustedScoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                {player.adjustedTotalStrokes === 0 ? 'E' : (player.adjustedScoreToPar === 0 ? 'E' : player.adjustedScoreToPar > 0 ? `+${player.adjustedScoreToPar}` : player.adjustedScoreToPar)}
                             </div>
                         </div>
                     </div>
