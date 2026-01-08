@@ -5,7 +5,6 @@ import { X, Check, Minus, Plus, ArrowLeft } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
-import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 interface GiveStrokesModalProps {
   isOpen: boolean;
@@ -190,11 +189,10 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
             </div>
 
             {/* Scorecard Table */}
-            <ScrollArea className="flex-1">
-              <div className="p-4">
-                <div className="border rounded-lg overflow-hidden">
-                  <ScrollArea className="w-full">
-                    <table className="w-full text-sm border-collapse">
+            <div className="flex-1 overflow-y-auto p-4">
+              <div className="border rounded-lg overflow-hidden">
+                <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+                  <table className="text-sm border-collapse" style={{ minWidth: '1000px' }}>
                       <thead>
                         <tr className="bg-muted/50">
                           <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted/50 z-20 min-w-[120px] border-r">Player</th>
@@ -306,12 +304,10 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                           );
                         })}
                       </tbody>
-                    </table>
-                    <ScrollBar orientation="horizontal" />
-                  </ScrollArea>
+                  </table>
                 </div>
               </div>
-            </ScrollArea>
+            </div>
             
             {/* Footer */}
             <div className="p-4 border-t bg-card">
