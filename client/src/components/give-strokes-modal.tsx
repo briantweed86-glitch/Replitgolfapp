@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
 import { X, Check, Minus, Plus, ArrowLeft } from 'lucide-react';
@@ -21,6 +21,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
   const [step, setStep] = useState<ModalStep>('select-players');
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [localAllocations, setLocalAllocations] = useState<Record<string, Record<number, number>>>({});
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const course = MOCK_COURSES.find(c => c.id === courseId);
   const players = playerIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
@@ -96,17 +97,17 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
-      <DialogContent className="max-w-[95vw] md:max-w-4xl max-h-[90vh] p-0 overflow-hidden">
+      <DialogContent className="max-w-[95vw] md:max-w-4xl max-h-[90vh] p-0 flex flex-col">
         {step === 'select-players' && (
-          <div className="flex flex-col h-full">
-            <div className="flex items-center justify-between p-4 border-b">
+          <>
+            <div className="flex items-center justify-between p-4 border-b shrink-0">
               <h2 className="text-lg font-bold">Select Players</h2>
               <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
                 <X size={20} />
               </button>
             </div>
             
-            <div className="p-4">
+            <div className="p-4 overflow-y-auto flex-1">
               <p className="text-sm text-muted-foreground mb-4">
                 Select players who will receive strokes for this round.
               </p>
@@ -150,7 +151,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
               )}
             </div>
             
-            <div className="p-4 border-t mt-auto">
+            <div className="p-4 border-t shrink-0">
               <Button 
                 onClick={handleNext}
                 disabled={selectedPlayerIds.length === 0}
@@ -163,13 +164,13 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                 Next
               </Button>
             </div>
-          </div>
+          </>
         )}
 
         {step === 'assign-strokes' && (
-          <div className="flex flex-col h-full max-h-[90vh]">
+          <>
             {/* Header with Back Button */}
-            <div className="flex items-center justify-between p-4 border-b bg-card">
+            <div className="flex items-center justify-between p-4 border-b bg-card shrink-0">
               <div className="flex items-center gap-2">
                 <button 
                   onClick={handleBack} 
@@ -188,21 +189,26 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
               </button>
             </div>
 
-            {/* Scorecard Table */}
-            <div className="flex-1 overflow-y-auto p-4">
-              <div className="border rounded-lg overflow-hidden">
-                <div className="overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
-                  <table className="text-sm border-collapse" style={{ minWidth: '1000px' }}>
+            {/* Scrollable Table Container */}
+            <div className="flex-1 min-h-0 overflow-hidden">
+              <div 
+                ref={scrollRef}
+                className="h-full overflow-auto touch-pan-x touch-pan-y"
+                style={{ WebkitOverflowScrolling: 'touch' }}
+              >
+                <div className="p-4 inline-block min-w-full">
+                  <div className="border rounded-lg inline-block min-w-max">
+                    <table className="text-sm border-collapse">
                       <thead>
                         <tr className="bg-muted/50">
-                          <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted/50 z-20 min-w-[120px] border-r">Player</th>
+                          <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted/50 z-20 min-w-[100px] border-r">Player</th>
                           {course.holes.map(h => (
                             <th key={h.number} className={cn(
-                              "px-1 py-2 text-center font-bold min-w-[48px]",
+                              "px-1 py-2 text-center font-bold w-12",
                               h.number === 9 && "border-r-2 border-border"
                             )}>{h.number}</th>
                           ))}
-                          <th className="px-3 py-2 text-center font-bold min-w-[50px] border-l-2 border-border">Total</th>
+                          <th className="px-3 py-2 text-center font-bold w-14 border-l-2 border-border">Total</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -257,7 +263,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                                   <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
                                     {player.avatar}
                                   </div>
-                                  <span className="text-xs font-bold truncate">{player.name}</span>
+                                  <span className="text-xs font-bold whitespace-nowrap">{player.name}</span>
                                 </div>
                               </td>
                               {course.holes.map(h => {
@@ -271,12 +277,12 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                                       <button 
                                         onClick={() => updateStroke(playerId, h.number, 1)}
                                         disabled={strokes >= 2}
-                                        className="h-4 w-6 rounded bg-amber-200 hover:bg-amber-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                                        className="h-5 w-8 rounded bg-amber-200 hover:bg-amber-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors active:bg-amber-400"
                                       >
-                                        <Plus size={10} className="text-amber-800" />
+                                        <Plus size={12} className="text-amber-800" />
                                       </button>
                                       <span className={cn(
-                                        "text-xs font-bold w-6 h-5 flex items-center justify-center rounded",
+                                        "text-sm font-bold w-8 h-6 flex items-center justify-center rounded",
                                         strokes > 0 ? "bg-amber-300 text-amber-900" : "text-muted-foreground"
                                       )}>
                                         {strokes}
@@ -284,9 +290,9 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                                       <button 
                                         onClick={() => updateStroke(playerId, h.number, -1)}
                                         disabled={strokes <= 0}
-                                        className="h-4 w-6 rounded bg-amber-200 hover:bg-amber-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                                        className="h-5 w-8 rounded bg-amber-200 hover:bg-amber-300 disabled:opacity-30 disabled:cursor-not-allowed flex items-center justify-center transition-colors active:bg-amber-400"
                                       >
-                                        <Minus size={10} className="text-amber-800" />
+                                        <Minus size={12} className="text-amber-800" />
                                       </button>
                                     </div>
                                   </td>
@@ -304,13 +310,14 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                           );
                         })}
                       </tbody>
-                  </table>
+                    </table>
+                  </div>
                 </div>
               </div>
             </div>
             
             {/* Footer */}
-            <div className="p-4 border-t bg-card">
+            <div className="p-4 border-t bg-card shrink-0">
               <Button 
                 onClick={handleSave}
                 disabled={!hasAnyStrokesAssigned}
@@ -323,7 +330,7 @@ export function GiveStrokesModal({ isOpen, onClose, roundId, courseId, playerIds
                 Save Strokes
               </Button>
             </div>
-          </div>
+          </>
         )}
       </DialogContent>
     </Dialog>
