@@ -180,6 +180,7 @@ export default function TournamentSetup() {
   } = useData();
   
   // Wizard Step State
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(() => {
     // Check URL search params for step
     if (typeof window !== 'undefined') {
@@ -411,6 +412,17 @@ export default function TournamentSetup() {
 
   const renderStep1 = () => (
       <div className="flex flex-col gap-6 max-w-md mx-auto mt-10">
+          <div className="flex justify-end mb-2">
+              <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="text-muted-foreground hover:text-destructive"
+                  onClick={() => setShowCancelConfirm(true)}
+                  data-testid="button-cancel-tournament-setup"
+              >
+                  Cancel
+              </Button>
+          </div>
           <div className="text-center mb-4">
               <h2 className="text-2xl font-bold font-serif text-primary">Tournament Details</h2>
               <p className="text-muted-foreground text-sm">Enter the basic info for your event.</p>
@@ -511,14 +523,25 @@ export default function TournamentSetup() {
 
       return (
           <div className="flex flex-col gap-6 max-w-2xl mx-auto">
-              <div className="flex items-center gap-4 mb-2">
-                <Button variant="ghost" size="icon" onClick={() => setStep(1)}>
-                    <ArrowLeft size={24} />
-                </Button>
-                <div>
-                    <h2 className="text-2xl font-bold font-serif text-primary">Select Players</h2>
-                    <p className="text-muted-foreground text-sm">Build your tournament roster.</p>
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center gap-4">
+                    <Button variant="ghost" size="icon" onClick={() => setStep(1)}>
+                        <ArrowLeft size={24} />
+                    </Button>
+                    <div>
+                        <h2 className="text-2xl font-bold font-serif text-primary">Select Players</h2>
+                        <p className="text-muted-foreground text-sm">Build your tournament roster.</p>
+                    </div>
                 </div>
+                <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setShowCancelConfirm(true)}
+                    data-testid="button-cancel-tournament-setup"
+                >
+                    Cancel
+                </Button>
               </div>
 
               {/* Selected Players List */}
@@ -723,11 +746,22 @@ export default function TournamentSetup() {
 
     return (
       <>
-          <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => setStep(2)}>
-                <ArrowLeft size={24} />
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-4">
+                <Button variant="ghost" size="icon" onClick={() => setStep(2)}>
+                    <ArrowLeft size={24} />
+                </Button>
+                <h1 className="text-2xl font-bold">Assign Teams</h1>
+            </div>
+            <Button 
+                variant="ghost" 
+                size="sm" 
+                className="text-muted-foreground hover:text-destructive"
+                onClick={() => setShowCancelConfirm(true)}
+                data-testid="button-cancel-tournament-setup"
+            >
+                Cancel
             </Button>
-            <h1 className="text-2xl font-bold">Assign Teams</h1>
           </div>
 
           <div className="mb-6 flex flex-col gap-2">
@@ -900,6 +934,42 @@ export default function TournamentSetup() {
           {step === 3 && renderStep3()}
         </div>
       </DndContext>
+      
+      {/* Cancel Setup Confirmation Dialog */}
+      <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Tournament Setup?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel tournament setup? Any unsaved changes will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => {
+                setTournamentSetup(prev => ({
+                  ...prev,
+                  eventName: '',
+                  startDate: undefined,
+                  endDate: undefined,
+                  status: 'setup',
+                  rounds: '',
+                  roundConfigs: {},
+                  roundCourses: {},
+                  miniGameConfigs: {},
+                  activeMiniGames: {},
+                }));
+                setLocation('/');
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-cancel-yes"
+            >
+              Yes, Cancel Setup
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Layout>
   );
 }

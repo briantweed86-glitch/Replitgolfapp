@@ -130,6 +130,7 @@ export default function RoundSetup() {
   const [isGiveStrokesEnabled, setIsGiveStrokesEnabled] = useState(false);
   const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
+  const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const checkRoundCompletion = (roundId: string) => {
       // Find round and course
@@ -386,11 +387,24 @@ export default function RoundSetup() {
   return (
     <Layout>
       <div className="p-6 pb-32">
-        <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => setLocation('/')}>
-                <ArrowLeft size={24} />
-            </Button>
-            <h1 className="text-2xl font-bold">Round Setup</h1>
+        <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-4">
+                <Button variant="ghost" size="icon" onClick={() => setShowCancelConfirm(true)}>
+                    <ArrowLeft size={24} />
+                </Button>
+                <h1 className="text-2xl font-bold">Round Setup</h1>
+            </div>
+            {!isActive && !isCompleted && (
+                <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="text-muted-foreground hover:text-destructive"
+                    onClick={() => setShowCancelConfirm(true)}
+                    data-testid="button-cancel-round-setup"
+                >
+                    Cancel
+                </Button>
+            )}
         </div>
         
         <div className="space-y-4">
@@ -844,6 +858,28 @@ export default function RoundSetup() {
             </div>
         </div>
       </div>
+      
+      {/* Cancel Setup Confirmation Dialog */}
+      <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Cancel Round Setup?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to cancel round setup? Any unsaved changes will be lost.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => setLocation('/')}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-cancel-yes"
+            >
+              Yes, Cancel Setup
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Layout>
   );
 }
