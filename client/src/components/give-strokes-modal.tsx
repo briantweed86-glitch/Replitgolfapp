@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
-import { X, Check, Minus, Plus, ArrowLeft } from 'lucide-react';
+import { X, Check, Minus, Plus, ArrowLeft, Zap, Hand, AlertTriangle } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
@@ -15,11 +15,13 @@ interface GiveStrokesModalProps {
   playerIds: string[];
 }
 
-type ModalStep = 'select-players' | 'assign-strokes';
+type ModalStep = 'choose-mode' | 'missing-handicaps' | 'select-players' | 'assign-strokes';
+type StrokeMode = 'auto' | 'manual' | null;
 
 export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, playerIds }: GiveStrokesModalProps) {
   const { strokeAllocations, setStrokeAllocations } = useData();
-  const [step, setStep] = useState<ModalStep>('select-players');
+  const [step, setStep] = useState<ModalStep>('choose-mode');
+  const [strokeMode, setStrokeMode] = useState<StrokeMode>(null);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [localAllocations, setLocalAllocations] = useState<Record<string, Record<number, number>>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -27,12 +29,80 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
   const course = MOCK_COURSES.find(c => c.id === courseId);
   const players = playerIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
 
+  const playersWithoutHandicap = useMemo(() => {
+    return players.filter(p => p.handicap === 0 || p.handicap === undefined || p.handicap === null);
+  }, [players]);
+
+  const allPlayersHaveHandicap = playersWithoutHandicap.length === 0;
+
+  const calculateAutoStrokes = () => {
+    if (!course) return {};
+
+    const handicaps = players.map(p => ({ id: p.id, handicap: p.handicap }));
+    const minHandicap = Math.min(...handicaps.map(h => h.handicap));
+
+    const allocations: Record<string, Record<number, number>> = {};
+
+    handicaps.forEach(({ id, handicap }) => {
+      const strokesToReceive = Math.round(handicap - minHandicap);
+      allocations[id] = {};
+
+      if (strokesToReceive > 0) {
+        const sortedHoles = [...course.holes].sort((a, b) => a.handicap - b.handicap);
+        
+        let remainingStrokes = strokesToReceive;
+        
+        sortedHoles.forEach(hole => {
+          if (remainingStrokes > 0) {
+            allocations[id][hole.number] = 1;
+            remainingStrokes--;
+          }
+        });
+
+        if (remainingStrokes > 0) {
+          sortedHoles.forEach(hole => {
+            if (remainingStrokes > 0 && allocations[id][hole.number] < 2) {
+              allocations[id][hole.number] = 2;
+              remainingStrokes--;
+            }
+          });
+        }
+      }
+    });
+
+    return allocations;
+  };
+
   const togglePlayer = (playerId: string) => {
     setSelectedPlayerIds(prev => 
       prev.includes(playerId) 
         ? prev.filter(id => id !== playerId)
         : [...prev, playerId]
     );
+  };
+
+  const handleModeNext = () => {
+    if (strokeMode === 'auto') {
+      if (!allPlayersHaveHandicap) {
+        setStep('missing-handicaps');
+      } else {
+        const autoAllocations = calculateAutoStrokes();
+        setStrokeAllocations(prev => {
+          const newAllocations = { ...prev };
+          if (!newAllocations[roundId]) {
+            newAllocations[roundId] = {};
+          }
+          Object.entries(autoAllocations).forEach(([playerId, holes]) => {
+            newAllocations[roundId][playerId] = { ...holes };
+          });
+          return newAllocations;
+        });
+        handleClose();
+        onSave?.();
+      }
+    } else if (strokeMode === 'manual') {
+      setStep('select-players');
+    }
   };
 
   const handleNext = () => {
@@ -45,11 +115,16 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
   };
 
   const handleBack = () => {
-    setStep('select-players');
+    if (step === 'assign-strokes') {
+      setStep('select-players');
+    } else if (step === 'select-players' || step === 'missing-handicaps') {
+      setStep('choose-mode');
+    }
   };
 
   const handleClose = () => {
-    setStep('select-players');
+    setStep('choose-mode');
+    setStrokeMode(null);
     setSelectedPlayerIds([]);
     setLocalAllocations({});
     onClose();
@@ -94,7 +169,8 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
       });
       return newAllocations;
     });
-    setStep('select-players');
+    setStep('choose-mode');
+    setStrokeMode(null);
     setSelectedPlayerIds([]);
     setLocalAllocations({});
     onSave?.();
@@ -105,10 +181,186 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && handleClose()}>
       <DialogContent className="max-w-[95vw] md:max-w-4xl max-h-[90vh] p-0 flex flex-col">
+        
+        {/* Step 1: Choose Mode */}
+        {step === 'choose-mode' && (
+          <>
+            <div className="flex items-center justify-between p-4 border-b shrink-0">
+              <h2 className="text-lg font-bold">Give Strokes</h2>
+              <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="p-4 overflow-y-auto flex-1">
+              <p className="text-sm text-muted-foreground mb-6">
+                Choose how you want to assign strokes for this round.
+              </p>
+              
+              <div className="space-y-3">
+                <div
+                  onClick={() => setStrokeMode('auto')}
+                  className={cn(
+                    "flex items-start gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all",
+                    strokeMode === 'auto' 
+                      ? "bg-primary/10 border-primary" 
+                      : "bg-card border-border hover:border-primary/50"
+                  )}
+                  data-testid="stroke-mode-auto"
+                >
+                  <div className={cn(
+                    "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
+                    strokeMode === 'auto' ? "bg-primary text-white" : "bg-muted text-muted-foreground"
+                  )}>
+                    <Zap size={20} />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-base">Auto</h3>
+                      {strokeMode === 'auto' && (
+                        <div className="h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center">
+                          <Check size={12} />
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Automatically calculate strokes based on player handicaps from their profiles
+                    </p>
+                  </div>
+                </div>
+
+                <div
+                  onClick={() => setStrokeMode('manual')}
+                  className={cn(
+                    "flex items-start gap-4 p-4 rounded-xl border-2 cursor-pointer transition-all",
+                    strokeMode === 'manual' 
+                      ? "bg-primary/10 border-primary" 
+                      : "bg-card border-border hover:border-primary/50"
+                  )}
+                  data-testid="stroke-mode-manual"
+                >
+                  <div className={cn(
+                    "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
+                    strokeMode === 'manual' ? "bg-primary text-white" : "bg-muted text-muted-foreground"
+                  )}>
+                    <Hand size={20} />
+                  </div>
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-base">Manual</h3>
+                      {strokeMode === 'manual' && (
+                        <div className="h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center">
+                          <Check size={12} />
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Select players and assign strokes to specific holes yourself
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div className="p-4 border-t shrink-0">
+              <Button 
+                onClick={handleModeNext}
+                disabled={strokeMode === null}
+                className={cn(
+                  "w-full",
+                  strokeMode !== null && "bg-primary hover:bg-primary/90"
+                )}
+                data-testid="button-next-mode"
+              >
+                Next
+              </Button>
+            </div>
+          </>
+        )}
+
+        {/* Missing Handicaps Warning */}
+        {step === 'missing-handicaps' && (
+          <>
+            <div className="flex items-center justify-between p-4 border-b shrink-0">
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={handleBack} 
+                  className="p-1.5 hover:bg-muted rounded-full transition-colors"
+                >
+                  <ArrowLeft size={20} />
+                </button>
+                <h2 className="text-lg font-bold">Missing Handicaps</h2>
+              </div>
+              <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
+                <X size={20} />
+              </button>
+            </div>
+            
+            <div className="p-4 overflow-y-auto flex-1">
+              <div className="flex items-start gap-3 p-4 bg-amber-50 border border-amber-200 rounded-xl mb-6">
+                <AlertTriangle className="text-amber-600 shrink-0 mt-0.5" size={20} />
+                <div>
+                  <p className="font-medium text-amber-800">
+                    Auto mode requires all players to have a handicap
+                  </p>
+                  <p className="text-sm text-amber-700 mt-1">
+                    The following players don't have a handicap entered in their profile:
+                  </p>
+                </div>
+              </div>
+              
+              <div className="space-y-2">
+                {playersWithoutHandicap.map(player => (
+                  <div
+                    key={player.id}
+                    className="flex items-center gap-3 p-3 rounded-lg border bg-card"
+                  >
+                    <div className="h-8 w-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold">
+                      {player.avatar}
+                    </div>
+                    <span className="font-medium">{player.name}</span>
+                    <span className="ml-auto text-sm text-muted-foreground">No handicap</span>
+                  </div>
+                ))}
+              </div>
+
+              <p className="text-sm text-muted-foreground mt-6">
+                Go back and select "Manual" mode, or close this window and have players update their handicap in their profile.
+              </p>
+            </div>
+            
+            <div className="p-4 border-t shrink-0 flex gap-3">
+              <Button 
+                variant="outline"
+                onClick={handleBack}
+                className="flex-1"
+              >
+                Go Back
+              </Button>
+              <Button 
+                variant="outline"
+                onClick={handleClose}
+                className="flex-1"
+              >
+                Close
+              </Button>
+            </div>
+          </>
+        )}
+
+        {/* Step 2: Select Players (Manual mode) */}
         {step === 'select-players' && (
           <>
             <div className="flex items-center justify-between p-4 border-b shrink-0">
-              <h2 className="text-lg font-bold">Select Players</h2>
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={handleBack} 
+                  className="p-1.5 hover:bg-muted rounded-full transition-colors"
+                >
+                  <ArrowLeft size={20} />
+                </button>
+                <h2 className="text-lg font-bold">Select Players</h2>
+              </div>
               <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
                 <X size={20} />
               </button>
@@ -174,6 +426,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
           </>
         )}
 
+        {/* Step 3: Assign Strokes (Manual mode) */}
         {step === 'assign-strokes' && (
           <>
             {/* Header with Back Button */}
