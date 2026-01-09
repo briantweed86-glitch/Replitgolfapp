@@ -648,6 +648,19 @@ export function ProfileView() {
                     autoComplete="off"
                   />
                 </div>
+                <div className="space-y-1">
+                  <Label htmlFor="handicap" className="text-primary-foreground/80 text-xs uppercase tracking-wider">Handicap</Label>
+                  <Input 
+                    id="handicap" 
+                    name="handicap" 
+                    type="number"
+                    step="0.1"
+                    value={formData.handicap} 
+                    onChange={handleInputChange} 
+                    className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
+                    autoComplete="off"
+                  />
+                </div>
                 <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4 shadow-md">
                   <Save className="mr-2 h-4 w-4" /> Save Changes
                 </Button>
@@ -655,6 +668,9 @@ export function ProfileView() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
+                <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
+                  <p className="text-sm font-bold text-white tracking-wide">HCP {currentUser.handicap}</p>
+                </div>
               </>
             )}
           </CardContent>
