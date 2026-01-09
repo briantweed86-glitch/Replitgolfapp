@@ -69,11 +69,14 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
     });
   };
 
-  const hasAnyStrokesAssigned = useMemo(() => {
-    return Object.values(localAllocations).some(playerHoles => 
-      Object.values(playerHoles).some(strokes => strokes > 0)
-    );
-  }, [localAllocations]);
+  const allSelectedPlayersHaveStrokes = useMemo(() => {
+    if (selectedPlayerIds.length === 0) return false;
+    return selectedPlayerIds.every(playerId => {
+      const playerHoles = localAllocations[playerId] || {};
+      const totalStrokes = Object.values(playerHoles).reduce((sum, s) => sum + s, 0);
+      return totalStrokes > 0;
+    });
+  }, [localAllocations, selectedPlayerIds]);
 
   const getTotalStrokes = (playerId: string) => {
     const playerHoles = localAllocations[playerId] || {};
@@ -324,10 +327,10 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
             <div className="p-4 border-t bg-card shrink-0">
               <Button 
                 onClick={handleSave}
-                disabled={!hasAnyStrokesAssigned}
+                disabled={!allSelectedPlayersHaveStrokes}
                 className={cn(
                   "w-full",
-                  hasAnyStrokesAssigned && "bg-primary hover:bg-primary/90"
+                  allSelectedPlayersHaveStrokes && "bg-primary hover:bg-primary/90"
                 )}
                 data-testid="button-save-strokes"
               >
