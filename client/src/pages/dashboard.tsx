@@ -1012,10 +1012,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="text-left">
-                        <div className="font-bold text-sm text-primary-foreground leading-tight">{currentUser.name}</div>
-                        <div className="text-xs text-primary-foreground/80 font-medium mb-1">
-                            {currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}
-                        </div>
+                        <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser.name}</div>
                         
                         <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
                             <DialogTrigger asChild>
