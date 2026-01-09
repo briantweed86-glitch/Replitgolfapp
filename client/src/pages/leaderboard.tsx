@@ -1024,6 +1024,8 @@ export default function Leaderboard() {
                                     }
 
                                     const coursePar = course ? course.holes.reduce((sum, h) => sum + h.par, 0) : 72;
+                                    const roundScoreToPar = roundTotal > 0 ? roundTotal - coursePar : 0;
+                                    const scoreToParDisplay = roundTotal === 0 ? 'E' : (roundScoreToPar === 0 ? 'E' : (roundScoreToPar > 0 ? `+${roundScoreToPar}` : roundScoreToPar));
 
                                     return (
                                         <div key={round.id} className="space-y-2">
@@ -1034,8 +1036,8 @@ export default function Leaderboard() {
                                                         {course?.name || 'Unknown Course'} • Par {coursePar}
                                                     </span>
                                                 </div>
-                                                <span className="text-xs font-mono text-muted-foreground">
-                                                    {roundTotal > 0 ? (hasStrokes ? `${roundTotal}/${roundNetTotal}` : roundTotal) : '-'}
+                                                <span className={`text-xs font-bold ${roundScoreToPar < 0 ? 'text-red-500' : roundScoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                                    {scoreToParDisplay}
                                                 </span>
                                             </div>
                                             
