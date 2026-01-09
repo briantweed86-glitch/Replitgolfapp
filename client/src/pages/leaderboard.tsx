@@ -1023,10 +1023,17 @@ export default function Leaderboard() {
                                         });
                                     }
 
+                                    const coursePar = course ? course.holes.reduce((sum, h) => sum + h.par, 0) : 72;
+
                                     return (
                                         <div key={round.id} className="space-y-2">
                                             <div className="flex items-center justify-between px-1">
-                                                <span className="text-xs font-bold text-muted-foreground">{round.name}</span>
+                                                <div className="flex flex-col">
+                                                    <span className="text-xs font-bold text-muted-foreground">{round.name}</span>
+                                                    <span className="text-[10px] text-muted-foreground/70">
+                                                        {course?.name || 'Unknown Course'} • Par {coursePar}
+                                                    </span>
+                                                </div>
                                                 <span className="text-xs font-mono text-muted-foreground">
                                                     {roundTotal > 0 ? (hasStrokes ? `${roundTotal}/${roundNetTotal}` : roundTotal) : '-'}
                                                 </span>
