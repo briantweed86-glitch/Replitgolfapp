@@ -1214,7 +1214,129 @@ export default function Leaderboard() {
                     </div>
 
                     {/* Pairings Box Component - Filtered by Selected Round */}
-                    {matchupsRoundId && pairings[matchupsRoundId]?.length > 0 ? (
+                    {(() => {
+                        const selectedRound = rounds.find(r => r.id === matchupsRoundId);
+                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
+                        const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
+                        const isCaptainsChoice = gameType === 'Captains Choice';
+                        
+                        if (isCaptainsChoice && matchupsRoundId && teams.length >= 2) {
+                            // Calculate team vs team status for Captains Choice
+                            const course = MOCK_COURSES.find(c => c.id === selectedRound?.courseId);
+                            let t1Total = 0, t2Total = 0, holesPlayed = 0;
+                            
+                            if (course && selectedRound) {
+                                for (let i = 1; i <= 18; i++) {
+                                    // Check if all players have scores for this hole
+                                    const allPlayerIds = [...teams[0].playerIds, ...teams[1].playerIds];
+                                    const allHaveScores = allPlayerIds.every(pid => 
+                                        scores[`${selectedRound.id}-${pid}-${i}`] !== undefined
+                                    );
+                                    
+                                    if (!allHaveScores) break;
+                                    holesPlayed++;
+                                    
+                                    // Best score of each team (scramble style)
+                                    const t1Scores = teams[0].playerIds.map(pid => 
+                                        scores[`${selectedRound.id}-${pid}-${i}`] || 99
+                                    );
+                                    const t2Scores = teams[1].playerIds.map(pid => 
+                                        scores[`${selectedRound.id}-${pid}-${i}`] || 99
+                                    );
+                                    t1Total += Math.min(...t1Scores);
+                                    t2Total += Math.min(...t2Scores);
+                                }
+                            }
+                            
+                            const strokeDiff = t2Total - t1Total;
+                            const status = strokeDiff > 0 ? 't1' : strokeDiff < 0 ? 't2' : 'tied';
+                            const diff = Math.abs(strokeDiff);
+                            
+                            return (
+                                <div className="rounded-xl overflow-hidden shadow-sm border border-border bg-card">
+                                    <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
+                                        <span className="font-bold flex items-center gap-2 text-sm">
+                                            <FileSpreadsheet size={16} />
+                                            {selectedRound?.name} Match
+                                        </span>
+                                        <span className="text-xs opacity-80 font-mono uppercase">
+                                            {gameType}
+                                        </span>
+                                    </div>
+                                    <div className="flex flex-col bg-card">
+                                        <div className="flex items-stretch min-h-[80px]">
+                                            {/* Team 1 Side */}
+                                            <div className={`flex-1 p-4 flex flex-col justify-center border-r border-border ${status === 't1' ? 'bg-blue-50/50' : ''}`}>
+                                                <span className={`text-sm font-bold mb-2 text-right ${status === 't1' ? 'text-blue-700' : 'text-foreground'}`}>
+                                                    {teams[0].name}
+                                                </span>
+                                                <div className="flex flex-wrap justify-end gap-1">
+                                                    {teams[0].playerIds.map((pid: string) => {
+                                                        const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                        if (!p) return null;
+                                                        return (
+                                                            <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
+                                                                <span className="text-[10px] text-muted-foreground">{p.name}</span>
+                                                                <Avatar className="h-5 w-5 border border-border">
+                                                                    {p.image ? <AvatarImage src={p.image} /> : null}
+                                                                    <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                </Avatar>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                            
+                                            {/* Status Center */}
+                                            <div className="w-[80px] flex flex-col items-center justify-center bg-secondary/10 shrink-0">
+                                                <div className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap border ${
+                                                    status === 't1' ? 'bg-blue-100 text-blue-700 border-blue-200' : 
+                                                    status === 't2' ? 'bg-red-100 text-red-700 border-red-200' : 
+                                                    'bg-secondary text-muted-foreground border-border'
+                                                }`}>
+                                                    {status === 'tied' ? 'TIED' : `${diff} UP`}
+                                                </div>
+                                                <span className="text-[9px] text-muted-foreground mt-1">
+                                                    {holesPlayed > 0 ? `THRU ${holesPlayed}` : 'VS'}
+                                                </span>
+                                            </div>
+
+                                            {/* Team 2 Side */}
+                                            <div className={`flex-1 p-4 flex flex-col justify-center border-l border-border ${status === 't2' ? 'bg-red-50/50' : ''}`}>
+                                                <span className={`text-sm font-bold mb-2 text-left ${status === 't2' ? 'text-red-700' : 'text-foreground'}`}>
+                                                    {teams[1].name}
+                                                </span>
+                                                <div className="flex flex-wrap justify-start gap-1">
+                                                    {teams[1].playerIds.map((pid: string) => {
+                                                        const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                        if (!p) return null;
+                                                        return (
+                                                            <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
+                                                                <Avatar className="h-5 w-5 border border-border">
+                                                                    {p.image ? <AvatarImage src={p.image} /> : null}
+                                                                    <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                </Avatar>
+                                                                <span className="text-[10px] text-muted-foreground">{p.name}</span>
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        }
+                        
+                        return null;
+                    })()}
+                    
+                    {matchupsRoundId && pairings[matchupsRoundId]?.length > 0 && (() => {
+                        const selectedRound = rounds.find(r => r.id === matchupsRoundId);
+                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
+                        const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
+                        return gameType !== 'Captains Choice';
+                    })() ? (
                         <div className="rounded-xl overflow-hidden shadow-sm border border-border bg-card">
                              <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
                                 <span className="font-bold flex items-center gap-2 text-sm">
@@ -1324,11 +1446,17 @@ export default function Leaderboard() {
                                 </div>
                             </div>
                         </div>
-                    ) : (
-                        <div className="text-center py-8 border-2 border-dashed border-border rounded-xl text-muted-foreground text-sm">
-                            No matchups found for this round.
-                        </div>
-                    )}
+                    ) : (() => {
+                        const selectedRound = rounds.find(r => r.id === matchupsRoundId);
+                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
+                        const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
+                        if (gameType === 'Captains Choice') return null;
+                        return (
+                            <div className="text-center py-8 border-2 border-dashed border-border rounded-xl text-muted-foreground text-sm">
+                                No matchups found for this round.
+                            </div>
+                        );
+                    })()}
                 </div>
 
                 {/* Match Prediction Chart */}
