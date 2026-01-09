@@ -528,7 +528,7 @@ export function ProfileView() {
   const availablePlayers = MOCK_PLAYERS.filter(p => 
       p.id !== currentUser.id && 
       !(currentUser.squad || []).includes(p.id) &&
-      (p.name.toLowerCase().includes(searchQuery.toLowerCase()) || (p.username || '').toLowerCase().includes(searchQuery.toLowerCase()))
+      p.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleAddToSquad = (playerId: string) => {
@@ -648,17 +648,6 @@ export function ProfileView() {
                     autoComplete="off"
                   />
                 </div>
-                <div className="space-y-1">
-                  <Label htmlFor="username" className="text-primary-foreground/80 text-xs uppercase tracking-wider">Username</Label>
-                  <Input 
-                    id="username" 
-                    name="username" 
-                    value={formData.username} 
-                    onChange={handleInputChange} 
-                    className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
-                    autoComplete="off"
-                  />
-                </div>
                 <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4 shadow-md">
                   <Save className="mr-2 h-4 w-4" /> Save Changes
                 </Button>
@@ -735,7 +724,7 @@ export function ProfileView() {
                             <div className="relative mb-4">
                                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                                 <Input
-                                    placeholder="Search by name or username..."
+                                    placeholder="Search by name..."
                                     className="pl-9"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -754,7 +743,6 @@ export function ProfileView() {
                                                 </Avatar>
                                                 <div>
                                                     <p className="font-bold text-sm text-foreground">{player.name}</p>
-                                                    <p className="text-xs text-muted-foreground">{player.username}</p>
                                                 </div>
                                             </div>
                                             <Button size="sm" variant="secondary" onClick={() => handleAddToSquad(player.id)} className="h-8 text-xs font-bold">
@@ -787,7 +775,6 @@ export function ProfileView() {
                                 </Avatar>
                                 <div>
                                     <p className="font-bold text-foreground leading-tight">{member.name}</p>
-                                    <p className="text-xs text-muted-foreground font-medium">{member.username}</p>
                                     <div className="flex items-center gap-2 mt-1">
                                          <Badge variant="outline" className="text-[10px] h-4 px-1 py-0 border-primary/20 text-primary bg-primary/5">
                                             HCP {member.handicap}
