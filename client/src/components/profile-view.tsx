@@ -666,12 +666,6 @@ export function ProfileView() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
-                <div className="bg-white/20 px-3 py-1 rounded-full inline-block mb-2">
-                    <p className="text-sm font-bold text-white tracking-wide">{currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`}</p>
-                </div>
-                <p className="text-sm opacity-70 flex items-center gap-1">
-                   {myTeam ? myTeam.name : 'No Team Assigned'}
-                </p>
               </>
             )}
           </CardContent>
