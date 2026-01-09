@@ -69,7 +69,7 @@ function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
           {player.avatar}
         </div>
         <div>
-          <p className="font-bold text-sm leading-tight">{player.username || player.name}</p>
+          <p className="font-bold text-sm leading-tight">{player.name}</p>
         </div>
       </div>
       {!disabled && <GripVertical size={16} className="text-muted-foreground/50 group-hover:text-primary/50" />}

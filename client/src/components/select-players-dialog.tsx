@@ -113,7 +113,6 @@ export function SelectPlayersContent({
                                         </div>
                                         <div>
                                             <div className="font-bold text-xs">{p.name}</div>
-                                            <div className="text-[10px] text-muted-foreground">{p.username}</div>
                                         </div>
                                     </div>
                                     <Button size="sm" variant="outline" className="h-6 px-2 text-xs" onClick={() => onToggle(p.id)}>
@@ -142,7 +141,6 @@ export function SelectPlayersContent({
                                         </div>
                                         <div>
                                             <div className="font-bold text-xs">{p.name}</div>
-                                            <div className="text-[10px] text-muted-foreground">{p.username}</div>
                                         </div>
                                     </div>
                                     <Button size="sm" variant="secondary" className="h-6 px-2 text-xs font-bold text-primary" onClick={() => onToggle(p.id)}>
