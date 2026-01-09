@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
-import { X, Check, Minus, Plus, ArrowLeft, Zap, Hand, AlertTriangle } from 'lucide-react';
+import { X, Check, Minus, Plus, ArrowLeft, Zap, Pencil, AlertTriangle } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
@@ -243,7 +243,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                     "h-10 w-10 rounded-full flex items-center justify-center shrink-0",
                     strokeMode === 'manual' ? "bg-primary text-white" : "bg-muted text-muted-foreground"
                   )}>
-                    <Hand size={20} />
+                    <Pencil size={20} />
                   </div>
                   <div className="flex-1">
                     <div className="flex items-center gap-2">
