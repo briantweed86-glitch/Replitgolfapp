@@ -1009,6 +1009,8 @@ export default function Leaderboard() {
                                     const course = MOCK_COURSES.find(c => c.id === round.courseId);
                                     let roundTotal = 0;
                                     let roundNetTotal = 0;
+                                    let roundScoreToPar = 0;
+                                    let holesPlayedInRound = 0;
                                     let hasStrokes = false;
                                     
                                     if (course) {
@@ -1019,13 +1021,14 @@ export default function Leaderboard() {
                                             if (score) {
                                                 roundTotal += score;
                                                 roundNetTotal += getAdjustedScore(round.id, player.id, h.number, score);
+                                                roundScoreToPar += (score - h.par);
+                                                holesPlayedInRound++;
                                             }
                                         });
                                     }
 
                                     const coursePar = course ? course.holes.reduce((sum, h) => sum + h.par, 0) : 72;
-                                    const roundScoreToPar = roundTotal > 0 ? roundTotal - coursePar : 0;
-                                    const scoreToParDisplay = roundTotal === 0 ? 'E' : (roundScoreToPar === 0 ? 'E' : (roundScoreToPar > 0 ? `+${roundScoreToPar}` : roundScoreToPar));
+                                    const scoreToParDisplay = holesPlayedInRound === 0 ? 'E' : (roundScoreToPar === 0 ? 'E' : (roundScoreToPar > 0 ? `+${roundScoreToPar}` : roundScoreToPar));
 
                                     return (
                                         <div key={round.id} className="space-y-2">
@@ -1036,7 +1039,7 @@ export default function Leaderboard() {
                                                         {course?.name || 'Unknown Course'} • Par {coursePar}
                                                     </span>
                                                 </div>
-                                                <span className={`text-xs font-bold ${roundScoreToPar < 0 ? 'text-red-500' : roundScoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
+                                                <span className={`text-xs font-bold ${holesPlayedInRound === 0 ? 'text-muted-foreground' : roundScoreToPar < 0 ? 'text-red-500' : roundScoreToPar > 0 ? 'text-foreground' : 'text-muted-foreground'}`}>
                                                     {scoreToParDisplay}
                                                 </span>
                                             </div>
