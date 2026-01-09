@@ -30,7 +30,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
   const players = playerIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
 
   const playersWithoutHandicap = useMemo(() => {
-    return players.filter(p => p.handicap === 0 || p.handicap === undefined || p.handicap === null);
+    return players.filter(p => p.handicap === undefined || p.handicap === null);
   }, [players]);
 
   const allPlayersHaveHandicap = playersWithoutHandicap.length === 0;
@@ -38,7 +38,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
   const calculateAutoStrokes = () => {
     if (!course) return {};
 
-    const handicaps = players.map(p => ({ id: p.id, handicap: p.handicap }));
+    const handicaps = players.map(p => ({ id: p.id, handicap: p.handicap ?? 0 }));
     const minHandicap = Math.min(...handicaps.map(h => h.handicap));
 
     const allocations: Record<string, Record<number, number>> = {};

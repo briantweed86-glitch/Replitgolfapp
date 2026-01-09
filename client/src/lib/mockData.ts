@@ -10,7 +10,7 @@ export interface Team {
 export interface Player {
   id: string;
   name: string;
-  handicap: number;
+  handicap?: number;
   team?: 'usa' | 'europe'; // For Ryder Cup (Deprecated for new mode but kept for type safety)
   avatar: string;
   username?: string; // New username field
@@ -43,14 +43,14 @@ export interface Score {
 }
 
 export const MOCK_PLAYERS: Player[] = [
-  { id: '1', name: 'Brian Tweed', handicap: 8, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['3', '5'] },
-  { id: '2', name: 'Tyler Guenther', handicap: 10, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['4', '6'] },
-  { id: '3', name: 'Matt Weissenborn', handicap: 12, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1'] },
-  { id: '4', name: 'Hunter Tweed', handicap: 5, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['2'] },
-  { id: '5', name: 'Chris Belson', handicap: 15, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1'] },
-  { id: '6', name: 'Stuart Tweed', handicap: 9, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['2'] },
-  { id: '7', name: 'Jay Macklin', handicap: 18, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: [] },
-  { id: '8', name: 'Kenny Millard', handicap: 14, team: 'europe', avatar: 'KM', username: '@kenny', email: 'kenny@example.com', squad: [] },
+  { id: '1', name: 'Brian Tweed', handicap: undefined, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['3', '5'] },
+  { id: '2', name: 'Tyler Guenther', handicap: undefined, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['4', '6'] },
+  { id: '3', name: 'Matt Weissenborn', handicap: undefined, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1'] },
+  { id: '4', name: 'Hunter Tweed', handicap: undefined, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['2'] },
+  { id: '5', name: 'Chris Belson', handicap: undefined, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1'] },
+  { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['2'] },
+  { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: [] },
+  { id: '8', name: 'Kenny Millard', handicap: undefined, team: 'europe', avatar: 'KM', username: '@kenny', email: 'kenny@example.com', squad: [] },
 ];
 
 // Global Teams (2 teams of 4)

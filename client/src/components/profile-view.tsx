@@ -355,7 +355,7 @@ export function ProfileView() {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'handicap' ? (value === '' ? '' : parseFloat(value)) : value
+      [name]: name === 'handicap' ? (value === '' ? undefined : parseFloat(value)) : value
     }));
   };
 
@@ -403,7 +403,7 @@ export function ProfileView() {
     setCurrentUser({
       ...currentUser,
       name: formData.name,
-      handicap: formData.handicap === '' ? 0 : formData.handicap,
+      handicap: formData.handicap === '' || formData.handicap === undefined ? undefined : formData.handicap,
       email: formData.email,
       image: formData.image,
       username: requestedUsername
@@ -655,8 +655,9 @@ export function ProfileView() {
                     name="handicap" 
                     type="number"
                     step="0.1"
-                    value={formData.handicap} 
-                    onChange={handleInputChange} 
+                    value={formData.handicap ?? ''} 
+                    onChange={handleInputChange}
+                    placeholder="Enter handicap"
                     className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
                     autoComplete="off"
                   />
@@ -669,7 +670,7 @@ export function ProfileView() {
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
                 <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
-                  <p className="text-sm font-bold text-white tracking-wide">HCP {currentUser.handicap}</p>
+                  <p className="text-sm font-bold text-white tracking-wide">HCP {currentUser.handicap !== undefined ? currentUser.handicap : 'N/A'}</p>
                 </div>
               </>
             )}
