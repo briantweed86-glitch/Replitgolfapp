@@ -501,7 +501,7 @@ export default function RoundSetup() {
                                                             <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
                                                                 {p.avatar}
                                                             </div>
-                                                            <span className="text-sm font-medium">{p.username || p.name}</span>
+                                                            <span className="text-sm font-medium">{p.name}</span>
                                                         </div>
                                                         
                                                         {/* Only show 1/2 if it's a team game */}

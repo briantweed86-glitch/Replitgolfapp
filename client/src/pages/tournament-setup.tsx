@@ -104,7 +104,7 @@ function DraggablePlayer({ player, id, disabled, onQuickAssign, showQuickAssign,
     >
       <div className="flex items-center gap-3">
         <div>
-          <p className="font-bold text-sm leading-tight">{player.username || player.name}</p>
+          <p className="font-bold text-sm leading-tight">{player.name}</p>
         </div>
       </div>
       
@@ -610,7 +610,6 @@ export default function TournamentSetup() {
                                               </div>
                                               <div>
                                                   <div className="font-bold text-sm">{p.name}</div>
-                                                  <div className="text-xs text-muted-foreground">{p.username}</div>
                                               </div>
                                           </div>
                                           <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => addToPool(p.id)}>
@@ -640,7 +639,6 @@ export default function TournamentSetup() {
                                           </div>
                                           <div>
                                               <div className="font-bold text-sm">{p.name}</div>
-                                              <div className="text-xs text-muted-foreground">{p.username}</div>
                                           </div>
                                       </div>
                                       <Button size="sm" variant="secondary" className="h-7 px-2 font-bold text-primary" onClick={() => addToPool(p.id)}>
@@ -828,7 +826,6 @@ export default function TournamentSetup() {
                                     </div>
                                     <div className="flex flex-col">
                                         <span className="font-bold text-sm">{player.name}</span>
-                                        <span className="text-xs text-muted-foreground">{player.username}</span>
                                     </div>
                                 </div>
                                 
