@@ -355,7 +355,7 @@ export function ProfileView() {
     const { name, value } = e.target;
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'handicap' ? (parseFloat(value) || 0) : value
+      [name]: name === 'handicap' ? (value === '' ? '' : parseFloat(value)) : value
     }));
   };
 
@@ -403,7 +403,7 @@ export function ProfileView() {
     setCurrentUser({
       ...currentUser,
       name: formData.name,
-      handicap: formData.handicap,
+      handicap: formData.handicap === '' ? 0 : formData.handicap,
       email: formData.email,
       image: formData.image,
       username: requestedUsername
