@@ -177,38 +177,63 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
         teamPools[t.id] = [...t.playerIds].sort(() => Math.random() - 0.5);
     });
 
-    // 2. Break teams into "Pairs" (Chunks) to ensure we keep teammates together if we can, 
-    // or just players from the same team.
-    // The previous logic assumed 2 players per side.
-    const chunks: Array<{ teamId: string, p1: string, p2?: string }> = [];
-    
-    Object.entries(teamPools).forEach(([teamId, players]) => {
-        while (players.length > 0) {
-            const p1 = players.shift()!;
-            const p2 = players.shift(); // might be undefined if odd number in team
-            chunks.push({ teamId, p1, p2 });
-        }
-    });
-
-    // 3. Shuffle the chunks to randomize matchups
-    const shuffledChunks = chunks.sort(() => Math.random() - 0.5);
-
-    // 4. Create new matches from chunks
     const newMatches: typeof matches = [];
-    
-    while (shuffledChunks.length > 0) {
-        // Take 2 chunks for a match
-        const chunk1 = shuffledChunks.shift();
-        const chunk2 = shuffledChunks.shift(); // might be undefined if odd number of chunks
 
-        if (chunk1) {
-             newMatches.push({
-                team1Id: chunk1.teamId,
-                team2Id: chunk2?.teamId || '', // Handle odd chunk
-                t1: [chunk1.p1, chunk1.p2],
-                t2: [chunk2?.p1, chunk2?.p2] as [string | undefined, string | undefined]
-            });
-        }
+    if (isSingles) {
+      // For Singles: Each player is matched 1v1
+      // Create individual player entries with their team
+      const allPlayers: Array<{ teamId: string, playerId: string }> = [];
+      
+      Object.entries(teamPools).forEach(([teamId, players]) => {
+          players.forEach(playerId => {
+              allPlayers.push({ teamId, playerId });
+          });
+      });
+
+      // Shuffle all players
+      allPlayers.sort(() => Math.random() - 0.5);
+
+      // Create 1v1 matches by pairing players
+      while (allPlayers.length >= 2) {
+          const player1 = allPlayers.shift()!;
+          const player2 = allPlayers.shift()!;
+
+          newMatches.push({
+              team1Id: player1.teamId,
+              team2Id: player2.teamId,
+              t1: [player1.playerId, undefined],
+              t2: [player2.playerId, undefined]
+          });
+      }
+    } else {
+      // For 2v2/Two Ball: Group players into pairs
+      const chunks: Array<{ teamId: string, p1: string, p2?: string }> = [];
+      
+      Object.entries(teamPools).forEach(([teamId, players]) => {
+          while (players.length > 0) {
+              const p1 = players.shift()!;
+              const p2 = players.shift(); // might be undefined if odd number in team
+              chunks.push({ teamId, p1, p2 });
+          }
+      });
+
+      // Shuffle the chunks to randomize matchups
+      const shuffledChunks = chunks.sort(() => Math.random() - 0.5);
+
+      // Create matches from chunks
+      while (shuffledChunks.length > 0) {
+          const chunk1 = shuffledChunks.shift();
+          const chunk2 = shuffledChunks.shift();
+
+          if (chunk1) {
+               newMatches.push({
+                  team1Id: chunk1.teamId,
+                  team2Id: chunk2?.teamId || '',
+                  t1: [chunk1.p1, chunk1.p2],
+                  t2: [chunk2?.p1, chunk2?.p2] as [string | undefined, string | undefined]
+              });
+          }
+      }
     }
     
     // Fallback if no players or teams
