@@ -31,7 +31,7 @@ import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { GiveStrokesModal } from '@/components/give-strokes-modal';
 
-const GAME_TYPES = ['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'];
+const GAME_TYPES = ['Stroke Play', 'Singles', 'Two Ball', '2v2', 'Captains Choice'];
 
 import { SelectPlayersContent } from '@/components/select-players-dialog';
 
@@ -619,7 +619,7 @@ export default function TournamentRounds() {
                                             </Select>
                                             
                                             {/* Matchups Button (Conditionally Rendered) */}
-                                            {roundConfigs[idx] && ['2v2', 'Two Ball'].includes(roundConfigs[idx]) && (
+                                            {roundConfigs[idx] && ['Singles', '2v2', 'Two Ball'].includes(roundConfigs[idx]) && (
                                                 <Dialog>
                                                     <DialogTrigger asChild>
                                                         <Button variant="outline" size="sm" disabled={isLocked} className={cn(
@@ -636,7 +636,7 @@ export default function TournamentRounds() {
                                                         </Button>
                                                     </DialogTrigger>
                                                     <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
-                                                        <PairingSetup roundId={`r${idx + 1}`} useDialogClose={true} />
+                                                        <PairingSetup roundId={`r${idx + 1}`} useDialogClose={true} gameType={roundConfigs[idx]} />
                                                     </DialogContent>
                                                 </Dialog>
                                             )}

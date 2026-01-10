@@ -552,7 +552,7 @@ export default function RoundSetup() {
                                     <SelectValue placeholder="Select Game Type" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {['Stroke Play', 'Two Ball', '2v2', 'Captains Choice'].map(type => (
+                                    {['Stroke Play', 'Singles', 'Two Ball', '2v2', 'Captains Choice'].map(type => (
                                         <SelectItem key={type} value={type}>
                                             {type}
                                         </SelectItem>
@@ -562,7 +562,7 @@ export default function RoundSetup() {
 
 
                             {/* Matchups Button (Conditionally Rendered) */}
-                            {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (
+                            {selectedGameType && ['Singles', '2v2', 'Two Ball'].includes(selectedGameType) && (
                                 <Dialog open={isMatchupDialogOpen} onOpenChange={setIsMatchupDialogOpen}>
                                     <DialogTrigger asChild>
                                         <Button variant="outline" size="sm" className={cn(

@@ -42,6 +42,16 @@ export const GamesSummaryContent = () => {
              </div>
              <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
                 <div className="flex justify-between items-baseline mb-1">
+                   <span className="text-sm font-bold">Singles</span>
+                   <span className="text-[10px] bg-primary/10 text-primary px-1.5 py-0.5 rounded-full font-bold">1v1</span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                   Head-to-head 1v1 matches. Lowest score wins the match.
+                   <br/><span className="font-medium text-foreground">Win: 1pt | Tie: 0.5pts</span>
+                </p>
+             </div>
+             <div className="bg-secondary/30 p-2 rounded-md border border-border/50">
+                <div className="flex justify-between items-baseline mb-1">
                    <span className="text-sm font-bold">Stroke Play</span>
                    <span className="text-[10px] bg-purple-500/10 text-purple-600 px-1.5 py-0.5 rounded-full font-bold">Individual</span>
                 </div>

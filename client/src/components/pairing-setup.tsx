@@ -17,18 +17,22 @@ import { DialogClose } from '@/components/ui/dialog';
 // Helper to get player object
 const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
-export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = false }: { roundId: string, onSave?: () => void, useDialogClose?: boolean }) {
+export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = false, gameType = '2v2' }: { roundId: string, onSave?: () => void, useDialogClose?: boolean, gameType?: string }) {
   const { teams, pairings, setPairings } = useData();
   // We don't check isAdmin here for the tournament setup context, assume user can edit
   const isAdmin = true; 
   
+  // Determine if this is Singles (1v1) or team-based (2v2, Two Ball)
+  const isSingles = gameType === 'Singles';
+  const playersPerSide = isSingles ? 1 : 2;
+  
   // Calculate total players involved in all teams
   const totalPlayers = teams.reduce((acc, t) => acc + t.playerIds.length, 0);
   
-  // Calculate needed matches based on players count (4 players per match for 2v2)
-  // If no players are assigned yet (e.g. direct access), fallback to MOCK_PLAYERS length to show slots
+  // Calculate needed matches based on players count
+  // Singles: 2 players per match, 2v2/Two Ball: 4 players per match
   const playerCount = totalPlayers > 0 ? totalPlayers : MOCK_PLAYERS.length;
-  const numMatches = Math.max(1, Math.ceil(playerCount / 4));
+  const numMatches = Math.max(1, Math.ceil(playerCount / (playersPerSide * 2)));
 
   // Local state for pairings
   // Each pairing has t1: [p1, p2] and t2: [p1, p2], plus which teams are playing
@@ -223,12 +227,19 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
 
   const handleSave = () => {
     const newPairings: Match[] = matches
-      .filter(m => m.t1[0] && m.t1[1] && m.t2[0] && m.t2[1]) // Only save complete matches
+      .filter(m => {
+        // For Singles, only need 1 player per side
+        if (isSingles) {
+          return m.t1[0] && m.t2[0];
+        }
+        // For 2v2/Two Ball, need 2 players per side
+        return m.t1[0] && m.t1[1] && m.t2[0] && m.t2[1];
+      })
       .map((m, idx) => ({
         id: `${roundId}-m${idx + 1}`,
         roundId,
-        team1PlayerIds: [m.t1[0]!, m.t1[1]!],
-        team2PlayerIds: [m.t2[0]!, m.t2[1]!]
+        team1PlayerIds: isSingles ? [m.t1[0]!] : [m.t1[0]!, m.t1[1]!],
+        team2PlayerIds: isSingles ? [m.t2[0]!] : [m.t2[0]!, m.t2[1]!]
       }));
 
     setPairings(roundId, newPairings);
@@ -330,7 +341,8 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                         )}
                         </div>
 
-                        {/* Player 2 */}
+                        {/* Player 2 (hidden for Singles) */}
+                        {!isSingles && (
                         <div className="flex items-center gap-1">
                         <Select 
                             value={match.t1[1]} 
@@ -368,6 +380,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                             </Button>
                         )}
                         </div>
+                        )}
                     </div>
 
                     {/* VS Separator */}
@@ -434,7 +447,8 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                         )}
                         </div>
 
-                        {/* Player 2 */}
+                        {/* Player 2 (hidden for Singles) */}
+                        {!isSingles && (
                         <div className="flex items-center gap-1">
                         <Select 
                             value={match.t2[1]} 
@@ -472,6 +486,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                             </Button>
                         )}
                         </div>
+                        )}
                     </div>
 
                 </div>
