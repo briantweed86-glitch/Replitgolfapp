@@ -561,7 +561,7 @@ export default function Leaderboard() {
   const headerTitle = isTournamentMode ? "Tournament Leaderboard" : "Round Leaderboard";
   
   // --- Match Logic (for Round Mode) ---
-  const activeRoundMatches = pairings[activeRoundId] || [];
+  const activeRoundMatches = useMemo(() => pairings[activeRoundId] || [], [pairings, activeRoundId]);
   const hasMatch = activeRoundMatches.length > 0;
   
   // Dynamic Match Prediction Data based on active scores

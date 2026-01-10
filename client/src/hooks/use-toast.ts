@@ -126,9 +126,16 @@ export const reducer = (state: State, action: Action): State => {
   }
 }
 
-const listeners: Array<(state: State) => void> = []
+let listeners: Array<(state: State) => void> = []
 
 let memoryState: State = { toasts: [] }
+
+// Clear listeners on HMR to prevent stale references
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    listeners = []
+  })
+}
 
 function dispatch(action: Action) {
   memoryState = reducer(memoryState, action)
@@ -170,14 +177,14 @@ function toast({ ...props }: Toast) {
 
 function useToast() {
   const [state, setState] = React.useState<State>(memoryState)
+  const listenerRef = React.useRef(setState)
+  listenerRef.current = setState
 
   React.useEffect(() => {
-    // Prevent duplicate listeners (HMR safety)
-    if (!listeners.includes(setState)) {
-      listeners.push(setState)
-    }
+    const listener = (newState: State) => listenerRef.current(newState)
+    listeners.push(listener)
     return () => {
-      const index = listeners.indexOf(setState)
+      const index = listeners.indexOf(listener)
       if (index > -1) {
         listeners.splice(index, 1)
       }
