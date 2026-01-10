@@ -171,13 +171,173 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [tabTransactions, setTabTransactions] = useState<TabTransaction[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<PaymentTransaction[]>([]);
-  const [scores, setScores] = useState<Record<string, number>>({});
-  const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
-  const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
+  // Simulated tournament scores for all 8 players across 4 rounds
+  const simulatedScores: Record<string, number> = {};
+  
+  // Round 1 - Norman Course (Par 72) - Stroke Play
+  // Player 1 - Brian Tweed: 78 (+6)
+  const r1p1 = [4,5,4,4,5,3,5,4,5, 4,4,5,3,5,4,4,5,5]; // 78
+  // Player 2 - Tyler Guenther: 82 (+10)
+  const r1p2 = [5,5,4,5,5,4,5,4,5, 5,4,5,4,5,4,5,4,5]; // 82
+  // Player 3 - Matt Weissenborn: 85 (+13)
+  const r1p3 = [5,5,5,5,5,4,5,5,5, 5,5,5,4,5,4,5,4,5]; // 85
+  // Player 4 - Hunter Tweed: 75 (+3) - Best round!
+  const r1p4 = [4,4,4,4,4,3,5,4,4, 4,4,4,3,5,4,4,4,5]; // 75
+  // Player 5 - Chris Belson: 88 (+16)
+  const r1p5 = [5,5,5,5,6,4,5,5,5, 5,5,5,5,5,4,5,5,5]; // 88
+  // Player 6 - Stuart Tweed: 80 (+8)
+  const r1p6 = [4,5,4,4,5,4,5,4,5, 4,4,5,4,5,4,4,4,5]; // 80
+  // Player 7 - Jay Macklin: 92 (+20)
+  const r1p7 = [5,6,5,5,6,4,6,5,5, 5,5,6,4,6,5,5,5,6]; // 92
+  // Player 8 - Kenny Millard: 84 (+12)
+  const r1p8 = [5,5,4,5,5,4,5,5,5, 4,5,5,4,5,4,5,4,5]; // 84
+
+  // Round 2 - Fazio Course (Par 72) - Two Ball
+  // Player 1: 76 (+4)
+  const r2p1 = [4,4,4,4,5,3,5,4,4, 4,4,5,3,5,4,4,4,5]; // 76
+  // Player 2: 79 (+7)
+  const r2p2 = [4,5,4,4,5,4,5,4,5, 4,4,5,4,5,4,4,4,5]; // 79
+  // Player 3: 83 (+11)
+  const r2p3 = [5,5,4,5,5,4,5,5,5, 4,5,5,4,5,4,5,4,5]; // 83
+  // Player 4: 77 (+5)
+  const r2p4 = [4,4,4,4,5,3,5,4,5, 4,4,4,3,5,4,4,5,5]; // 77
+  // Player 5: 86 (+14)
+  const r2p5 = [5,5,5,5,5,4,5,5,5, 5,5,5,4,5,4,5,5,5]; // 86
+  // Player 6: 78 (+6)
+  const r2p6 = [4,4,4,4,5,4,5,4,5, 4,4,5,3,5,4,4,4,5]; // 78
+  // Player 7: 90 (+18)
+  const r2p7 = [5,5,5,5,6,4,6,5,5, 5,5,5,5,5,4,5,5,6]; // 90
+  // Player 8: 81 (+9)
+  const r2p8 = [4,5,4,5,5,4,5,4,5, 4,5,5,4,5,4,4,5,5]; // 81
+
+  // Round 3 - Love Course (Par 72) - 2v2
+  // Player 1: 74 (+2) - Great round!
+  const r3p1 = [4,4,4,4,4,3,5,4,4, 4,4,4,3,5,4,4,4,4]; // 74
+  // Player 2: 80 (+8)
+  const r3p2 = [4,5,4,5,5,4,5,4,5, 4,4,5,4,5,4,4,4,5]; // 80
+  // Player 3: 82 (+10)
+  const r3p3 = [5,5,4,5,5,4,5,4,5, 4,5,5,4,5,4,5,4,5]; // 82
+  // Player 4: 78 (+6)
+  const r3p4 = [4,5,4,4,5,3,5,4,5, 4,4,5,3,5,4,4,5,5]; // 78
+  // Player 5: 84 (+12)
+  const r3p5 = [5,5,4,5,5,4,5,5,5, 4,5,5,4,5,4,5,4,5]; // 84
+  // Player 6: 76 (+4)
+  const r3p6 = [4,4,4,4,5,3,5,4,4, 4,4,5,3,5,4,4,4,5]; // 76
+  // Player 7: 89 (+17)
+  const r3p7 = [5,5,5,5,5,4,6,5,5, 5,5,5,4,6,4,5,5,5]; // 89
+  // Player 8: 82 (+10)
+  const r3p8 = [5,5,4,5,5,4,5,4,5, 4,5,5,4,5,4,5,4,5]; // 82
+
+  // Round 4 - Pete Dye Course (Par 72) - Captains Choice
+  // Player 1: 77 (+5)
+  const r4p1 = [4,4,4,4,5,3,5,4,5, 4,4,5,3,5,4,4,5,5]; // 77
+  // Player 2: 81 (+9)
+  const r4p2 = [4,5,4,5,5,4,5,4,5, 5,4,5,4,5,4,4,5,5]; // 81
+  // Player 3: 80 (+8)
+  const r4p3 = [5,5,4,4,5,4,5,4,5, 4,4,5,4,5,4,5,4,5]; // 80
+  // Player 4: 76 (+4)
+  const r4p4 = [4,4,4,4,5,3,5,4,4, 4,4,4,3,5,4,4,5,5]; // 76
+  // Player 5: 85 (+13)
+  const r4p5 = [5,5,5,5,5,4,5,4,5, 5,5,5,4,5,4,5,5,5]; // 85
+  // Player 6: 79 (+7)
+  const r4p6 = [4,5,4,4,5,4,5,4,5, 4,4,5,4,5,4,4,4,5]; // 79
+  // Player 7: 91 (+19)
+  const r4p7 = [5,6,5,5,5,4,6,5,5, 5,5,5,5,5,5,5,5,6]; // 91
+  // Player 8: 83 (+11)
+  const r4p8 = [5,5,4,5,5,4,5,5,5, 4,5,5,4,5,4,5,4,5]; // 83
+
+  // Populate scores
+  const allRoundScores = [
+    { round: 'r1', scores: [r1p1, r1p2, r1p3, r1p4, r1p5, r1p6, r1p7, r1p8] },
+    { round: 'r2', scores: [r2p1, r2p2, r2p3, r2p4, r2p5, r2p6, r2p7, r2p8] },
+    { round: 'r3', scores: [r3p1, r3p2, r3p3, r3p4, r3p5, r3p6, r3p7, r3p8] },
+    { round: 'r4', scores: [r4p1, r4p2, r4p3, r4p4, r4p5, r4p6, r4p7, r4p8] },
+  ];
+  
+  allRoundScores.forEach(({ round, scores: roundScores }) => {
+    roundScores.forEach((playerScores, playerIdx) => {
+      const playerId = String(playerIdx + 1);
+      playerScores.forEach((score, holeIdx) => {
+        const key = `${round}-${playerId}-${holeIdx + 1}`;
+        simulatedScores[key] = score;
+      });
+    });
+  });
+
+  const [scores, setScores] = useState<Record<string, number>>(simulatedScores);
+  // Simulated Longest Drive distances (yards) - best drives per player per round
+  const simulatedDriveDistances: Record<string, number> = {
+    // Round 1 - Norman - Hole 1 (Par 5) and Hole 10 (Par 4)
+    'r1-1-1': 285, 'r1-2-1': 265, 'r1-3-1': 245, 'r1-4-1': 295,
+    'r1-5-1': 230, 'r1-6-1': 275, 'r1-7-1': 220, 'r1-8-1': 255,
+    'r1-1-10': 280, 'r1-4-10': 290, 'r1-6-10': 270,
+    // Round 2 - Fazio
+    'r2-1-1': 290, 'r2-2-1': 270, 'r2-3-1': 250, 'r2-4-1': 302,
+    'r2-5-1': 235, 'r2-6-1': 280, 'r2-7-1': 225, 'r2-8-1': 260,
+    // Round 3 - Love
+    'r3-1-1': 288, 'r3-2-1': 268, 'r3-3-1': 248, 'r3-4-1': 298,
+    'r3-5-1': 238, 'r3-6-1': 278, 'r3-7-1': 222, 'r3-8-1': 258,
+    // Round 4 - Dye
+    'r4-1-1': 282, 'r4-2-1': 262, 'r4-3-1': 252, 'r4-4-1': 305,
+    'r4-5-1': 232, 'r4-6-1': 272, 'r4-7-1': 218, 'r4-8-1': 252,
+  };
+  const [driveDistances, setDriveDistances] = useState<Record<string, number>>(simulatedDriveDistances);
+  // Simulated Closest to Pin distances (feet) - Par 3s
+  const simulatedClosestPinDistances: Record<string, number> = {
+    // Round 1 - Norman - Par 3s (holes 6, 13)
+    'r1-1-6': 12, 'r1-2-6': 18, 'r1-3-6': 25, 'r1-4-6': 8,
+    'r1-5-6': 35, 'r1-6-6': 15, 'r1-7-6': 42, 'r1-8-6': 22,
+    'r1-1-13': 15, 'r1-2-13': 20, 'r1-3-13': 28, 'r1-4-13': 5,
+    'r1-5-13': 38, 'r1-6-13': 18, 'r1-7-13': 45, 'r1-8-13': 25,
+    // Round 2 - Fazio
+    'r2-1-6': 10, 'r2-2-6': 22, 'r2-3-6': 30, 'r2-4-6': 6,
+    'r2-5-6': 40, 'r2-6-6': 14, 'r2-7-6': 48, 'r2-8-6': 20,
+    // Round 3 - Love  
+    'r3-1-6': 14, 'r3-2-6': 24, 'r3-3-6': 32, 'r3-4-6': 9,
+    'r3-5-6': 38, 'r3-6-6': 11, 'r3-7-6': 50, 'r3-8-6': 26,
+    // Round 4 - Dye
+    'r4-1-6': 8, 'r4-2-6': 19, 'r4-3-6': 27, 'r4-4-6': 4,
+    'r4-5-6': 36, 'r4-6-6': 16, 'r4-7-6': 44, 'r4-8-6': 23,
+  };
+  const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>(simulatedClosestPinDistances);
   const [greenInRegulation, setGreenInRegulation] = useState<Record<string, boolean>>({}); // New
-  const [lostBalls, setLostBalls] = useState<Record<string, number>>({});
+  // Simulated Lost Balls per player per round
+  const simulatedLostBalls: Record<string, number> = {
+    // Round 1
+    'r1-1': 1, 'r1-2': 2, 'r1-3': 3, 'r1-4': 0,
+    'r1-5': 4, 'r1-6': 1, 'r1-7': 5, 'r1-8': 2,
+    // Round 2
+    'r2-1': 0, 'r2-2': 1, 'r2-3': 2, 'r2-4': 1,
+    'r2-5': 3, 'r2-6': 1, 'r2-7': 4, 'r2-8': 2,
+    // Round 3
+    'r3-1': 1, 'r3-2': 2, 'r3-3': 2, 'r3-4': 1,
+    'r3-5': 2, 'r3-6': 0, 'r3-7': 3, 'r3-8': 2,
+    // Round 4
+    'r4-1': 1, 'r4-2': 1, 'r4-3': 2, 'r4-4': 0,
+    'r4-5': 3, 'r4-6': 1, 'r4-7': 4, 'r4-8': 1,
+  };
+  const [lostBalls, setLostBalls] = useState<Record<string, number>>(simulatedLostBalls);
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
-  const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
+  // Simulated pairings for team games
+  const simulatedPairings: Record<string, Match[]> = {
+    // Round 2 - Two Ball (1v1 matchups)
+    'r2': [
+      { id: 'm1', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['1'], team2PlayerIds: ['2'], t1: ['1'], t2: ['2'] },
+      { id: 'm2', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['3'], team2PlayerIds: ['4'], t1: ['3'], t2: ['4'] },
+      { id: 'm3', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['5'], team2PlayerIds: ['6'], t1: ['5'], t2: ['6'] },
+      { id: 'm4', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['7'], team2PlayerIds: ['8'], t1: ['7'], t2: ['8'] },
+    ],
+    // Round 3 - 2v2 (pair matchups)
+    'r3': [
+      { id: 'm1', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['1', '3'], team2PlayerIds: ['2', '4'], t1: ['1', '3'], t2: ['2', '4'] },
+      { id: 'm2', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['5', '7'], team2PlayerIds: ['6', '8'], t1: ['5', '7'], t2: ['6', '8'] },
+    ],
+    // Round 4 - Captains Choice (team vs team)
+    'r4': [
+      { id: 'm1', team1Id: 't1', team2Id: 't2', team1PlayerIds: ['1', '3', '5', '7'], team2PlayerIds: ['2', '4', '6', '8'], t1: ['1', '3', '5', '7'], t2: ['2', '4', '6', '8'] },
+    ],
+  };
+  const [pairings, setPairingsState] = useState<Record<string, Match[]>>(simulatedPairings);
   const [isTeamsLocked, setTeamsLocked] = useState(true);
   const [activeRoundId, setActiveRoundId] = useState('r1');
   const [activeCourseId, setActiveCourseId] = useState('norman');
@@ -214,24 +374,52 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  // Tournament Setup State
+  // Tournament Setup State - Configured for simulation
   const [tournamentSetup, setTournamentSetup] = useState<TournamentSetup>({
-    rounds: "",
-    roundConfigs: {},
-    roundCourses: {},
-    miniGameConfigs: {},
-    activeMiniGames: {},
-    selectedParticipants: {},
-    selectedHoles: {},
+    rounds: "4",
+    roundConfigs: { 1: 'Stroke Play', 2: 'Two Ball', 3: '2v2', 4: 'Captains Choice' },
+    roundCourses: { 1: 'norman', 2: 'fazio', 3: 'love', 4: 'dye' },
+    miniGameConfigs: { 1: true, 2: true, 3: true, 4: true },
+    activeMiniGames: {
+      '1-longestDrive': true, '1-closestPin': true, '1-lostBalls': true,
+      '2-longestDrive': true, '2-closestPin': true, '2-lostBalls': true,
+      '3-longestDrive': true, '3-closestPin': true, '3-lostBalls': true,
+      '4-longestDrive': true, '4-closestPin': true, '4-lostBalls': true,
+    },
+    selectedParticipants: {
+      '1-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '1-closestPin': ['1','2','3','4','5','6','7','8'],
+      '1-lostBalls': ['1','2','3','4','5','6','7','8'],
+      '2-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '2-closestPin': ['1','2','3','4','5','6','7','8'],
+      '2-lostBalls': ['1','2','3','4','5','6','7','8'],
+      '3-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '3-closestPin': ['1','2','3','4','5','6','7','8'],
+      '3-lostBalls': ['1','2','3','4','5','6','7','8'],
+      '4-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '4-closestPin': ['1','2','3','4','5','6','7','8'],
+      '4-lostBalls': ['1','2','3','4','5','6','7','8'],
+    },
+    selectedHoles: {
+      '1-longestDrive': [1], '1-closestPin': [6, 13],
+      '2-longestDrive': [1], '2-closestPin': [6],
+      '3-longestDrive': [1], '3-closestPin': [6],
+      '4-longestDrive': [1], '4-closestPin': [6],
+    },
     miniGameModes: {},
     expandedMiniGames: {},
     roundMiniGamesExpanded: {},
-    status: 'setup',
-    eventName: '',
-    startDate: undefined,
-    endDate: undefined,
-    roundDates: {},
-    roundTimes: {}
+    status: 'active',
+    eventName: 'Spring Championship 2025',
+    startDate: new Date('2025-05-12'),
+    endDate: new Date('2025-05-15'),
+    roundDates: {
+      1: new Date('2025-05-12'),
+      2: new Date('2025-05-13'),
+      3: new Date('2025-05-14'),
+      4: new Date('2025-05-15'),
+    },
+    roundTimes: { 1: '08:00', 2: '08:00', 3: '08:00', 4: '08:00' }
   });
   
   // Stroke Allocations State: roundId -> playerId -> holeNumber -> strokes given (0-2)
@@ -251,12 +439,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>>({});
   
-  // Round Status
+  // Round Status - All rounds completed for simulation
   const [roundStatus, setRoundStatus] = useState<Record<string, 'pending' | 'active' | 'completed'>>({
-    'r1': 'pending',
-    'r2': 'pending',
-    'r3': 'pending',
-    'r4': 'pending'
+    'r1': 'completed',
+    'r2': 'completed',
+    'r3': 'completed',
+    'r4': 'completed'
   });
 
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});

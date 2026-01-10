@@ -55,8 +55,8 @@ export const MOCK_PLAYERS: Player[] = [
 
 // Global Teams (2 teams of 4)
 export const MOCK_TEAMS: Team[] = [
-  { id: 't1', name: 'Team 1', playerIds: [] },
-  { id: 't2', name: 'Team 2', playerIds: [] },
+  { id: 't1', name: 'Team Alpha', playerIds: ['1', '3', '5', '7'] },
+  { id: 't2', name: 'Team Bravo', playerIds: ['2', '4', '6', '8'] },
 ];
 
 // Helper to generate tee variations for the prototype
@@ -228,7 +228,7 @@ export interface MediaItem {
 
 export const MOCK_ROUNDS: Round[] = [
   { id: 'r1', name: 'Round 1', courseId: 'norman', date: '2025-05-12', gameType: 'Stroke Play' },
-  { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13', gameType: 'Stroke Play' },
-  { id: 'r3', name: 'Round 3', courseId: 'love', date: '2025-05-14', gameType: 'Stroke Play' },
-  { id: 'r4', name: 'Round 4', courseId: 'dye', date: '2025-05-15', gameType: 'Stroke Play' },
+  { id: 'r2', name: 'Round 2', courseId: 'fazio', date: '2025-05-13', gameType: 'Two Ball' },
+  { id: 'r3', name: 'Round 3', courseId: 'love', date: '2025-05-14', gameType: '2v2' },
+  { id: 'r4', name: 'Round 4', courseId: 'dye', date: '2025-05-15', gameType: 'Captains Choice' },
 ];
