@@ -275,13 +275,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [tabTransactions, setTabTransactions] = useState<TabTransaction[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<PaymentTransaction[]>([]);
-  const [scores, setScores] = useState<Record<string, number>>({});
-  const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
-  const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
+  const [scores, setScores] = useState<Record<string, number>>(INITIAL_SCORES);
+  const [driveDistances, setDriveDistances] = useState<Record<string, number>>(INITIAL_DRIVE_DISTANCES);
+  const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>(INITIAL_CLOSEST_PIN);
   const [greenInRegulation, setGreenInRegulation] = useState<Record<string, boolean>>({});
-  const [lostBalls, setLostBalls] = useState<Record<string, number>>({});
+  const [lostBalls, setLostBalls] = useState<Record<string, number>>(INITIAL_LOST_BALLS);
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
-  const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
+  const [pairings, setPairingsState] = useState<Record<string, Match[]>>(INITIAL_PAIRINGS);
   const [isTeamsLocked, setTeamsLocked] = useState(true);
   const [activeRoundId, setActiveRoundId] = useState('r1');
   const [activeCourseId, setActiveCourseId] = useState('norman');
@@ -318,24 +318,52 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }));
   };
 
-  // Tournament Setup State
+  // Tournament Setup State - Simulated 4-Round Championship
   const [tournamentSetup, setTournamentSetup] = useState<TournamentSetup>({
-    rounds: "",
-    roundConfigs: {},
-    roundCourses: {},
-    miniGameConfigs: {},
-    activeMiniGames: {},
-    selectedParticipants: {},
-    selectedHoles: {},
+    rounds: "4",
+    roundConfigs: { 1: 'Stroke Play', 2: 'Two Ball', 3: '2v2', 4: 'Captains Choice' },
+    roundCourses: { 1: 'norman', 2: 'fazio', 3: 'love', 4: 'dye' },
+    miniGameConfigs: { 1: true, 2: true, 3: true, 4: true },
+    activeMiniGames: {
+      '1-longestDrive': true, '1-closestPin': true, '1-lostBalls': true,
+      '2-longestDrive': true, '2-closestPin': true, '2-lostBalls': true,
+      '3-longestDrive': true, '3-closestPin': true, '3-lostBalls': true,
+      '4-longestDrive': true, '4-closestPin': true, '4-lostBalls': true,
+    },
+    selectedParticipants: {
+      '1-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '1-closestPin': ['1','2','3','4','5','6','7','8'],
+      '1-lostBalls': ['1','2','3','4','5','6','7','8'],
+      '2-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '2-closestPin': ['1','2','3','4','5','6','7','8'],
+      '2-lostBalls': ['1','2','3','4','5','6','7','8'],
+      '3-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '3-closestPin': ['1','2','3','4','5','6','7','8'],
+      '3-lostBalls': ['1','2','3','4','5','6','7','8'],
+      '4-longestDrive': ['1','2','3','4','5','6','7','8'],
+      '4-closestPin': ['1','2','3','4','5','6','7','8'],
+      '4-lostBalls': ['1','2','3','4','5','6','7','8'],
+    },
+    selectedHoles: {
+      '1-longestDrive': [1], '1-closestPin': [6, 13],
+      '2-longestDrive': [1], '2-closestPin': [6],
+      '3-longestDrive': [1], '3-closestPin': [6],
+      '4-longestDrive': [1], '4-closestPin': [6],
+    },
     miniGameModes: {},
     expandedMiniGames: {},
     roundMiniGamesExpanded: {},
-    status: 'setup',
-    eventName: '',
-    startDate: undefined,
-    endDate: undefined,
-    roundDates: {},
-    roundTimes: {}
+    status: 'active',
+    eventName: 'Spring Championship 2025',
+    startDate: new Date('2025-05-12'),
+    endDate: new Date('2025-05-15'),
+    roundDates: {
+      1: new Date('2025-05-12'),
+      2: new Date('2025-05-13'),
+      3: new Date('2025-05-14'),
+      4: new Date('2025-05-15'),
+    },
+    roundTimes: { 1: '08:00', 2: '08:00', 3: '08:00', 4: '08:00' }
   });
   
   // Stroke Allocations State: roundId -> playerId -> holeNumber -> strokes given (0-2)
@@ -355,12 +383,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>>({});
   
-  // Round Status
+  // Round Status - All rounds completed for simulation
   const [roundStatus, setRoundStatus] = useState<Record<string, 'pending' | 'active' | 'completed'>>({
-    'r1': 'pending',
-    'r2': 'pending',
-    'r3': 'pending',
-    'r4': 'pending'
+    'r1': 'completed',
+    'r2': 'completed',
+    'r3': 'completed',
+    'r4': 'completed'
   });
 
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
