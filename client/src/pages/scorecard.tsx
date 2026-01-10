@@ -174,6 +174,7 @@ export default function Scorecard() {
   // Update global player hole tracking
   useEffect(() => {
     updatePlayerHole(currentUser.id, currentHoleIndex);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentHoleIndex, currentUser.id]);
 
   // Reset hole index when changing rounds ONLY if the user hasn't played this round yet

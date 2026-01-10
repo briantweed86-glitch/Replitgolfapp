@@ -343,7 +343,8 @@ export function ProfileView() {
       image: currentUser.image,
       username: currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`
      });
-  }, [currentUser]);
+     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUser.id]);
 
   // Update form data when user switches (via context)
   const handleUserSwitch = (newUser: Player) => {
@@ -403,7 +404,7 @@ export function ProfileView() {
     setCurrentUser({
       ...currentUser,
       name: formData.name,
-      handicap: formData.handicap === '' || formData.handicap === undefined ? undefined : formData.handicap,
+      handicap: formData.handicap,
       email: formData.email,
       image: formData.image,
       username: requestedUsername
