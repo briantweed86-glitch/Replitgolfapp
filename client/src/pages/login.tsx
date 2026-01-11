@@ -108,20 +108,15 @@ export default function Login() {
                 >
                   <SelectValue placeholder="Select your name..." />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="max-h-[300px]">
                   {MOCK_PLAYERS.map((player) => (
                     <SelectItem 
                       key={player.id} 
                       value={player.id}
                       data-testid={`player-option-${player.id}`}
-                      className="py-3"
+                      className="py-2"
                     >
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                          <span className="text-sm font-medium text-primary">{player.avatar}</span>
-                        </div>
-                        <span>{player.name}</span>
-                      </div>
+                      {player.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -140,7 +135,7 @@ export default function Login() {
                 inputMode="numeric"
                 pattern="[0-9]*"
                 maxLength={4}
-                placeholder="Enter your 4-digit code"
+                placeholder="Birthday (mmdd)"
                 value={code}
                 onChange={(e) => {
                   const value = e.target.value.replace(/\D/g, '');
