@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search, LogOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -38,7 +38,7 @@ import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 
 export function ProfileView() {
-  const { currentUser, setCurrentUser, isAdmin } = useUser();
+  const { currentUser, setCurrentUser, isAdmin, logout } = useUser();
   const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
@@ -49,7 +49,7 @@ export function ProfileView() {
   
   // Get pending deposits for current user
   const myPendingDeposits = deposits
-    .filter(d => d.playerId === currentUser.id && d.status === 'pending')
+    .filter(d => d.playerId === currentUser?.id && d.status === 'pending')
     .reduce((sum, d) => sum + d.amount, 0);
 
   // Get all pending deposits for Admin
@@ -71,15 +71,15 @@ export function ProfileView() {
 
   // Local state for form editing
   const [formData, setFormData] = useState({
-    name: currentUser.name,
-    handicap: currentUser.handicap,
-    email: currentUser.email || '',
-    image: currentUser.image,
-    username: currentUser.username || `@${currentUser.name.replace(/\s+/g, '').toLowerCase()}`
+    name: currentUser?.name || '',
+    handicap: currentUser?.handicap,
+    email: currentUser?.email || '',
+    image: currentUser?.image,
+    username: currentUser?.username || `@${(currentUser?.name || '').replace(/\s+/g, '').toLowerCase()}`
   });
   
-  const currentFunds = funds[currentUser.id] || 0;
-  const currentLifetimeDeposits = lifetimeDeposits[currentUser.id] || 0;
+  const currentFunds = funds[currentUser?.id || ''] || 0;
+  const currentLifetimeDeposits = lifetimeDeposits[currentUser?.id || ''] || 0;
   const winningsAvailable = Math.max(0, currentFunds - currentLifetimeDeposits);
 
   const handleAddFunds = () => {
@@ -597,10 +597,19 @@ export function ProfileView() {
         <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground mb-8">
           <CardContent className="p-6 flex flex-col items-center text-center pt-10 relative">
             
-            {/* Admin Badge */}
+            {/* Admin Badge & Logout */}
             {isAdmin && (
-               <div className="absolute top-4 right-4 bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
-                 <ShieldCheck size={10} /> Admin
+               <div className="absolute top-4 right-4 flex items-center gap-2">
+                 <div className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                   <ShieldCheck size={10} /> Admin
+                 </div>
+                 <button
+                   onClick={logout}
+                   data-testid="button-logout"
+                   className="bg-white/20 hover:bg-white/30 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
+                 >
+                   <LogOut size={10} /> Logout
+                 </button>
                </div>
             )}
 
