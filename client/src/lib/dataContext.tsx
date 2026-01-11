@@ -601,8 +601,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Clear player holes tracking
     setPlayerHoles({});
     
-    // Reset teams to default
-    setTeams(MOCK_TEAMS);
+    // Clear teams entirely so team standings don't show
+    setTeams([]);
     
     // Clear pairings
     setPairingsState({});
