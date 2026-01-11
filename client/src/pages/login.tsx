@@ -147,7 +147,7 @@ export default function Login() {
                     handleLogin();
                   }
                 }}
-                className="h-12 text-base text-center tracking-[0.5em] bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
+                className="h-12 text-base bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
               />
             </div>
 
