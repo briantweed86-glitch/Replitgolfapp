@@ -2,22 +2,41 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { MOCK_PLAYERS, Player } from './mockData';
 
 interface UserContextType {
-  currentUser: Player;
+  currentUser: Player | null;
   setCurrentUser: (user: Player) => void;
   isAdmin: boolean;
+  isAuthenticated: boolean;
+  login: (user: Player) => void;
+  logout: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
-  // Default to the first player (Brian Tweed) as the logged-in user
-  const [currentUser, setCurrentUser] = useState<Player>(MOCK_PLAYERS[0]);
+  const [currentUser, setCurrentUser] = useState<Player | null>(null);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
 
-  // Simple admin check: only Player 1 (Brian Tweed) is admin
-  const isAdmin = currentUser.id === '1';
+  const isAdmin = currentUser?.id === '1';
+
+  const login = (user: Player) => {
+    setCurrentUser(user);
+    setIsAuthenticated(true);
+  };
+
+  const logout = () => {
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+  };
 
   return (
-    <UserContext.Provider value={{ currentUser, setCurrentUser, isAdmin }}>
+    <UserContext.Provider value={{ 
+      currentUser, 
+      setCurrentUser, 
+      isAdmin, 
+      isAuthenticated,
+      login,
+      logout
+    }}>
       {children}
     </UserContext.Provider>
   );

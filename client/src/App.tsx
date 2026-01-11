@@ -1,4 +1,4 @@
-import { Switch, Route } from "wouter";
+import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -10,37 +10,76 @@ import Leaderboard from "@/pages/leaderboard";
 import Scorecard from "@/pages/scorecard";
 import Games from "@/pages/games";
 import Teams from "@/pages/teams";
-// import Profile from "@/pages/profile"; // Removed as it is now a component
 import Media from "@/pages/media";
 import MiniGames from "@/pages/minigames";
 import PlayGolf from "@/pages/play-golf";
 import RoundSetup from "@/pages/round-setup";
 import TournamentSetup from "@/pages/tournament-setup";
 import TournamentRounds from "@/pages/tournament-rounds";
-import { UserProvider } from "@/lib/userContext";
+import Login from "@/pages/login";
+import { UserProvider, useUser } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
 import RoundHistory from "@/pages/round-history";
 import Bets from "@/pages/bets";
 
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const { isAuthenticated } = useUser();
+  
+  if (!isAuthenticated) {
+    return <Redirect to="/login" />;
+  }
+  
+  return <Component />;
+}
+
 function Router() {
+  const { isAuthenticated } = useUser();
+
   return (
     <Switch>
-      <Route path="/" component={Dashboard} />
-      {/* <Route path="/dashboard" component={Dashboard} /> Removed duplicate */}
-      <Route path="/leaderboard" component={Leaderboard} />
-      <Route path="/scorecard" component={Scorecard} />
-      <Route path="/bets" component={Bets} />
-      <Route path="/round-history" component={RoundHistory} />
-      <Route path="/games" component={Games} />
-      <Route path="/minigames" component={MiniGames} />
-      <Route path="/teams" component={Teams} />
-      <Route path="/media" component={Media} />
-      <Route path="/play" component={PlayGolf} />
-      <Route path="/play/round-setup" component={RoundSetup} />
-      <Route path="/play/tournament-setup" component={TournamentSetup} />
-      <Route path="/play/tournament-rounds" component={TournamentRounds} />
-      {/* <Route path="/profile" component={Profile} /> */}
+      <Route path="/login">
+        {isAuthenticated ? <Redirect to="/" /> : <Login />}
+      </Route>
+      <Route path="/">
+        <ProtectedRoute component={Dashboard} />
+      </Route>
+      <Route path="/leaderboard">
+        <ProtectedRoute component={Leaderboard} />
+      </Route>
+      <Route path="/scorecard">
+        <ProtectedRoute component={Scorecard} />
+      </Route>
+      <Route path="/bets">
+        <ProtectedRoute component={Bets} />
+      </Route>
+      <Route path="/round-history">
+        <ProtectedRoute component={RoundHistory} />
+      </Route>
+      <Route path="/games">
+        <ProtectedRoute component={Games} />
+      </Route>
+      <Route path="/minigames">
+        <ProtectedRoute component={MiniGames} />
+      </Route>
+      <Route path="/teams">
+        <ProtectedRoute component={Teams} />
+      </Route>
+      <Route path="/media">
+        <ProtectedRoute component={Media} />
+      </Route>
+      <Route path="/play">
+        <ProtectedRoute component={PlayGolf} />
+      </Route>
+      <Route path="/play/round-setup">
+        <ProtectedRoute component={RoundSetup} />
+      </Route>
+      <Route path="/play/tournament-setup">
+        <ProtectedRoute component={TournamentSetup} />
+      </Route>
+      <Route path="/play/tournament-rounds">
+        <ProtectedRoute component={TournamentRounds} />
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );

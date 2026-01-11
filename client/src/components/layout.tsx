@@ -9,6 +9,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const { invitations, roundStatus, bettingState } = useData();
   const { currentUser } = useUser();
 
+  if (!currentUser) return null;
+
   // Calculate pending invitations count
   const pendingInvitesCount = Object.keys(invitations).reduce((count, roundId) => {
     // Check if the round is still active/valid
