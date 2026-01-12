@@ -63,7 +63,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/players/:id", isAuthenticated, async (req: Request, res: Response) => {
     try {
-      const player = await storage.updatePlayer(req.params.id, req.body);
+      const user = req.user as User;
+      const targetPlayerId = req.params.id;
+      
+      // Check if user is admin (Brian Tweed)
+      const isAdmin = user.email === 'brian.tweed86@gmail.com';
+      
+      // Only allow users to edit their own profile, unless they're admin
+      if (!isAdmin && user.playerId !== targetPlayerId) {
+        return res.status(403).json({ error: "You can only edit your own profile" });
+      }
+      
+      const player = await storage.updatePlayer(targetPlayerId, req.body);
       if (!player) {
         return res.status(404).json({ error: "Player not found" });
       }

@@ -570,21 +570,25 @@ export function ProfileView() {
            <div>
              <h1 className="text-3xl font-serif font-bold text-primary mb-1">My Profile</h1>
              
-             {/* User Switcher for Demo Purposes */}
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                   <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
-                      Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
-                   </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                   {players.map(p => (
-                      <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
-                         {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
-                      </DropdownMenuItem>
-                   ))}
-                </DropdownMenuContent>
-             </DropdownMenu>
+             {/* User Switcher - Admin Only */}
+             {isAdmin ? (
+               <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                     <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
+                        Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
+                     </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                     {players.map(p => (
+                        <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
+                           {p.name}
+                        </DropdownMenuItem>
+                     ))}
+                  </DropdownMenuContent>
+               </DropdownMenu>
+             ) : (
+               <p className="text-xs text-muted-foreground">{currentUser.name}</p>
+             )}
            </div>
 
            <Button variant="outline" onClick={() => setIsEditing(!isEditing)} className="mr-8">
