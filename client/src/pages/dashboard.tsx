@@ -88,7 +88,7 @@ const calculateMatchStatus = (
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players, invitePlayer, respondToInvitation } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -1240,9 +1240,9 @@ export default function Dashboard() {
                                                                             const uniquePlayers = Array.from(new Set(allPlayers));
                                                                             uniquePlayers.forEach(pid => {
                                                                                  if (pid !== currentUser?.id) {
-                                                                                      // invitePlayer(rId, pid); 
+                                                                                      invitePlayer(rId, pid); 
                                                                                  } else {
-                                                                                      // respondToInvitation(rId, pid, 'accepted');
+                                                                                      respondToInvitation(rId, pid, 'accepted');
                                                                                  }
                                                                             });
                                                                             
