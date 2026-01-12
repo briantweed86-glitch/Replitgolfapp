@@ -42,17 +42,19 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
     t1: [string | undefined, string | undefined], 
     t2: [string | undefined, string | undefined]
   }>>(() => {
-    // Default initialization
-    // Try to pair teams sequentially if possible (t1 vs t2, t3 vs t4)
+    // Default initialization - only use real teams
+    // Require at least 2 teams to create matches
+    if (teams.length < 2) {
+      return [];
+    }
+    
     return Array.from({ length: numMatches }).map((_, i) => {
-        // Simple logic: Match 1 = Team 1 vs Team 2, Match 2 = Team 3 vs Team 4, etc.
-        // Fallback to t1 vs t2 if not enough teams
-        const t1Index = (i * 2) % Math.max(1, teams.length);
-        const t2Index = (i * 2 + 1) % Math.max(1, teams.length);
+        const t1Index = (i * 2) % teams.length;
+        const t2Index = (i * 2 + 1) % teams.length;
         
         return {
-            team1Id: teams[t1Index]?.id || `team-${i * 2 + 1}`,
-            team2Id: teams[t2Index]?.id || `team-${i * 2 + 2}`,
+            team1Id: teams[t1Index].id,
+            team2Id: teams[t2Index].id,
             t1: [undefined, undefined], 
             t2: [undefined, undefined]
         };
@@ -61,16 +63,19 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
 
   // Load existing pairings
   useEffect(() => {
+    // Require at least 2 teams
+    if (teams.length < 2) return;
+    
     const roundPairings = pairings[roundId];
     if (roundPairings && roundPairings.length > 0) {
       const newMatches = Array.from({ length: Math.max(numMatches, roundPairings.length) }).map((_, idx) => {
-          // Default teams
-          const t1Index = (idx * 2) % Math.max(1, teams.length);
-          const t2Index = (idx * 2 + 1) % Math.max(1, teams.length);
+          // Default teams - use real teams only
+          const t1Index = (idx * 2) % teams.length;
+          const t2Index = (idx * 2 + 1) % teams.length;
           
           return {
-            team1Id: teams[t1Index]?.id || `team-${idx * 2 + 1}`,
-            team2Id: teams[t2Index]?.id || `team-${idx * 2 + 2}`,
+            team1Id: teams[t1Index].id,
+            team2Id: teams[t2Index].id,
             t1: [undefined, undefined] as [string | undefined, string | undefined],
             t2: [undefined, undefined] as [string | undefined, string | undefined]
           };
@@ -278,7 +283,15 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
     );
   };
 
-  if (teams.length === 0) return <div>No teams defined</div>;
+  // Require at least 2 teams for pairings
+  if (teams.length < 2) {
+    return (
+      <div className="p-6 text-center text-muted-foreground border border-dashed rounded-lg">
+        <p className="mb-2 font-medium">Not enough teams</p>
+        <p className="text-sm">Please set up at least 2 teams before creating pairings.</p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">

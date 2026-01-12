@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Player } from '@/lib/mockData';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { useData } from '@/lib/dataContext';
@@ -110,42 +110,57 @@ interface MatchupWizardProps {
 }
 
 export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWizardProps) {
-  const { teams, setTeams, updateTeamName, players } = useData();
+  const { teams, setTeams, updateTeamName, players, ensureTeams } = useData();
   const [step, setStep] = useState<1 | 2>(1);
   
-  // Initialize with existing teams or create default team slots
-  // Use first two teams from the teams array dynamically
+  // Ensure we have at least 2 teams on mount
+  useEffect(() => {
+    ensureTeams(2);
+  }, [ensureTeams]);
   
-  const relevantTeamIds = teams.length >= 2 
-    ? [teams[0].id, teams[1].id] 
-    : teams.length === 1 
-      ? [teams[0].id, 'team-2'] 
-      : ['team-1', 'team-2'];
+  // Memoize relevant team IDs based on first 2 teams
+  const relevantTeamIds = useMemo(() => {
+    if (teams.length >= 2) {
+      return [teams[0].id, teams[1].id];
+    }
+    return [];
+  }, [teams]);
   
-  // Initialize dnd items
-  const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
+  // Initialize dnd items with a helper function
+  const buildItemsState = (teamIds: string[], selectedIds: string[]): { [key: string]: string[] } => {
     const currentAssignments: Record<string, string[]> = {};
     
-    // Check existing teams and keep players that are in selectedPlayerIds
-    relevantTeamIds.forEach(tid => {
-        const team = teams.find(t => t.id === tid);
-        if (team) {
-            // Keep players only if they are in the selection
-            currentAssignments[tid] = team.playerIds.filter(pid => selectedPlayerIds.includes(pid));
-        } else {
-            currentAssignments[tid] = [];
-        }
+    teamIds.forEach(tid => {
+      const team = teams.find(t => t.id === tid);
+      if (team) {
+        currentAssignments[tid] = team.playerIds.filter(pid => selectedIds.includes(pid));
+      } else {
+        currentAssignments[tid] = [];
+      }
     });
     
-    // Calculate pool: Selected players NOT in any team
     const assigned = Object.values(currentAssignments).flat();
-    const pool = selectedPlayerIds.filter(pid => !assigned.includes(pid));
+    const pool = selectedIds.filter(pid => !assigned.includes(pid));
     
-    return {
-        pool,
-        ...currentAssignments
-    };
-  });
+    return { pool, ...currentAssignments };
+  };
+  
+  const [items, setItems] = useState<{ [key: string]: string[] }>(() => 
+    buildItemsState(relevantTeamIds, selectedPlayerIds)
+  );
+
+  // Sync items when teams become available (after ensureTeams completes)
+  useEffect(() => {
+    if (relevantTeamIds.length >= 2) {
+      setItems(prev => {
+        // Only rebuild if we don't have the team containers yet
+        if (!prev[relevantTeamIds[0]] || !prev[relevantTeamIds[1]]) {
+          return buildItemsState(relevantTeamIds, selectedPlayerIds);
+        }
+        return prev;
+      });
+    }
+  }, [relevantTeamIds, selectedPlayerIds]);
 
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -269,6 +284,16 @@ export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWi
   };
 
   const getPlayer = (id: string) => players.find(p => p.id === id);
+
+  // Show loading state while waiting for teams
+  if (relevantTeamIds.length < 2) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        <div className="animate-spin w-6 h-6 border-2 border-primary border-t-transparent rounded-full mx-auto mb-2"></div>
+        Setting up teams...
+      </div>
+    );
+  }
 
   if (step === 2) {
       return (

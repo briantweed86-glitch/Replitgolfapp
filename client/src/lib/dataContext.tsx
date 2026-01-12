@@ -60,6 +60,7 @@ interface DataContextType {
   updateRoundGameType: (roundId: string, gameType: string) => void;
   updateTeamName: (teamId: string, name: string) => void;
   setTeams: (teams: Team[]) => void;
+  ensureTeams: (count: number) => Team[]; // Ensure at least N teams exist, returns the teams
   scores: Record<string, number>;
   driveDistances: Record<string, number>;
   closestPinDistances: Record<string, number>;
@@ -980,6 +981,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
     ));
   };
 
+  // Helper to ensure at least N teams exist, creating them if needed
+  // Returns the current teams array (after ensuring count)
+  const ensureTeams = (count: number): Team[] => {
+    let currentTeams = teams;
+    if (currentTeams.length < count) {
+      const newTeams = [...currentTeams];
+      while (newTeams.length < count) {
+        const idx = newTeams.length;
+        newTeams.push({
+          id: `team-${idx + 1}`,
+          name: `Team ${idx + 1}`,
+          playerIds: []
+        });
+      }
+      setTeams(newTeams);
+      currentTeams = newTeams;
+    }
+    return currentTeams;
+  };
+
   const updateScore = (key: string, value: number | undefined) => {
     setScores(prev => {
         const newScores = { ...prev };
@@ -1063,6 +1084,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateRoundGameType, 
       updateTeamName,
       setTeams,
+      ensureTeams,
       updateScore,
       updateDriveDistance,
       updateClosestPinDistance,
