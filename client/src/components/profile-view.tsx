@@ -529,7 +529,8 @@ export function ProfileView() {
   const availablePlayers = MOCK_PLAYERS.filter(p => 
       p.id !== currentUser.id && 
       !(currentUser.squad || []).includes(p.id) &&
-      p.name.toLowerCase().includes(searchQuery.toLowerCase())
+      (p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+       (p.email && p.email.toLowerCase().includes(searchQuery.toLowerCase())))
   );
 
   const handleAddToSquad = (playerId: string) => {
@@ -679,6 +680,9 @@ export function ProfileView() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
+                {currentUser.email && (
+                  <p className="text-sm text-white/70 mb-2">{currentUser.email}</p>
+                )}
                 <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
                   <p className="text-sm font-bold text-white tracking-wide">HCP {currentUser.handicap !== undefined ? currentUser.handicap : 'N/A'}</p>
                 </div>
