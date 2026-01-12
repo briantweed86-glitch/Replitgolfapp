@@ -175,10 +175,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/rounds", isAuthenticated, async (req: Request, res: Response) => {
     try {
+      console.log('POST /api/rounds - Creating round with data:', JSON.stringify(req.body));
       const roundData = validateBody(insertRoundSchema, req.body);
       const round = await storage.createRound(roundData);
+      console.log('Round created successfully:', round.id);
       res.json(round);
     } catch (error: any) {
+      console.error('Failed to create round:', error.message);
       res.status(400).json({ error: error.message });
     }
   });

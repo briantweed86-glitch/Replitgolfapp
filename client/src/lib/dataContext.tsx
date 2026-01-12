@@ -518,9 +518,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }>>>({});
 
   const startRound = async (roundId: string, courseId?: string, gameType?: string): Promise<string | null> => {
+    console.log('startRound called:', { roundId, courseId, gameType });
+    
     // Validate required parameters for DB persistence
     if (!courseId || !gameType) {
-      console.warn('startRound called without courseId or gameType - round will not be persisted to database');
+      console.warn('startRound called without courseId or gameType - round will not be persisted to database', { courseId, gameType });
       // Still activate locally but won't support invitations
       setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
       setPlayerRoundStatus(prev => {
@@ -551,6 +553,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       
       if (response.ok) {
         const dbRound = await response.json();
+        console.log('Round created successfully in DB:', dbRound);
         setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
         
         // Only update local state after successful DB creation
@@ -567,7 +570,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return dbRound.id;
       } else {
         const errorText = await response.text();
-        console.error('Failed to create round in database:', errorText);
+        console.error('Failed to create round in database:', response.status, errorText);
         // Still activate locally so user isn't stuck, but log the failure
         setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
         return null;
