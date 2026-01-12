@@ -74,9 +74,27 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
+    const claims = tokens.claims()!;
+    await upsertUser(claims);
+    
+    // Load the full user from database (includes playerId)
+    const dbUser = await authStorage.getUser(claims["sub"] as string);
+    
+    const user: any = {
+      // Database user fields
+      id: dbUser?.id || claims["sub"],
+      email: dbUser?.email || claims["email"],
+      playerId: dbUser?.playerId || null,
+      firstName: dbUser?.firstName,
+      lastName: dbUser?.lastName,
+      profileImageUrl: dbUser?.profileImageUrl,
+      // Session/token fields
+      claims: claims,
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+      expires_at: claims.exp,
+    };
+    
     verified(null, user);
   };
 
