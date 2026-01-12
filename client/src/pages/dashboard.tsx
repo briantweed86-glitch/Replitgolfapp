@@ -88,7 +88,7 @@ const calculateMatchStatus = (
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players, invitePlayer, respondToInvitation, dbRoundIds } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players, invitePlayer, respondToInvitation, dbRoundIds, friendRequests, fetchFriendRequests } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -406,6 +406,18 @@ export default function Dashboard() {
     const interval = setInterval(fetchWeather, 15 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
+
+  // Fetch friend requests when user is logged in
+  useEffect(() => {
+    if (currentUser?.id) {
+      fetchFriendRequests(currentUser.id);
+    }
+  }, [currentUser?.id, fetchFriendRequests]);
+
+  // Filter for pending friend requests where current user is the recipient
+  const pendingFriendRequests = friendRequests.filter(
+    fr => fr.recipientId === currentUser?.id && fr.status === 'pending'
+  );
 
   const getWeatherIcon = (code: number) => {
     if (code === 0 || code === 1) return <Sun size={20} />;
@@ -1049,6 +1061,31 @@ export default function Dashboard() {
 
                 <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
             </div>
+
+            {/* Friend Request Notification Banner */}
+            {pendingFriendRequests.length > 0 && (
+              <div 
+                onClick={() => setProfileOpen(true)}
+                className="bg-amber-500 text-white px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-amber-600 transition-colors"
+                data-testid="banner-friend-request"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="bg-white/20 rounded-full p-2">
+                    <Users size={18} />
+                  </div>
+                  <div>
+                    <span className="font-bold">New Friend Request</span>
+                    <span className="text-white/80 text-sm ml-2">
+                      {pendingFriendRequests.length === 1 
+                        ? `${players.find(p => p.id === pendingFriendRequests[0].requesterId)?.name || 'Someone'} wants to be your friend`
+                        : `${pendingFriendRequests.length} pending requests`
+                      }
+                    </span>
+                  </div>
+                </div>
+                <ChevronRight size={20} className="text-white/70" />
+              </div>
+            )}
 
             <div className="p-4 space-y-6">
             
