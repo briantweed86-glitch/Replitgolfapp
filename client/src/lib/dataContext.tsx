@@ -96,6 +96,7 @@ interface DataContextType {
   tournamentHistory: TournamentHistoryItem[]; // New
   archiveTournament: (data: TournamentHistoryItem) => void; // New
   startRound: (roundId: string, courseId?: string, gameType?: string) => Promise<string | null>;
+  createPendingRound: (roundId: string, courseId?: string, gameType?: string) => Promise<string | null>;
   dbRoundIds: Record<string, string>;
   finishRound: (roundId: string, playerId?: string) => void;
   archiveRound: (roundId: string, playerId: string) => void;
@@ -520,10 +521,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const startRound = async (roundId: string, courseId?: string, gameType?: string): Promise<string | null> => {
     console.log('startRound called:', { roundId, courseId, gameType });
     
-    // Validate required parameters for DB persistence
-    if (!courseId || !gameType) {
-      console.warn('startRound called without courseId or gameType - round will not be persisted to database', { courseId, gameType });
-      // Still activate locally but won't support invitations
+    const existingDbRoundId = dbRoundIds[roundId];
+    
+    // Helper to activate local state
+    const activateLocalState = () => {
       setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
       setPlayerRoundStatus(prev => {
           if (prev[roundId]) return prev;
@@ -533,10 +534,43 @@ export function DataProvider({ children }: { children: ReactNode }) {
           });
           return { ...prev, [roundId]: initialStatus };
       });
+    };
+    
+    // If a round already exists in DB (created via createPendingRound), promote it to active
+    if (existingDbRoundId) {
+      console.log('Promoting existing pending round to active:', existingDbRoundId);
+      try {
+        const response = await fetch(`/api/rounds/${existingDbRoundId}/status`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
+          body: JSON.stringify({ status: 'active' })
+        });
+        
+        if (response.ok) {
+          console.log('Round promoted to active successfully');
+          activateLocalState();
+          return existingDbRoundId;
+        } else {
+          console.error('Failed to promote round to active:', await response.text());
+          activateLocalState();
+          return existingDbRoundId;
+        }
+      } catch (error) {
+        console.error('Failed to promote round to active:', error);
+        activateLocalState();
+        return existingDbRoundId;
+      }
+    }
+    
+    // Validate required parameters for new DB round creation
+    if (!courseId || !gameType) {
+      console.warn('startRound called without courseId or gameType - round will not be persisted to database', { courseId, gameType });
+      activateLocalState();
       return null;
     }
     
-    // Create round in DB first before updating local state
+    // Create new round in DB (no pending round exists)
     try {
       const response = await fetch('/api/rounds', {
         method: 'POST',
@@ -555,30 +589,55 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const dbRound = await response.json();
         console.log('Round created successfully in DB:', dbRound);
         setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
-        
-        // Only update local state after successful DB creation
-        setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
-        setPlayerRoundStatus(prev => {
-            if (prev[roundId]) return prev;
-            const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
-            players.forEach(player => {
-                initialStatus[player.id] = 'active';
-            });
-            return { ...prev, [roundId]: initialStatus };
-        });
-        
+        activateLocalState();
         return dbRound.id;
       } else {
         const errorText = await response.text();
         console.error('Failed to create round in database:', response.status, errorText);
-        // Still activate locally so user isn't stuck, but log the failure
-        setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+        activateLocalState();
         return null;
       }
     } catch (error) {
       console.error('Failed to create round in database:', error);
-      // Still activate locally so user isn't stuck
-      setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+      activateLocalState();
+      return null;
+    }
+  };
+
+  const createPendingRound = async (roundId: string, courseId?: string, gameType?: string): Promise<string | null> => {
+    console.log('createPendingRound called:', { roundId, courseId, gameType });
+    
+    if (!courseId || !gameType) {
+      console.warn('createPendingRound called without courseId or gameType - round will not be persisted to database');
+      return null;
+    }
+    
+    try {
+      const response = await fetch('/api/rounds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: `Round ${roundId.replace('r', '')}`,
+          courseId,
+          date: new Date().toISOString().split('T')[0],
+          gameType,
+          status: 'pending'
+        })
+      });
+      
+      if (response.ok) {
+        const dbRound = await response.json();
+        console.log('Pending round created successfully in DB:', dbRound);
+        setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
+        return dbRound.id;
+      } else {
+        const errorText = await response.text();
+        console.error('Failed to create pending round in database:', response.status, errorText);
+        return null;
+      }
+    } catch (error) {
+      console.error('Failed to create pending round in database:', error);
       return null;
     }
   };
@@ -1280,6 +1339,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       roundStatus,
       dbRoundIds,
       startRound,
+      createPendingRound,
       finishRound,
       restartRound,
       bettingState,

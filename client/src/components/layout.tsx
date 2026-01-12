@@ -30,12 +30,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // Calculate pending invitations count
   const pendingInvitesCount = Object.keys(invitations).reduce((count, roundId) => {
-    // Check if the round is still active/valid
-    if (roundStatus[roundId] !== 'active') return count;
+    // Check if the round is pending or active (not completed)
+    const status = roundStatus[roundId];
+    if (status !== 'pending' && status !== 'active') return count;
     
     // Check if user has a pending invite for this round
-    const status = invitations[roundId]?.[currentUser.id];
-    return status === 'pending' ? count + 1 : count;
+    const inviteStatus = invitations[roundId]?.[currentUser.id];
+    return inviteStatus === 'pending' ? count + 1 : count;
   }, 0);
 
   // Calculate pending bets count

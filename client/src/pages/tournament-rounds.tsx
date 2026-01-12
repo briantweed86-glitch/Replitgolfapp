@@ -106,6 +106,7 @@ export default function TournamentRounds() {
     setActiveCourseId,
     updateRoundGameType,
     startRound,
+    createPendingRound,
     restartRound,
     activeRoundId,
     invitePlayer,
@@ -826,7 +827,7 @@ export default function TournamentRounds() {
                     className="w-full h-12 text-lg font-bold gap-2" 
                     size="lg"
                     disabled={!isComplete || !areMatchupsSet()}
-                    onClick={() => {
+                    onClick={async () => {
                         // Start tournament
                         updateSetup({ status: 'active' });
 
@@ -841,27 +842,29 @@ export default function TournamentRounds() {
                         }
 
                         // Set game type for first round
-                        const firstRoundGameType = roundConfigs[0];
+                        const firstRoundGameType = roundConfigs[0] || 'Stroke Play';
                         if (firstRoundGameType) {
                             updateRoundGameType(firstRoundId, firstRoundGameType);
                         }
 
-                        // DO NOT start the round yet. The user must explicitly start it from dashboard.
-                        // startRound(firstRoundId);
+                        // Create a pending round in the database to get a dbRoundId for invitations
+                        // This keeps the round in 'pending' status until the user explicitly starts it from dashboard
+                        const dbRoundId = await createPendingRound(firstRoundId, firstRoundCourseId, firstRoundGameType);
 
-                        // Invite all players in teams (can invite, but they won't see active scoring yet)
-                        const allPlayers = teams.flatMap(t => t.playerIds);
-                        // Filter out duplicates
-                        const uniquePlayers = Array.from(new Set(allPlayers));
-                        
-                        uniquePlayers.forEach(pid => {
-                             if (pid !== currentUser.id) {
-                                  invitePlayer(firstRoundId, pid);
-                             } else {
-                                  // Auto accept for creator
-                                  respondToInvitation(firstRoundId, pid, 'accepted');
-                             }
-                        });
+                        // Invite all players in teams (only if round was created successfully)
+                        if (dbRoundId) {
+                            const allPlayers = teams.flatMap(t => t.playerIds);
+                            const uniquePlayers = Array.from(new Set(allPlayers));
+                            
+                            uniquePlayers.forEach(pid => {
+                                 if (pid !== currentUser?.id) {
+                                      invitePlayer(firstRoundId, pid, dbRoundId);
+                                 } else {
+                                      // Auto accept for creator
+                                      respondToInvitation(firstRoundId, pid, 'accepted');
+                                 }
+                            });
+                        }
 
                         // Redirect to Home
                         setLocation('/');
