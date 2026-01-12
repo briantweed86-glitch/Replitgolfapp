@@ -122,9 +122,11 @@ export async function setupAuth(app: Express) {
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser(async (sessionUser: any, cb) => {
     try {
-      // Reload user from database to get latest playerId
-      if (sessionUser?.id) {
-        const dbUser = await authStorage.getUser(sessionUser.id);
+      // Get user ID from either sessionUser.id or claims.sub (for legacy sessions)
+      const userId = sessionUser?.id || sessionUser?.claims?.sub;
+      
+      if (userId) {
+        const dbUser = await authStorage.getUser(userId);
         if (dbUser) {
           // Merge database user with session tokens
           const user = {
@@ -141,6 +143,7 @@ export async function setupAuth(app: Express) {
       }
       cb(null, sessionUser);
     } catch (error) {
+      console.error('deserializeUser error:', error);
       cb(null, sessionUser);
     }
   });
