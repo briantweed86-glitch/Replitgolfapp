@@ -25,6 +25,9 @@ interface UserContextType {
   loading: boolean;
   logout: () => void;
   login: (player: Player) => void;
+  testModePlayer: Player | null;
+  setTestModePlayer: (player: Player | null) => void;
+  realPlayer: Player | null;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -34,6 +37,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
   const [playerLoading, setPlayerLoading] = useState(true);
   const playerLoadingCompletedRef = useRef(false);
+  
+  // Dev test mode - allows switching to view as different players
+  const [testModePlayer, setTestModePlayer] = useState<Player | null>(null);
   
   // Fetch player profile when user changes
   useEffect(() => {
@@ -124,19 +130,25 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   // Overall loading: true while auth is loading OR while player is loading (for authenticated users)
   const overallLoading = isLoading || (isAuthenticated && playerLoading);
+  
+  // If test mode is active, use the test player instead of the real one
+  const effectivePlayer = testModePlayer || currentPlayer;
 
   return (
     <UserContext.Provider value={{ 
       user: user || null,
-      currentUser: currentPlayer,
-      currentPlayer, 
+      currentUser: effectivePlayer,
+      currentPlayer: effectivePlayer, 
       setCurrentUser: setCurrentPlayer,
       setCurrentPlayer, 
       isAdmin: !!isAdmin, 
       isAuthenticated,
       loading: overallLoading,
       logout,
-      login
+      login,
+      testModePlayer,
+      setTestModePlayer,
+      realPlayer: currentPlayer
     }}>
       {children}
     </UserContext.Provider>

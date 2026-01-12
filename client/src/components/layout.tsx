@@ -1,13 +1,15 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'wouter';
-import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag, Banknote } from 'lucide-react';
+import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag, Banknote, FlaskConical, X } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
-import { useUser } from '@/lib/userContext';
+import { useUser, Player } from '@/lib/userContext';
+import { Button } from '@/components/ui/button';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { invitations, roundStatus, bettingState, fetchPlayerInvitations, friendRequests, fetchFriendRequests } = useData();
-  const { currentUser } = useUser();
+  const { invitations, roundStatus, bettingState, fetchPlayerInvitations, friendRequests, fetchFriendRequests, players } = useData();
+  const { currentUser, testModePlayer, setTestModePlayer, realPlayer, isAdmin } = useUser();
+  const [showTestPanel, setShowTestPanel] = useState(false);
 
   // Fetch invitations and friend requests on mount and poll every 30 seconds
   useEffect(() => {
@@ -58,6 +60,25 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     { icon: Banknote, label: 'Bets', path: '/bets', badge: pendingBetsCount > 0 ? pendingBetsCount : undefined },
   ];
 
+  // Handle switching test mode player
+  const handleSwitchPlayer = (player: Player) => {
+    setTestModePlayer(player);
+    setShowTestPanel(false);
+    // Refetch invitations and friend requests for the new player
+    fetchPlayerInvitations(player.id);
+    fetchFriendRequests(player.id);
+  };
+
+  const handleExitTestMode = () => {
+    setTestModePlayer(null);
+    setShowTestPanel(false);
+    // Refetch for real player
+    if (realPlayer) {
+      fetchPlayerInvitations(realPlayer.id);
+      fetchFriendRequests(realPlayer.id);
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground relative overflow-hidden font-sans">
       {/* Background Pattern Overlay */}
@@ -70,8 +91,72 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         }}
       />
 
+      {/* Dev Test Mode Banner */}
+      {testModePlayer && (
+        <div className="fixed top-0 left-0 right-0 bg-amber-500 text-amber-950 py-1 px-4 text-center text-sm font-medium z-[60] flex items-center justify-center gap-2">
+          <FlaskConical size={14} />
+          <span>Test Mode: Viewing as <strong>{testModePlayer.name}</strong></span>
+          <Button 
+            size="sm" 
+            variant="ghost" 
+            className="h-6 px-2 text-amber-950 hover:bg-amber-600"
+            onClick={handleExitTestMode}
+          >
+            <X size={14} className="mr-1" /> Exit
+          </Button>
+        </div>
+      )}
+
+      {/* Dev Test Mode Toggle Button (only for admin) */}
+      {isAdmin && !testModePlayer && (
+        <button
+          onClick={() => setShowTestPanel(!showTestPanel)}
+          className="fixed top-2 right-2 z-[60] bg-amber-500 text-amber-950 p-2 rounded-full shadow-lg hover:bg-amber-400 transition-colors"
+          title="Open Test Mode"
+        >
+          <FlaskConical size={18} />
+        </button>
+      )}
+
+      {/* Dev Test Mode Panel */}
+      {showTestPanel && (
+        <div className="fixed top-12 right-2 z-[60] bg-card border border-border rounded-lg shadow-xl p-4 w-64">
+          <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
+            <FlaskConical size={14} className="text-amber-500" />
+            Test Mode - Switch Player
+          </h3>
+          <p className="text-xs text-muted-foreground mb-3">
+            View the app as a different player to test notifications and interactions.
+          </p>
+          <div className="space-y-1 max-h-60 overflow-y-auto">
+            {players
+              .filter(p => p.id !== realPlayer?.id)
+              .map(player => (
+                <button
+                  key={player.id}
+                  onClick={() => handleSwitchPlayer(player as unknown as Player)}
+                  className="w-full text-left px-3 py-2 rounded-md hover:bg-accent transition-colors text-sm flex items-center gap-2"
+                >
+                  <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
+                    {player.avatar}
+                  </div>
+                  {player.name}
+                </button>
+              ))}
+          </div>
+          <Button 
+            variant="ghost" 
+            size="sm" 
+            className="w-full mt-3"
+            onClick={() => setShowTestPanel(false)}
+          >
+            Cancel
+          </Button>
+        </div>
+      )}
+
       {/* Main Content */}
-      <main className="relative z-10 pb-24 min-h-screen">
+      <main className={`relative z-10 pb-24 min-h-screen ${testModePlayer ? 'pt-8' : ''}`}>
         {children}
       </main>
 
