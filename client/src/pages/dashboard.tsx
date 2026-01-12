@@ -53,13 +53,13 @@ const calculateMatchStatus = (
         let t2Score: number | null = null;
         
         if (activeRound.gameType === '2v2') {
-             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
              if (t1Vals.length === 2) t1Score = t1Vals.reduce((a: number, b: number) => a + b, 0);
              if (t2Vals.length === 2) t2Score = t2Vals.reduce((a: number, b: number) => a + b, 0);
         } else {
-             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
              if (t1Vals.length > 0) t1Score = Math.min(...t1Vals);
              if (t2Vals.length > 0) t2Score = Math.min(...t2Vals);
         }
@@ -98,7 +98,7 @@ export default function Dashboard() {
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        if (event.target?.result) {
+        if (event.target?.result && currentUser) {
           setCurrentUser({
             ...currentUser,
             image: event.target.result as string
@@ -143,8 +143,8 @@ export default function Dashboard() {
                  id: `m${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                  type: isVideo ? 'video' : 'image',
                  url: event.target.result as string,
-                 caption: `Uploaded by ${currentUser.name}`,
-                 uploaderId: currentUser.id,
+                 caption: `Uploaded by ${currentUser?.name || 'Unknown'}`,
+                 uploaderId: currentUser?.id || '',
                  timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
              };
              setMediaItems(prev => [newItem, ...prev]);
@@ -299,10 +299,14 @@ export default function Dashboard() {
             }
 
             // Award points (Projected)
-            if (team.id === 't1') {
+            // Determine if this team matches team1 or team2 in the match
+            const isTeam1 = match.team1PlayerIds.some((pid: string) => team.playerIds.includes(pid));
+            const isTeam2 = match.team2PlayerIds.some((pid: string) => team.playerIds.includes(pid));
+            
+            if (isTeam1) {
                 if (t1Score < t2Score) points += 1;
                 else if (t1Score === t2Score) points += 0.5;
-            } else if (team.id === 't2') {
+            } else if (isTeam2) {
                 if (t2Score < t1Score) points += 1;
                 else if (t2Score === t1Score) points += 0.5;
             }
@@ -502,7 +506,7 @@ export default function Dashboard() {
       
       setMessages([...messages, { 
         id: Date.now(), 
-        senderId: currentUser.id, 
+        senderId: currentUser?.id || '', 
         text: newMessage, 
         timestamp: timeString 
       }]);
@@ -511,7 +515,7 @@ export default function Dashboard() {
   };
 
   const handleStartLongPress = (msg: typeof messages[0]) => {
-    if (msg.senderId !== currentUser.id) return;
+    if (msg.senderId !== currentUser?.id) return;
     
     longPressTimer.current = setTimeout(() => {
       setEditingMessageId(msg.id);
@@ -994,9 +998,9 @@ export default function Dashboard() {
                 <div className="flex items-center gap-3">
                     <div className="relative cursor-pointer group" onClick={() => profileImageInputRef.current?.click()}>
                         <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
-                            <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
+                            <AvatarImage src={currentUser?.image || undefined} alt={currentUser?.name || ''} className="object-cover" />
                             <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
-                                {currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
+                                {(currentUser?.name || '?').split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
                             </AvatarFallback>
                         </Avatar>
                         <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -1012,7 +1016,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="text-left">
-                        <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser.name}</div>
+                        <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser?.name || 'Guest'}</div>
                         
                         <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
                             <DialogTrigger asChild>
@@ -1234,7 +1238,7 @@ export default function Dashboard() {
                                                                             const allPlayers = teams.flatMap(t => t.playerIds);
                                                                             const uniquePlayers = Array.from(new Set(allPlayers));
                                                                             uniquePlayers.forEach(pid => {
-                                                                                 if (pid !== currentUser.id) {
+                                                                                 if (pid !== currentUser?.id) {
                                                                                       // invitePlayer(rId, pid); 
                                                                                  } else {
                                                                                       // respondToInvitation(rId, pid, 'accepted');
@@ -1328,7 +1332,7 @@ export default function Dashboard() {
                                     // Filter by invitation if needed, but for now show all players or just a subset
                                     // Check if invited/accepted
                                     const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
-                                    if (inviteStatus !== 'accepted' && player.id !== currentUser.id) return null;
+                                    if (inviteStatus !== 'accepted' && player.id !== currentUser?.id) return null;
 
                                     return (
                                      <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
