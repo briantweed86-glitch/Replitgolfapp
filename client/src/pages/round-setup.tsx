@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
@@ -20,6 +20,16 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
+import { useQuery } from '@tanstack/react-query';
+
+type Player = {
+  id: string;
+  name: string;
+  handicap?: number;
+  image?: string | null;
+  avatar?: string;
+  email?: string;
+};
 import {
   Select,
   SelectContent,
@@ -109,6 +119,22 @@ export default function RoundSetup() {
     strokeAllocations,
     resetActiveGame
   } = useData();
+
+  const { data: dbPlayers = [] } = useQuery<Player[]>({
+    queryKey: ['/api/players'],
+    queryFn: async () => {
+      const res = await fetch('/api/players');
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  const allPlayers = useMemo(() => {
+    const dbPlayerIds = new Set(dbPlayers.map(p => p.id));
+    const mockPlayersNotInDb = MOCK_PLAYERS.filter(p => !dbPlayerIds.has(p.id));
+    return [...dbPlayers, ...mockPlayersNotInDb];
+  }, [dbPlayers]);
+
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
@@ -133,6 +159,12 @@ export default function RoundSetup() {
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
+  useEffect(() => {
+    if (currentUser?.id && !selectedPlayerIds.includes(currentUser.id)) {
+      setSelectedPlayerIds(prev => [...prev, currentUser.id]);
+    }
+  }, [currentUser?.id]);
+
   const checkRoundCompletion = (roundId: string) => {
       // Find round and course
       const round = rounds.find(r => r.id === roundId);
@@ -140,10 +172,10 @@ export default function RoundSetup() {
       const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return false;
       
-      // Check every player, every hole
-      for (const player of MOCK_PLAYERS) {
+      // Check only selected players, not all mock players
+      for (const playerId of selectedPlayerIds) {
           for (const hole of course.holes) {
-              const scoreKey = `${roundId}-${player.id}-${hole.number}`;
+              const scoreKey = `${roundId}-${playerId}-${hole.number}`;
               if (scores[scoreKey] === undefined) {
                   return false;
               }
@@ -208,7 +240,7 @@ export default function RoundSetup() {
       // If no players are selected (e.g. empty selection), it might default to empty or MOCK_PLAYERS based on preference, 
       // but user asked for "selected players".
       
-      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id);
+      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id);
       
       // Default to "all" mode if not set
       const currentSetting = currentMiniGameSettings.games[gameId];
@@ -268,7 +300,7 @@ export default function RoundSetup() {
   };
 
   const toggleParticipant = (gameId: string, playerId: string) => {
-      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
+      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id));
       let newParticipants;
       
       if (currentParticipants.includes(playerId)) {
@@ -484,7 +516,7 @@ export default function RoundSetup() {
                                     {isPlayersListExpanded && (
                                         <div className="grid grid-cols-1 gap-2 animate-in slide-in-from-top-2">
                                             {selectedPlayerIds.map(pid => {
-                                                const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                                const p = allPlayers.find(mp => mp.id === pid);
                                                 if(!p) return null;
                                                 
                                                 // Check current assignment
@@ -499,7 +531,7 @@ export default function RoundSetup() {
                                                     <div key={pid} className="flex items-center justify-between p-2 rounded border bg-card/50">
                                                         <div className="flex items-center gap-2">
                                                             <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
-                                                                {p.avatar}
+                                                                {p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}
                                                             </div>
                                                             <span className="text-sm font-medium">{p.name}</span>
                                                         </div>
@@ -753,7 +785,7 @@ export default function RoundSetup() {
                                                 <div className="space-y-3">
                                                     <MiniGameParticipantsSelector 
                                                         gameId={game.id}
-                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id))}
+                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id))}
                                                         onToggle={(id) => toggleParticipant(game.id, id)}
                                                     />
                                                 </div>
@@ -784,7 +816,7 @@ export default function RoundSetup() {
                 }}
                 roundId={activeRoundId}
                 courseId={selectedCourseId}
-                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id)}
+                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id)}
             />
             
             {/* Start/Finish Round Button */}

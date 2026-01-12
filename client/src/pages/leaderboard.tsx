@@ -19,12 +19,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useQuery } from '@tanstack/react-query';
+import { useUser } from '@/lib/userContext';
 
 // Import MatchupWizard to reuse
 import { MatchupWizard } from '@/components/matchup-wizard';
 
+type Player = {
+  id: string;
+  name: string;
+  handicap?: number;
+  image?: string | null;
+  avatar?: string;
+  email?: string;
+};
+
 // Helper to get player image or fallback
-const getPlayerImage = (player: typeof MOCK_PLAYERS[0]) => {
+const getPlayerImage = (player: Player | null | undefined) => {
+    if (!player) return null;
     // 1. Use uploaded image if available
     if (player.image) return player.image;
     
@@ -107,7 +119,7 @@ const calculateMatchStatus = (
     return { status, text, holesPlayed, diff, t1Wins: 0, t2Wins: 0 }; // Wins not used for status anymore
 };
 
-const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { matches: any[], activeRound: any, scores: Record<string, number>, getAdjustedScore?: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number }) => {
+const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore, allPlayers }: { matches: any[], activeRound: any, scores: Record<string, number>, getAdjustedScore?: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number, allPlayers: Player[] }) => {
     const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
 
     // Default to first match selected if available
@@ -119,7 +131,7 @@ const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { match
 
     const activeMatch = matches.find(m => m.id === selectedMatchId) || matches[0];
 
-    const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
+    const getPlayer = (id: string) => allPlayers.find(p => p.id === id);
 
     return (
         <div className="w-full rounded-xl overflow-hidden shadow-sm border border-border mt-6 bg-card">
@@ -283,6 +295,23 @@ export default function Leaderboard() {
     getStrokesForHole
   } = useData();
 
+  const { currentUser } = useUser();
+
+  const { data: dbPlayers = [] } = useQuery<Player[]>({
+    queryKey: ['/api/players'],
+    queryFn: async () => {
+      const res = await fetch('/api/players');
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  const allPlayers = useMemo(() => {
+    const dbPlayerIds = new Set(dbPlayers.map(p => p.id));
+    const mockPlayersNotInDb = MOCK_PLAYERS.filter(p => !dbPlayerIds.has(p.id));
+    return [...dbPlayers, ...mockPlayersNotInDb];
+  }, [dbPlayers]);
+
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
   const [selectedPlayerRound, setSelectedPlayerRound] = useState<Record<string, string | null>>({});
   const [selectedMiniGamePlayerId, setSelectedMiniGamePlayerId] = useState<string | null>(null);
@@ -302,7 +331,7 @@ export default function Leaderboard() {
         course.holes.forEach(hole => {
             if (hole.par === 5) {
                 let maxDist = 0;
-                MOCK_PLAYERS.forEach(p => {
+                allPlayers.forEach(p => {
                     const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                     if (dist > maxDist) maxDist = dist;
                 });
@@ -318,7 +347,7 @@ export default function Leaderboard() {
             if (hole.par === 3) {
                  let minDist = Infinity;
                  let hasValidEntry = false;
-                 MOCK_PLAYERS.forEach(p => {
+                 allPlayers.forEach(p => {
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                       if (dist !== undefined && dist !== null) {
                           hasValidEntry = true;
@@ -386,20 +415,20 @@ export default function Leaderboard() {
   const activePlayers = useMemo(() => {
     if (isTournamentMode) {
       const teamPlayerIds = new Set(teams.flatMap(t => t.playerIds));
-      if (teamPlayerIds.size === 0) return MOCK_PLAYERS; 
-      return MOCK_PLAYERS.filter(p => teamPlayerIds.has(p.id));
+      if (teamPlayerIds.size === 0) return allPlayers; 
+      return allPlayers.filter(p => teamPlayerIds.has(p.id));
     } else {
       const currentRoundId = activeRoundId || rounds[0]?.id;
       const roundInvites = invitations[currentRoundId] || {};
       const acceptedIds = Object.keys(roundInvites).filter(pid => roundInvites[pid] === 'accepted');
       
       if (acceptedIds.length === 0) {
-          return MOCK_PLAYERS; 
+          return allPlayers; 
       }
       
-      return MOCK_PLAYERS.filter(p => acceptedIds.includes(p.id));
+      return allPlayers.filter(p => acceptedIds.includes(p.id));
     }
-  }, [isTournamentMode, teams, invitations, activeRoundId, rounds]);
+  }, [isTournamentMode, teams, invitations, activeRoundId, rounds, allPlayers]);
 
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   // Show mini games tab if ANY round has them enabled (for tournament context) or if the active round has them
@@ -477,13 +506,13 @@ export default function Leaderboard() {
           course.holes.forEach(hole => {
               if (hole.par === 5) {
                   let maxDist = 0;
-                  MOCK_PLAYERS.forEach(p => {
+                  allPlayers.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
                       const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                       if (dist > maxDist) maxDist = dist;
                   });
                   if (maxDist > 0) {
-                      MOCK_PLAYERS.forEach(p => {
+                      allPlayers.forEach(p => {
                           if (participants && !participants.includes(p.id)) return;
                           const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                           if (dist === maxDist) miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 1;
@@ -502,7 +531,7 @@ export default function Leaderboard() {
               if (hole.par === 3) {
                   let minDist = Infinity;
                   let hasValidEntry = false;
-                  MOCK_PLAYERS.forEach(p => {
+                  allPlayers.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                       if (dist !== undefined && dist !== null) {
@@ -511,7 +540,7 @@ export default function Leaderboard() {
                       }
                   });
                   if (hasValidEntry) {
-                      MOCK_PLAYERS.forEach(p => {
+                      allPlayers.forEach(p => {
                           if (participants && !participants.includes(p.id)) return;
                           const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                           if (dist !== undefined && dist !== null && dist === minDist) {
@@ -529,7 +558,7 @@ export default function Leaderboard() {
           addParticipants(lbSettings.participants);
           const participants = lbSettings.participants;
           course.holes.forEach(hole => {
-               MOCK_PLAYERS.forEach(p => {
+               allPlayers.forEach(p => {
                    if (participants && !participants.includes(p.id)) return;
                    const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
                    if (count > 0) {
@@ -552,7 +581,7 @@ export default function Leaderboard() {
 
   const sortedMiniGameLeaders = Array.from(participantIds)
       .map(playerId => ({
-          player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+          player: allPlayers.find(p => p.id === playerId)!,
           score: miniGamePoints[playerId] || 0
       }))
       .filter(item => item.player) // Safety check
@@ -588,7 +617,7 @@ export default function Leaderboard() {
            return;
       }
 
-      const allPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
+      const matchPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
       
       // Calculate status hole by hole
       const dataPoints = [{ hole: 1, t1: 50, t2: 50, label: 'Start' }];
@@ -599,8 +628,7 @@ export default function Leaderboard() {
       for (let i = 1; i <= 18; i++) {
           // Check if hole is "completed" - Require ALL players to have a score
           // Consistent with PairingsBox logic
-          const allPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
-          const allHaveScores = allPlayers.every(pid => scores[`${activeRoundId}-${pid}-${i}`] !== undefined);
+          const allHaveScores = matchPlayers.every(pid => scores[`${activeRoundId}-${pid}-${i}`] !== undefined);
 
           if (!allHaveScores) break; // Stop processing if not everyone has finished this hole
 
@@ -882,7 +910,7 @@ export default function Leaderboard() {
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                                 {(() => {
-                                    const p = MOCK_PLAYERS.find(p => p.id === selectedMiniGamePlayerId);
+                                    const p = allPlayers.find(p => p.id === selectedMiniGamePlayerId);
                                     if (!p) return 'Player Stats';
                                     return (
                                         <>
@@ -1155,10 +1183,10 @@ export default function Leaderboard() {
                                 <span className="text-sm font-bold text-foreground block">{team.name}</span>
                                 <div className="flex -space-x-1.5 mt-1">
                                    {team.playerIds.map(pid => {
-                                      const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                      const p = allPlayers.find(pl => pl.id === pid);
                                       return p ? (
                                         <div key={pid} className="h-5 w-5 rounded-full bg-secondary border-2 border-white flex items-center justify-center text-[8px] font-bold text-primary shadow-sm" title={p.name}>
-                                           {p.avatar}
+                                           {p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}
                                         </div>
                                       ) : null;
                                    })}
@@ -1272,14 +1300,14 @@ export default function Leaderboard() {
                                                 </span>
                                                 <div className="flex flex-wrap justify-end gap-1">
                                                     {teams[0].playerIds.map((pid: string) => {
-                                                        const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                        const p = allPlayers.find(pl => pl.id === pid);
                                                         if (!p) return null;
                                                         return (
                                                             <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
                                                                 <span className="text-[10px] text-muted-foreground">{p.name}</span>
                                                                 <Avatar className="h-5 w-5 border border-border">
                                                                     {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                    <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                    <AvatarFallback className="text-[8px]">{p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}</AvatarFallback>
                                                                 </Avatar>
                                                             </div>
                                                         );
@@ -1308,13 +1336,13 @@ export default function Leaderboard() {
                                                 </span>
                                                 <div className="flex flex-wrap justify-start gap-1">
                                                     {teams[1].playerIds.map((pid: string) => {
-                                                        const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                        const p = allPlayers.find(pl => pl.id === pid);
                                                         if (!p) return null;
                                                         return (
                                                             <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
                                                                 <Avatar className="h-5 w-5 border border-border">
                                                                     {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                    <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                    <AvatarFallback className="text-[8px]">{p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}</AvatarFallback>
                                                                 </Avatar>
                                                                 <span className="text-[10px] text-muted-foreground">{p.name}</span>
                                                             </div>
@@ -1395,14 +1423,14 @@ export default function Leaderboard() {
                                                          {/* Team 1 Side */}
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${statusData.status === 't1' ? 'bg-blue-50/50' : ''}`}>
                                                               {match.team1PlayerIds.map((pid: string) => {
-                                                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                                  const p = allPlayers.find(pl => pl.id === pid);
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-end gap-2 mb-1 last:mb-0">
                                                                           <span className={`text-xs font-bold ${statusData.status === 't1' ? 'text-blue-700' : 'text-foreground'}`}>{p.name}</span>
                                                                           <Avatar className="h-6 w-6 border border-border">
                                                                               {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                              <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                              <AvatarFallback className="text-[8px]">{p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}</AvatarFallback>
                                                                           </Avatar>
                                                                       </div>
                                                                   );
@@ -1425,13 +1453,13 @@ export default function Leaderboard() {
                                                          {/* Team 2 Side */}
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${statusData.status === 't2' ? 'bg-red-50/50' : ''}`}>
                                                               {match.team2PlayerIds.map((pid: string) => {
-                                                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                                  const p = allPlayers.find(pl => pl.id === pid);
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-start gap-2 mb-1 last:mb-0">
                                                                           <Avatar className="h-6 w-6 border border-border">
                                                                               {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                              <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
+                                                                              <AvatarFallback className="text-[8px]">{p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}</AvatarFallback>
                                                                           </Avatar>
                                                                           <span className={`text-xs font-bold ${statusData.status === 't2' ? 'text-red-700' : 'text-foreground'}`}>{p.name}</span>
                                                                       </div>
