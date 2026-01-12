@@ -1,13 +1,574 @@
-import type { Express } from "express";
+import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import bcrypt from "bcrypt";
+import { 
+  insertUserSchema, insertPlayerSchema, insertCourseSchema, insertTeamSchema,
+  insertRoundSchema, insertScoreSchema, insertBetSchema, insertDepositSchema,
+  insertTabTransactionSchema, insertRoundInvitationSchema
+} from "@shared/schema";
+import { z } from "zod";
+
+const SALT_ROUNDS = 10;
+
+// Helper to validate request body
+function validateBody<T>(schema: z.Schema<T>, body: unknown): T {
+  return schema.parse(body);
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // ============= AUTHENTICATION =============
+  
+  // Signup
+  app.post("/api/auth/signup", async (req: Request, res: Response) => {
+    try {
+      const { email, password, playerData } = req.body;
+      
+      // Check if user exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ error: "Email already registered" });
+      }
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      // Hash password
+      const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
+
+      // Create user
+      const user = await storage.createUser({
+        email,
+        password: hashedPassword
+      });
+
+      // Create player profile if provided
+      let player = null;
+      if (playerData) {
+        player = await storage.createPlayer(playerData);
+        await storage.updateUserPlayerId(user.id, player.id);
+        
+        // Initialize player funds
+        await storage.createPlayerFunds(player.id);
+      }
+
+      // Set session
+      if (req.session) {
+        req.session.userId = user.id;
+        req.session.playerId = player?.id;
+      }
+
+      res.json({ user: { id: user.id, email: user.email }, player });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Login
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    try {
+      const { email, password } = req.body;
+
+      const user = await storage.getUserByEmail(email);
+      if (!user) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      const validPassword = await bcrypt.compare(password, user.password);
+      if (!validPassword) {
+        return res.status(401).json({ error: "Invalid credentials" });
+      }
+
+      // Get player if linked
+      let player = null;
+      if (user.playerId) {
+        player = await storage.getPlayer(user.playerId);
+      }
+
+      // Set session
+      if (req.session) {
+        req.session.userId = user.id;
+        req.session.playerId = player?.id;
+      }
+
+      res.json({ user: { id: user.id, email: user.email }, player });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Logout
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    req.session?.destroy((err) => {
+      if (err) {
+        return res.status(500).json({ error: "Failed to logout" });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  // Get current user
+  app.get("/api/auth/me", async (req: Request, res: Response) => {
+    try {
+      const userId = req.session?.userId;
+      if (!userId) {
+        return res.status(401).json({ error: "Not authenticated" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      let player = null;
+      if (user.playerId) {
+        player = await storage.getPlayer(user.playerId);
+      }
+
+      res.json({ user: { id: user.id, email: user.email }, player });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= PLAYERS =============
+
+  // Get all players
+  app.get("/api/players", async (req: Request, res: Response) => {
+    try {
+      const players = await storage.getAllPlayers();
+      res.json(players);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get player by ID
+  app.get("/api/players/:id", async (req: Request, res: Response) => {
+    try {
+      const player = await storage.getPlayer(req.params.id);
+      if (!player) {
+        return res.status(404).json({ error: "Player not found" });
+      }
+      res.json(player);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create player
+  app.post("/api/players", async (req: Request, res: Response) => {
+    try {
+      const playerData = validateBody(insertPlayerSchema, req.body);
+      const player = await storage.createPlayer(playerData);
+      
+      // Initialize player funds
+      await storage.createPlayerFunds(player.id);
+      
+      res.json(player);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Update player
+  app.patch("/api/players/:id", async (req: Request, res: Response) => {
+    try {
+      const player = await storage.updatePlayer(req.params.id, req.body);
+      if (!player) {
+        return res.status(404).json({ error: "Player not found" });
+      }
+      res.json(player);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= COURSES =============
+
+  // Get all courses
+  app.get("/api/courses", async (req: Request, res: Response) => {
+    try {
+      const courses = await storage.getAllCourses();
+      res.json(courses);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get course by ID
+  app.get("/api/courses/:id", async (req: Request, res: Response) => {
+    try {
+      const course = await storage.getCourse(req.params.id);
+      if (!course) {
+        return res.status(404).json({ error: "Course not found" });
+      }
+      res.json(course);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create course
+  app.post("/api/courses", async (req: Request, res: Response) => {
+    try {
+      const courseData = validateBody(insertCourseSchema, req.body);
+      const course = await storage.createCourse(courseData);
+      res.json(course);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= TEAMS =============
+
+  // Get all teams
+  app.get("/api/teams", async (req: Request, res: Response) => {
+    try {
+      const teams = await storage.getAllTeams();
+      res.json(teams);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create team
+  app.post("/api/teams", async (req: Request, res: Response) => {
+    try {
+      const teamData = validateBody(insertTeamSchema, req.body);
+      const team = await storage.createTeam(teamData);
+      res.json(team);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Update team
+  app.patch("/api/teams/:id", async (req: Request, res: Response) => {
+    try {
+      const team = await storage.updateTeam(req.params.id, req.body);
+      if (!team) {
+        return res.status(404).json({ error: "Team not found" });
+      }
+      res.json(team);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= ROUNDS =============
+
+  // Get all rounds
+  app.get("/api/rounds", async (req: Request, res: Response) => {
+    try {
+      const rounds = await storage.getAllRounds();
+      res.json(rounds);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get round by ID
+  app.get("/api/rounds/:id", async (req: Request, res: Response) => {
+    try {
+      const round = await storage.getRound(req.params.id);
+      if (!round) {
+        return res.status(404).json({ error: "Round not found" });
+      }
+      res.json(round);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create round
+  app.post("/api/rounds", async (req: Request, res: Response) => {
+    try {
+      const roundData = validateBody(insertRoundSchema, req.body);
+      const round = await storage.createRound(roundData);
+      res.json(round);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Update round status
+  app.patch("/api/rounds/:id/status", async (req: Request, res: Response) => {
+    try {
+      const { status } = req.body;
+      await storage.updateRoundStatus(req.params.id, status);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= SCORES =============
+
+  // Get scores by round
+  app.get("/api/rounds/:roundId/scores", async (req: Request, res: Response) => {
+    try {
+      const scores = await storage.getScoresByRound(req.params.roundId);
+      res.json(scores);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get scores by player
+  app.get("/api/players/:playerId/scores", async (req: Request, res: Response) => {
+    try {
+      const scores = await storage.getScoresByPlayer(req.params.playerId);
+      res.json(scores);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Upsert score
+  app.post("/api/scores", async (req: Request, res: Response) => {
+    try {
+      const scoreData = validateBody(insertScoreSchema, req.body);
+      const score = await storage.upsertScore(scoreData);
+      res.json(score);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= BETS =============
+
+  // Get bets by round
+  app.get("/api/rounds/:roundId/bets", async (req: Request, res: Response) => {
+    try {
+      const bets = await storage.getBetsByRound(req.params.roundId);
+      res.json(bets);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create bet
+  app.post("/api/bets", async (req: Request, res: Response) => {
+    try {
+      const betData = validateBody(insertBetSchema, req.body);
+      const bet = await storage.createBet(betData);
+      res.json(bet);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Update bet status
+  app.patch("/api/bets/:id/status", async (req: Request, res: Response) => {
+    try {
+      const { status } = req.body;
+      await storage.updateBetStatus(req.params.id, status);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Get bet settlement
+  app.get("/api/bets/settlement/:fromId/:toId", async (req: Request, res: Response) => {
+    try {
+      const amount = await storage.getBetSettlement(req.params.fromId, req.params.toId);
+      res.json({ amount });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create bet settlement
+  app.post("/api/bets/settlement", async (req: Request, res: Response) => {
+    try {
+      const { fromId, toId, amount } = req.body;
+      const settlement = await storage.createBetSettlement(fromId, toId, amount);
+      res.json(settlement);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= PLAYER FUNDS =============
+
+  // Get player funds
+  app.get("/api/players/:playerId/funds", async (req: Request, res: Response) => {
+    try {
+      let funds = await storage.getPlayerFunds(req.params.playerId);
+      if (!funds) {
+        funds = await storage.createPlayerFunds(req.params.playerId);
+      }
+      res.json(funds);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Adjust player balance
+  app.post("/api/players/:playerId/funds/adjust", async (req: Request, res: Response) => {
+    try {
+      const { amount } = req.body;
+      await storage.adjustPlayerBalance(req.params.playerId, amount);
+      const funds = await storage.getPlayerFunds(req.params.playerId);
+      res.json(funds);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= DEPOSITS =============
+
+  // Get all deposits
+  app.get("/api/deposits", async (req: Request, res: Response) => {
+    try {
+      const deposits = await storage.getAllDeposits();
+      res.json(deposits);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get pending deposits
+  app.get("/api/deposits/pending", async (req: Request, res: Response) => {
+    try {
+      const deposits = await storage.getPendingDeposits();
+      res.json(deposits);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create deposit
+  app.post("/api/deposits", async (req: Request, res: Response) => {
+    try {
+      const depositData = validateBody(insertDepositSchema, req.body);
+      const deposit = await storage.createDeposit(depositData);
+      res.json(deposit);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Confirm deposit
+  app.post("/api/deposits/:id/confirm", async (req: Request, res: Response) => {
+    try {
+      const deposit = await storage.getDeposit(req.params.id);
+      if (!deposit) {
+        return res.status(404).json({ error: "Deposit not found" });
+      }
+
+      await storage.confirmDeposit(req.params.id);
+      
+      // Update player funds
+      const amount = parseFloat(deposit.amount);
+      await storage.adjustPlayerBalance(deposit.playerId, amount);
+      
+      // Update lifetime deposits
+      const funds = await storage.getPlayerFunds(deposit.playerId);
+      if (funds) {
+        const newLifetime = parseFloat(funds.lifetimeDeposits) + amount;
+        await storage.updatePlayerFunds(deposit.playerId, parseFloat(funds.balance), newLifetime);
+      }
+
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= TAB TRANSACTIONS =============
+
+  // Get all tab transactions
+  app.get("/api/tabs", async (req: Request, res: Response) => {
+    try {
+      const tabs = await storage.getAllTabTransactions();
+      res.json(tabs);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create tab transaction
+  app.post("/api/tabs", async (req: Request, res: Response) => {
+    try {
+      const tabData = validateBody(insertTabTransactionSchema, req.body);
+      const tab = await storage.createTabTransaction(tabData);
+      
+      // Deduct from each involved player
+      const amountPerPlayer = parseFloat(tabData.totalAmount) / tabData.involvedPlayerIds.length;
+      for (const playerId of tabData.involvedPlayerIds) {
+        await storage.adjustPlayerBalance(playerId, -amountPerPlayer);
+      }
+
+      res.json(tab);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= ROUND INVITATIONS =============
+
+  // Get round invitations
+  app.get("/api/rounds/:roundId/invitations", async (req: Request, res: Response) => {
+    try {
+      const invitations = await storage.getRoundInvitations(req.params.roundId);
+      res.json(invitations);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create round invitation
+  app.post("/api/invitations", async (req: Request, res: Response) => {
+    try {
+      const invitationData = validateBody(insertRoundInvitationSchema, req.body);
+      const invitation = await storage.createRoundInvitation(invitationData);
+      res.json(invitation);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Update invitation status
+  app.patch("/api/invitations/:roundId/:playerId", async (req: Request, res: Response) => {
+    try {
+      const { status } = req.body;
+      await storage.updateInvitationStatus(req.params.roundId, req.params.playerId, status);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= PAYMENT HISTORY =============
+
+  // Get all payment history
+  app.get("/api/payments", async (req: Request, res: Response) => {
+    try {
+      const payments = await storage.getAllPaymentHistory();
+      res.json(payments);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Create payment
+  app.post("/api/payments", async (req: Request, res: Response) => {
+    try {
+      const { fromId, toId, amount, type } = req.body;
+      
+      // Deduct from sender, add to receiver
+      await storage.adjustPlayerBalance(fromId, -amount);
+      await storage.adjustPlayerBalance(toId, amount);
+      
+      // Record payment
+      const payment = await storage.createPaymentHistory(fromId, toId, amount, type);
+      
+      res.json(payment);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
 
   const httpServer = createServer(app);
 

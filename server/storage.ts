@@ -118,12 +118,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPlayer(insertPlayer: InsertPlayer): Promise<Player> {
-    const [player] = await db.insert(players).values(insertPlayer).returning();
+    const [player] = await db.insert(players).values([insertPlayer]).returning();
     return player;
   }
 
   async updatePlayer(id: string, updateData: Partial<InsertPlayer>): Promise<Player | undefined> {
-    const [player] = await db.update(players).set(updateData).where(eq(players.id, id)).returning();
+    const [player] = await db.update(players).set(updateData as any).where(eq(players.id, id)).returning();
     return player || undefined;
   }
 
@@ -138,7 +138,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createCourse(insertCourse: InsertCourse): Promise<Course> {
-    const [course] = await db.insert(courses).values(insertCourse).returning();
+    const [course] = await db.insert(courses).values([insertCourse]).returning();
     return course;
   }
 
@@ -153,12 +153,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTeam(insertTeam: InsertTeam): Promise<Team> {
-    const [team] = await db.insert(teams).values(insertTeam).returning();
+    const [team] = await db.insert(teams).values([insertTeam]).returning();
     return team;
   }
 
   async updateTeam(id: string, updateData: Partial<InsertTeam>): Promise<Team | undefined> {
-    const [team] = await db.update(teams).set(updateData).where(eq(teams.id, id)).returning();
+    const [team] = await db.update(teams).set(updateData as any).where(eq(teams.id, id)).returning();
     return team || undefined;
   }
 
@@ -328,7 +328,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createTabTransaction(insertTransaction: InsertTabTransaction): Promise<TabTransaction> {
-    const [transaction] = await db.insert(tabTransactions).values(insertTransaction).returning();
+    const [transaction] = await db.insert(tabTransactions).values([insertTransaction]).returning();
     return transaction;
   }
 
