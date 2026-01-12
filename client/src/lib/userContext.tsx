@@ -1,57 +1,77 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { MOCK_PLAYERS, Player } from './mockData';
+
+export interface Player {
+  id: string;
+  name: string;
+  handicap?: string | null;
+  team?: 'usa' | 'europe' | null;
+  avatar: string;
+  username?: string | null;
+  email?: string | null;
+  image?: string | null;
+  squad?: string[];
+}
 
 interface UserContextType {
   currentUser: Player | null;
-  setCurrentUser: (user: Player) => void;
+  setCurrentUser: (user: Player | null) => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
-  login: (user: Player) => void;
-  logout: () => void;
+  login: (email: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  loading: boolean;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-const STORAGE_KEY = 'golf_app_user';
-
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<Player | null>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        const player = MOCK_PLAYERS.find(p => p.id === parsed.id);
-        return player || null;
-      } catch {
-        return null;
-      }
-    }
-    return null;
-  });
+  const [currentUser, setCurrentUser] = useState<Player | null>(null);
+  const [loading, setLoading] = useState(true);
   
-  const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem(STORAGE_KEY) !== null;
-  });
-
+  const isAuthenticated = currentUser !== null;
   const isAdmin = currentUser?.id === '1';
 
-  const login = (user: Player) => {
-    setCurrentUser(user);
-    setIsAuthenticated(true);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: user.id }));
-  };
-
-  const logout = () => {
-    setCurrentUser(null);
-    setIsAuthenticated(false);
-    localStorage.removeItem(STORAGE_KEY);
-  };
-
+  // Check for existing session on mount
   useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: currentUser.id }));
+    const checkAuth = async () => {
+      try {
+        const response = await fetch('/api/auth/me');
+        if (response.ok) {
+          const data = await response.json();
+          if (data.player) {
+            setCurrentUser(data.player);
+          }
+        }
+      } catch (error) {
+        console.error('Auth check failed:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAuth();
+  }, []);
+
+  const login = async (email: string, password: string) => {
+    const response = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || 'Login failed');
     }
-  }, [currentUser]);
+
+    const data = await response.json();
+    setCurrentUser(data.player);
+  };
+
+  const logout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setCurrentUser(null);
+  };
 
   return (
     <UserContext.Provider value={{ 
@@ -60,7 +80,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
       isAdmin, 
       isAuthenticated,
       login,
-      logout
+      logout,
+      loading
     }}>
       {children}
     </UserContext.Provider>

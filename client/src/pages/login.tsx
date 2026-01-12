@@ -1,61 +1,41 @@
 import { useState } from 'react';
 import { useLocation } from 'wouter';
 import { useUser } from '@/lib/userContext';
-import { MOCK_PLAYERS } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock, User, AlertCircle } from 'lucide-react';
-
-const PLAYER_CODES: Record<string, string> = {
-  '1': '0913', // Brian Tweed
-  '2': '1222', // Tyler Guenther
-  '3': '1224', // Matt Weissenborn
-  '4': '0110', // Hunter Tweed
-  '5': '0319', // Chris Belson
-  '6': '0203', // Stuart Tweed
-  '7': '0717', // Jay Macklin
-  '8': '0313', // Kenny Millard
-};
+import { Lock, Mail, AlertCircle } from 'lucide-react';
 
 export default function Login() {
-  const [selectedPlayerId, setSelectedPlayerId] = useState<string>('');
-  const [code, setCode] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [, navigate] = useLocation();
   const { login } = useUser();
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setError('');
     
-    if (!selectedPlayerId) {
-      setError('Please select your name');
+    if (!email) {
+      setError('Please enter your email');
       return;
     }
     
-    if (!code) {
-      setError('Please enter your access code');
+    if (!password) {
+      setError('Please enter your password');
       return;
     }
 
-    const correctCode = PLAYER_CODES[selectedPlayerId];
-    if (code !== correctCode) {
-      setError('Invalid access code. Please try again.');
-      return;
-    }
-
-    const player = MOCK_PLAYERS.find(p => p.id === selectedPlayerId);
-    if (player) {
-      login(player);
+    setLoading(true);
+    try {
+      await login(email, password);
       navigate('/');
+    } catch (err: any) {
+      setError(err.message || 'Login failed. Please check your credentials.');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -90,56 +70,44 @@ export default function Login() {
             </div>
             <CardTitle className="font-serif text-3xl text-foreground">Sign In</CardTitle>
             <CardDescription className="text-muted-foreground mt-2">
-              Select your name and enter your access code
+              Enter your credentials to access your account
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6 pt-4">
             <div className="space-y-2">
-              <Label htmlFor="player-select" className="text-sm font-medium flex items-center gap-2">
-                <User className="h-4 w-4 text-muted-foreground" />
-                Player Name
+              <Label htmlFor="email-input" className="text-sm font-medium flex items-center gap-2">
+                <Mail className="h-4 w-4 text-muted-foreground" />
+                Email
               </Label>
-              <Select value={selectedPlayerId} onValueChange={setSelectedPlayerId}>
-                <SelectTrigger 
-                  id="player-select" 
-                  data-testid="select-player"
-                  className="h-12 text-base bg-background border-input hover:border-primary/50 transition-colors"
-                >
-                  <SelectValue placeholder="Select your name..." />
-                </SelectTrigger>
-                <SelectContent className="max-h-[300px]">
-                  {MOCK_PLAYERS.map((player) => (
-                    <SelectItem 
-                      key={player.id} 
-                      value={player.id}
-                      data-testid={`player-option-${player.id}`}
-                      className="py-2"
-                    >
-                      {player.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Input
+                id="email-input"
+                data-testid="input-email"
+                type="email"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                }}
+                disabled={loading}
+                className="h-12 text-base bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
+              />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="code-input" className="text-sm font-medium flex items-center gap-2">
+              <Label htmlFor="password-input" className="text-sm font-medium flex items-center gap-2">
                 <Lock className="h-4 w-4 text-muted-foreground" />
-                Access Code
+                Password
               </Label>
               <Input
-                id="code-input"
-                data-testid="input-code"
+                id="password-input"
+                data-testid="input-password"
                 type="password"
-                inputMode="numeric"
-                pattern="[0-9]*"
-                maxLength={4}
-                placeholder="Birthday (mmdd)"
-                value={code}
+                placeholder="Enter your password"
+                value={password}
                 onChange={(e) => {
-                  const value = e.target.value.replace(/\D/g, '');
-                  setCode(value);
+                  setPassword(e.target.value);
                   setError('');
                 }}
                 onKeyDown={(e) => {
@@ -147,6 +115,7 @@ export default function Login() {
                     handleLogin();
                   }
                 }}
+                disabled={loading}
                 className="h-12 text-base bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
               />
             </div>
@@ -164,13 +133,14 @@ export default function Login() {
             <Button 
               data-testid="button-login"
               onClick={handleLogin}
-              className="w-full h-12 text-base font-medium bg-primary hover:bg-primary/90 transition-all duration-200 shadow-lg hover:shadow-xl"
+              disabled={loading}
+              className="w-full h-12 text-base font-medium bg-primary hover:bg-primary/90 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50"
             >
-              Sign In
+              {loading ? 'Signing In...' : 'Sign In'}
             </Button>
 
             <p className="text-center text-xs text-muted-foreground pt-2">
-              Contact the admin if you need your access code
+              Contact the admin if you need account access
             </p>
           </CardContent>
         </Card>
