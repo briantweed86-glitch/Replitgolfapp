@@ -378,14 +378,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
       
       // Only update local state after successful API call
+      // Use database UUID as key for consistency with fetchPlayerInvitations
       if (response.ok) {
         setInvitations(prev => ({
             ...prev,
-            [roundId]: {
-                ...(prev[roundId] || {}),
+            [actualDbRoundId]: {
+                ...(prev[actualDbRoundId] || {}),
                 [playerId]: 'pending'
             }
         }));
+        // Also update roundStatus with database UUID if not already set
+        // The actual status comes from the round creation, not forced here
+        setRoundStatus(prev => {
+            if (prev[actualDbRoundId]) return prev;
+            // Look up status from local round or default to pending
+            const localStatus = prev[roundId];
+            return { ...prev, [actualDbRoundId]: localStatus || 'pending' };
+        });
       } else {
         console.error('Failed to create invitation:', await response.text());
       }
@@ -395,18 +404,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const respondToInvitation = async (roundId: string, playerId: string, response: 'accepted' | 'declined') => {
-    // Optimistic update
+    // Get database UUID - roundId might be local (r1, r2) or already a UUID
+    const actualDbRoundId = dbRoundIds[roundId] || roundId;
+    
+    // Optimistic update using database UUID
     setInvitations(prev => ({
         ...prev,
-        [roundId]: {
-            ...(prev[roundId] || {}),
+        [actualDbRoundId]: {
+            ...(prev[actualDbRoundId] || {}),
             [playerId]: response
         }
     }));
     
-    // Call API to update status
+    // Call API to update status with database UUID
     try {
-      await fetch(`/api/invitations/${roundId}/${playerId}`, {
+      await fetch(`/api/invitations/${actualDbRoundId}/${playerId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

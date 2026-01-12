@@ -35,9 +35,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // Calculate pending invitations count
   const pendingInvitesCount = Object.keys(invitations).reduce((count, roundId) => {
-    // Check if the round is pending or active (not completed)
+    // Check if the round is completed (skip if so)
+    // roundStatus may be keyed by database UUID or local ID depending on source
     const status = roundStatus[roundId];
-    if (status !== 'pending' && status !== 'active') return count;
+    if (status === 'completed') return count;
     
     // Check if user has a pending invite for this round
     const inviteStatus = invitations[roundId]?.[currentUser.id];
@@ -94,8 +95,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         }}
       />
 
-      {/* Dev Test Mode Banner */}
-      {testModePlayer && (
+      {/* Dev Test Mode Banner (only in development) */}
+      {import.meta.env.DEV && testModePlayer && (
         <div className="fixed top-0 left-0 right-0 bg-amber-500 text-amber-950 py-1 px-4 text-center text-sm font-medium z-[60] flex items-center justify-center gap-2">
           <FlaskConical size={14} />
           <span>Test Mode: Viewing as <strong>{testModePlayer.name}</strong></span>
@@ -110,8 +111,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Dev Test Mode Toggle Button (only for admin) */}
-      {isAdmin && !testModePlayer && (
+      {/* Dev Test Mode Toggle Button (only for admin in development) */}
+      {import.meta.env.DEV && isAdmin && !testModePlayer && (
         <button
           onClick={() => setShowTestPanel(!showTestPanel)}
           className="fixed top-2 right-2 z-[60] bg-amber-500 text-amber-950 p-2 rounded-full shadow-lg hover:bg-amber-400 transition-colors"
@@ -121,8 +122,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         </button>
       )}
 
-      {/* Dev Test Mode Panel */}
-      {showTestPanel && (
+      {/* Dev Test Mode Panel (only in development) */}
+      {import.meta.env.DEV && showTestPanel && (
         <div className="fixed top-12 right-2 z-[60] bg-card border border-border rounded-lg shadow-xl p-4 w-64">
           <h3 className="font-bold text-sm mb-3 flex items-center gap-2">
             <FlaskConical size={14} className="text-amber-500" />
