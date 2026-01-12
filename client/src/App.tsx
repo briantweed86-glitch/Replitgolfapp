@@ -17,14 +17,15 @@ import RoundSetup from "@/pages/round-setup";
 import TournamentSetup from "@/pages/tournament-setup";
 import TournamentRounds from "@/pages/tournament-rounds";
 import Login from "@/pages/login";
+import ProfileSetup from "@/pages/profile-setup";
 import { UserProvider, useUser } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
 import RoundHistory from "@/pages/round-history";
 import Bets from "@/pages/bets";
 
-function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
-  const { isAuthenticated, loading } = useUser();
+function ProtectedRoute({ component: Component, allowWithoutProfile = false }: { component: React.ComponentType; allowWithoutProfile?: boolean }) {
+  const { isAuthenticated, loading, currentUser } = useUser();
   
   if (loading) {
     return (
@@ -36,6 +37,10 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
   
   if (!isAuthenticated) {
     return <Redirect to="/login" />;
+  }
+  
+  if (!allowWithoutProfile && !currentUser) {
+    return <Redirect to="/profile-setup" />;
   }
   
   return <Component />;
@@ -56,6 +61,9 @@ function Router() {
     <Switch>
       <Route path="/login">
         {isAuthenticated ? <Redirect to="/" /> : <Login />}
+      </Route>
+      <Route path="/profile-setup">
+        <ProtectedRoute component={ProfileSetup} allowWithoutProfile={true} />
       </Route>
       <Route path="/">
         <ProtectedRoute component={Dashboard} />

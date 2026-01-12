@@ -42,20 +42,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
           if (response.ok) {
             const player = await response.json();
             setCurrentPlayer(player);
+          } else {
+            setCurrentPlayer(null);
           }
         } catch (error) {
           console.error('Failed to fetch player:', error);
+          setCurrentPlayer(null);
         }
-      } else if (user) {
-        // Create a temporary player profile from user data
-        setCurrentPlayer({
-          id: user.id,
-          name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email || 'User',
-          avatar: user.profileImageUrl || `https://api.dicebear.com/7.x/initials/svg?seed=${user.email}`,
-          email: user.email,
-          image: user.profileImageUrl,
-        });
       } else {
+        // No linked player - user needs to complete profile setup
         setCurrentPlayer(null);
       }
     };
