@@ -4,12 +4,14 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Image as ImageIcon, Video, Upload, Download, Plus, Play, Loader2 } from 'lucide-react';
-import { MOCK_PLAYERS, MediaItem } from '@/lib/mockData';
+import { MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
+import { useData } from '@/lib/dataContext';
 const INITIAL_MEDIA: MediaItem[] = [];
 
 export default function Media() {
   const { currentUser } = useUser();
+  const { players } = useData();
   const [mediaItems, setMediaItems] = useState<MediaItem[]>(INITIAL_MEDIA);
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -129,7 +131,7 @@ export default function Media() {
                             <div>
                             <p className="font-medium text-sm">{item.caption}</p>
                             <p className="text-xs text-white/60">
-                                Uploaded by {MOCK_PLAYERS.find(p => p.id === item.uploaderId)?.name} • {item.timestamp}
+                                Uploaded by {players.find(p => p.id === item.uploaderId)?.name} • {item.timestamp}
                             </p>
                             </div>
                             <Button size="sm" variant="secondary" className="gap-2" asChild>

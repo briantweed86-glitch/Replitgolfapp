@@ -19,7 +19,7 @@ import {
   RotateCcw,
   CheckCircle
 } from 'lucide-react';
-import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
+import { MOCK_COURSES } from '@/lib/mockData';
 import { useQuery } from '@tanstack/react-query';
 
 type Player = {
@@ -117,7 +117,8 @@ export default function RoundSetup() {
     scores,
     finishRound,
     strokeAllocations,
-    resetActiveGame
+    resetActiveGame,
+    players
   } = useData();
 
   const { data: dbPlayers = [] } = useQuery<Player[]>({
@@ -131,7 +132,7 @@ export default function RoundSetup() {
 
   const allPlayers = useMemo(() => {
     const dbPlayerIds = new Set(dbPlayers.map(p => p.id));
-    const mockPlayersNotInDb = MOCK_PLAYERS.filter(p => !dbPlayerIds.has(p.id));
+    const mockPlayersNotInDb = players.filter(p => !dbPlayerIds.has(p.id));
     return [...dbPlayers, ...mockPlayersNotInDb];
   }, [dbPlayers]);
 

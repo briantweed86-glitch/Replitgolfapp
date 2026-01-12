@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
-import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match } from './mockData';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match, Player } from './mockData';
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
 
@@ -47,6 +47,8 @@ export interface PaymentTransaction {
 interface DataContextType {
   rounds: typeof MOCK_ROUNDS;
   teams: Team[];
+  players: Player[]; // Real database players
+  getPlayer: (id: string) => Player | undefined; // Helper to find player by ID
   funds: Record<string, number>; // playerId -> current wallet balance
   lifetimeDeposits: Record<string, number>; // playerId -> total amount deposited
   deposits: Deposit[];
@@ -270,7 +272,21 @@ const INITIAL_PAIRINGS: Record<string, Match[]> = {
 export function DataProvider({ children }: { children: ReactNode }) {
   const [rounds, setRounds] = useState(MOCK_ROUNDS);
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
+  const [players, setPlayers] = useState<Player[]>([]);
   const [funds, setFunds] = useState<Record<string, number>>({});
+  
+  // Fetch real players from database
+  useEffect(() => {
+    fetch('/api/players')
+      .then(res => res.ok ? res.json() : [])
+      .then((data: Player[]) => setPlayers(data))
+      .catch(() => setPlayers([]));
+  }, []);
+  
+  // Helper to find player by ID
+  const getPlayer = (id: string): Player | undefined => {
+    return players.find(p => p.id === id);
+  };
   const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
   const [deposits, setDeposits] = useState<Deposit[]>([]);
   const [tabTransactions, setTabTransactions] = useState<TabTransaction[]>([]);
@@ -380,9 +396,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setPlayerRoundStatus(prev => {
         if (prev[roundId]) return prev;
         const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
-        // Default all known players to active for this round (Legacy/Fallback)
-        // In new flow, we rely on invitations, but keeping this for compatibility
-        MOCK_PLAYERS.forEach(player => {
+        // Default all known players to active for this round
+        // Uses real database players instead of mock data
+        players.forEach(player => {
             initialStatus[player.id] = 'active';
         });
         return { ...prev, [roundId]: initialStatus };
@@ -1027,6 +1043,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     <DataContext.Provider value={{ 
       rounds, 
       teams, 
+      players,
+      getPlayer,
       funds,
       lifetimeDeposits,
       deposits,

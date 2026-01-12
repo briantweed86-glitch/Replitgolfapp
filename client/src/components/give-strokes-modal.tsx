@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
 import { X, Check, Minus, Plus, ArrowLeft, Zap, Pencil, AlertTriangle } from 'lucide-react';
-import { MOCK_COURSES, MOCK_PLAYERS, Player } from '@/lib/mockData';
+import { MOCK_COURSES, Player } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +19,7 @@ type ModalStep = 'choose-mode' | 'missing-handicaps' | 'select-players' | 'assig
 type StrokeMode = 'auto' | 'manual' | null;
 
 export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, playerIds }: GiveStrokesModalProps) {
-  const { strokeAllocations, setStrokeAllocations } = useData();
+  const { strokeAllocations, setStrokeAllocations, players: allPlayers } = useData();
   const [step, setStep] = useState<ModalStep>('choose-mode');
   const [strokeMode, setStrokeMode] = useState<StrokeMode>(null);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
@@ -27,7 +27,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const course = MOCK_COURSES.find(c => c.id === courseId);
-  const players = playerIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
+  const players = playerIds.map(id => allPlayers.find(p => p.id === id)).filter(Boolean) as Player[];
 
   const playersWithoutHandicap = useMemo(() => {
     return players.filter(p => p.handicap === undefined || p.handicap === null);
@@ -512,7 +512,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
 
                         {/* Player Stroke Rows */}
                         {selectedPlayerIds.map(playerId => {
-                          const player = MOCK_PLAYERS.find(p => p.id === playerId);
+                          const player = allPlayers.find(p => p.id === playerId);
                           if (!player) return null;
                           const totalStrokes = getTotalStrokes(playerId);
                           

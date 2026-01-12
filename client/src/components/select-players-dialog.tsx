@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { MOCK_PLAYERS, Player } from '@/lib/mockData';
+import { Player } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
+import { useData } from '@/lib/dataContext';
 import { Users, Check, Search, X } from 'lucide-react';
 import { useUser } from '@/lib/userContext';
 import { Input } from '@/components/ui/input';
@@ -19,6 +20,7 @@ export function SelectPlayersContent({
     alreadyAssignedIds?: string[]
 }) {
     const { currentUser } = useUser();
+    const { players } = useData();
     const [searchQuery, setSearchQuery] = useState('');
     
     // Squad Logic
@@ -36,10 +38,10 @@ export function SelectPlayersContent({
     // In Tournament Setup Step 2, available players are ALL players minus selectedIds.
     // Here, we want to show players that can be toggled.
     
-    const allCandidates = MOCK_PLAYERS.filter(p => !alreadyAssignedIds.includes(p.id));
+    const allCandidates = players.filter(p => !alreadyAssignedIds.includes(p.id));
 
     // Players currently selected (for the top list)
-    const currentSelectedPlayers = MOCK_PLAYERS.filter(p => selectedIds.includes(p.id));
+    const currentSelectedPlayers = players.filter(p => selectedIds.includes(p.id));
 
     // Available to add (not selected yet)
     const availableToAdd = allCandidates.filter(p => !selectedIds.includes(p.id));

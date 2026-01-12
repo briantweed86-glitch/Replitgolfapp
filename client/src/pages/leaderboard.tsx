@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
+import { MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info, ChevronRight, FileSpreadsheet, Flag, SearchX } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
@@ -292,7 +292,8 @@ export default function Leaderboard() {
     closestPinDistances,
     lostBalls,
     getAdjustedScore,
-    getStrokesForHole
+    getStrokesForHole,
+    players
   } = useData();
 
   const { currentUser } = useUser();
@@ -308,7 +309,7 @@ export default function Leaderboard() {
 
   const allPlayers = useMemo(() => {
     const dbPlayerIds = new Set(dbPlayers.map(p => p.id));
-    const mockPlayersNotInDb = MOCK_PLAYERS.filter(p => !dbPlayerIds.has(p.id));
+    const mockPlayersNotInDb = players.filter(p => !dbPlayerIds.has(p.id));
     return [...dbPlayers, ...mockPlayersNotInDb];
   }, [dbPlayers]);
 

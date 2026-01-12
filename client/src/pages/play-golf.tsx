@@ -4,7 +4,7 @@ import { useLocation } from 'wouter';
 import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
-import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
+import { MOCK_COURSES } from '@/lib/mockData';
 import { toast } from 'sonner';
 import { format } from 'date-fns';
 import {

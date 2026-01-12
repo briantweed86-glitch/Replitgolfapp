@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, Dialog
 import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
 import { SelectPlayersContent } from '@/components/select-players-dialog';
-import { MOCK_PLAYERS } from '@/lib/mockData';
+import { useData } from '@/lib/dataContext';
 
 export const MiniGameParticipantsSelector = ({ 
     gameId, 
@@ -16,10 +16,11 @@ export const MiniGameParticipantsSelector = ({
     onToggle: (id: string) => void,
     disabled?: boolean
 }) => {
+    const { players } = useData();
     const [open, setOpen] = useState(false);
     
     // Get player objects for display
-    const selectedPlayers = MOCK_PLAYERS.filter(p => selectedIds.includes(p.id));
+    const selectedPlayers = players.filter(p => selectedIds.includes(p.id));
 
     return (
         <div className="space-y-3">

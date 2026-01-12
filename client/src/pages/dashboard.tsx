@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle, Settings } from 'lucide-react';
-import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
+import { MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link, useLocation } from 'wouter';
@@ -88,7 +88,7 @@ const calculateMatchStatus = (
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -539,7 +539,7 @@ export default function Dashboard() {
     .filter(r => r.gameType === 'Captains Choice')
     .map(r => r.courseId);
 
-  const playerStats = MOCK_PLAYERS.map(player => {
+  const playerStats = players.map(player => {
     let totalStrokes = 0;
     rounds.forEach(r => {
         if (r.gameType === 'Captains Choice') return;
@@ -642,7 +642,7 @@ export default function Dashboard() {
 
   // 3. Mini Games Leaderboard
   const miniGamePoints: Record<string, number> = {};
-  MOCK_PLAYERS.forEach(p => miniGamePoints[p.id] = 0);
+  players.forEach(p => miniGamePoints[p.id] = 0);
 
   // Longest Drive (1pt)
   MOCK_ROUNDS.forEach(round => {
@@ -659,7 +659,7 @@ export default function Dashboard() {
           if (hole.par === 5) {
               let maxDist = 0;
               // 1. Find the max distance among PARTICIPATING players
-              MOCK_PLAYERS.forEach(p => {
+              players.forEach(p => {
                   // Filter by participation if defined
                   if (participants && !participants.includes(p.id)) return;
 
@@ -671,7 +671,7 @@ export default function Dashboard() {
 
               // 2. Award points to ALL players who tied for max distance (and are participants)
               if (maxDist > 0) {
-                  MOCK_PLAYERS.forEach(p => {
+                  players.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
 
                       const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
@@ -698,7 +698,7 @@ export default function Dashboard() {
               let hasValidEntry = false;
 
               // 1. Find the min distance
-              MOCK_PLAYERS.forEach(p => {
+              players.forEach(p => {
                   if (participants && !participants.includes(p.id)) return;
 
                   const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
@@ -712,7 +712,7 @@ export default function Dashboard() {
 
               // 2. Award points to ALL players who tied for min distance
               if (hasValidEntry) {
-                  MOCK_PLAYERS.forEach(p => {
+                  players.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
 
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
@@ -726,7 +726,7 @@ export default function Dashboard() {
   });
 
   // Lost Balls (-0.25pts)
-  MOCK_PLAYERS.forEach(p => {
+  players.forEach(p => {
       MOCK_ROUNDS.forEach(round => {
           const gameSettings = miniGameSettings[round.id]?.games['lost-balls'];
           const participants = gameSettings?.participants;
@@ -749,7 +749,7 @@ export default function Dashboard() {
 
   const sortedMiniGameLeaders = Object.entries(miniGamePoints)
       .map(([playerId, score]) => ({
-          player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+          player: players.find(p => p.id === playerId)!,
           score
       }))
       .sort((a, b) => b.score - a.score);
@@ -816,7 +816,7 @@ export default function Dashboard() {
   
   // --- Betting Stats Calculation ---
   const playerBetStats: Record<string, { totalBets: number, rejectedBets: number }> = {};
-  MOCK_PLAYERS.forEach(p => playerBetStats[p.id] = { totalBets: 0, rejectedBets: 0 });
+  players.forEach(p => playerBetStats[p.id] = { totalBets: 0, rejectedBets: 0 });
 
   Object.values(bettingState).forEach(roundState => {
       roundState.bets.forEach(bet => {
@@ -851,7 +851,7 @@ export default function Dashboard() {
 
   const sortedBettingLeaders = Object.entries(bettingPoints)
     .map(([playerId, score]) => ({
-        player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+        player: players.find(p => p.id === playerId)!,
         score,
         isAddict: maxBets > 0 && playerBetStats[playerId]?.totalBets === maxBets,
         isScared: maxRejected > 0 && playerBetStats[playerId]?.rejectedBets === maxRejected
@@ -1111,7 +1111,7 @@ export default function Dashboard() {
                                
                                // Check scores for hole 18
                                const participatingPlayerIds = teams.flatMap(t => t.playerIds);
-                               const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : MOCK_PLAYERS.map(p => p.id);
+                               const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : players.map(p => p.id);
                                return playersToCheck.every(pid => scores[`${rId}-${pid}-18`] !== undefined);
                            });
 
@@ -1147,10 +1147,10 @@ export default function Dashboard() {
                                    const participatingPlayerIds = teams.flatMap(t => t.playerIds);
                                    
                                    // If no teams set up yet, maybe check all players? Or return false?
-                                   // For safety, if no teams, we assume not complete or just use MOCK_PLAYERS (legacy)
+                                   // For safety, if no teams, we assume not complete or just use players (legacy)
                                    const playersToCheck = participatingPlayerIds.length > 0 
                                        ? participatingPlayerIds 
-                                       : MOCK_PLAYERS.map(p => p.id);
+                                       : players.map(p => p.id);
                                        
                                    // If no players at all, it's not complete
                                    if (playersToCheck.length === 0) return false;
@@ -1313,8 +1313,8 @@ export default function Dashboard() {
                           <div className="p-4 bg-card">
                               <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-2">Active Players</p>
                               <div className="space-y-2">
-                                 {MOCK_PLAYERS.map(player => {
-                                    // Filter by invitation if needed, but for now show all MOCK_PLAYERS or just a subset
+                                 {players.map(player => {
+                                    // Filter by invitation if needed, but for now show all players or just a subset
                                     // Check if invited/accepted
                                     const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
                                     if (inviteStatus !== 'accepted' && player.id !== currentUser.id) return null;
@@ -1366,7 +1366,7 @@ export default function Dashboard() {
                                    {/* Player List for Team */}
                                    <div className="pl-10 grid grid-cols-2 gap-2">
                                        {team.playerIds.map(pid => {
-                                           const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                           const p = players.find(mp => mp.id === pid);
                                            if (!p) return null;
                                            return (
                                                <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
@@ -1429,7 +1429,7 @@ export default function Dashboard() {
                             <span className="text-sm font-bold text-foreground block">{team.name}</span>
                             <div className="flex -space-x-1 mt-1">
                                {team.playerIds.map(pid => {
-                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                  const p = players.find(pl => pl.id === pid);
                                   return p ? (
                                     <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
                                        {p.avatar}
