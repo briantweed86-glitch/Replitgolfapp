@@ -32,6 +32,8 @@ export class ErrorBoundary extends Component<Props, State> {
 
   public render() {
     if (this.state.hasError) {
+      const errorMessage = this.state.error?.message || 'Unknown error';
+      
       return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
           <div className="max-w-md w-full text-center space-y-6">
@@ -42,6 +44,9 @@ export class ErrorBoundary extends Component<Props, State> {
               <h1 className="text-2xl font-semibold text-foreground">Something went wrong</h1>
               <p className="text-muted-foreground">
                 We encountered an unexpected error. Please try refreshing the page.
+              </p>
+              <p className="text-xs text-muted-foreground/60 font-mono break-all">
+                {errorMessage}
               </p>
             </div>
             <Button onClick={this.handleRetry} className="gap-2">
