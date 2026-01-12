@@ -384,7 +384,7 @@ export default function RoundSetup() {
       toast.success("Teams randomized!");
   };
 
-  const handleStartRound = () => {
+  const handleStartRound = async () => {
     if (selectedCourseId) {
         // Validation for Team Games
         if (['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '')) {
@@ -402,14 +402,17 @@ export default function RoundSetup() {
             }
         }
 
-        startRound(activeRoundId);
+        // Start round and create in database
+        const dbRoundId = await startRound(activeRoundId, selectedCourseId, selectedGameType || 'Stroke Play');
         
-        // Invite Selected Players
-        selectedPlayerIds.forEach(pid => {
-            if (pid !== currentUser.id) {
-                invitePlayer(activeRoundId, pid);
-            }
-        });
+        // Invite Selected Players (only if DB round was created)
+        if (dbRoundId) {
+            selectedPlayerIds.forEach(pid => {
+                if (pid !== currentUser.id) {
+                    invitePlayer(activeRoundId, pid, dbRoundId);
+                }
+            });
+        }
         
         // Auto-accept for Creator
         respondToInvitation(activeRoundId, currentUser.id, 'accepted');
