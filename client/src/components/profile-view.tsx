@@ -39,23 +39,13 @@ import { useData } from '@/lib/dataContext';
 
 export function ProfileView() {
   const { currentUser, setCurrentUser, isAdmin, logout } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, deposits, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
-  // Fund Adding State
+  // Fund Adding State (simplified - no banker confirmation needed)
   const [addFundsOpen, setAddFundsOpen] = useState(false);
   const [amountToAdd, setAmountToAdd] = useState('10');
-  
-  // Get pending deposits for current user
-  const myPendingDeposits = deposits
-    .filter(d => d.playerId === currentUser?.id && d.status === 'pending')
-    .reduce((sum, d) => sum + d.amount, 0);
-
-  // Get all pending deposits for Admin
-  const allPendingDeposits = deposits
-    .filter(d => d.status === 'pending')
-    .sort((a, b) => b.timestamp - a.timestamp);
 
   // Tab State
   const [selectedTabPlayers, setSelectedTabPlayers] = useState<string[]>([]);
@@ -65,9 +55,6 @@ export function ProfileView() {
   const [tabHistoryView, setTabHistoryView] = useState<'all' | 'mine'>('all');
 
   const CATEGORIES = ["Drinks", "Food", "Cigars", "Greens Fee", "Pro Shop"];
-
-  const [bankerView, setBankerView] = useState<'all' | 'mine'>('all');
-  const [isBankerExpanded, setIsBankerExpanded] = useState(false);
 
   // Local state for form editing
   const [formData, setFormData] = useState({
@@ -93,20 +80,11 @@ export function ProfileView() {
           return;
       }
       
-      requestDeposit(currentUser.id, amount);
       setAddFundsOpen(false);
       setAmountToAdd('10');
       toast({
-          title: "Deposit Requested",
-          description: `$${amount} sent to Banker for confirmation.`,
-      });
-  };
-
-  const handleConfirmDeposit = (depositId: string, playerName: string, amount: number) => {
-      confirmDeposit(depositId);
-      toast({
-          title: "Deposit Confirmed",
-          description: `Confirmed $${amount} for ${playerName}.`,
+          title: "Funds Added",
+          description: `$${amount} has been added to your wallet.`,
       });
   };
 
@@ -141,14 +119,13 @@ export function ProfileView() {
   ].sort((a, b) => b.timestamp - a.timestamp);
 
   const filteredTransactions = allTransactions.filter(t => {
-      if (bankerView === 'all') return true;
       if (t.type === 'deposit') return (t.raw as any).playerId === currentUser.id;
       if (t.type === 'tab') return (t.raw as any).initiatorId === currentUser.id || (t.raw as any).involvedPlayerIds.includes(currentUser.id);
       if (t.type === 'payment') return (t.raw as any).fromId === currentUser.id || (t.raw as any).toId === currentUser.id;
       return false;
   });
 
-  const displayedTransactions = isBankerExpanded ? filteredTransactions : filteredTransactions.slice(0, 5);
+  const displayedTransactions = filteredTransactions.slice(0, 10);
 
   const handleInitiateTab = () => {
       const amount = parseFloat(tabAmount);
