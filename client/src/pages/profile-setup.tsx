@@ -74,7 +74,9 @@ export default function ProfileSetup() {
       });
 
       if (!response.ok) {
-        throw new Error('Failed to create profile');
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Profile creation error:', response.status, errorData);
+        throw new Error(errorData.error || `Failed to create profile (${response.status})`);
       }
 
       const player = await response.json();
@@ -97,11 +99,11 @@ export default function ProfileSetup() {
       });
 
       navigate('/');
-    } catch (error) {
+    } catch (error: any) {
       console.error('Profile creation failed:', error);
       toast({
         title: "Error",
-        description: "Failed to create profile. Please try again.",
+        description: error.message || "Failed to create profile. Please try again.",
         variant: "destructive"
       });
     } finally {
