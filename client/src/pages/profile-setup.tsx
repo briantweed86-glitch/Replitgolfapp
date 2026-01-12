@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useLocation } from 'wouter';
 import { useUser } from '@/lib/userContext';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,17 @@ import { Camera, User, Save } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export default function ProfileSetup() {
-  const { user, currentUser, setCurrentUser } = useUser();
+  const { user, currentUser, setCurrentUser, loading } = useUser();
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  
+  // Redirect to home if user already has a profile
+  useEffect(() => {
+    if (!loading && currentUser) {
+      navigate('/');
+    }
+  }, [currentUser, loading, navigate]);
   
   const [formData, setFormData] = useState({
     name: user?.firstName && user?.lastName 
@@ -109,6 +116,15 @@ export default function ProfileSetup() {
       .join('')
       .toUpperCase() || '?';
   };
+
+  // Show loading while checking if user already has profile
+  if (loading || currentUser) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
