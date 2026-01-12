@@ -32,11 +32,13 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 export function UserProvider({ children }: { children: ReactNode }) {
   const { user, isLoading, isAuthenticated, logout } = useAuth();
   const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
+  const [playerLoading, setPlayerLoading] = useState(true);
   
   // Fetch player profile when user changes
   useEffect(() => {
     const fetchPlayer = async () => {
-      if (user?.playerId) {
+      if (!isLoading && user?.playerId) {
+        setPlayerLoading(true);
         try {
           const response = await fetch(`/api/players/${user.playerId}`);
           if (response.ok) {
@@ -48,15 +50,21 @@ export function UserProvider({ children }: { children: ReactNode }) {
         } catch (error) {
           console.error('Failed to fetch player:', error);
           setCurrentPlayer(null);
+        } finally {
+          setPlayerLoading(false);
         }
-      } else {
+      } else if (!isLoading && !user?.playerId) {
         // No linked player - user needs to complete profile setup
         setCurrentPlayer(null);
+        setPlayerLoading(false);
+      } else if (!isLoading && !user) {
+        // Not authenticated
+        setPlayerLoading(false);
       }
     };
 
     fetchPlayer();
-  }, [user]);
+  }, [user, isLoading]);
 
   // Check if user is admin (first user or named "Brian Tweed")
   const isAdmin = currentPlayer?.name?.includes('Brian Tweed') || user?.email === 'brian.tweed86@gmail.com';
@@ -65,6 +73,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const login = (player: Player) => {
     setCurrentPlayer(player);
   };
+
+  // Overall loading: true while auth is loading OR while player is loading (for authenticated users)
+  const overallLoading = isLoading || (isAuthenticated && playerLoading);
 
   return (
     <UserContext.Provider value={{ 
@@ -75,7 +86,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       setCurrentPlayer, 
       isAdmin: !!isAdmin, 
       isAuthenticated,
-      loading: isLoading,
+      loading: overallLoading,
       logout,
       login
     }}>
