@@ -109,6 +109,7 @@ export default function RoundSetup() {
     pairings,
     setPairings,
     startRound,
+    createPendingRound,
     roundStatus,
     restartRound,
     invitePlayer,
@@ -118,7 +119,8 @@ export default function RoundSetup() {
     finishRound,
     strokeAllocations,
     resetActiveGame,
-    players
+    players,
+    dbRoundIds
   } = useData();
 
   const { data: dbPlayers = [] } = useQuery<Player[]>({
@@ -159,6 +161,10 @@ export default function RoundSetup() {
   const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  
+  // Track if invitations have been sent (pending round created)
+  const [invitesSent, setInvitesSent] = useState(false);
+  const hasExistingPendingRound = !!dbRoundIds[activeRoundId];
 
   useEffect(() => {
     if (currentUser?.id && !selectedPlayerIds.includes(currentUser.id)) {
@@ -384,6 +390,55 @@ export default function RoundSetup() {
       toast.success("Teams randomized!");
   };
 
+  // Send invitations by creating a pending round first (just like tournament flow)
+  const handleSendInvites = async () => {
+    if (!selectedCourseId) {
+      toast.error("Please select a course first.");
+      return;
+    }
+    
+    if (selectedPlayerIds.length <= 1) {
+      toast.error("Please select at least one other player to invite.");
+      return;
+    }
+    
+    // Validation for Team Games
+    if (['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '')) {
+        const currentPairings = pairings[activeRoundId] || [];
+        if (currentPairings.length === 0) {
+             toast.error("Please set up teams and matchups before sending invites.");
+             return;
+        }
+        const match = currentPairings[0];
+        if ((match.team1PlayerIds?.length || 0) === 0 || (match.team2PlayerIds?.length || 0) === 0) {
+             toast.error("Both teams must have players assigned.");
+             return;
+        }
+    }
+    
+    // Create pending round in database to get dbRoundId for invitations
+    const dbRoundId = await createPendingRound(activeRoundId, selectedCourseId, selectedGameType || 'Stroke Play');
+    
+    if (dbRoundId) {
+      // Send invitations to all selected players except creator
+      selectedPlayerIds.forEach(pid => {
+        if (pid !== currentUser?.id) {
+          invitePlayer(activeRoundId, pid, dbRoundId);
+        }
+      });
+      
+      // Auto-accept for creator
+      if (currentUser?.id) {
+        respondToInvitation(activeRoundId, currentUser.id, 'accepted');
+      }
+      
+      setInvitesSent(true);
+      toast.success("Invitations sent! Waiting for players to accept.");
+    } else {
+      toast.error("Failed to create round. Please try again.");
+    }
+  };
+
   const handleStartRound = async () => {
     if (selectedCourseId) {
         // Validation for Team Games
@@ -402,20 +457,21 @@ export default function RoundSetup() {
             }
         }
 
-        // Start round and create in database
+        // Start round - this will either promote existing pending round or create new active round
         const dbRoundId = await startRound(activeRoundId, selectedCourseId, selectedGameType || 'Stroke Play');
         
-        // Invite Selected Players (only if DB round was created)
-        if (dbRoundId) {
+        // If invites weren't sent yet (direct start), send them now
+        if (!invitesSent && !hasExistingPendingRound && dbRoundId) {
             selectedPlayerIds.forEach(pid => {
-                if (pid !== currentUser.id) {
+                if (pid !== currentUser?.id) {
                     invitePlayer(activeRoundId, pid, dbRoundId);
                 }
             });
+            // Auto-accept for Creator
+            if (currentUser?.id) {
+                respondToInvitation(activeRoundId, currentUser.id, 'accepted');
+            }
         }
-        
-        // Auto-accept for Creator
-        respondToInvitation(activeRoundId, currentUser.id, 'accepted');
 
         setLocation('/scorecard');
     }
@@ -826,15 +882,32 @@ export default function RoundSetup() {
             {/* Start/Finish Round Button */}
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20 flex gap-2 justify-center">
                 {!isActive && !isCompleted ? (
-                    <Button 
-                        className="w-full h-12 text-lg font-bold gap-2" 
-                        size="lg"
-                        disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
-                        onClick={handleStartRound}
-                    >
-                        <Trophy size={18} />
-                        Start Round
-                    </Button>
+                    <div className="w-full flex gap-2">
+                        {/* Send Invites button - show if invites not sent and multiple players */}
+                        {!invitesSent && !hasExistingPendingRound && selectedPlayerIds.length > 1 && (
+                            <Button 
+                                variant="outline"
+                                className="flex-1 h-12 text-lg font-bold gap-2" 
+                                size="lg"
+                                disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length <= 1}
+                                onClick={handleSendInvites}
+                            >
+                                <Users size={18} />
+                                Send Invites
+                            </Button>
+                        )}
+                        
+                        {/* Start Round button */}
+                        <Button 
+                            className={`h-12 text-lg font-bold gap-2 ${!invitesSent && !hasExistingPendingRound && selectedPlayerIds.length > 1 ? 'flex-1' : 'w-full'}`}
+                            size="lg"
+                            disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
+                            onClick={handleStartRound}
+                        >
+                            <Trophy size={18} />
+                            {invitesSent || hasExistingPendingRound ? 'Start Round' : (selectedPlayerIds.length > 1 ? 'Start Now' : 'Start Round')}
+                        </Button>
+                    </div>
                 ) : (
                     <div className="w-full flex items-center justify-between gap-4">
                         {isActive && (
