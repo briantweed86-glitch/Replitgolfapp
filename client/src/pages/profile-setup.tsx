@@ -140,12 +140,12 @@ export default function ProfileSetup() {
         </CardHeader>
 
         <CardContent className="space-y-6 pt-4">
-          <div className="flex justify-center">
+          <div className="flex flex-col items-center">
             <div className="relative group">
               <Avatar className="h-24 w-24 border-4 border-primary/20">
                 <AvatarImage src={formData.image} className="object-cover" />
-                <AvatarFallback className="bg-primary/10 text-primary text-2xl font-bold">
-                  {getInitials()}
+                <AvatarFallback className="bg-primary/10 text-primary flex flex-col items-center justify-center">
+                  <Camera className="h-8 w-8 mb-1" />
                 </AvatarFallback>
               </Avatar>
               
@@ -165,6 +165,14 @@ export default function ProfileSetup() {
                 data-testid="input-avatar"
               />
             </div>
+            {!formData.image && (
+              <button
+                onClick={() => fileInputRef.current?.click()}
+                className="text-xs text-primary font-medium mt-2 hover:underline cursor-pointer"
+              >
+                Upload Photo
+              </button>
+            )}
           </div>
 
           <div className="space-y-2">

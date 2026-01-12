@@ -985,7 +985,7 @@ export default function Dashboard() {
                         <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
                             <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
                             <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
-                                {currentUser.name.substring(0, 2).toUpperCase()}
+                                {currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
                             </AvatarFallback>
                         </Avatar>
                         <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
