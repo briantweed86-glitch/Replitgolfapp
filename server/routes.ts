@@ -50,9 +50,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       await storage.createPlayerFunds(player.id);
       
       // Link the player to the authenticated user
-      const userId = (req as any).user?.claims?.sub;
-      if (userId) {
-        await storage.updateUserPlayerId(userId, player.id);
+      const user = req.user as User;
+      if (user?.id) {
+        await storage.updateUserPlayerId(user.id, player.id);
       }
       
       res.json(player);
