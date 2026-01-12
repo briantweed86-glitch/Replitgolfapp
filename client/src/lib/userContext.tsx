@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import { useAuth } from '@/hooks/use-auth';
 import type { User } from '@shared/models/auth';
 
@@ -33,11 +33,22 @@ export function UserProvider({ children }: { children: ReactNode }) {
   const { user, isLoading, isAuthenticated, logout } = useAuth();
   const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
   const [playerLoading, setPlayerLoading] = useState(true);
+  const playerLoadingCompletedRef = useRef(false);
   
   // Fetch player profile when user changes
   useEffect(() => {
     let isMounted = true;
     let timeoutId: NodeJS.Timeout | null = null;
+    
+    // Reset the ref when effect runs
+    playerLoadingCompletedRef.current = false;
+    
+    const completeLoading = () => {
+      if (isMounted && !playerLoadingCompletedRef.current) {
+        playerLoadingCompletedRef.current = true;
+        setPlayerLoading(false);
+      }
+    };
     
     const fetchPlayer = async () => {
       // If auth is still loading, wait for it
@@ -47,19 +58,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
       
       // Not authenticated - no need to fetch player
       if (!user) {
-        if (isMounted) {
-          setCurrentPlayer(null);
-          setPlayerLoading(false);
-        }
+        setCurrentPlayer(null);
+        completeLoading();
         return;
       }
       
       // User exists but no playerId - needs profile setup
       if (!user.playerId) {
-        if (isMounted) {
-          setCurrentPlayer(null);
-          setPlayerLoading(false);
-        }
+        setCurrentPlayer(null);
+        completeLoading();
         return;
       }
       
@@ -85,19 +92,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
           setCurrentPlayer(null);
         }
       } finally {
-        if (isMounted) {
-          setPlayerLoading(false);
-        }
+        completeLoading();
       }
     };
 
-    // Set a timeout fallback - if loading doesn't complete in 10 seconds, force it
+    // Set a timeout fallback - if loading doesn't complete in 5 seconds, force it
     timeoutId = setTimeout(() => {
-      if (isMounted && playerLoading) {
+      if (isMounted && !playerLoadingCompletedRef.current) {
         console.warn('Player loading timeout - forcing completion');
-        setPlayerLoading(false);
+        completeLoading();
       }
-    }, 10000);
+    }, 5000);
 
     fetchPlayer();
     

@@ -27,12 +27,13 @@ export class ErrorBoundary extends Component<Props, State> {
 
   private handleRetry = () => {
     this.setState({ hasError: false, error: null });
-    window.location.reload();
+    window.location.href = '/login';
   };
 
   public render() {
     if (this.state.hasError) {
       const errorMessage = this.state.error?.message || 'Unknown error';
+      const errorStack = this.state.error?.stack?.split('\n').slice(0, 3).join('\n') || '';
       
       return (
         <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -43,16 +44,19 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="space-y-2">
               <h1 className="text-2xl font-semibold text-foreground">Something went wrong</h1>
               <p className="text-muted-foreground">
-                We encountered an unexpected error. Please try refreshing the page.
+                We encountered an unexpected error.
               </p>
-              <p className="text-xs text-muted-foreground/60 font-mono break-all">
-                {errorMessage}
-              </p>
+              <div className="text-xs text-muted-foreground/60 font-mono break-all text-left bg-muted p-2 rounded max-h-32 overflow-auto">
+                <p className="font-semibold">{errorMessage}</p>
+                {errorStack && <pre className="mt-1 whitespace-pre-wrap">{errorStack}</pre>}
+              </div>
             </div>
-            <Button onClick={this.handleRetry} className="gap-2">
-              <RefreshCw className="h-4 w-4" />
-              Refresh Page
-            </Button>
+            <div className="flex gap-2 justify-center">
+              <Button onClick={this.handleRetry} className="gap-2">
+                <RefreshCw className="h-4 w-4" />
+                Go to Login
+              </Button>
+            </div>
           </div>
         </div>
       );
