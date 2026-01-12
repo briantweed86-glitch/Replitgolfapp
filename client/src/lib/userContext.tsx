@@ -1,4 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { useAuth } from '@/hooks/use-auth';
+import type { User } from '@shared/models/auth';
 
 export interface Player {
   id: string;
@@ -13,75 +15,54 @@ export interface Player {
 }
 
 interface UserContextType {
-  currentUser: Player | null;
-  setCurrentUser: (user: Player | null) => void;
+  user: User | null;
+  currentPlayer: Player | null;
+  setCurrentPlayer: (player: Player | null) => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  logout: () => Promise<void>;
   loading: boolean;
+  logout: () => void;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<Player | null>(null);
-  const [loading, setLoading] = useState(true);
+  const { user, isLoading, isAuthenticated, logout } = useAuth();
+  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
   
-  const isAuthenticated = currentUser !== null;
-  const isAdmin = currentUser?.id === '1';
-
-  // Check for existing session on mount
+  // Fetch player profile when user changes
   useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        const response = await fetch('/api/auth/me');
-        if (response.ok) {
-          const data = await response.json();
-          if (data.player) {
-            setCurrentUser(data.player);
+    const fetchPlayer = async () => {
+      if (user?.playerId) {
+        try {
+          const response = await fetch(`/api/players/${user.playerId}`);
+          if (response.ok) {
+            const player = await response.json();
+            setCurrentPlayer(player);
           }
+        } catch (error) {
+          console.error('Failed to fetch player:', error);
         }
-      } catch (error) {
-        console.error('Auth check failed:', error);
-      } finally {
-        setLoading(false);
+      } else {
+        setCurrentPlayer(null);
       }
     };
 
-    checkAuth();
-  }, []);
+    fetchPlayer();
+  }, [user]);
 
-  const login = async (email: string, password: string) => {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || 'Login failed');
-    }
-
-    const data = await response.json();
-    setCurrentUser(data.player);
-  };
-
-  const logout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
-    setCurrentUser(null);
-  };
+  // Check if user is admin (first user created or named "Brian Tweed")
+  const isAdmin = currentPlayer?.name === 'Brian Tweed' || user?.email === 'brian@fairway.com';
 
   return (
     <UserContext.Provider value={{ 
-      currentUser, 
-      setCurrentUser, 
-      isAdmin, 
+      user: user || null,
+      currentPlayer, 
+      setCurrentPlayer, 
+      isAdmin: !!isAdmin, 
       isAuthenticated,
-      login,
-      logout,
-      loading
+      loading: isLoading,
+      logout
     }}>
       {children}
     </UserContext.Provider>

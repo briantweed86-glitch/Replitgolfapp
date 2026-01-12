@@ -1,43 +1,27 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { useLocation } from 'wouter';
-import { useUser } from '@/lib/userContext';
+import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Lock, Mail, AlertCircle } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 export default function Login() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
+  const { isAuthenticated, isLoading } = useAuth();
   const [, navigate] = useLocation();
-  const { login } = useUser();
 
-  const handleLogin = async () => {
-    setError('');
-    
-    if (!email) {
-      setError('Please enter your email');
-      return;
-    }
-    
-    if (!password) {
-      setError('Please enter your password');
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await login(email, password);
+  useEffect(() => {
+    if (isAuthenticated) {
       navigate('/');
-    } catch (err: any) {
-      setError(err.message || 'Login failed. Please check your credentials.');
-    } finally {
-      setLoading(false);
     }
-  };
+  }, [isAuthenticated, navigate]);
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background flex">
@@ -70,77 +54,21 @@ export default function Login() {
             </div>
             <CardTitle className="font-serif text-3xl text-foreground">Sign In</CardTitle>
             <CardDescription className="text-muted-foreground mt-2">
-              Enter your credentials to access your account
+              Sign in with Google, GitHub, or email to access your account
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-6 pt-4">
-            <div className="space-y-2">
-              <Label htmlFor="email-input" className="text-sm font-medium flex items-center gap-2">
-                <Mail className="h-4 w-4 text-muted-foreground" />
-                Email
-              </Label>
-              <Input
-                id="email-input"
-                data-testid="input-email"
-                type="email"
-                placeholder="you@example.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setError('');
-                }}
-                disabled={loading}
-                className="h-12 text-base bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="password-input" className="text-sm font-medium flex items-center gap-2">
-                <Lock className="h-4 w-4 text-muted-foreground" />
-                Password
-              </Label>
-              <Input
-                id="password-input"
-                data-testid="input-password"
-                type="password"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setError('');
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    handleLogin();
-                  }
-                }}
-                disabled={loading}
-                className="h-12 text-base bg-background border-input hover:border-primary/50 focus:border-primary transition-colors"
-              />
-            </div>
-
-            {error && (
-              <div 
-                data-testid="text-error"
-                className="flex items-center gap-2 text-destructive text-sm bg-destructive/10 p-3 rounded-lg"
-              >
-                <AlertCircle className="h-4 w-4 flex-shrink-0" />
-                {error}
-              </div>
-            )}
-
             <Button 
               data-testid="button-login"
-              onClick={handleLogin}
-              disabled={loading}
-              className="w-full h-12 text-base font-medium bg-primary hover:bg-primary/90 transition-all duration-200 shadow-lg hover:shadow-xl disabled:opacity-50"
+              onClick={() => window.location.href = '/api/login'}
+              className="w-full h-12 text-base font-medium bg-primary hover:bg-primary/90 transition-all duration-200 shadow-lg hover:shadow-xl"
             >
-              {loading ? 'Signing In...' : 'Sign In'}
+              Sign In
             </Button>
 
             <p className="text-center text-xs text-muted-foreground pt-2">
-              Contact the admin if you need account access
+              You can sign in with Google, GitHub, Apple, or email
             </p>
           </CardContent>
         </Card>
