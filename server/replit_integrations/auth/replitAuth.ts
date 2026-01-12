@@ -120,7 +120,30 @@ export async function setupAuth(app: Express) {
   };
 
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
-  passport.deserializeUser((user: Express.User, cb) => cb(null, user));
+  passport.deserializeUser(async (sessionUser: any, cb) => {
+    try {
+      // Reload user from database to get latest playerId
+      if (sessionUser?.id) {
+        const dbUser = await authStorage.getUser(sessionUser.id);
+        if (dbUser) {
+          // Merge database user with session tokens
+          const user = {
+            ...sessionUser,
+            id: dbUser.id,
+            email: dbUser.email,
+            playerId: dbUser.playerId,
+            firstName: dbUser.firstName,
+            lastName: dbUser.lastName,
+            profileImageUrl: dbUser.profileImageUrl,
+          };
+          return cb(null, user);
+        }
+      }
+      cb(null, sessionUser);
+    } catch (error) {
+      cb(null, sessionUser);
+    }
+  });
 
   app.get("/api/login", (req, res, next) => {
     ensureStrategy(req.hostname);
