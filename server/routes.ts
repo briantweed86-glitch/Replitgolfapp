@@ -5,7 +5,7 @@ import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integra
 import { 
   insertPlayerSchema, insertCourseSchema, insertTeamSchema,
   insertRoundSchema, insertScoreSchema, insertBetSchema, insertDepositSchema,
-  insertTabTransactionSchema, insertRoundInvitationSchema
+  insertTabTransactionSchema, insertRoundInvitationSchema, insertFriendRequestSchema
 } from "@shared/schema";
 import { User } from "@shared/models/auth";
 import { z } from "zod";
@@ -408,6 +408,115 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { status } = req.body;
       await storage.updateInvitationStatus(req.params.roundId, req.params.playerId, status);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // ============= FRIEND REQUESTS =============
+
+  app.get("/api/players/:playerId/friend-requests", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      // Users can only fetch their own friend requests
+      const user = req.user as User;
+      if (!user.playerId || user.playerId !== req.params.playerId) {
+        return res.status(403).json({ error: "Not authorized to view these friend requests" });
+      }
+      const requests = await storage.getPendingFriendRequests(req.params.playerId);
+      res.json(requests);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.post("/api/friend-requests", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as User;
+      if (!user.playerId) {
+        return res.status(403).json({ error: "You must have a player profile to send friend requests" });
+      }
+      
+      const { recipientId } = req.body;
+      
+      // Prevent self-targeting
+      if (recipientId === user.playerId) {
+        return res.status(400).json({ error: "You cannot send a friend request to yourself" });
+      }
+      
+      // Check if already friends
+      const player = await storage.getPlayer(user.playerId);
+      if (player?.squad?.includes(recipientId)) {
+        return res.status(400).json({ error: "You are already friends with this player" });
+      }
+      
+      const requestData = validateBody(insertFriendRequestSchema, {
+        recipientId,
+        requesterId: user.playerId
+      });
+      
+      // Check if request already exists
+      const existingRequests = await storage.getSentFriendRequests(user.playerId);
+      const alreadySent = existingRequests.some(r => 
+        r.recipientId === requestData.recipientId && r.status === 'pending'
+      );
+      
+      if (alreadySent) {
+        return res.status(400).json({ error: "Friend request already sent" });
+      }
+      
+      const request = await storage.createFriendRequest(requestData);
+      res.json(request);
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  app.patch("/api/friend-requests/:id", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as User;
+      if (!user.playerId) {
+        return res.status(403).json({ error: "You must have a player profile" });
+      }
+      
+      // Get the friend request and verify ownership
+      const friendRequest = await storage.getFriendRequest(req.params.id);
+      if (!friendRequest) {
+        return res.status(404).json({ error: "Friend request not found" });
+      }
+      
+      // Only the recipient can accept/decline a friend request
+      if (friendRequest.recipientId !== user.playerId) {
+        return res.status(403).json({ error: "Not authorized to modify this friend request" });
+      }
+      
+      const { status } = req.body;
+      await storage.updateFriendRequestStatus(req.params.id, status);
+      
+      // If accepted, update both players' squad arrays to add each other
+      if (status === 'accepted') {
+        const requester = await storage.getPlayer(friendRequest.requesterId);
+        const recipient = await storage.getPlayer(friendRequest.recipientId);
+        
+        if (requester && recipient) {
+          // Add recipient to requester's squad
+          const requesterSquad = requester.squad || [];
+          if (!requesterSquad.includes(friendRequest.recipientId)) {
+            await storage.updatePlayer(friendRequest.requesterId, {
+              squad: [...requesterSquad, friendRequest.recipientId]
+            });
+          }
+          
+          // Add requester to recipient's squad
+          const recipientSquad = recipient.squad || [];
+          if (!recipientSquad.includes(friendRequest.requesterId)) {
+            await storage.updatePlayer(friendRequest.recipientId, {
+              squad: [...recipientSquad, friendRequest.requesterId]
+            });
+          }
+        }
+      }
+      
       res.json({ success: true });
     } catch (error: any) {
       res.status(400).json({ error: error.message });

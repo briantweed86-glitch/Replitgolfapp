@@ -125,6 +125,15 @@ export const roundInvitations = pgTable("round_invitations", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+// Friend requests table
+export const friendRequests = pgTable("friend_requests", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  requesterId: varchar("requester_id").notNull().references(() => players.id),
+  recipientId: varchar("recipient_id").notNull().references(() => players.id),
+  status: inviteStatusEnum("status").default('pending').notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 // Payment history table
 export const paymentHistory = pgTable("payment_history", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -145,6 +154,7 @@ export const insertBetSchema = createInsertSchema(bets).omit({ id: true, created
 export const insertDepositSchema = createInsertSchema(deposits).omit({ id: true, createdAt: true, status: true });
 export const insertTabTransactionSchema = createInsertSchema(tabTransactions).omit({ id: true, createdAt: true });
 export const insertRoundInvitationSchema = createInsertSchema(roundInvitations).omit({ id: true, createdAt: true, status: true });
+export const insertFriendRequestSchema = createInsertSchema(friendRequests).omit({ id: true, createdAt: true, status: true });
 
 // Types (User and UpsertUser are exported from ./models/auth)
 
@@ -178,3 +188,6 @@ export type RoundInvitation = typeof roundInvitations.$inferSelect;
 export type PlayerFunds = typeof playerFunds.$inferSelect;
 export type BetSettlement = typeof betSettlements.$inferSelect;
 export type PaymentHistory = typeof paymentHistory.$inferSelect;
+
+export type InsertFriendRequest = z.infer<typeof insertFriendRequestSchema>;
+export type FriendRequest = typeof friendRequests.$inferSelect;

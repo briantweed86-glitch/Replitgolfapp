@@ -39,7 +39,7 @@ import { useData } from '@/lib/dataContext';
 
 export function ProfileView() {
   const { currentUser, setCurrentUser, isAdmin, logout } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, deposits, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, deposits, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players, friendRequests, sendFriendRequest, respondToFriendRequest } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
@@ -510,21 +510,42 @@ export function ProfileView() {
        (p.email && p.email.toLowerCase().includes(searchQuery.toLowerCase())))
   );
 
-  const handleAddToSquad = (playerId: string) => {
-      const currentSquad = currentUser.squad || [];
-      const newSquad = [...currentSquad, playerId];
+  const handleAddToSquad = async (playerId: string) => {
+      try {
+          await sendFriendRequest(playerId);
+          toast({
+              title: "Friend Request Sent",
+              description: `Friend request sent to ${players.find(p => p.id === playerId)?.name}.`,
+          });
+          setInviteDialogOpen(false);
+          setSearchQuery('');
+      } catch (error: any) {
+          toast({
+              title: "Error",
+              description: error.message || "Failed to send friend request",
+              variant: "destructive"
+          });
+      }
+  };
+
+  const handleAcceptFriendRequest = async (requestId: string, requesterId: string) => {
+      await respondToFriendRequest(requestId, 'accepted');
       
-      setCurrentUser({
-          ...currentUser,
-          squad: newSquad
-      });
+      // Server handles updating squad arrays for both users
+      // Refresh player data to get updated squad
+      const requesterName = players.find(p => p.id === requesterId)?.name;
       
       toast({
-          title: "Friends Updated",
-          description: `${players.find(p => p.id === playerId)?.name} added to your friends.`,
+          title: "Friend Request Accepted",
+          description: `${requesterName} added to your friends.`,
       });
-      setInviteDialogOpen(false);
-      setSearchQuery('');
+  };
+
+  const handleDeclineFriendRequest = async (requestId: string) => {
+      await respondToFriendRequest(requestId, 'declined');
+      toast({
+          title: "Friend Request Declined",
+      });
   };
 
   const handleRemoveFromSquad = (playerId: string) => {
@@ -707,6 +728,47 @@ export function ProfileView() {
              </CardContent>
            </Card>
         </div>
+
+        {/* Pending Friend Requests Section */}
+        {friendRequests.length > 0 && (
+            <div className="mb-8">
+                <h2 className="text-xl font-bold text-foreground flex items-center gap-2 mb-4">
+                    <UserPlus className="text-primary" size={24} />
+                    Friend Requests
+                    <span className="ml-2 bg-primary text-primary-foreground text-xs font-bold px-2 py-0.5 rounded-full">
+                        {friendRequests.length}
+                    </span>
+                </h2>
+                <div className="space-y-3">
+                    {friendRequests.map(request => {
+                        const requester = players.find(p => p.id === request.requesterId);
+                        if (!requester) return null;
+                        return (
+                            <div key={request.id} className="bg-card p-4 rounded-xl border border-border shadow-sm flex items-center justify-between animate-in slide-in-from-top-2">
+                                <div className="flex items-center gap-3">
+                                    <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
+                                        <AvatarImage src={requester.image} className="object-cover" />
+                                        <AvatarFallback className="bg-secondary text-primary font-bold text-sm">{requester.avatar}</AvatarFallback>
+                                    </Avatar>
+                                    <div>
+                                        <p className="font-bold text-foreground">{requester.name}</p>
+                                        <p className="text-xs text-muted-foreground">wants to be your friend</p>
+                                    </div>
+                                </div>
+                                <div className="flex gap-2">
+                                    <Button size="sm" onClick={() => handleAcceptFriendRequest(request.id, request.requesterId)} className="h-8 text-xs font-bold bg-green-600 hover:bg-green-700">
+                                        Accept
+                                    </Button>
+                                    <Button size="sm" variant="outline" onClick={() => handleDeclineFriendRequest(request.id)} className="h-8 text-xs font-bold">
+                                        Decline
+                                    </Button>
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        )}
 
         {/* Squad Section */}
         <div className="mb-24">

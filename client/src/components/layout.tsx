@@ -6,23 +6,25 @@ import { useUser } from '@/lib/userContext';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { invitations, roundStatus, bettingState, fetchPlayerInvitations } = useData();
+  const { invitations, roundStatus, bettingState, fetchPlayerInvitations, friendRequests, fetchFriendRequests } = useData();
   const { currentUser } = useUser();
 
-  // Fetch invitations on mount and poll every 30 seconds
+  // Fetch invitations and friend requests on mount and poll every 30 seconds
   useEffect(() => {
     if (!currentUser?.id) return;
     
     // Initial fetch
     fetchPlayerInvitations(currentUser.id);
+    fetchFriendRequests(currentUser.id);
     
-    // Poll for new invitations
+    // Poll for new invitations and friend requests
     const interval = setInterval(() => {
       fetchPlayerInvitations(currentUser.id);
+      fetchFriendRequests(currentUser.id);
     }, 30000);
     
     return () => clearInterval(interval);
-  }, [currentUser?.id, fetchPlayerInvitations]);
+  }, [currentUser?.id, fetchPlayerInvitations, fetchFriendRequests]);
 
   if (!currentUser) return null;
 
@@ -44,13 +46,15 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     return count + roundPendingBets;
   }, 0);
 
+  // Calculate pending friend requests count
+  const pendingFriendRequestsCount = friendRequests.filter(r => r.status === 'pending').length;
+
   const navItems = [
-    { icon: LayoutDashboard, label: 'Home', path: '/' },
+    { icon: LayoutDashboard, label: 'Home', path: '/', badge: pendingFriendRequestsCount > 0 ? pendingFriendRequestsCount : undefined },
     { icon: Flag, label: 'Starter', path: '/play', badge: pendingInvitesCount > 0 ? pendingInvitesCount : undefined },
     { icon: ClipboardList, label: 'Scorecard', path: '/scorecard' },
     { icon: Trophy, label: 'Leaderboard', path: '/leaderboard' },
     { icon: Banknote, label: 'Bets', path: '/bets', badge: pendingBetsCount > 0 ? pendingBetsCount : undefined },
-    // { icon: User, label: 'Profile', path: '/profile' }, // Removed Profile
   ];
 
   return (

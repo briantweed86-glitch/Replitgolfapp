@@ -125,6 +125,12 @@ interface DataContextType {
   invitePlayer: (roundId: string, playerId: string) => Promise<void>;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => Promise<void>;
 
+  // Friend Requests
+  friendRequests: Array<{ id: string; requesterId: string; recipientId: string; status: string; createdAt: Date }>;
+  fetchFriendRequests: (playerId: string) => Promise<void>;
+  sendFriendRequest: (recipientId: string) => Promise<void>;
+  respondToFriendRequest: (requestId: string, status: 'accepted' | 'declined') => Promise<void>;
+
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;
   setTournamentSetup: React.Dispatch<React.SetStateAction<TournamentSetup>>;
@@ -309,6 +315,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
+  const [friendRequests, setFriendRequests] = useState<Array<{ id: string; requesterId: string; recipientId: string; status: string; createdAt: Date }>>([]);
   
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
 
@@ -326,11 +333,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const data = await response.json();
         // Convert array to nested Record format for local state
         const inviteMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>> = {};
-        data.forEach((inv: { roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined' }) => {
+        const roundStatusUpdates: Record<string, 'pending' | 'active' | 'completed'> = {};
+        
+        data.forEach((inv: { roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined'; roundStatus: 'pending' | 'active' | 'completed' }) => {
           if (!inviteMap[inv.roundId]) inviteMap[inv.roundId] = {};
           inviteMap[inv.roundId][inv.playerId] = inv.status;
+          // Also track the round status from database
+          roundStatusUpdates[inv.roundId] = inv.roundStatus;
         });
+        
         setInvitations(inviteMap);
+        // Update roundStatus with database values for invited rounds
+        setRoundStatus(prev => ({ ...prev, ...roundStatusUpdates }));
       }
     } catch (error) {
       console.error('Failed to fetch invitations:', error);
@@ -380,6 +394,55 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       console.error('Failed to update invitation:', error);
+    }
+  };
+
+  // Friend Request functions
+  const fetchFriendRequests = useCallback(async (playerId: string) => {
+    try {
+      const response = await fetch(`/api/players/${playerId}/friend-requests`, {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFriendRequests(data);
+      }
+    } catch (error) {
+      console.error('Failed to fetch friend requests:', error);
+    }
+  }, []);
+
+  const sendFriendRequest = async (recipientId: string) => {
+    try {
+      const response = await fetch('/api/friend-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ recipientId })
+      });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to send friend request');
+      }
+    } catch (error) {
+      console.error('Failed to send friend request:', error);
+      throw error;
+    }
+  };
+
+  const respondToFriendRequest = async (requestId: string, status: 'accepted' | 'declined') => {
+    // Optimistic update - remove from list
+    setFriendRequests(prev => prev.filter(r => r.id !== requestId));
+    
+    try {
+      await fetch(`/api/friend-requests/${requestId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ status })
+      });
+    } catch (error) {
+      console.error('Failed to respond to friend request:', error);
     }
   };
 
@@ -1173,6 +1236,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       fetchPlayerInvitations,
       invitePlayer,
       respondToInvitation,
+      // Friend Requests
+      friendRequests,
+      fetchFriendRequests,
+      sendFriendRequest,
+      respondToFriendRequest,
       tournamentSetup,
       setTournamentSetup,
       playerRoundStatus,

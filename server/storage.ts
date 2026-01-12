@@ -1,15 +1,24 @@
 import { 
   users, players, courses, teams, rounds, scores, bets, betSettlements,
   playerFunds, deposits, tabTransactions, roundInvitations, paymentHistory,
+  friendRequests,
   type User, type UpsertUser, type Player, type InsertPlayer,
   type Course, type InsertCourse, type Team, type InsertTeam,
   type Round, type InsertRound, type Score, type InsertScore,
   type Bet, type InsertBet, type Deposit, type InsertDeposit,
   type TabTransaction, type InsertTabTransaction, type InsertRoundInvitation,
-  type RoundInvitation, type PlayerFunds, type BetSettlement, type PaymentHistory
+  type RoundInvitation, type PlayerFunds, type BetSettlement, type PaymentHistory,
+  type InsertFriendRequest, type FriendRequest
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, sql, inArray } from "drizzle-orm";
+
+// Extended type for invitations with round info
+export type InvitationWithRoundInfo = RoundInvitation & {
+  roundName: string;
+  roundStatus: 'pending' | 'active' | 'completed';
+  roundCreatedBy: string | null;
+};
 
 export interface IStorage {
   // Users
@@ -78,13 +87,20 @@ export interface IStorage {
 
   // Round Invitations
   getRoundInvitations(roundId: string): Promise<RoundInvitation[]>;
-  getPlayerInvitations(playerId: string): Promise<RoundInvitation[]>;
+  getPlayerInvitations(playerId: string): Promise<InvitationWithRoundInfo[]>;
   createRoundInvitation(invitation: InsertRoundInvitation): Promise<RoundInvitation>;
   updateInvitationStatus(roundId: string, playerId: string, status: string): Promise<void>;
 
   // Payment History
   getAllPaymentHistory(): Promise<PaymentHistory[]>;
   createPaymentHistory(fromId: string, toId: string, amount: number, type: string): Promise<PaymentHistory>;
+
+  // Friend Requests
+  getFriendRequest(id: string): Promise<FriendRequest | undefined>;
+  getPendingFriendRequests(recipientId: string): Promise<FriendRequest[]>;
+  getSentFriendRequests(requesterId: string): Promise<FriendRequest[]>;
+  createFriendRequest(request: InsertFriendRequest): Promise<FriendRequest>;
+  updateFriendRequestStatus(id: string, status: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -338,8 +354,23 @@ export class DatabaseStorage implements IStorage {
     return await db.select().from(roundInvitations).where(eq(roundInvitations.roundId, roundId));
   }
 
-  async getPlayerInvitations(playerId: string): Promise<RoundInvitation[]> {
-    return await db.select().from(roundInvitations).where(eq(roundInvitations.playerId, playerId));
+  async getPlayerInvitations(playerId: string): Promise<InvitationWithRoundInfo[]> {
+    const results = await db
+      .select({
+        id: roundInvitations.id,
+        roundId: roundInvitations.roundId,
+        playerId: roundInvitations.playerId,
+        status: roundInvitations.status,
+        createdAt: roundInvitations.createdAt,
+        roundName: rounds.name,
+        roundStatus: rounds.status,
+        roundCreatedBy: rounds.createdBy
+      })
+      .from(roundInvitations)
+      .innerJoin(rounds, eq(roundInvitations.roundId, rounds.id))
+      .where(eq(roundInvitations.playerId, playerId));
+    
+    return results;
   }
 
   async createRoundInvitation(insertInvitation: InsertRoundInvitation): Promise<RoundInvitation> {
@@ -371,6 +402,36 @@ export class DatabaseStorage implements IStorage {
       type
     }).returning();
     return payment;
+  }
+
+  // Friend Requests
+  async getFriendRequest(id: string): Promise<FriendRequest | undefined> {
+    const [request] = await db.select().from(friendRequests).where(eq(friendRequests.id, id));
+    return request;
+  }
+
+  async getPendingFriendRequests(recipientId: string): Promise<FriendRequest[]> {
+    return await db.select().from(friendRequests)
+      .where(and(
+        eq(friendRequests.recipientId, recipientId),
+        eq(friendRequests.status, 'pending')
+      ));
+  }
+
+  async getSentFriendRequests(requesterId: string): Promise<FriendRequest[]> {
+    return await db.select().from(friendRequests)
+      .where(eq(friendRequests.requesterId, requesterId));
+  }
+
+  async createFriendRequest(insertRequest: InsertFriendRequest): Promise<FriendRequest> {
+    const [request] = await db.insert(friendRequests).values(insertRequest).returning();
+    return request;
+  }
+
+  async updateFriendRequestStatus(id: string, status: string): Promise<void> {
+    await db.update(friendRequests)
+      .set({ status: status as any })
+      .where(eq(friendRequests.id, id));
   }
 }
 
