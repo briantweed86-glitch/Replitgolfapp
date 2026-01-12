@@ -619,18 +619,26 @@ export default function Dashboard() {
         }
         
         if (hasScores) {
-            const t1Score = getTeamRoundScore(teams.find(t => t.id === 't1')!, round);
-            const t2Score = getTeamRoundScore(teams.find(t => t.id === 't2')!, round);
-            
-            // Lower score wins 1 point
-            if (t1Score < t2Score && t1Score > 0) {
-                teamPoints.find(t => t.id === 't1')!.points += 1;
-            } else if (t2Score < t1Score && t2Score > 0) {
-                teamPoints.find(t => t.id === 't2')!.points += 1;
-            } else if (t1Score === t2Score && t1Score > 0) {
-                // Tie
-                teamPoints.find(t => t.id === 't1')!.points += 0.5;
-                teamPoints.find(t => t.id === 't2')!.points += 0.5;
+            const t1Team = teams.find(t => t.id === 't1');
+            const t2Team = teams.find(t => t.id === 't2');
+            if (t1Team && t2Team) {
+              const t1Score = getTeamRoundScore(t1Team, round);
+              const t2Score = getTeamRoundScore(t2Team, round);
+              
+              // Lower score wins 1 point
+              if (t1Score < t2Score && t1Score > 0) {
+                  const tp = teamPoints.find(t => t.id === 't1');
+                  if (tp) tp.points += 1;
+              } else if (t2Score < t1Score && t2Score > 0) {
+                  const tp = teamPoints.find(t => t.id === 't2');
+                  if (tp) tp.points += 1;
+              } else if (t1Score === t2Score && t1Score > 0) {
+                  // Tie
+                  const tp1 = teamPoints.find(t => t.id === 't1');
+                  const tp2 = teamPoints.find(t => t.id === 't2');
+                  if (tp1) tp1.points += 0.5;
+                  if (tp2) tp2.points += 0.5;
+              }
             }
         }
       }
@@ -924,20 +932,23 @@ export default function Dashboard() {
              
         } else {
              // Stroke play (Captains Choice)
-             // T1 Score
-             const t1Team = teams.find(t => t.id === 't1')!;
-             const t1Scores = t1Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
-             const t1HoleScore = Math.min(...t1Scores); // Scramble best score
+             const t1Team = teams.find(t => t.id === 't1');
+             const t2Team = teams.find(t => t.id === 't2');
              
-             // T2 Score
-             const t2Team = teams.find(t => t.id === 't2')!;
-             const t2Scores = t2Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
-             const t2HoleScore = Math.min(...t2Scores);
-             
-             // For stroke play, lower is better. 
-             // If T1 < T2, T1 gains. 
-             const diff = t2HoleScore - t1HoleScore; // Positive if T1 is lower (better)
-             cumulativeScoreDiff += diff;
+             if (t1Team && t2Team) {
+               // T1 Score
+               const t1Scores = t1Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
+               const t1HoleScore = Math.min(...t1Scores); // Scramble best score
+               
+               // T2 Score
+               const t2Scores = t2Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
+               const t2HoleScore = Math.min(...t2Scores);
+               
+               // For stroke play, lower is better. 
+               // If T1 < T2, T1 gains. 
+               const diff = t2HoleScore - t1HoleScore; // Positive if T1 is lower (better)
+               cumulativeScoreDiff += diff;
+             }
         }
 
         // Convert cumulative diff to probability
