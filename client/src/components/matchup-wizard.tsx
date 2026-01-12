@@ -113,23 +113,20 @@ export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWi
   const { teams, setTeams, updateTeamName, players } = useData();
   const [step, setStep] = useState<1 | 2>(1);
   
-  // Initialize with Team 1 and Team 2
-  // We filter global teams to just t1 and t2 for this wizard if they exist, or create temp ones
-  // But PairingSetup relies on global teams 't1' and 't2'. 
-  // So we will manipulate global teams 't1' and 't2'.
+  // Initialize with existing teams or create default team slots
+  // Use first two teams from the teams array dynamically
   
-  const relevantTeamIds = ['t1', 't2'];
+  const relevantTeamIds = teams.length >= 2 
+    ? [teams[0].id, teams[1].id] 
+    : teams.length === 1 
+      ? [teams[0].id, 'team-2'] 
+      : ['team-1', 'team-2'];
   
   // Initialize dnd items
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
-    // Current assignments in t1 and t2
     const currentAssignments: Record<string, string[]> = {};
     
-    // Check if we already have valid data in t1/t2 that matches selectedPlayerIds?
-    // User wants "Only populate the player pool based on the selected players".
-    // So we should probably reset t1 and t2 or only keep players that are in selectedPlayerIds.
-    
-    // Let's verify existing teams
+    // Check existing teams and keep players that are in selectedPlayerIds
     relevantTeamIds.forEach(tid => {
         const team = teams.find(t => t.id === tid);
         if (team) {
@@ -140,7 +137,7 @@ export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWi
         }
     });
     
-    // Calculate pool: Selected players NOT in t1 or t2
+    // Calculate pool: Selected players NOT in any team
     const assigned = Object.values(currentAssignments).flat();
     const pool = selectedPlayerIds.filter(pid => !assigned.includes(pid));
     
@@ -266,11 +263,9 @@ export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWi
   };
   
   const handleClear = () => {
-      setItems({
-          pool: [...selectedPlayerIds],
-          t1: [],
-          t2: []
-      });
+      const clearedItems: { [key: string]: string[] } = { pool: [...selectedPlayerIds] };
+      relevantTeamIds.forEach(tid => clearedItems[tid] = []);
+      setItems(clearedItems);
   };
 
   const getPlayer = (id: string) => players.find(p => p.id === id);

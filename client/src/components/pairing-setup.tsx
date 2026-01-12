@@ -17,7 +17,10 @@ import { DialogClose } from '@/components/ui/dialog';
 export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = false, gameType = '2v2' }: { roundId: string, onSave?: () => void, useDialogClose?: boolean, gameType?: string }) {
   const { teams, pairings, setPairings, players } = useData();
   // We don't check isAdmin here for the tournament setup context, assume user can edit
-  const isAdmin = true; 
+  const isAdmin = true;
+  
+  // Helper function to find player by ID
+  const getPlayer = (id: string) => players.find(p => p.id === id); 
   
   // Determine if this is Singles (1v1) or team-based (2v2, Two Ball)
   const isSingles = gameType === 'Singles';
@@ -48,8 +51,8 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
         const t2Index = (i * 2 + 1) % Math.max(1, teams.length);
         
         return {
-            team1Id: teams[t1Index]?.id || 't1',
-            team2Id: teams[t2Index]?.id || 't2',
+            team1Id: teams[t1Index]?.id || `team-${i * 2 + 1}`,
+            team2Id: teams[t2Index]?.id || `team-${i * 2 + 2}`,
             t1: [undefined, undefined], 
             t2: [undefined, undefined]
         };
@@ -66,8 +69,8 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
           const t2Index = (idx * 2 + 1) % Math.max(1, teams.length);
           
           return {
-            team1Id: teams[t1Index]?.id || 't1',
-            team2Id: teams[t2Index]?.id || 't2',
+            team1Id: teams[t1Index]?.id || `team-${idx * 2 + 1}`,
+            team2Id: teams[t2Index]?.id || `team-${idx * 2 + 2}`,
             t1: [undefined, undefined] as [string | undefined, string | undefined],
             t2: [undefined, undefined] as [string | undefined, string | undefined]
           };
