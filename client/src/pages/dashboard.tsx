@@ -12,11 +12,6 @@ import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
-import media1 from '@assets/stock_images/golf_course_scenic_v_c3500d5d.jpg';
-import media2 from '@assets/stock_images/golf_swing_action_sh_774061f9.jpg';
-import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
-import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
-import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 import { ProfileView } from '@/components/profile-view';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -130,13 +125,7 @@ export default function Dashboard() {
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
   // Media State
-  const [mediaItems, setMediaItems] = useState<MediaItem[]>([
-    { id: 'm1', type: 'image', url: media1, caption: 'Morning view on hole 4', uploaderId: '1', timestamp: '8:15 AM' },
-    { id: 'm2', type: 'image', url: media2, caption: 'Hunter driving on the 7th', uploaderId: '2', timestamp: '9:30 AM' },
-    { id: 'm3', type: 'video', url: media3, caption: 'Team 2 celebration (Mock Video)', uploaderId: '3', timestamp: '12:45 PM' },
-    { id: 'm4', type: 'image', url: media4, caption: 'Sand trap recovery', uploaderId: '4', timestamp: '1:20 PM' },
-    { id: 'm5', type: 'image', url: media5, caption: 'Sunset at the clubhouse', uploaderId: '1', timestamp: '6:00 PM' },
-  ]);
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);

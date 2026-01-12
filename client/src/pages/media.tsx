@@ -6,19 +6,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Image as ImageIcon, Video, Upload, Download, Plus, Play, Loader2 } from 'lucide-react';
 import { MOCK_PLAYERS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
-import media1 from '@assets/stock_images/golf_course_scenic_v_c3500d5d.jpg';
-import media2 from '@assets/stock_images/golf_swing_action_sh_774061f9.jpg';
-import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
-import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
-import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
-
-const INITIAL_MEDIA: MediaItem[] = [
-  { id: 'm1', type: 'image', url: media1, caption: 'Morning view on hole 4', uploaderId: '1', timestamp: '8:15 AM' },
-  { id: 'm2', type: 'image', url: media2, caption: 'Hunter driving on the 7th', uploaderId: '2', timestamp: '9:30 AM' },
-  { id: 'm3', type: 'video', url: media3, caption: 'Team 2 celebration (Mock Video)', uploaderId: '3', timestamp: '12:45 PM' }, // Using image as placeholder for video
-  { id: 'm4', type: 'image', url: media4, caption: 'Sand trap recovery', uploaderId: '4', timestamp: '1:20 PM' },
-  { id: 'm5', type: 'image', url: media5, caption: 'Sunset at the clubhouse', uploaderId: '1', timestamp: '6:00 PM' },
-];
+const INITIAL_MEDIA: MediaItem[] = [];
 
 export default function Media() {
   const { currentUser } = useUser();
