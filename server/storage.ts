@@ -374,6 +374,21 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createRoundInvitation(insertInvitation: InsertRoundInvitation): Promise<RoundInvitation> {
+    // Check for existing invitation to prevent duplicates
+    const [existing] = await db.select()
+      .from(roundInvitations)
+      .where(
+        and(
+          eq(roundInvitations.roundId, insertInvitation.roundId),
+          eq(roundInvitations.playerId, insertInvitation.playerId)
+        )
+      );
+    
+    if (existing) {
+      // Return existing invitation instead of creating duplicate
+      return existing;
+    }
+    
     const [invitation] = await db.insert(roundInvitations).values(insertInvitation).returning();
     return invitation;
   }

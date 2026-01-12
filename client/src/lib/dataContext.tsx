@@ -95,7 +95,7 @@ interface DataContextType {
   }>>;
   tournamentHistory: TournamentHistoryItem[]; // New
   archiveTournament: (data: TournamentHistoryItem) => void; // New
-  startRound: (roundId: string, courseId?: string, gameType?: string) => Promise<string | null>;
+  startRound: (roundId: string, courseId?: string, gameType?: string) => Promise<{ dbRoundId: string | null; wasPromotion: boolean }>;
   createPendingRound: (roundId: string, courseId?: string, gameType?: string) => Promise<string | null>;
   dbRoundIds: Record<string, string>;
   finishRound: (roundId: string, playerId?: string) => void;
@@ -530,7 +530,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     scores: Record<number, number>;
   }>>>({});
 
-  const startRound = async (roundId: string, courseId?: string, gameType?: string): Promise<string | null> => {
+  const startRound = async (roundId: string, courseId?: string, gameType?: string): Promise<{ dbRoundId: string | null; wasPromotion: boolean }> => {
     console.log('startRound called:', { roundId, courseId, gameType });
     
     const existingDbRoundId = dbRoundIds[roundId];
@@ -562,16 +562,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (response.ok) {
           console.log('Round promoted to active successfully');
           activateLocalState();
-          return existingDbRoundId;
+          return { dbRoundId: existingDbRoundId, wasPromotion: true };
         } else {
           console.error('Failed to promote round to active:', await response.text());
           activateLocalState();
-          return existingDbRoundId;
+          return { dbRoundId: existingDbRoundId, wasPromotion: true };
         }
       } catch (error) {
         console.error('Failed to promote round to active:', error);
         activateLocalState();
-        return existingDbRoundId;
+        return { dbRoundId: existingDbRoundId, wasPromotion: true };
       }
     }
     
@@ -579,7 +579,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (!courseId || !gameType) {
       console.warn('startRound called without courseId or gameType - round will not be persisted to database', { courseId, gameType });
       activateLocalState();
-      return null;
+      return { dbRoundId: null, wasPromotion: false };
     }
     
     // Create new round in DB (no pending round exists)
@@ -602,17 +602,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
         console.log('Round created successfully in DB:', dbRound);
         setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
         activateLocalState();
-        return dbRound.id;
+        return { dbRoundId: dbRound.id, wasPromotion: false };
       } else {
         const errorText = await response.text();
         console.error('Failed to create round in database:', response.status, errorText);
         activateLocalState();
-        return null;
+        return { dbRoundId: null, wasPromotion: false };
       }
     } catch (error) {
       console.error('Failed to create round in database:', error);
       activateLocalState();
-      return null;
+      return { dbRoundId: null, wasPromotion: false };
     }
   };
 
