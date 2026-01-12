@@ -123,13 +123,13 @@ interface DataContextType {
   
   // Invitations
   invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
-  fetchPlayerInvitations: (playerId: string) => Promise<void>;
+  fetchPlayerInvitations: (playerId: string, testPlayerId?: string) => Promise<void>;
   invitePlayer: (roundId: string, playerId: string, dbRoundId?: string) => Promise<void>;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => Promise<void>;
 
   // Friend Requests
   friendRequests: Array<{ id: string; requesterId: string; recipientId: string; status: string; createdAt: Date }>;
-  fetchFriendRequests: (playerId: string) => Promise<void>;
+  fetchFriendRequests: (playerId: string, testPlayerId?: string) => Promise<void>;
   sendFriendRequest: (recipientId: string) => Promise<void>;
   respondToFriendRequest: (requestId: string, status: 'accepted' | 'declined') => Promise<void>;
 
@@ -326,10 +326,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Fetch invitations for a player from the database (memoized to prevent infinite loops)
-  const fetchPlayerInvitations = useCallback(async (playerId: string) => {
+  // testPlayerId is passed when in test mode to send the X-Test-Player-Id header
+  const fetchPlayerInvitations = useCallback(async (playerId: string, testPlayerId?: string) => {
     try {
+      const headers: Record<string, string> = {};
+      if (testPlayerId) {
+        headers['X-Test-Player-Id'] = testPlayerId;
+      }
       const response = await fetch(`/api/players/${playerId}/invitations`, {
-        credentials: 'include'
+        credentials: 'include',
+        headers
       });
       if (response.ok) {
         const data = await response.json();
@@ -412,10 +418,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Friend Request functions
-  const fetchFriendRequests = useCallback(async (playerId: string) => {
+  // testPlayerId is passed when in test mode to send the X-Test-Player-Id header
+  const fetchFriendRequests = useCallback(async (playerId: string, testPlayerId?: string) => {
     try {
+      const headers: Record<string, string> = {};
+      if (testPlayerId) {
+        headers['X-Test-Player-Id'] = testPlayerId;
+      }
       const response = await fetch(`/api/players/${playerId}/friend-requests`, {
-        credentials: 'include'
+        credentials: 'include',
+        headers
       });
       if (response.ok) {
         const data = await response.json();

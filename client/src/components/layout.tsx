@@ -15,18 +15,21 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!currentUser?.id) return;
     
+    // Pass testModePlayer ID as second param for test mode header
+    const testId = testModePlayer?.id;
+    
     // Initial fetch
-    fetchPlayerInvitations(currentUser.id);
-    fetchFriendRequests(currentUser.id);
+    fetchPlayerInvitations(currentUser.id, testId);
+    fetchFriendRequests(currentUser.id, testId);
     
     // Poll for new invitations and friend requests
     const interval = setInterval(() => {
-      fetchPlayerInvitations(currentUser.id);
-      fetchFriendRequests(currentUser.id);
+      fetchPlayerInvitations(currentUser.id, testId);
+      fetchFriendRequests(currentUser.id, testId);
     }, 30000);
     
     return () => clearInterval(interval);
-  }, [currentUser?.id, fetchPlayerInvitations, fetchFriendRequests]);
+  }, [currentUser?.id, testModePlayer?.id, fetchPlayerInvitations, fetchFriendRequests]);
 
   if (!currentUser) return null;
 
@@ -64,9 +67,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   const handleSwitchPlayer = (player: Player) => {
     setTestModePlayer(player);
     setShowTestPanel(false);
-    // Refetch invitations and friend requests for the new player
-    fetchPlayerInvitations(player.id);
-    fetchFriendRequests(player.id);
+    // Refetch invitations and friend requests for the new player with test mode header
+    fetchPlayerInvitations(player.id, player.id);
+    fetchFriendRequests(player.id, player.id);
   };
 
   const handleExitTestMode = () => {

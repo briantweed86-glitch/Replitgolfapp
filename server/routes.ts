@@ -14,6 +14,21 @@ function validateBody<T>(schema: z.Schema<T>, body: unknown): T {
   return schema.parse(body);
 }
 
+// Helper to get effective player ID for test mode
+// In dev mode, admins can pass X-Test-Player-Id header to view as another player
+function getEffectivePlayerId(req: Request, user: User): string | null {
+  const isDevMode = process.env.NODE_ENV !== 'production';
+  const isAdmin = user.email === 'brian.tweed86@gmail.com';
+  const testPlayerId = req.headers['x-test-player-id'] as string | undefined;
+  
+  // Only allow test mode in dev environment for admins
+  if (isDevMode && isAdmin && testPlayerId) {
+    return testPlayerId;
+  }
+  
+  return user.playerId || null;
+}
+
 export async function registerRoutes(app: Express): Promise<Server> {
   
   // Setup Replit Auth (MUST be before other routes)
@@ -395,10 +410,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/players/:playerId/invitations", isAuthenticated, async (req: Request, res: Response) => {
     try {
-      // Users can only fetch their own invitations
+      // Users can only fetch their own invitations (or use test mode)
       const user = req.user as User;
-      // Verify the user has a linked player profile and it matches the requested playerId
-      if (!user.playerId || user.playerId !== req.params.playerId) {
+      const effectivePlayerId = getEffectivePlayerId(req, user);
+      if (!effectivePlayerId || effectivePlayerId !== req.params.playerId) {
         return res.status(403).json({ error: "Not authorized to view these invitations" });
       }
       const invitations = await storage.getPlayerInvitations(req.params.playerId);
@@ -432,9 +447,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/players/:playerId/friend-requests", isAuthenticated, async (req: Request, res: Response) => {
     try {
-      // Users can only fetch their own friend requests
+      // Users can only fetch their own friend requests (or use test mode)
       const user = req.user as User;
-      if (!user.playerId || user.playerId !== req.params.playerId) {
+      const effectivePlayerId = getEffectivePlayerId(req, user);
+      if (!effectivePlayerId || effectivePlayerId !== req.params.playerId) {
         return res.status(403).json({ error: "Not authorized to view these friend requests" });
       }
       const requests = await storage.getPendingFriendRequests(req.params.playerId);
