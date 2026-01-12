@@ -88,7 +88,7 @@ const calculateMatchStatus = (
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players, invitePlayer, respondToInvitation } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players, invitePlayer, respondToInvitation, dbRoundIds } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -175,18 +175,33 @@ export default function Dashboard() {
       }
   }
 
-  const handleStartNextRound = (nextRoundIdx: number) => {
-      // 1. Finish current round
-      // Assuming previous round is nextRoundIdx - 1 (0-based) -> so roundId r{nextRoundIdx}
-      const currentRoundId = `r${nextRoundIdx}`;
+  const handleStartNextRound = async (currentRoundNum: number) => {
+      // 1. Finish current round (currentRoundNum is 1-based)
+      const currentRoundId = `r${currentRoundNum}`;
       finishRound(currentRoundId);
       
       // 2. Start next round
-      const nextRoundId = `r${nextRoundIdx + 1}`;
-      startRound(nextRoundId);
+      const nextRoundNum = currentRoundNum + 1;
+      const nextRoundId = `r${nextRoundNum}`;
+      const nextRoundIdx = nextRoundNum - 1; // Convert to 0-based index for tournamentSetup
+      const courseId = tournamentSetup.roundCourses[nextRoundIdx];
+      const gameType = tournamentSetup.roundConfigs[nextRoundIdx] || 'Stroke Play';
+      
+      const dbRoundId = await startRound(nextRoundId, courseId, gameType);
       setActiveRoundId(nextRoundId);
       
-      // Force refresh/update if needed
+      // Send invitations if round was created in DB
+      if (dbRoundId) {
+          const allPlayers = teams.flatMap(t => t.playerIds);
+          const uniquePlayers = Array.from(new Set(allPlayers));
+          uniquePlayers.forEach(pid => {
+              if (pid !== currentUser?.id) {
+                  invitePlayer(nextRoundId, pid, dbRoundId);
+              } else {
+                  respondToInvitation(nextRoundId, pid, 'accepted');
+              }
+          });
+      }
   };
   
   // Calculate active game scores
@@ -1233,18 +1248,26 @@ export default function Dashboard() {
                                                                     <Button 
                                                                         size="sm" 
                                                                         className="h-7 text-xs gap-1 font-bold animate-pulse"
-                                                                        onClick={() => {
-                                                                            startRound(rId);
-                                                                            // Invitations logic
-                                                                            const allPlayers = teams.flatMap(t => t.playerIds);
-                                                                            const uniquePlayers = Array.from(new Set(allPlayers));
-                                                                            uniquePlayers.forEach(pid => {
-                                                                                 if (pid !== currentUser?.id) {
-                                                                                      invitePlayer(rId, pid); 
-                                                                                 } else {
-                                                                                      respondToInvitation(rId, pid, 'accepted');
-                                                                                 }
-                                                                            });
+                                                                        onClick={async () => {
+                                                                            // Get course and game type for this round (idx is 0-based)
+                                                                            const courseId = tournamentSetup.roundCourses[idx];
+                                                                            const gameType = tournamentSetup.roundConfigs[idx] || 'Stroke Play';
+                                                                            
+                                                                            // Start round and create in database
+                                                                            const dbRoundId = await startRound(rId, courseId, gameType);
+                                                                            
+                                                                            // Invitations logic - only if round was created in DB
+                                                                            if (dbRoundId) {
+                                                                                const allPlayers = teams.flatMap(t => t.playerIds);
+                                                                                const uniquePlayers = Array.from(new Set(allPlayers));
+                                                                                uniquePlayers.forEach(pid => {
+                                                                                     if (pid !== currentUser?.id) {
+                                                                                          invitePlayer(rId, pid, dbRoundId); 
+                                                                                     } else {
+                                                                                          respondToInvitation(rId, pid, 'accepted');
+                                                                                     }
+                                                                                });
+                                                                            }
                                                                             
                                                                             // Redirect to scorecard
                                                                             setLocation('/scorecard');

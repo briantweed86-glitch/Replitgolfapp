@@ -95,7 +95,8 @@ interface DataContextType {
   }>>;
   tournamentHistory: TournamentHistoryItem[]; // New
   archiveTournament: (data: TournamentHistoryItem) => void; // New
-  startRound: (roundId: string) => void;
+  startRound: (roundId: string, courseId?: string, gameType?: string) => Promise<string | null>;
+  dbRoundIds: Record<string, string>;
   finishRound: (roundId: string, playerId?: string) => void;
   archiveRound: (roundId: string, playerId: string) => void;
   resumeRound: (roundId: string, playerId: string) => void;
@@ -122,7 +123,7 @@ interface DataContextType {
   // Invitations
   invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
   fetchPlayerInvitations: (playerId: string) => Promise<void>;
-  invitePlayer: (roundId: string, playerId: string) => Promise<void>;
+  invitePlayer: (roundId: string, playerId: string, dbRoundId?: string) => Promise<void>;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => Promise<void>;
 
   // Friend Requests
@@ -351,24 +352,36 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const invitePlayer = async (roundId: string, playerId: string) => {
-    // Optimistic update
-    setInvitations(prev => ({
-        ...prev,
-        [roundId]: {
-            ...(prev[roundId] || {}),
-            [playerId]: 'pending'
-        }
-    }));
+  const invitePlayer = async (roundId: string, playerId: string, dbRoundId?: string) => {
+    // Use database round ID if provided, otherwise look it up from mapping
+    const actualDbRoundId = dbRoundId || dbRoundIds[roundId];
     
-    // Call API to persist invitation
+    if (!actualDbRoundId) {
+      console.error('No database round ID available for invitation - skipping');
+      return;
+    }
+    
+    // Call API to persist invitation with database round ID
     try {
-      await fetch('/api/invitations', {
+      const response = await fetch('/api/invitations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ roundId, playerId })
+        body: JSON.stringify({ roundId: actualDbRoundId, playerId })
       });
+      
+      // Only update local state after successful API call
+      if (response.ok) {
+        setInvitations(prev => ({
+            ...prev,
+            [roundId]: {
+                ...(prev[roundId] || {}),
+                [playerId]: 'pending'
+            }
+        }));
+      } else {
+        console.error('Failed to create invitation:', await response.text());
+      }
     } catch (error) {
       console.error('Failed to send invitation:', error);
     }
@@ -490,6 +503,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     'r3': 'pending',
     'r4': 'pending'
   });
+  
+  // Mapping from local round IDs (r1, r2) to database UUIDs
+  const [dbRoundIds, setDbRoundIds] = useState<Record<string, string>>({});
 
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
   const [roundHistory, setRoundHistory] = useState<Record<string, Array<{
@@ -501,20 +517,67 @@ export function DataProvider({ children }: { children: ReactNode }) {
     scores: Record<number, number>;
   }>>>({});
 
-  const startRound = (roundId: string) => {
-    setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+  const startRound = async (roundId: string, courseId?: string, gameType?: string): Promise<string | null> => {
+    // Validate required parameters for DB persistence
+    if (!courseId || !gameType) {
+      console.warn('startRound called without courseId or gameType - round will not be persisted to database');
+      // Still activate locally but won't support invitations
+      setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+      setPlayerRoundStatus(prev => {
+          if (prev[roundId]) return prev;
+          const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
+          players.forEach(player => {
+              initialStatus[player.id] = 'active';
+          });
+          return { ...prev, [roundId]: initialStatus };
+      });
+      return null;
+    }
     
-    // Initialize player statuses for this round if not exists
-    setPlayerRoundStatus(prev => {
-        if (prev[roundId]) return prev;
-        const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
-        // Default all known players to active for this round
-        // Uses real database players instead of mock data
-        players.forEach(player => {
-            initialStatus[player.id] = 'active';
+    // Create round in DB first before updating local state
+    try {
+      const response = await fetch('/api/rounds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          name: `Round ${roundId.replace('r', '')}`,
+          courseId,
+          date: new Date().toISOString().split('T')[0],
+          gameType,
+          status: 'active'
+        })
+      });
+      
+      if (response.ok) {
+        const dbRound = await response.json();
+        setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
+        
+        // Only update local state after successful DB creation
+        setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+        setPlayerRoundStatus(prev => {
+            if (prev[roundId]) return prev;
+            const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
+            players.forEach(player => {
+                initialStatus[player.id] = 'active';
+            });
+            return { ...prev, [roundId]: initialStatus };
         });
-        return { ...prev, [roundId]: initialStatus };
-    });
+        
+        return dbRound.id;
+      } else {
+        const errorText = await response.text();
+        console.error('Failed to create round in database:', errorText);
+        // Still activate locally so user isn't stuck, but log the failure
+        setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+        return null;
+      }
+    } catch (error) {
+      console.error('Failed to create round in database:', error);
+      // Still activate locally so user isn't stuck
+      setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
+      return null;
+    }
   };
 
   const finishRound = (roundId: string, playerId?: string) => {
@@ -1212,6 +1275,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       miniGameSettings,
       updateMiniGameSetting,
       roundStatus,
+      dbRoundIds,
       startRound,
       finishRound,
       restartRound,
