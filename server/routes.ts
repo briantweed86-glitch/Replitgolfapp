@@ -7,6 +7,7 @@ import {
   insertRoundSchema, insertScoreSchema, insertBetSchema, insertDepositSchema,
   insertTabTransactionSchema, insertRoundInvitationSchema
 } from "@shared/schema";
+import { User } from "@shared/models/auth";
 import { z } from "zod";
 
 function validateBody<T>(schema: z.Schema<T>, body: unknown): T {
@@ -372,6 +373,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/rounds/:roundId/invitations", async (req: Request, res: Response) => {
     try {
       const invitations = await storage.getRoundInvitations(req.params.roundId);
+      res.json(invitations);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  app.get("/api/players/:playerId/invitations", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      // Users can only fetch their own invitations
+      const user = req.user as User;
+      // Verify the user has a linked player profile and it matches the requested playerId
+      if (!user.playerId || user.playerId !== req.params.playerId) {
+        return res.status(403).json({ error: "Not authorized to view these invitations" });
+      }
+      const invitations = await storage.getPlayerInvitations(req.params.playerId);
       res.json(invitations);
     } catch (error: any) {
       res.status(500).json({ error: error.message });

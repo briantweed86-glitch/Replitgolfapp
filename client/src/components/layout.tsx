@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link, useLocation } from 'wouter';
 import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag, Banknote } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
@@ -6,8 +6,23 @@ import { useUser } from '@/lib/userContext';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { invitations, roundStatus, bettingState } = useData();
+  const { invitations, roundStatus, bettingState, fetchPlayerInvitations } = useData();
   const { currentUser } = useUser();
+
+  // Fetch invitations on mount and poll every 30 seconds
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    
+    // Initial fetch
+    fetchPlayerInvitations(currentUser.id);
+    
+    // Poll for new invitations
+    const interval = setInterval(() => {
+      fetchPlayerInvitations(currentUser.id);
+    }, 30000);
+    
+    return () => clearInterval(interval);
+  }, [currentUser?.id, fetchPlayerInvitations]);
 
   if (!currentUser) return null;
 

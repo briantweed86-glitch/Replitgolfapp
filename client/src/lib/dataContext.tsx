@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match, Player } from './mockData';
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
@@ -121,8 +121,9 @@ interface DataContextType {
   
   // Invitations
   invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
-  invitePlayer: (roundId: string, playerId: string) => void;
-  respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => void;
+  fetchPlayerInvitations: (playerId: string) => Promise<void>;
+  invitePlayer: (roundId: string, playerId: string) => Promise<void>;
+  respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => Promise<void>;
 
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;
@@ -315,7 +316,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setTournamentHistory(prev => [data, ...prev]);
   };
 
-  const invitePlayer = (roundId: string, playerId: string) => {
+  // Fetch invitations for a player from the database (memoized to prevent infinite loops)
+  const fetchPlayerInvitations = useCallback(async (playerId: string) => {
+    try {
+      const response = await fetch(`/api/players/${playerId}/invitations`, {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const data = await response.json();
+        // Convert array to nested Record format for local state
+        const inviteMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>> = {};
+        data.forEach((inv: { roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined' }) => {
+          if (!inviteMap[inv.roundId]) inviteMap[inv.roundId] = {};
+          inviteMap[inv.roundId][inv.playerId] = inv.status;
+        });
+        setInvitations(inviteMap);
+      }
+    } catch (error) {
+      console.error('Failed to fetch invitations:', error);
+    }
+  }, []);
+
+  const invitePlayer = async (roundId: string, playerId: string) => {
+    // Optimistic update
     setInvitations(prev => ({
         ...prev,
         [roundId]: {
@@ -323,9 +346,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
             [playerId]: 'pending'
         }
     }));
+    
+    // Call API to persist invitation
+    try {
+      await fetch('/api/invitations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ roundId, playerId })
+      });
+    } catch (error) {
+      console.error('Failed to send invitation:', error);
+    }
   };
 
-  const respondToInvitation = (roundId: string, playerId: string, response: 'accepted' | 'declined') => {
+  const respondToInvitation = async (roundId: string, playerId: string, response: 'accepted' | 'declined') => {
+    // Optimistic update
     setInvitations(prev => ({
         ...prev,
         [roundId]: {
@@ -333,6 +369,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
             [playerId]: response
         }
     }));
+    
+    // Call API to update status
+    try {
+      await fetch(`/api/invitations/${roundId}/${playerId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ status: response })
+      });
+    } catch (error) {
+      console.error('Failed to update invitation:', error);
+    }
   };
 
   // Tournament Setup State
@@ -1122,6 +1170,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       confirmBetPayment,
       // Invitations
       invitations,
+      fetchPlayerInvitations,
       invitePlayer,
       respondToInvitation,
       tournamentSetup,

@@ -78,6 +78,7 @@ export interface IStorage {
 
   // Round Invitations
   getRoundInvitations(roundId: string): Promise<RoundInvitation[]>;
+  getPlayerInvitations(playerId: string): Promise<RoundInvitation[]>;
   createRoundInvitation(invitation: InsertRoundInvitation): Promise<RoundInvitation>;
   updateInvitationStatus(roundId: string, playerId: string, status: string): Promise<void>;
 
@@ -335,6 +336,10 @@ export class DatabaseStorage implements IStorage {
   // Round Invitations
   async getRoundInvitations(roundId: string): Promise<RoundInvitation[]> {
     return await db.select().from(roundInvitations).where(eq(roundInvitations.roundId, roundId));
+  }
+
+  async getPlayerInvitations(playerId: string): Promise<RoundInvitation[]> {
+    return await db.select().from(roundInvitations).where(eq(roundInvitations.playerId, playerId));
   }
 
   async createRoundInvitation(insertInvitation: InsertRoundInvitation): Promise<RoundInvitation> {
