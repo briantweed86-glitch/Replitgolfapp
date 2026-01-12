@@ -36,34 +36,77 @@ export function UserProvider({ children }: { children: ReactNode }) {
   
   // Fetch player profile when user changes
   useEffect(() => {
+    let isMounted = true;
+    let timeoutId: NodeJS.Timeout | null = null;
+    
     const fetchPlayer = async () => {
-      if (!isLoading && user?.playerId) {
-        setPlayerLoading(true);
-        try {
-          const response = await fetch(`/api/players/${user.playerId}`);
-          if (response.ok) {
-            const player = await response.json();
-            setCurrentPlayer(player);
-          } else {
-            setCurrentPlayer(null);
-          }
-        } catch (error) {
-          console.error('Failed to fetch player:', error);
+      // If auth is still loading, wait for it
+      if (isLoading) {
+        return;
+      }
+      
+      // Not authenticated - no need to fetch player
+      if (!user) {
+        if (isMounted) {
           setCurrentPlayer(null);
-        } finally {
           setPlayerLoading(false);
         }
-      } else if (!isLoading && !user?.playerId) {
-        // No linked player - user needs to complete profile setup
-        setCurrentPlayer(null);
-        setPlayerLoading(false);
-      } else if (!isLoading && !user) {
-        // Not authenticated
-        setPlayerLoading(false);
+        return;
+      }
+      
+      // User exists but no playerId - needs profile setup
+      if (!user.playerId) {
+        if (isMounted) {
+          setCurrentPlayer(null);
+          setPlayerLoading(false);
+        }
+        return;
+      }
+      
+      // User has playerId - fetch the player profile
+      try {
+        const response = await fetch(`/api/players/${user.playerId}`, {
+          credentials: 'include',
+        });
+        
+        if (!isMounted) return;
+        
+        if (response.ok) {
+          const player = await response.json();
+          setCurrentPlayer(player);
+        } else {
+          // Player not found or error - user needs to set up profile again
+          console.warn('Player not found for playerId:', user.playerId);
+          setCurrentPlayer(null);
+        }
+      } catch (error) {
+        console.error('Failed to fetch player:', error);
+        if (isMounted) {
+          setCurrentPlayer(null);
+        }
+      } finally {
+        if (isMounted) {
+          setPlayerLoading(false);
+        }
       }
     };
 
+    // Set a timeout fallback - if loading doesn't complete in 10 seconds, force it
+    timeoutId = setTimeout(() => {
+      if (isMounted && playerLoading) {
+        console.warn('Player loading timeout - forcing completion');
+        setPlayerLoading(false);
+      }
+    }, 10000);
+
     fetchPlayer();
+    
+    return () => {
+      isMounted = false;
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
   }, [user, isLoading]);
 
   // Check if user is admin (first user or named "Brian Tweed")

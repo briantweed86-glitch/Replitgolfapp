@@ -1,7 +1,7 @@
 import { 
   users, players, courses, teams, rounds, scores, bets, betSettlements,
   playerFunds, deposits, tabTransactions, roundInvitations, paymentHistory,
-  type User, type InsertUser, type Player, type InsertPlayer,
+  type User, type UpsertUser, type Player, type InsertPlayer,
   type Course, type InsertCourse, type Team, type InsertTeam,
   type Round, type InsertRound, type Score, type InsertScore,
   type Bet, type InsertBet, type Deposit, type InsertDeposit,
@@ -15,7 +15,7 @@ export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
-  createUser(user: InsertUser): Promise<User>;
+  createUser(user: UpsertUser): Promise<User>;
   updateUserPlayerId(userId: string, playerId: string): Promise<void>;
 
   // Players
@@ -98,7 +98,7 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
-  async createUser(insertUser: InsertUser): Promise<User> {
+  async createUser(insertUser: UpsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
