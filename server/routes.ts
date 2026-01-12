@@ -47,6 +47,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const playerData = validateBody(insertPlayerSchema, req.body);
       const player = await storage.createPlayer(playerData);
       await storage.createPlayerFunds(player.id);
+      
+      // Link the player to the authenticated user
+      const userId = (req as any).user?.id;
+      if (userId) {
+        await storage.updateUserPlayerId(userId, player.id);
+      }
+      
       res.json(player);
     } catch (error: any) {
       res.status(400).json({ error: error.message });
