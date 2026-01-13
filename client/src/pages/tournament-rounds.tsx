@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
@@ -15,6 +15,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { MOCK_COURSES } from '@/lib/mockData';
+import { useQuery } from '@tanstack/react-query';
+
+type Course = {
+  id: string;
+  name: string;
+  holes: Array<{ number: number; par: number; yardage: number }>;
+};
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
@@ -55,6 +62,20 @@ export default function TournamentRounds() {
     players
   } = useData();
   const { currentUser } = useUser();
+
+  const { data: dbCourses = [] } = useQuery<Course[]>({
+    queryKey: ['/api/courses'],
+    queryFn: async () => {
+      const res = await fetch('/api/courses');
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  const allCourses = useMemo(() => {
+    if (dbCourses.length > 0) return dbCourses;
+    return MOCK_COURSES;
+  }, [dbCourses]);
   
   // Give Strokes state for tournament rounds
   const [giveStrokesRoundIdx, setGiveStrokesRoundIdx] = useState<number | null>(null);
@@ -545,7 +566,7 @@ export default function TournamentRounds() {
                                                     <SelectValue placeholder="Select Course" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {MOCK_COURSES.map(course => (
+                                                    {allCourses.map(course => (
                                                         <SelectItem key={course.id} value={course.id}>
                                                             {course.name}
                                                         </SelectItem>

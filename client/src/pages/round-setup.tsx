@@ -22,6 +22,12 @@ import {
 import { MOCK_COURSES } from '@/lib/mockData';
 import { useQuery } from '@tanstack/react-query';
 
+type Course = {
+  id: string;
+  name: string;
+  holes: Array<{ number: number; par: number; yardage: number }>;
+};
+
 type Player = {
   id: string;
   name: string;
@@ -131,6 +137,20 @@ export default function RoundSetup() {
     },
   });
 
+  const { data: dbCourses = [] } = useQuery<Course[]>({
+    queryKey: ['/api/courses'],
+    queryFn: async () => {
+      const res = await fetch('/api/courses');
+      if (!res.ok) return [];
+      return res.json();
+    },
+  });
+
+  const allCourses = useMemo(() => {
+    if (dbCourses.length > 0) return dbCourses;
+    return MOCK_COURSES;
+  }, [dbCourses]);
+
   const allPlayers = useMemo(() => {
     const dbPlayerIds = new Set(dbPlayers.map(p => p.id));
     const mockPlayersNotInDb = players.filter(p => !dbPlayerIds.has(p.id));
@@ -174,7 +194,7 @@ export default function RoundSetup() {
       // Find round and course
       const round = rounds.find(r => r.id === roundId);
       if (!round) return false;
-      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      const course = allCourses.find(c => c.id === round.courseId);
       if (!course) return false;
       
       // Check only selected players, not all mock players
@@ -587,7 +607,7 @@ export default function RoundSetup() {
                                     <SelectValue placeholder="Select Course" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {MOCK_COURSES.map(course => (
+                                    {allCourses.map(course => (
                                         <SelectItem key={course.id} value={course.id}>
                                             {course.name}
                                         </SelectItem>
