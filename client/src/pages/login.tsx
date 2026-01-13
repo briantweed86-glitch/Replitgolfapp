@@ -20,7 +20,7 @@ const PLAYER_CODES: Record<string, string> = {
   '2': '1222', // Tyler Guenther
   '3': '1224', // Matt Weissenborn
   '4': '0110', // Hunter Tweed
-  '5': '0319', // Chris Belson
+  '5': '0219', // Chris Belson
   '6': '0203', // Stuart Tweed
   '7': '0717', // Jay Macklin
   '8': '0313', // Kenny Millard
