@@ -95,9 +95,11 @@ interface DataContextType {
   }>>;
   tournamentHistory: TournamentHistoryItem[]; // New
   archiveTournament: (data: TournamentHistoryItem) => void; // New
-  startRound: (roundId: string, courseId?: string, gameType?: string) => Promise<{ dbRoundId: string | null; wasPromotion: boolean }>;
-  createPendingRound: (roundId: string, courseId?: string, gameType?: string) => Promise<string | null>;
+  startRound: (roundId: string, courseId?: string, gameType?: string, createdBy?: string) => Promise<{ dbRoundId: string | null; wasPromotion: boolean }>;
+  createPendingRound: (roundId: string, courseId?: string, gameType?: string, createdBy?: string) => Promise<string | null>;
+  leaveRound: (roundId: string, playerId: string) => Promise<void>;
   dbRoundIds: Record<string, string>;
+  roundCreators: Record<string, string>;
   finishRound: (roundId: string, playerId?: string) => void;
   archiveRound: (roundId: string, playerId: string) => void;
   resumeRound: (roundId: string, playerId: string) => void;
@@ -122,7 +124,7 @@ interface DataContextType {
   confirmBetPayment: (fromId: string, toId: string) => void;
   
   // Invitations
-  invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
+  invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>>;
   fetchPlayerInvitations: (playerId: string, testPlayerId?: string) => Promise<void>;
   invitePlayer: (roundId: string, playerId: string, dbRoundId?: string) => Promise<void>;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => Promise<void>;
@@ -316,7 +318,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [pendingDebtPayments, setPendingDebtPayments] = useState<Record<string, number>>({});
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
-  const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
+  const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>>>({});
   const [friendRequests, setFriendRequests] = useState<Array<{ id: string; requesterId: string; recipientId: string; status: string; createdAt: Date }>>([]);
   
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
@@ -340,10 +342,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         const data = await response.json();
         // Convert array to nested Record format for local state
-        const inviteMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>> = {};
+        const inviteMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>> = {};
         const roundStatusUpdates: Record<string, 'pending' | 'active' | 'completed'> = {};
         
-        data.forEach((inv: { roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined'; roundStatus: 'pending' | 'active' | 'completed' }) => {
+        data.forEach((inv: { roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn'; roundStatus: 'pending' | 'active' | 'completed' }) => {
           if (!inviteMap[inv.roundId]) inviteMap[inv.roundId] = {};
           inviteMap[inv.roundId][inv.playerId] = inv.status;
           // Also track the round status from database
@@ -531,6 +533,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   
   // Mapping from local round IDs (r1, r2) to database UUIDs
   const [dbRoundIds, setDbRoundIds] = useState<Record<string, string>>({});
+  
+  // Mapping from round IDs to creator player IDs
+  const [roundCreators, setRoundCreators] = useState<Record<string, string>>({});
 
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
   const [roundHistory, setRoundHistory] = useState<Record<string, Array<{
@@ -542,8 +547,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     scores: Record<number, number>;
   }>>>({});
 
-  const startRound = async (roundId: string, courseId?: string, gameType?: string): Promise<{ dbRoundId: string | null; wasPromotion: boolean }> => {
-    console.log('startRound called:', { roundId, courseId, gameType });
+  const startRound = async (roundId: string, courseId?: string, gameType?: string, createdBy?: string): Promise<{ dbRoundId: string | null; wasPromotion: boolean }> => {
+    console.log('startRound called:', { roundId, courseId, gameType, createdBy });
     
     const existingDbRoundId = dbRoundIds[roundId];
     
@@ -605,7 +610,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
           courseId,
           date: new Date().toISOString().split('T')[0],
           gameType,
-          status: 'active'
+          status: 'active',
+          createdBy
         })
       });
       
@@ -613,6 +619,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const dbRound = await response.json();
         console.log('Round created successfully in DB:', dbRound);
         setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
+        if (createdBy) {
+          setRoundCreators(prev => ({ ...prev, [roundId]: createdBy }));
+        }
         activateLocalState();
         return { dbRoundId: dbRound.id, wasPromotion: false };
       } else {
@@ -628,8 +637,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const createPendingRound = async (roundId: string, courseId?: string, gameType?: string): Promise<string | null> => {
-    console.log('createPendingRound called:', { roundId, courseId, gameType });
+  const createPendingRound = async (roundId: string, courseId?: string, gameType?: string, createdBy?: string): Promise<string | null> => {
+    console.log('createPendingRound called:', { roundId, courseId, gameType, createdBy });
     
     if (!courseId || !gameType) {
       console.warn('createPendingRound called without courseId or gameType - round will not be persisted to database');
@@ -646,7 +655,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
           courseId,
           date: new Date().toISOString().split('T')[0],
           gameType,
-          status: 'pending'
+          status: 'pending',
+          createdBy
         })
       });
       
@@ -654,6 +664,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const dbRound = await response.json();
         console.log('Pending round created successfully in DB:', dbRound);
         setDbRoundIds(prev => ({ ...prev, [roundId]: dbRound.id }));
+        if (createdBy) {
+          setRoundCreators(prev => ({ ...prev, [roundId]: createdBy }));
+        }
         return dbRound.id;
       } else {
         const errorText = await response.text();
@@ -679,6 +692,47 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } else {
         // Global completion (legacy support or admin action)
         setRoundStatus(prev => ({ ...prev, [roundId]: 'completed' }));
+    }
+  };
+
+  const leaveRound = async (roundId: string, playerId: string): Promise<void> => {
+    // Get database UUID - roundId might be local (r1, r2) or already a UUID
+    const actualDbRoundId = dbRoundIds[roundId] || roundId;
+    
+    // Optimistic update - mark as withdrawn locally
+    setInvitations(prev => ({
+        ...prev,
+        [actualDbRoundId]: {
+            ...(prev[actualDbRoundId] || {}),
+            [playerId]: 'withdrawn'
+        }
+    }));
+    
+    // Also update local player round status
+    setPlayerRoundStatus(prev => ({
+        ...prev,
+        [roundId]: {
+            ...(prev[roundId] || {}),
+            [playerId]: 'archived'
+        }
+    }));
+    
+    // Call API to update invitation status to 'withdrawn'
+    try {
+      const response = await fetch(`/api/invitations/${actualDbRoundId}/${playerId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ status: 'withdrawn' })
+      });
+      if (response.ok) {
+        console.log('Successfully left round:', actualDbRoundId);
+      } else {
+        const errorText = await response.text();
+        console.error('Failed to leave round - API error:', response.status, errorText);
+      }
+    } catch (error) {
+      console.error('Failed to leave round:', error);
     }
   };
 
@@ -1362,8 +1416,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       updateMiniGameSetting,
       roundStatus,
       dbRoundIds,
+      roundCreators,
       startRound,
       createPendingRound,
+      leaveRound,
       finishRound,
       restartRound,
       bettingState,

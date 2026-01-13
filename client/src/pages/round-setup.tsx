@@ -119,13 +119,15 @@ export default function RoundSetup() {
     restartRound,
     invitePlayer,
     respondToInvitation,
+    leaveRound,
     rounds,
     scores,
     finishRound,
     strokeAllocations,
     resetActiveGame,
     players,
-    dbRoundIds
+    dbRoundIds,
+    roundCreators
   } = useData();
 
   const { data: dbPlayers = [] } = useQuery<Player[]>({
@@ -228,6 +230,7 @@ export default function RoundSetup() {
   const isActive = status === 'active';
   const isCompleted = status === 'completed';
   const isRoundComplete = checkRoundCompletion(activeRoundId);
+  const isRoundCreator = currentUser?.id ? roundCreators[activeRoundId] === currentUser.id : false;
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
@@ -434,7 +437,7 @@ export default function RoundSetup() {
 
         try {
             // Start round - this will either promote existing pending round or create new active round
-            const result = await startRound(activeRoundId, selectedCourseId, selectedGameType || 'Stroke Play');
+            const result = await startRound(activeRoundId, selectedCourseId, selectedGameType || 'Stroke Play', currentUser?.id);
             
             // Only send invitations if this is a NEW round (not promoting an existing pending round)
             // wasPromotion=true means the round already existed and invites were already sent
@@ -939,26 +942,42 @@ export default function RoundSetup() {
         </div>
       </div>
       
-      {/* Cancel Setup Confirmation Dialog */}
+      {/* Cancel Setup / Leave Round Confirmation Dialog */}
       <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Round Setup?</AlertDialogTitle>
+            <AlertDialogTitle>
+              {isActive 
+                ? (isRoundCreator ? 'Cancel Round for Everyone?' : 'Leave Round?') 
+                : 'Cancel Round Setup?'}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              Are you sure you want to cancel round setup? Any unsaved changes will be lost.
+              {isActive 
+                ? (isRoundCreator 
+                    ? 'As the round creator, cancelling will end the round for all players. Are you sure?'
+                    : 'Are you sure you want to leave this round? Other players will continue without you.')
+                : 'Are you sure you want to cancel round setup? Any unsaved changes will be lost.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-no">
+              {isActive ? 'No, Stay in Round' : 'No, Continue Setup'}
+            </AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => {
+              onClick={async () => {
+                if (isActive && currentUser?.id) {
+                  await leaveRound(activeRoundId, currentUser.id);
+                  toast.success(isRoundCreator ? "Round has been cancelled." : "You have left the round.");
+                }
                 resetActiveGame();
                 setLocation('/');
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-cancel-yes"
             >
-              Yes, Cancel Setup
+              {isActive 
+                ? (isRoundCreator ? 'Yes, Cancel Round' : 'Yes, Leave Round') 
+                : 'Yes, Cancel Setup'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

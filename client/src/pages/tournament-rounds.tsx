@@ -808,7 +808,7 @@ export default function TournamentRounds() {
 
                         // Create a pending round in the database to get a dbRoundId for invitations
                         // This keeps the round in 'pending' status until the user explicitly starts it from dashboard
-                        const dbRoundId = await createPendingRound(firstRoundId, firstRoundCourseId, firstRoundGameType);
+                        const dbRoundId = await createPendingRound(firstRoundId, firstRoundCourseId, firstRoundGameType, currentUser?.id);
 
                         // Invite all players in teams (only if round was created successfully)
                         if (dbRoundId) {

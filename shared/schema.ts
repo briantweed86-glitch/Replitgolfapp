@@ -12,7 +12,7 @@ export const gameTypeEnum = pgEnum('game_type', ['Two Ball', '2v2', 'Captains Ch
 export const betStatusEnum = pgEnum('bet_status', ['pending', 'accepted', 'rejected', 'settled']);
 export const depositStatusEnum = pgEnum('deposit_status', ['pending', 'confirmed']);
 export const roundStatusEnum = pgEnum('round_status', ['pending', 'active', 'completed']);
-export const inviteStatusEnum = pgEnum('invite_status', ['pending', 'accepted', 'rejected']);
+export const inviteStatusEnum = pgEnum('invite_status', ['pending', 'accepted', 'rejected', 'withdrawn']);
 
 // Players table - golf player profiles
 export const players = pgTable("players", {
