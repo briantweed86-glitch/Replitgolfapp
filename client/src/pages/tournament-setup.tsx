@@ -592,17 +592,21 @@ export default function TournamentSetup() {
                       />
                   </div>
 
-                  {/* My Squad */}
-                  {mySquadPlayers.length > 0 && !playerSearchQuery && (
-                      <div className="space-y-3">
-                          <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
-                              <Users size={14} /> Friends
-                          </h4>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                              {mySquadPlayers.map(p => {
-                                  const isSelected = selectedIds.includes(p.id);
-                                  if (isSelected) return null; // Don't show if already selected
-                                  return (
+                  {/* Friends Section */}
+                  {(() => {
+                      const availableFriends = mySquadPlayers.filter(p => 
+                          !selectedIds.includes(p.id) &&
+                          (p.name.toLowerCase().includes(playerSearchQuery.toLowerCase()) || 
+                           (p.username || '').toLowerCase().includes(playerSearchQuery.toLowerCase()))
+                      );
+                      if (availableFriends.length === 0) return null;
+                      return (
+                          <div className="space-y-3">
+                              <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
+                                  <Users size={14} /> Friends
+                              </h4>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                  {availableFriends.map(p => (
                                       <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                           <div className="flex items-center gap-3">
                                               <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
@@ -616,39 +620,44 @@ export default function TournamentSetup() {
                                               Add
                                           </Button>
                                       </div>
-                                  );
-                              })}
+                                  ))}
+                              </div>
                           </div>
-                      </div>
-                  )}
+                      );
+                  })()}
 
-                  {/* All / Search Results */}
-                  <div className="space-y-3">
-                      <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
-                          {playerSearchQuery ? 'Search Results' : 'All Players'}
-                      </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-2">
-                          {availablePlayers.length === 0 ? (
-                                <p className="text-muted-foreground text-sm italic py-4">No players found.</p>
-                          ) : (
-                              availablePlayers.map(p => (
-                                  <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
-                                      <div className="flex items-center gap-3">
-                                          <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
-                                              {p.avatar}
+                  {/* Other Players (non-friends) */}
+                  {(() => {
+                      const otherPlayers = availablePlayers.filter(p => !mySquadIds.includes(p.id));
+                      return (
+                          <div className="space-y-3">
+                              <h4 className="text-sm font-bold text-muted-foreground uppercase tracking-wider">
+                                  {playerSearchQuery ? 'Search Results' : 'Other Players'}
+                              </h4>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[300px] overflow-y-auto pr-2">
+                                  {otherPlayers.length === 0 ? (
+                                        <p className="text-muted-foreground text-sm italic py-4">No players found.</p>
+                                  ) : (
+                                      otherPlayers.map(p => (
+                                          <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
+                                              <div className="flex items-center gap-3">
+                                                  <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
+                                                      {p.avatar}
+                                                  </div>
+                                                  <div>
+                                                      <div className="font-bold text-sm">{p.name}</div>
+                                                  </div>
+                                              </div>
+                                              <Button size="sm" variant="secondary" className="h-7 px-2 font-bold text-primary" onClick={() => addToPool(p.id)}>
+                                                  Add
+                                              </Button>
                                           </div>
-                                          <div>
-                                              <div className="font-bold text-sm">{p.name}</div>
-                                          </div>
-                                      </div>
-                                      <Button size="sm" variant="secondary" className="h-7 px-2 font-bold text-primary" onClick={() => addToPool(p.id)}>
-                                          Add
-                                      </Button>
-                                  </div>
-                              ))
-                          )}
-                      </div>
-                  </div>
+                                      ))
+                                  )}
+                              </div>
+                          </div>
+                      );
+                  })()}
               </div>
 
               <div className="pt-4 border-t mt-4 flex justify-end">

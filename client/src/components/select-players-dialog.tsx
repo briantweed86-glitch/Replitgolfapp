@@ -98,8 +98,8 @@ export function SelectPlayersContent({
                     </Card>
                 )}
 
-                {/* Squad Section */}
-                {squadPlayers.length > 0 && !searchQuery && (
+                {/* Friends Section */}
+                {squadPlayers.length > 0 && (
                     <div className="space-y-2">
                         <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-2">
                             <Users size={12} /> Friends
@@ -124,16 +124,16 @@ export function SelectPlayersContent({
                     </div>
                 )}
 
-                {/* All / Search Results */}
+                {/* Other Players (non-friends) */}
                 <div className="space-y-2">
                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                        {searchQuery ? 'Search Results' : 'All Players'}
+                        {searchQuery ? 'Search Results' : 'Other Players'}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[200px] overflow-y-auto pr-1">
-                        {filteredAvailable.length === 0 ? (
+                        {otherPlayers.length === 0 ? (
                             <p className="text-muted-foreground text-xs italic py-2">No players found.</p>
                         ) : (
-                            filteredAvailable.map(p => (
+                            otherPlayers.map(p => (
                                 <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                     <div className="flex items-center gap-2">
                                         <div className="h-6 w-6 rounded-full bg-secondary text-primary flex items-center justify-center text-[10px] font-bold">
