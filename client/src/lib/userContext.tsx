@@ -57,13 +57,17 @@ export function UserProvider({ children }: { children: ReactNode }) {
     };
     
     const fetchPlayer = async () => {
+      console.log('[UserContext] fetchPlayer called, isLoading:', isLoading, 'user:', user?.id, 'user.playerId:', user?.playerId);
+      
       // If auth is still loading, wait for it
       if (isLoading) {
+        console.log('[UserContext] Auth still loading, skipping player fetch');
         return;
       }
       
       // Not authenticated - no need to fetch player
       if (!user) {
+        console.log('[UserContext] No user, setting currentPlayer to null');
         setCurrentPlayer(null);
         completeLoading();
         return;
@@ -71,12 +75,14 @@ export function UserProvider({ children }: { children: ReactNode }) {
       
       // User exists but no playerId - needs profile setup
       if (!user.playerId) {
+        console.log('[UserContext] User has no playerId, needs profile setup');
         setCurrentPlayer(null);
         completeLoading();
         return;
       }
       
       // User has playerId - fetch the player profile
+      console.log('[UserContext] Fetching player profile for playerId:', user.playerId);
       try {
         const response = await fetch(`/api/players/${user.playerId}`, {
           credentials: 'include',
@@ -86,14 +92,15 @@ export function UserProvider({ children }: { children: ReactNode }) {
         
         if (response.ok) {
           const player = await response.json();
+          console.log('[UserContext] Player fetched successfully:', player.id, player.name);
           setCurrentPlayer(player);
         } else {
           // Player not found or error - user needs to set up profile again
-          console.warn('Player not found for playerId:', user.playerId);
+          console.warn('[UserContext] Player not found for playerId:', user.playerId, 'status:', response.status);
           setCurrentPlayer(null);
         }
       } catch (error) {
-        console.error('Failed to fetch player:', error);
+        console.error('[UserContext] Failed to fetch player:', error);
         if (isMounted) {
           setCurrentPlayer(null);
         }

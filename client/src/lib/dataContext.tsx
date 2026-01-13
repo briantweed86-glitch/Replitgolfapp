@@ -330,6 +330,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Fetch invitations for a player from the database (memoized to prevent infinite loops)
   // testPlayerId is passed when in test mode to send the X-Test-Player-Id header
   const fetchPlayerInvitations = useCallback(async (playerId: string, testPlayerId?: string) => {
+    console.log('[DataContext] fetchPlayerInvitations called for player:', playerId);
     try {
       const headers: Record<string, string> = {};
       if (testPlayerId) {
@@ -339,8 +340,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
         credentials: 'include',
         headers
       });
+      console.log('[DataContext] Invitations API response status:', response.status);
       if (response.ok) {
         const data = await response.json();
+        console.log('[DataContext] Invitations API data:', data);
         // Convert array to nested Record format for local state
         const inviteMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>> = {};
         const roundStatusUpdates: Record<string, 'pending' | 'active' | 'completed'> = {};
@@ -352,9 +355,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
           roundStatusUpdates[inv.roundId] = inv.roundStatus;
         });
         
+        console.log('[DataContext] Parsed inviteMap:', inviteMap);
         setInvitations(inviteMap);
         // Update roundStatus with database values for invited rounds
         setRoundStatus(prev => ({ ...prev, ...roundStatusUpdates }));
+      } else {
+        const errorText = await response.text();
+        console.error('[DataContext] Invitations API error:', response.status, errorText);
       }
     } catch (error) {
       console.error('Failed to fetch invitations:', error);

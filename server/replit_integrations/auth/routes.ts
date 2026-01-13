@@ -9,6 +9,7 @@ export function registerAuthRoutes(app: Express): void {
     try {
       const userId = req.user.claims.sub;
       const user = await authStorage.getUser(userId);
+      console.log('[Auth] /api/auth/user returning:', { userId: user?.id, email: user?.email, playerId: user?.playerId });
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
