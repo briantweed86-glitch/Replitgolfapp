@@ -13,12 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   // Fetch invitations and friend requests on mount and poll every 30 seconds
   useEffect(() => {
-    if (!currentUser?.id) {
-      console.log('[Layout] No currentUser.id, skipping invitation fetch');
-      return;
-    }
-    
-    console.log('[Layout] Fetching invitations for player:', currentUser.id, currentUser.name);
+    if (!currentUser?.id) return;
     
     // Pass testModePlayer ID as second param for test mode header
     const testId = testModePlayer?.id;
@@ -47,11 +42,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     
     // Check if user has a pending invite for this round
     const inviteStatus = invitations[roundId]?.[currentUser.id];
-    console.log('[Layout Badge] Round:', roundId, 'Player:', currentUser.id, 'InviteStatus:', inviteStatus, 'RoundPlayers:', Object.keys(invitations[roundId] || {}));
     return inviteStatus === 'pending' ? count + 1 : count;
   }, 0);
-  
-  console.log('[Layout Badge] Total pending invites:', pendingInvitesCount, 'Invitations state:', invitations);
 
   // Calculate pending bets count
   const pendingBetsCount = Object.values(bettingState).reduce((count, roundState) => {
