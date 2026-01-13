@@ -571,21 +571,23 @@ export function ProfileView() {
            <div>
              <h1 className="text-3xl font-serif font-bold text-primary mb-1">My Profile</h1>
              
-             {/* User Switcher for Demo Purposes */}
-             <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                   <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
-                      Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
-                   </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                   {MOCK_PLAYERS.map(p => (
-                      <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
-                         {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
-                      </DropdownMenuItem>
-                   ))}
-                </DropdownMenuContent>
-             </DropdownMenu>
+             {/* User Switcher - Admin Only */}
+             {isAdmin && (
+               <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                     <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
+                        Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
+                     </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start">
+                     {MOCK_PLAYERS.map(p => (
+                        <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
+                           {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
+                        </DropdownMenuItem>
+                     ))}
+                  </DropdownMenuContent>
+               </DropdownMenu>
+             )}
            </div>
 
            <Button variant="outline" onClick={() => setIsEditing(!isEditing)} className="mr-8">
@@ -598,20 +600,20 @@ export function ProfileView() {
           <CardContent className="p-6 flex flex-col items-center text-center pt-10 relative">
             
             {/* Admin Badge & Logout */}
-            {isAdmin && (
-               <div className="absolute top-4 right-4 flex items-center gap-2">
-                 <div className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
-                   <ShieldCheck size={10} /> Admin
-                 </div>
-                 <button
-                   onClick={logout}
-                   data-testid="button-logout"
-                   className="bg-white/20 hover:bg-white/30 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
-                 >
-                   <LogOut size={10} /> Logout
-                 </button>
-               </div>
-            )}
+            <div className="absolute top-4 right-4 flex items-center gap-2">
+              {isAdmin && (
+                <div className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                  <ShieldCheck size={10} /> Admin
+                </div>
+              )}
+              <button
+                onClick={logout}
+                data-testid="button-logout"
+                className="bg-white/20 hover:bg-white/30 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
+              >
+                <LogOut size={10} /> Logout
+              </button>
+            </div>
 
             {/* Avatar Upload */}
             <div className="relative group mb-4">
