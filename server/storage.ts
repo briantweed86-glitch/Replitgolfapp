@@ -24,11 +24,13 @@ export interface IStorage {
   // Users
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByPlayerId(playerId: string): Promise<User | undefined>;
   createUser(user: UpsertUser): Promise<User>;
   updateUserPlayerId(userId: string, playerId: string): Promise<void>;
 
   // Players
   getPlayer(id: string): Promise<Player | undefined>;
+  getPlayerByEmail(email: string): Promise<Player | undefined>;
   getAllPlayers(): Promise<Player[]>;
   createPlayer(player: InsertPlayer): Promise<Player>;
   updatePlayer(id: string, player: Partial<InsertPlayer>): Promise<Player | undefined>;
@@ -115,6 +117,11 @@ export class DatabaseStorage implements IStorage {
     return user || undefined;
   }
 
+  async getUserByPlayerId(playerId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.playerId, playerId));
+    return user || undefined;
+  }
+
   async createUser(insertUser: UpsertUser): Promise<User> {
     const [user] = await db.insert(users).values(insertUser).returning();
     return user;
@@ -127,6 +134,11 @@ export class DatabaseStorage implements IStorage {
   // Players
   async getPlayer(id: string): Promise<Player | undefined> {
     const [player] = await db.select().from(players).where(eq(players.id, id));
+    return player || undefined;
+  }
+
+  async getPlayerByEmail(email: string): Promise<Player | undefined> {
+    const [player] = await db.select().from(players).where(eq(players.email, email));
     return player || undefined;
   }
 

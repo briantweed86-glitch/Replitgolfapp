@@ -58,20 +58,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get players that are not yet linked to any user account (for claiming)
+  app.get("/api/players/available/unclaimed", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const allPlayers = await storage.getAllPlayers();
+      // Filter to only include players that are not linked to any user
+      const unclaimedPlayers = [];
+      for (const player of allPlayers) {
+        const owner = await storage.getUserByPlayerId(player.id);
+        if (!owner) {
+          unclaimedPlayers.push(player);
+        }
+      }
+      res.json(unclaimedPlayers);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   app.post("/api/players", isAuthenticated, async (req: Request, res: Response) => {
     try {
       const playerData = validateBody(insertPlayerSchema, req.body);
-      const player = await storage.createPlayer(playerData);
-      await storage.createPlayerFunds(player.id);
+      const user = req.user as User;
+      
+      // Check if a player with this email already exists
+      const emailToCheck = playerData.email || user?.email;
+      let player;
+      
+      if (emailToCheck) {
+        const existingPlayer = await storage.getPlayerByEmail(emailToCheck);
+        if (existingPlayer) {
+          console.log('[Player] Found existing player by email:', emailToCheck, '-> linking to user');
+          player = existingPlayer;
+        }
+      }
+      
+      // Only create new player if no existing one found
+      if (!player) {
+        player = await storage.createPlayer(playerData);
+        await storage.createPlayerFunds(player.id);
+        console.log('[Player] Created new player:', player.id, player.name);
+      }
       
       // Link the player to the authenticated user
-      const user = req.user as User;
       if (user?.id) {
         await storage.updateUserPlayerId(user.id, player.id);
+        console.log('[Player] Linked user', user.id, 'to player', player.id);
       }
       
       res.json(player);
     } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  });
+
+  // Link user to existing player (for account claiming)
+  app.post("/api/players/:id/link", isAuthenticated, async (req: Request, res: Response) => {
+    try {
+      const user = req.user as User;
+      const playerId = req.params.id;
+      
+      // Check if player exists
+      const player = await storage.getPlayer(playerId);
+      if (!player) {
+        return res.status(404).json({ error: "Player not found" });
+      }
+      
+      // Security: Check if this player is already linked to another user
+      const existingOwner = await storage.getUserByPlayerId(playerId);
+      if (existingOwner && existingOwner.id !== user.id) {
+        console.log('[Player Link] BLOCKED - Player', playerId, 'already owned by user', existingOwner.id);
+        return res.status(403).json({ error: "This player profile is already claimed by another user" });
+      }
+      
+      // Link the user to this player
+      await storage.updateUserPlayerId(user.id, playerId);
+      console.log('[Player Link] User', user.id, 'linked to player', playerId, player.name);
+      
+      // Ensure player has funds record
+      const existingFunds = await storage.getPlayerFunds(playerId);
+      if (!existingFunds) {
+        await storage.createPlayerFunds(playerId);
+        console.log('[Player Link] Created funds for player', playerId);
+      }
+      
+      res.json(player);
+    } catch (error: any) {
+      console.error('[Player Link] Error:', error.message);
       res.status(400).json({ error: error.message });
     }
   });
