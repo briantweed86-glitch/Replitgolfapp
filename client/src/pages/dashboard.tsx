@@ -936,12 +936,17 @@ export default function Dashboard() {
         } else {
              // Stroke play (Captains Choice)
              // T1 Score
-             const t1Team = teams.find(t => t.id === 't1')!;
+             const t1Team = teams.find(t => t.id === 't1');
+             const t2Team = teams.find(t => t.id === 't2');
+             
+             // Skip if teams are not properly set up
+             if (!t1Team || !t2Team || !t1Team.playerIds?.length || !t2Team.playerIds?.length) {
+                 break;
+             }
+             
              const t1Scores = t1Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
              const t1HoleScore = Math.min(...t1Scores); // Scramble best score
              
-             // T2 Score
-             const t2Team = teams.find(t => t.id === 't2')!;
              const t2Scores = t2Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
              const t2HoleScore = Math.min(...t2Scores);
              
