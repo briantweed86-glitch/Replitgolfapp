@@ -141,9 +141,20 @@ export default function Scorecard() {
     return playerHoles[currentUser.id] || 0;
   });
   
-  const [currentTee, setCurrentTee] = useState<TeeColor>('Black');
+  const [currentTee, setCurrentTee] = useState<TeeColor>(() => 
+    currentCourse.id === 'bryce' ? 'Blue' : 'Black'
+  );
   // Track expanded player for scorecard details
   const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
+  
+  // Update default tee when course changes
+  useEffect(() => {
+    if (currentCourse.id === 'bryce') {
+      setCurrentTee('Blue');
+    } else {
+      setCurrentTee('Black');
+    }
+  }, [currentCourse.id]);
   const scrollRef = useRef<HTMLDivElement>(null);
   
   // Get holes for the selected tee
