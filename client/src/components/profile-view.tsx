@@ -523,6 +523,38 @@ export function ProfileView() {
   // --- Squad Logic ---
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [viewingFriend, setViewingFriend] = useState<Player | null>(null);
+
+  // Helper function to calculate stats for any player
+  const getPlayerStats = (playerId: string) => {
+    const playerHistory = roundHistory[playerId] || [];
+    
+    const strokePlayHistoryForPlayer = playerHistory.filter(h => {
+      const details = getRoundDetails(h.roundId);
+      return details?.round.gameType === 'Stroke Play';
+    });
+
+    const avgScore = strokePlayHistoryForPlayer.length > 0
+      ? Math.round(strokePlayHistoryForPlayer.reduce((acc, curr) => acc + curr.totalScore, 0) / strokePlayHistoryForPlayer.length)
+      : '-';
+
+    const avgScoreToPar = strokePlayHistoryForPlayer.length > 0
+      ? (() => {
+          const totalDiff = strokePlayHistoryForPlayer.reduce((acc, h) => {
+               const details = getRoundDetails(h.roundId);
+               if (!details || !details.course) return acc;
+               const coursePar = details.course.holes.reduce((sum, hole) => sum + hole.par, 0);
+               return acc + (h.totalScore - coursePar);
+          }, 0);
+          const avg = Math.round(totalDiff / strokePlayHistoryForPlayer.length);
+          return avg > 0 ? `+${avg}` : avg === 0 ? 'E' : `${avg}`;
+      })()
+      : '-';
+
+    const numRoundsPlayed = playerHistory.length;
+
+    return { avgScore, avgScoreToPar, numRoundsPlayed };
+  };
   
   const squadMembers = (currentUser.squad || []).map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
   
@@ -796,7 +828,11 @@ export function ProfileView() {
                     </div>
                 ) : (
                     squadMembers.map(member => (
-                        <div key={member.id} className="bg-card p-3 rounded-xl border border-border shadow-sm flex items-center justify-between group">
+                        <div 
+                            key={member.id} 
+                            className="bg-card p-3 rounded-xl border border-border shadow-sm flex items-center justify-between group cursor-pointer hover:border-primary/50 transition-colors"
+                            onClick={() => setViewingFriend(member)}
+                        >
                             <div className="flex items-center gap-3">
                                 <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
                                     <AvatarImage src={member.image} />
@@ -806,14 +842,19 @@ export function ProfileView() {
                                     <p className="font-bold text-foreground leading-tight">{member.name}</p>
                                     <div className="flex items-center gap-2 mt-1">
                                          <Badge variant="outline" className="text-[10px] h-4 px-1 py-0 border-primary/20 text-primary bg-primary/5">
-                                            HCP {member.handicap}
+                                            HCP {member.handicap ?? 'N/A'}
                                          </Badge>
                                     </div>
                                 </div>
                             </div>
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                                    <Button 
+                                        variant="ghost" 
+                                        size="icon" 
+                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
                                         <ChevronDown size={16} />
                                     </Button>
                                 </DropdownMenuTrigger>
@@ -828,6 +869,66 @@ export function ProfileView() {
                 )}
             </div>
         </div>
+
+        {/* Friend Profile Dialog */}
+        <Dialog open={viewingFriend !== null} onOpenChange={(open) => !open && setViewingFriend(null)}>
+          <DialogContent className="sm:max-w-md bg-card border-border">
+            <DialogHeader>
+              <DialogTitle className="sr-only">Player Profile</DialogTitle>
+            </DialogHeader>
+            {viewingFriend && (() => {
+              const friendStats = getPlayerStats(viewingFriend.id);
+              return (
+                <div className="space-y-4">
+                  <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
+                    <CardContent className="p-6 flex flex-col items-center text-center">
+                      <Avatar className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4">
+                        <AvatarImage src={viewingFriend.image} className="object-cover" />
+                        <AvatarFallback className="bg-secondary text-primary text-2xl font-bold">
+                          {viewingFriend.avatar}
+                        </AvatarFallback>
+                      </Avatar>
+                      <h2 className="text-2xl font-bold mb-1">{viewingFriend.name}</h2>
+                      <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
+                        <p className="text-sm font-bold text-white tracking-wide">HCP {viewingFriend.handicap ?? 'N/A'}</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <div className="grid grid-cols-2 gap-3">
+                    <Card className="bg-card border-border shadow-sm">
+                      <CardContent className="p-3 flex flex-col items-center text-center">
+                        <div className="h-8 w-8 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
+                          <Award size={16} />
+                        </div>
+                        <p className="text-xl font-bold text-foreground">{friendStats.avgScore}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Avg Score</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="bg-card border-border shadow-sm">
+                      <CardContent className="p-3 flex flex-col items-center text-center">
+                        <div className="h-8 w-8 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
+                          <TrendingDown size={16} />
+                        </div>
+                        <p className="text-xl font-bold text-foreground">{friendStats.avgScoreToPar}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Avg to Par</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="col-span-2 bg-card border-border shadow-sm">
+                      <CardContent className="p-3 flex flex-col items-center text-center">
+                        <div className="h-8 w-8 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
+                          <Calendar size={16} />
+                        </div>
+                        <p className="text-xl font-bold text-foreground">{friendStats.numRoundsPlayed}</p>
+                        <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Rounds Played</p>
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
 
       </div>
     // </Layout>
