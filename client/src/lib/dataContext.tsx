@@ -125,6 +125,7 @@ interface DataContextType {
   
   // Invitations
   invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>>;
+  invitationsList: Array<{ id: string; roundId: string; playerId: string; status: string; roundName: string; roundStatus: string }>;
   fetchPlayerInvitations: (playerId: string, testPlayerId?: string) => Promise<void>;
   invitePlayer: (roundId: string, playerId: string, dbRoundId?: string) => Promise<void>;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => Promise<void>;
@@ -319,6 +320,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>>>({});
+  const [invitationsList, setInvitationsList] = useState<Array<{ id: string; roundId: string; playerId: string; status: string; roundName: string; roundStatus: string }>>([]);
   const [friendRequests, setFriendRequests] = useState<Array<{ id: string; requesterId: string; recipientId: string; status: string; createdAt: Date }>>([]);
   
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
@@ -345,14 +347,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const inviteMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined' | 'withdrawn'>> = {};
         const roundStatusUpdates: Record<string, 'pending' | 'active' | 'completed'> = {};
         
-        data.forEach((inv: { roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn'; roundStatus: 'pending' | 'active' | 'completed' }) => {
+        // Also store as flat array for simpler badge calculation
+        const flatList: Array<{ id: string; roundId: string; playerId: string; status: string; roundName: string; roundStatus: string }> = [];
+        
+        data.forEach((inv: { id: string; roundId: string; playerId: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn'; roundStatus: 'pending' | 'active' | 'completed'; roundName: string }) => {
           if (!inviteMap[inv.roundId]) inviteMap[inv.roundId] = {};
           inviteMap[inv.roundId][inv.playerId] = inv.status;
           // Also track the round status from database
           roundStatusUpdates[inv.roundId] = inv.roundStatus;
+          // Add to flat list
+          flatList.push({
+            id: inv.id,
+            roundId: inv.roundId,
+            playerId: inv.playerId,
+            status: inv.status,
+            roundName: inv.roundName,
+            roundStatus: inv.roundStatus
+          });
         });
         
         setInvitations(inviteMap);
+        setInvitationsList(flatList);
         // Update roundStatus with database values for invited rounds
         setRoundStatus(prev => ({ ...prev, ...roundStatusUpdates }));
       }
@@ -969,6 +984,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     // Clear invitations
     setInvitations({});
+    setInvitationsList([]);
     
     // Reset player round statuses
     setPlayerRoundStatus({});
@@ -1440,6 +1456,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       confirmBetPayment,
       // Invitations
       invitations,
+      invitationsList,
       fetchPlayerInvitations,
       invitePlayer,
       respondToInvitation,

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { invitations, roundStatus, bettingState, fetchPlayerInvitations, friendRequests, fetchFriendRequests, players } = useData();
+  const { invitations, invitationsList, roundStatus, bettingState, fetchPlayerInvitations, friendRequests, fetchFriendRequests, players } = useData();
   const { currentUser, testModePlayer, setTestModePlayer, realPlayer, isAdmin } = useUser();
   const [showTestPanel, setShowTestPanel] = useState(false);
 
@@ -33,17 +33,10 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
   if (!currentUser) return null;
 
-  // Calculate pending invitations count
-  const pendingInvitesCount = Object.keys(invitations).reduce((count, roundId) => {
-    // Check if the round is completed (skip if so)
-    // roundStatus may be keyed by database UUID or local ID depending on source
-    const status = roundStatus[roundId];
-    if (status === 'completed') return count;
-    
-    // Check if user has a pending invite for this round
-    const inviteStatus = invitations[roundId]?.[currentUser.id];
-    return inviteStatus === 'pending' ? count + 1 : count;
-  }, 0);
+  // Calculate pending invitations count - use flat list like friend requests for reliability
+  const pendingInvitesCount = invitationsList.filter(inv => 
+    inv.status === 'pending' && inv.roundStatus !== 'completed'
+  ).length;
 
   // Calculate pending bets count
   const pendingBetsCount = Object.values(bettingState).reduce((count, roundState) => {
