@@ -413,10 +413,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Users can only fetch their own invitations (or use test mode)
       const user = req.user as User;
       const effectivePlayerId = getEffectivePlayerId(req, user);
+      console.log('[Fetch Invitations] playerId:', req.params.playerId, 'effectivePlayerId:', effectivePlayerId);
       if (!effectivePlayerId || effectivePlayerId !== req.params.playerId) {
         return res.status(403).json({ error: "Not authorized to view these invitations" });
       }
       const invitations = await storage.getPlayerInvitations(req.params.playerId);
+      console.log('[Fetch Invitations] Found:', invitations.length, 'invitations for player', req.params.playerId);
       res.json(invitations);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -425,10 +427,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/invitations", isAuthenticated, async (req: Request, res: Response) => {
     try {
+      console.log('[Invitation] Creating invitation:', req.body);
       const invitationData = validateBody(insertRoundInvitationSchema, req.body);
       const invitation = await storage.createRoundInvitation(invitationData);
+      console.log('[Invitation] Created successfully:', invitation);
       res.json(invitation);
     } catch (error: any) {
+      console.error('[Invitation] Failed to create:', error.message);
       res.status(400).json({ error: error.message });
     }
   });
