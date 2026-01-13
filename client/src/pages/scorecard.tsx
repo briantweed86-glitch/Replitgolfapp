@@ -351,14 +351,21 @@ export default function Scorecard() {
     }
   };
 
-  const tees: TeeColor[] = ['Platinum', 'Black', 'White', 'Green', 'Gold'];
-  const teeColors = {
+  const allTees: TeeColor[] = ['Platinum', 'Black', 'Blue', 'White', 'Red', 'Green', 'Gold'];
+  const teeColors: Record<TeeColor, string> = {
     'Platinum': 'bg-slate-400',
     'Black': 'bg-black',
+    'Blue': 'bg-blue-600',
     'White': 'bg-white border border-gray-300',
+    'Red': 'bg-red-600',
     'Green': 'bg-green-600',
     'Gold': 'bg-yellow-500'
   };
+  
+  // Filter tees based on course - Bryce shows Blue, White, Red, Green, Gold only
+  const tees: TeeColor[] = currentCourse.id === 'bryce' 
+    ? ['Blue', 'White', 'Red', 'Green', 'Gold']
+    : allTees.filter(t => t !== 'Blue' && t !== 'Red');
 
   // Check previous round status (Tournament Mode)
   let previousRoundInProgressName = null;

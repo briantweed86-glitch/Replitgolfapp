@@ -26,7 +26,7 @@ export interface Hole {
   handicap: number;
 }
 
-export type TeeColor = 'Platinum' | 'Black' | 'White' | 'Green' | 'Gold';
+export type TeeColor = 'Platinum' | 'Black' | 'Blue' | 'White' | 'Red' | 'Green' | 'Gold';
 
 export interface Course {
   id: string;
@@ -74,7 +74,9 @@ const generateTees = (baseHoles: Hole[]): Record<TeeColor, Hole[]> => {
   return {
     'Platinum': modify(baseHoles, 30, 0),
     'Black': baseHoles, // Using the provided data as Black
+    'Blue': modify(baseHoles, 15, 0),
     'White': modify(baseHoles, -25, 2),
+    'Red': modify(baseHoles, -60, 3),
     'Green': modify(baseHoles, -50, 4),
     'Gold': modify(baseHoles, -80, 6)
   };
@@ -237,6 +239,29 @@ const BRYCE_GOLD: Hole[] = [
   { number: 18, par: 3, yardage: 133, handicap: 16 }
 ];
 
+// BRYCE GOLF COURSE - Red Tees - Par 71 - 5175 yards
+// Yardages: Front 2630, Back 2545
+const BRYCE_RED: Hole[] = [
+  { number: 1, par: 5, yardage: 458, handicap: 1 },
+  { number: 2, par: 4, yardage: 302, handicap: 5 },
+  { number: 3, par: 3, yardage: 143, handicap: 15 },
+  { number: 4, par: 4, yardage: 286, handicap: 13 },
+  { number: 5, par: 5, yardage: 291, handicap: 7 },
+  { number: 6, par: 4, yardage: 372, handicap: 3 },
+  { number: 7, par: 3, yardage: 313, handicap: 9 },
+  { number: 8, par: 4, yardage: 149, handicap: 17 },
+  { number: 9, par: 4, yardage: 316, handicap: 11 },
+  { number: 10, par: 4, yardage: 321, handicap: 6 },
+  { number: 11, par: 3, yardage: 156, handicap: 14 },
+  { number: 12, par: 4, yardage: 291, handicap: 12 },
+  { number: 13, par: 5, yardage: 427, handicap: 2 },
+  { number: 14, par: 4, yardage: 346, handicap: 10 },
+  { number: 15, par: 3, yardage: 131, handicap: 18 },
+  { number: 16, par: 5, yardage: 421, handicap: 4 },
+  { number: 17, par: 4, yardage: 119, handicap: 8 },
+  { number: 18, par: 3, yardage: 333, handicap: 16 }
+];
+
 // BRYCE GOLF COURSE - Green Tees (Forward) - Par 70 - 3993 yards
 // Yardages: Front 2094, Back 1899
 const BRYCE_GREEN: Hole[] = [
@@ -264,7 +289,9 @@ const BRYCE_GREEN: Hole[] = [
 const BRYCE_TEES: Record<TeeColor, Hole[]> = {
   'Platinum': BRYCE_BLUE,
   'Black': BRYCE_BLUE,
+  'Blue': BRYCE_BLUE,
   'White': BRYCE_WHITE,
+  'Red': BRYCE_RED,
   'Green': BRYCE_GREEN,
   'Gold': BRYCE_GOLD
 };
