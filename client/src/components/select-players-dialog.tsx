@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Player } from '@/lib/mockData';
+import { MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
-import { useData } from '@/lib/dataContext';
 import { Users, Check, Search, X } from 'lucide-react';
 import { useUser } from '@/lib/userContext';
 import { Input } from '@/components/ui/input';
@@ -20,7 +19,6 @@ export function SelectPlayersContent({
     alreadyAssignedIds?: string[]
 }) {
     const { currentUser } = useUser();
-    const { players } = useData();
     const [searchQuery, setSearchQuery] = useState('');
     
     // Squad Logic
@@ -38,10 +36,10 @@ export function SelectPlayersContent({
     // In Tournament Setup Step 2, available players are ALL players minus selectedIds.
     // Here, we want to show players that can be toggled.
     
-    const allCandidates = players.filter(p => !alreadyAssignedIds.includes(p.id));
+    const allCandidates = MOCK_PLAYERS.filter(p => !alreadyAssignedIds.includes(p.id));
 
     // Players currently selected (for the top list)
-    const currentSelectedPlayers = players.filter(p => selectedIds.includes(p.id));
+    const currentSelectedPlayers = MOCK_PLAYERS.filter(p => selectedIds.includes(p.id));
 
     // Available to add (not selected yet)
     const availableToAdd = allCandidates.filter(p => !selectedIds.includes(p.id));
@@ -126,16 +124,16 @@ export function SelectPlayersContent({
                     </div>
                 )}
 
-                {/* Other Players / Search Results - when searching, show all matches; otherwise exclude friends */}
+                {/* All / Search Results */}
                 <div className="space-y-2">
                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                        {searchQuery ? 'Search Results' : 'Other Players'}
+                        {searchQuery ? 'Search Results' : 'All Players'}
                     </h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[200px] overflow-y-auto pr-1">
-                        {(searchQuery ? filteredAvailable : otherPlayers).length === 0 ? (
+                        {filteredAvailable.length === 0 ? (
                             <p className="text-muted-foreground text-xs italic py-2">No players found.</p>
                         ) : (
-                            (searchQuery ? filteredAvailable : otherPlayers).map(p => (
+                            filteredAvailable.map(p => (
                                 <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                     <div className="flex items-center gap-2">
                                         <div className="h-6 w-6 rounded-full bg-secondary text-primary flex items-center justify-center text-[10px] font-bold">

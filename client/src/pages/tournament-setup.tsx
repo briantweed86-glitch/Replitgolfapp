@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
-import { Player } from '@/lib/mockData';
+import { MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -177,8 +177,7 @@ export default function TournamentSetup() {
     restartRound,
     tournamentSetup,
     setTournamentSetup,
-    resetActiveGame,
-    players
+    resetActiveGame
   } = useData();
   
   // Wizard Step State
@@ -408,7 +407,7 @@ export default function TournamentSetup() {
     setTeams(updatedTeams);
   };
   
-  const getPlayer = (id: string) => players.find(p => p.id === id);
+  const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
   // --- Render Steps ---
 
@@ -515,9 +514,9 @@ export default function TournamentSetup() {
 
   const renderStep2 = () => {
       const mySquadIds = currentUser.squad || [];
-      const mySquadPlayers = mySquadIds.map(id => players.find(p => p.id === id)).filter(Boolean) as Player[];
+      const mySquadPlayers = mySquadIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
       
-      const availablePlayers = players.filter(p => 
+      const availablePlayers = MOCK_PLAYERS.filter(p => 
           !selectedIds.includes(p.id) && 
           (p.name.toLowerCase().includes(playerSearchQuery.toLowerCase()) || 
            (p.username || '').toLowerCase().includes(playerSearchQuery.toLowerCase()))

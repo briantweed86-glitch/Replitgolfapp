@@ -4,17 +4,17 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Button } from '@/components/ui/button';
 import { Target, MoveRight, CircleDashed, Trophy, Ruler, ArrowRight, ChevronDown, ChevronUp } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MOCK_COURSES, MOCK_ROUNDS } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_COURSES, MOCK_ROUNDS } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 
 export default function MiniGames() {
-  const { driveDistances, closestPinDistances, players } = useData();
+  const { driveDistances, closestPinDistances } = useData();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
 
   // Calculate Leaderboards
   const calculateLeaderboard = (gameId: string) => {
     const points: Record<string, number> = {};
-    players.forEach(p => points[p.id] = 0);
+    MOCK_PLAYERS.forEach(p => points[p.id] = 0);
 
     if (gameId === 'longest-drive') {
         // Iterate through all rounds and holes
@@ -28,7 +28,7 @@ export default function MiniGames() {
                     let maxDist = 0;
                     let winnerId = null;
                     
-                    players.forEach(p => {
+                    MOCK_PLAYERS.forEach(p => {
                         const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                         if (dist > maxDist) {
                             maxDist = dist;
@@ -53,7 +53,7 @@ export default function MiniGames() {
                     let minDist = Infinity;
                     let winnerId = null;
                     
-                    players.forEach(p => {
+                    MOCK_PLAYERS.forEach(p => {
                         const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                         // Assuming dist is in feet/inches, lower is better. Must be defined.
                         if (dist !== undefined && dist !== null && dist < minDist) {
@@ -72,7 +72,7 @@ export default function MiniGames() {
 
     return Object.entries(points)
         .map(([playerId, score]) => ({
-            player: players.find(p => p.id === playerId)!,
+            player: MOCK_PLAYERS.find(p => p.id === playerId)!,
             score
         }))
         .sort((a, b) => b.score - a.score);

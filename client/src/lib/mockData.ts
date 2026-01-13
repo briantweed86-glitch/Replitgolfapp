@@ -42,11 +42,22 @@ export interface Score {
   courseId?: string;
 }
 
-// Empty array - only real database users will appear in the app
-export const MOCK_PLAYERS: Player[] = [];
+export const MOCK_PLAYERS: Player[] = [
+  { id: '1', name: 'Brian Tweed', handicap: undefined, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['3', '5'] },
+  { id: '2', name: 'Tyler Guenther', handicap: undefined, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['4', '6'] },
+  { id: '3', name: 'Matt Weissenborn', handicap: undefined, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1'] },
+  { id: '4', name: 'Hunter Tweed', handicap: undefined, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['2'] },
+  { id: '5', name: 'Chris Belson', handicap: undefined, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1'] },
+  { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['2'] },
+  { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: [] },
+  { id: '8', name: 'Kenny Millard', handicap: undefined, team: 'europe', avatar: 'KM', username: '@kenny', email: 'kenny@example.com', squad: [] },
+];
 
-// Empty array - teams will be created by real users
-export const MOCK_TEAMS: Team[] = [];
+// Global Teams (2 teams of 4)
+export const MOCK_TEAMS: Team[] = [
+  { id: 't1', name: 'Team Alpha', playerIds: ['1', '3', '5', '7'] },
+  { id: 't2', name: 'Team Bravo', playerIds: ['2', '4', '6', '8'] },
+];
 
 // Helper to generate tee variations for the prototype
 // In a real app, these would be hardcoded from the scorecard data
@@ -196,7 +207,6 @@ export interface Round {
   courseId: string;
   date: string;
   gameType: string;
-  createdBy?: string;
 }
 
 export interface Match {

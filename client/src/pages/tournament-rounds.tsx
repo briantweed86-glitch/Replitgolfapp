@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
@@ -14,14 +14,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
-import { MOCK_COURSES } from '@/lib/mockData';
-import { useQuery } from '@tanstack/react-query';
-
-type Course = {
-  id: string;
-  name: string;
-  holes: Array<{ number: number; par: number; yardage: number }>;
-};
+import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
@@ -35,11 +28,70 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
-import { MiniGameParticipantsSelector } from '@/components/mini-game-participants-selector';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { GiveStrokesModal } from '@/components/give-strokes-modal';
 
 const GAME_TYPES = ['Stroke Play', 'Singles', 'Two Ball', '2v2', 'Captains Choice'];
+
+import { SelectPlayersContent } from '@/components/select-players-dialog';
+
+const MiniGameParticipantsSelector = ({ 
+    roundIdx, 
+    gameId, 
+    selectedIds, 
+    onToggle,
+    disabled
+}: { 
+    roundIdx: number, 
+    gameId: string, 
+    selectedIds: string[], 
+    onToggle: (id: string) => void,
+    disabled?: boolean
+}) => {
+    const [open, setOpen] = useState(false);
+    
+    // Get player objects for display
+    const selectedPlayers = MOCK_PLAYERS.filter(p => selectedIds.includes(p.id));
+
+    return (
+        <div className="space-y-3">
+             <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Participants</h4>
+                <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogTrigger asChild>
+                        <Button variant="outline" size="sm" className="h-7 text-xs gap-1" disabled={disabled}>
+                            <Users size={12} />
+                            Manage
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+                        <SelectPlayersContent 
+                            selectedIds={selectedIds}
+                            onToggle={(id) => onToggle(id)}
+                            onSave={() => setOpen(false)}
+                        />
+                    </DialogContent>
+                </Dialog>
+            </div>
+            
+            {/* Summary of selected players */}
+            {selectedPlayers.length > 0 ? (
+                <div className="flex flex-wrap gap-2">
+                    {selectedPlayers.map(p => (
+                        <div key={p.id} className="flex items-center gap-1.5 bg-background border border-border rounded-full pl-1 pr-2 py-1 shadow-sm">
+                             <div className="h-5 w-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
+                                {p.avatar}
+                            </div>
+                            <span className="text-xs font-medium">{p.name}</span>
+                        </div>
+                    ))}
+                </div>
+            ) : (
+                <p className="text-xs text-muted-foreground italic">No participants selected.</p>
+            )}
+        </div>
+    );
+};
 
 export default function TournamentRounds() {
   const [, setLocation] = useLocation();
@@ -52,30 +104,14 @@ export default function TournamentRounds() {
     setActiveCourseId,
     updateRoundGameType,
     startRound,
-    createPendingRound,
     restartRound,
     activeRoundId,
     invitePlayer,
     respondToInvitation,
     roundStatus,
-    strokeAllocations,
-    players
+    strokeAllocations
   } = useData();
   const { currentUser } = useUser();
-
-  const { data: dbCourses = [] } = useQuery<Course[]>({
-    queryKey: ['/api/courses'],
-    queryFn: async () => {
-      const res = await fetch('/api/courses');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
-  const allCourses = useMemo(() => {
-    if (dbCourses.length > 0) return dbCourses;
-    return MOCK_COURSES;
-  }, [dbCourses]);
   
   // Give Strokes state for tournament rounds
   const [giveStrokesRoundIdx, setGiveStrokesRoundIdx] = useState<number | null>(null);
@@ -260,7 +296,7 @@ export default function TournamentRounds() {
       
       if (!selectedParticipants[key]) {
           const allAssignedPlayers = teams.flatMap(t => t.playerIds);
-          newSelectedParticipants[key] = allAssignedPlayers.length > 0 ? allAssignedPlayers : players.map(p => p.id);
+          newSelectedParticipants[key] = allAssignedPlayers.length > 0 ? allAssignedPlayers : MOCK_PLAYERS.map(p => p.id);
       }
       
       updateSetup({
@@ -299,7 +335,7 @@ export default function TournamentRounds() {
   };
 
   const totalPlayers = teams.reduce((acc, t) => acc + t.playerIds.length, 0);
-  const playerCount = totalPlayers > 0 ? totalPlayers : players.length;
+  const playerCount = totalPlayers > 0 ? totalPlayers : MOCK_PLAYERS.length;
   const requiredMatches = Math.max(1, Math.ceil(playerCount / 4));
 
   const isComplete = rounds && Object.keys(roundConfigs).length === parseInt(rounds);
@@ -566,7 +602,7 @@ export default function TournamentRounds() {
                                                     <SelectValue placeholder="Select Course" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {allCourses.map(course => (
+                                                    {MOCK_COURSES.map(course => (
                                                         <SelectItem key={course.id} value={course.id}>
                                                             {course.name}
                                                         </SelectItem>
@@ -758,6 +794,7 @@ export default function TournamentRounds() {
 
                                                                 {/* Participants Section */}
                                                                 <MiniGameParticipantsSelector 
+                                                                    roundIdx={idx}
                                                                     gameId={game.id}
                                                                     selectedIds={selectedParticipants[`${idx}-${game.id}`] || []}
                                                                     onToggle={(id) => toggleParticipant(idx, game.id, id)}
@@ -786,7 +823,7 @@ export default function TournamentRounds() {
                     className="w-full h-12 text-lg font-bold gap-2" 
                     size="lg"
                     disabled={!isComplete || !areMatchupsSet()}
-                    onClick={async () => {
+                    onClick={() => {
                         // Start tournament
                         updateSetup({ status: 'active' });
 
@@ -801,29 +838,27 @@ export default function TournamentRounds() {
                         }
 
                         // Set game type for first round
-                        const firstRoundGameType = roundConfigs[0] || 'Stroke Play';
+                        const firstRoundGameType = roundConfigs[0];
                         if (firstRoundGameType) {
                             updateRoundGameType(firstRoundId, firstRoundGameType);
                         }
 
-                        // Create a pending round in the database to get a dbRoundId for invitations
-                        // This keeps the round in 'pending' status until the user explicitly starts it from dashboard
-                        const dbRoundId = await createPendingRound(firstRoundId, firstRoundCourseId, firstRoundGameType, currentUser?.id);
+                        // DO NOT start the round yet. The user must explicitly start it from dashboard.
+                        // startRound(firstRoundId);
 
-                        // Invite all players in teams (only if round was created successfully)
-                        if (dbRoundId) {
-                            const allPlayers = teams.flatMap(t => t.playerIds);
-                            const uniquePlayers = Array.from(new Set(allPlayers));
-                            
-                            uniquePlayers.forEach(pid => {
-                                 if (pid !== currentUser?.id) {
-                                      invitePlayer(firstRoundId, pid, dbRoundId);
-                                 } else {
-                                      // Auto accept for creator
-                                      respondToInvitation(firstRoundId, pid, 'accepted');
-                                 }
-                            });
-                        }
+                        // Invite all players in teams (can invite, but they won't see active scoring yet)
+                        const allPlayers = teams.flatMap(t => t.playerIds);
+                        // Filter out duplicates
+                        const uniquePlayers = Array.from(new Set(allPlayers));
+                        
+                        uniquePlayers.forEach(pid => {
+                             if (pid !== currentUser.id) {
+                                  invitePlayer(firstRoundId, pid);
+                             } else {
+                                  // Auto accept for creator
+                                  respondToInvitation(firstRoundId, pid, 'accepted');
+                             }
+                        });
 
                         // Redirect to Home
                         setLocation('/');

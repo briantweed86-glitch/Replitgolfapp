@@ -10,17 +10,17 @@ import {
 } from "@/components/ui/select";
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
-import { Match } from '@/lib/mockData';
+import { MOCK_PLAYERS, Match } from '@/lib/mockData';
 
 import { DialogClose } from '@/components/ui/dialog';
 
+// Helper to get player object
+const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
+
 export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = false, gameType = '2v2' }: { roundId: string, onSave?: () => void, useDialogClose?: boolean, gameType?: string }) {
-  const { teams, pairings, setPairings, players } = useData();
+  const { teams, pairings, setPairings } = useData();
   // We don't check isAdmin here for the tournament setup context, assume user can edit
-  const isAdmin = true;
-  
-  // Helper function to find player by ID
-  const getPlayer = (id: string) => players.find(p => p.id === id); 
+  const isAdmin = true; 
   
   // Determine if this is Singles (1v1) or team-based (2v2, Two Ball)
   const isSingles = gameType === 'Singles';
@@ -31,7 +31,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
   
   // Calculate needed matches based on players count
   // Singles: 2 players per match, 2v2/Two Ball: 4 players per match
-  const playerCount = totalPlayers > 0 ? totalPlayers : players.length;
+  const playerCount = totalPlayers > 0 ? totalPlayers : MOCK_PLAYERS.length;
   const numMatches = Math.max(1, Math.ceil(playerCount / (playersPerSide * 2)));
 
   // Local state for pairings
@@ -42,19 +42,17 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
     t1: [string | undefined, string | undefined], 
     t2: [string | undefined, string | undefined]
   }>>(() => {
-    // Default initialization - only use real teams
-    // Require at least 2 teams to create matches
-    if (teams.length < 2) {
-      return [];
-    }
-    
+    // Default initialization
+    // Try to pair teams sequentially if possible (t1 vs t2, t3 vs t4)
     return Array.from({ length: numMatches }).map((_, i) => {
-        const t1Index = (i * 2) % teams.length;
-        const t2Index = (i * 2 + 1) % teams.length;
+        // Simple logic: Match 1 = Team 1 vs Team 2, Match 2 = Team 3 vs Team 4, etc.
+        // Fallback to t1 vs t2 if not enough teams
+        const t1Index = (i * 2) % Math.max(1, teams.length);
+        const t2Index = (i * 2 + 1) % Math.max(1, teams.length);
         
         return {
-            team1Id: teams[t1Index].id,
-            team2Id: teams[t2Index].id,
+            team1Id: teams[t1Index]?.id || 't1',
+            team2Id: teams[t2Index]?.id || 't2',
             t1: [undefined, undefined], 
             t2: [undefined, undefined]
         };
@@ -63,19 +61,16 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
 
   // Load existing pairings
   useEffect(() => {
-    // Require at least 2 teams
-    if (teams.length < 2) return;
-    
     const roundPairings = pairings[roundId];
     if (roundPairings && roundPairings.length > 0) {
       const newMatches = Array.from({ length: Math.max(numMatches, roundPairings.length) }).map((_, idx) => {
-          // Default teams - use real teams only
-          const t1Index = (idx * 2) % teams.length;
-          const t2Index = (idx * 2 + 1) % teams.length;
+          // Default teams
+          const t1Index = (idx * 2) % Math.max(1, teams.length);
+          const t2Index = (idx * 2 + 1) % Math.max(1, teams.length);
           
           return {
-            team1Id: teams[t1Index].id,
-            team2Id: teams[t2Index].id,
+            team1Id: teams[t1Index]?.id || 't1',
+            team2Id: teams[t2Index]?.id || 't2',
             t1: [undefined, undefined] as [string | undefined, string | undefined],
             t2: [undefined, undefined] as [string | undefined, string | undefined]
           };
@@ -283,15 +278,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
     );
   };
 
-  // Require at least 2 teams for pairings
-  if (teams.length < 2) {
-    return (
-      <div className="p-6 text-center text-muted-foreground border border-dashed rounded-lg">
-        <p className="mb-2 font-medium">Not enough teams</p>
-        <p className="text-sm">Please set up at least 2 teams before creating pairings.</p>
-      </div>
-    );
-  }
+  if (teams.length === 0) return <div>No teams defined</div>;
 
   return (
     <div className="space-y-6">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_TEAMS, Player, Team } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_TEAMS, Player, Team } from '@/lib/mockData';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -107,7 +107,7 @@ function DroppableContainer({ id, items, title, children, className, disabled }:
 
 export default function Teams() {
   const { isAdmin } = useUser();
-  const { teams, setTeams, updateTeamName, isTeamsLocked, setTeamsLocked, players } = useData();
+  const { teams, setTeams, updateTeamName, isTeamsLocked, setTeamsLocked } = useData();
   
   // Initial State Setup
   // We need to track which container each player is in.
@@ -131,7 +131,7 @@ export default function Teams() {
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
     // Calculate unassigned players
     const assignedIds = teams.flatMap(t => t.playerIds);
-    const poolIds = players
+    const poolIds = MOCK_PLAYERS
       .filter(p => !assignedIds.includes(p.id))
       .map(p => p.id);
 
@@ -252,7 +252,7 @@ export default function Teams() {
   };
   
   // Helper to get player object
-  const getPlayer = (id: string) => players.find(p => p.id === id);
+  const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
   return (
     <Layout>

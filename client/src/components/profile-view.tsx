@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 // import Layout from '@/components/layout'; // Removed Layout
-import { MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -39,13 +39,23 @@ import { useData } from '@/lib/dataContext';
 
 export function ProfileView() {
   const { currentUser, setCurrentUser, isAdmin, logout } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, deposits, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players, friendRequests, sendFriendRequest, respondToFriendRequest } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
   
-  // Fund Adding State (simplified - no banker confirmation needed)
+  // Fund Adding State
   const [addFundsOpen, setAddFundsOpen] = useState(false);
   const [amountToAdd, setAmountToAdd] = useState('10');
+  
+  // Get pending deposits for current user
+  const myPendingDeposits = deposits
+    .filter(d => d.playerId === currentUser?.id && d.status === 'pending')
+    .reduce((sum, d) => sum + d.amount, 0);
+
+  // Get all pending deposits for Admin
+  const allPendingDeposits = deposits
+    .filter(d => d.status === 'pending')
+    .sort((a, b) => b.timestamp - a.timestamp);
 
   // Tab State
   const [selectedTabPlayers, setSelectedTabPlayers] = useState<string[]>([]);
@@ -55,6 +65,9 @@ export function ProfileView() {
   const [tabHistoryView, setTabHistoryView] = useState<'all' | 'mine'>('all');
 
   const CATEGORIES = ["Drinks", "Food", "Cigars", "Greens Fee", "Pro Shop"];
+
+  const [bankerView, setBankerView] = useState<'all' | 'mine'>('all');
+  const [isBankerExpanded, setIsBankerExpanded] = useState(false);
 
   // Local state for form editing
   const [formData, setFormData] = useState({
@@ -80,11 +93,20 @@ export function ProfileView() {
           return;
       }
       
+      requestDeposit(currentUser.id, amount);
       setAddFundsOpen(false);
       setAmountToAdd('10');
       toast({
-          title: "Funds Added",
-          description: `$${amount} has been added to your wallet.`,
+          title: "Deposit Requested",
+          description: `$${amount} sent to Banker for confirmation.`,
+      });
+  };
+
+  const handleConfirmDeposit = (depositId: string, playerName: string, amount: number) => {
+      confirmDeposit(depositId);
+      toast({
+          title: "Deposit Confirmed",
+          description: `Confirmed $${amount} for ${playerName}.`,
       });
   };
 
@@ -94,7 +116,7 @@ export function ProfileView() {
           timestamp: d.timestamp,
           type: 'deposit' as const,
           amount: d.amount,
-          player: players.find(p => p.id === d.playerId),
+          player: MOCK_PLAYERS.find(p => p.id === d.playerId),
           status: d.status,
           raw: d
       })),
@@ -103,7 +125,7 @@ export function ProfileView() {
           timestamp: t.timestamp,
           type: 'tab' as const,
           amount: t.totalAmount,
-          player: players.find(p => p.id === t.initiatorId),
+          player: MOCK_PLAYERS.find(p => p.id === t.initiatorId),
           description: `Tab (${t.categories.join(', ')})`,
           raw: t
       })),
@@ -112,20 +134,21 @@ export function ProfileView() {
           timestamp: p.timestamp,
           type: 'payment' as const,
           amount: p.amount,
-          player: players.find(pl => pl.id === p.fromId),
-          target: players.find(pl => pl.id === p.toId),
+          player: MOCK_PLAYERS.find(pl => pl.id === p.fromId),
+          target: MOCK_PLAYERS.find(pl => pl.id === p.toId),
           raw: p
       }))
   ].sort((a, b) => b.timestamp - a.timestamp);
 
   const filteredTransactions = allTransactions.filter(t => {
+      if (bankerView === 'all') return true;
       if (t.type === 'deposit') return (t.raw as any).playerId === currentUser.id;
       if (t.type === 'tab') return (t.raw as any).initiatorId === currentUser.id || (t.raw as any).involvedPlayerIds.includes(currentUser.id);
       if (t.type === 'payment') return (t.raw as any).fromId === currentUser.id || (t.raw as any).toId === currentUser.id;
       return false;
   });
 
-  const displayedTransactions = filteredTransactions.slice(0, 10);
+  const displayedTransactions = isBankerExpanded ? filteredTransactions : filteredTransactions.slice(0, 5);
 
   const handleInitiateTab = () => {
       const amount = parseFloat(tabAmount);
@@ -152,7 +175,7 @@ export function ProfileView() {
       const amount = parseFloat(tabAmount);
       addTabTransaction(currentUser.id, selectedTabPlayers, amount, selectedCategories);
       
-      const names = selectedTabPlayers.map(id => players.find(p => p.id === id)?.name).join(', ');
+      const names = selectedTabPlayers.map(id => MOCK_PLAYERS.find(p => p.id === id)?.name).join(', ');
       
       toast({
           title: "Tab Added",
@@ -202,7 +225,7 @@ export function ProfileView() {
   const calculateBank = () => {
     // 1. Calculate TOTAL net winnings/losses vs every other player
     const bettingPoints: Record<string, number> = {};
-    players.forEach(p => bettingPoints[p.id] = 0);
+    MOCK_PLAYERS.forEach(p => bettingPoints[p.id] = 0);
 
     // Iterate through all rounds and bets
     Object.keys(bettingState).forEach(roundId => {
@@ -252,7 +275,7 @@ export function ProfileView() {
   const activeBankPlayers = Object.entries(netWinnings)
     .filter(([pid, amount]) => amount !== 0 && pid !== currentUser.id)
     .map(([pid, amount]) => {
-        const player = players.find(p => p.id === pid);
+        const player = MOCK_PLAYERS.find(p => p.id === pid);
         
         // Settlements where THEY paid ME (reduces positive balance)
         const paidToMe = settlements[`${pid}-${currentUser.id}`] || 0;
@@ -308,7 +331,7 @@ export function ProfileView() {
       payDebt(payerId, currentUser.id, amount);
       toast({
           title: "Debt Settled",
-          description: `Marked ${amount} as paid from ${players.find(p => p.id === payerId)?.name}.`,
+          description: `Marked ${amount} as paid from ${MOCK_PLAYERS.find(p => p.id === payerId)?.name}.`,
       });
   };
 
@@ -353,14 +376,14 @@ export function ProfileView() {
     const requestedUsername = formData.username.startsWith('@') ? formData.username : `@${formData.username}`;
     
     // Check if any OTHER player has this username
-    // Note: Since players is static, we check against it.
+    // Note: Since MOCK_PLAYERS is static, we check against it.
     // In a real app we'd check against DB.
     // Also we need to make sure we aren't flagging ourselves if we didn't change it.
     
-    // We need to check against players but assume the 'currentUser' in that array might be outdated if we haven't synced it back yet,
-    // but actually for this prototype checking players is the best approximation.
+    // We need to check against MOCK_PLAYERS but assume the 'currentUser' in that array might be outdated if we haven't synced it back yet,
+    // but actually for this prototype checking MOCK_PLAYERS is the best approximation.
     
-    const isDuplicate = players.some(p => 
+    const isDuplicate = MOCK_PLAYERS.some(p => 
         p.id !== currentUser.id && 
         (p.username?.toLowerCase() === requestedUsername.toLowerCase())
     );
@@ -376,7 +399,7 @@ export function ProfileView() {
 
     // In a real app, we'd call an API update here.
     // For now, we just update the local context state.
-    // Note: This won't persist across refreshes since players is static,
+    // Note: This won't persist across refreshes since MOCK_PLAYERS is static,
     // but it works for the session.
     setCurrentUser({
       ...currentUser,
@@ -501,51 +524,29 @@ export function ProfileView() {
   const [inviteDialogOpen, setInviteDialogOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   
-  const squadMembers = (currentUser.squad || []).map(id => players.find(p => p.id === id)).filter(Boolean) as Player[];
+  const squadMembers = (currentUser.squad || []).map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
   
-  const availablePlayers = players.filter(p => 
+  const availablePlayers = MOCK_PLAYERS.filter(p => 
       p.id !== currentUser.id && 
       !(currentUser.squad || []).includes(p.id) &&
-      (p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-       (p.email && p.email.toLowerCase().includes(searchQuery.toLowerCase())))
+      p.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const handleAddToSquad = async (playerId: string) => {
-      try {
-          await sendFriendRequest(playerId);
-          toast({
-              title: "Friend Request Sent",
-              description: `Friend request sent to ${players.find(p => p.id === playerId)?.name}.`,
-          });
-          setInviteDialogOpen(false);
-          setSearchQuery('');
-      } catch (error: any) {
-          toast({
-              title: "Error",
-              description: error.message || "Failed to send friend request",
-              variant: "destructive"
-          });
-      }
-  };
-
-  const handleAcceptFriendRequest = async (requestId: string, requesterId: string) => {
-      await respondToFriendRequest(requestId, 'accepted');
+  const handleAddToSquad = (playerId: string) => {
+      const currentSquad = currentUser.squad || [];
+      const newSquad = [...currentSquad, playerId];
       
-      // Server handles updating squad arrays for both users
-      // Refresh player data to get updated squad
-      const requesterName = players.find(p => p.id === requesterId)?.name;
+      setCurrentUser({
+          ...currentUser,
+          squad: newSquad
+      });
       
       toast({
-          title: "Friend Request Accepted",
-          description: `${requesterName} added to your friends.`,
+          title: "Friends Updated",
+          description: `${MOCK_PLAYERS.find(p => p.id === playerId)?.name} added to your friends.`,
       });
-  };
-
-  const handleDeclineFriendRequest = async (requestId: string) => {
-      await respondToFriendRequest(requestId, 'declined');
-      toast({
-          title: "Friend Request Declined",
-      });
+      setInviteDialogOpen(false);
+      setSearchQuery('');
   };
 
   const handleRemoveFromSquad = (playerId: string) => {
@@ -570,25 +571,21 @@ export function ProfileView() {
            <div>
              <h1 className="text-3xl font-serif font-bold text-primary mb-1">My Profile</h1>
              
-             {/* User Switcher - Admin Only */}
-             {isAdmin ? (
-               <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                     <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
-                        Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
-                     </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="start">
-                     {players.map(p => (
-                        <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
-                           {p.name}
-                        </DropdownMenuItem>
-                     ))}
-                  </DropdownMenuContent>
-               </DropdownMenu>
-             ) : (
-               <p className="text-xs text-muted-foreground">{currentUser.name}</p>
-             )}
+             {/* User Switcher for Demo Purposes */}
+             <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                   <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
+                      Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
+                   </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                   {MOCK_PLAYERS.map(p => (
+                      <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
+                         {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
+                      </DropdownMenuItem>
+                   ))}
+                </DropdownMenuContent>
+             </DropdownMenu>
            </div>
 
            <Button variant="outline" onClick={() => setIsEditing(!isEditing)} className="mr-8">
@@ -601,20 +598,20 @@ export function ProfileView() {
           <CardContent className="p-6 flex flex-col items-center text-center pt-10 relative">
             
             {/* Admin Badge & Logout */}
-            <div className="absolute top-4 right-4 flex items-center gap-2">
-              {isAdmin && (
-                <div className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
-                  <ShieldCheck size={10} /> Admin
-                </div>
-              )}
-              <button
-                onClick={() => window.location.href = '/api/logout'}
-                data-testid="button-logout"
-                className="bg-white/20 hover:bg-white/30 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
-              >
-                <LogOut size={10} /> Logout
-              </button>
-            </div>
+            {isAdmin && (
+               <div className="absolute top-4 right-4 flex items-center gap-2">
+                 <div className="bg-white/20 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1">
+                   <ShieldCheck size={10} /> Admin
+                 </div>
+                 <button
+                   onClick={logout}
+                   data-testid="button-logout"
+                   className="bg-white/20 hover:bg-white/30 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest flex items-center gap-1 transition-colors"
+                 >
+                   <LogOut size={10} /> Logout
+                 </button>
+               </div>
+            )}
 
             {/* Avatar Upload */}
             <div className="relative group mb-4">
@@ -682,9 +679,6 @@ export function ProfileView() {
             ) : (
               <>
                 <h2 className="text-2xl font-bold mb-1">{currentUser.name}</h2>
-                {currentUser.email && (
-                  <p className="text-sm text-white/70 mb-2">{currentUser.email}</p>
-                )}
                 <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
                   <p className="text-sm font-bold text-white tracking-wide">HCP {currentUser.handicap !== undefined ? currentUser.handicap : 'N/A'}</p>
                 </div>
@@ -732,47 +726,6 @@ export function ProfileView() {
              </CardContent>
            </Card>
         </div>
-
-        {/* Pending Friend Requests Section */}
-        {friendRequests.length > 0 && (
-            <div className="mb-8">
-                <h2 className="text-xl font-bold text-foreground flex items-center gap-2 mb-4">
-                    <UserPlus className="text-primary" size={24} />
-                    Friend Requests
-                    <span className="ml-2 bg-primary text-primary-foreground text-xs font-bold px-2 py-0.5 rounded-full">
-                        {friendRequests.length}
-                    </span>
-                </h2>
-                <div className="space-y-3">
-                    {friendRequests.map(request => {
-                        const requester = players.find(p => p.id === request.requesterId);
-                        if (!requester) return null;
-                        return (
-                            <div key={request.id} className="bg-card p-4 rounded-xl border border-border shadow-sm flex items-center justify-between animate-in slide-in-from-top-2">
-                                <div className="flex items-center gap-3">
-                                    <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
-                                        <AvatarImage src={requester.image} className="object-cover" />
-                                        <AvatarFallback className="bg-secondary text-primary font-bold text-sm">{requester.avatar}</AvatarFallback>
-                                    </Avatar>
-                                    <div>
-                                        <p className="font-bold text-foreground">{requester.name}</p>
-                                        <p className="text-xs text-muted-foreground">wants to be your friend</p>
-                                    </div>
-                                </div>
-                                <div className="flex gap-2">
-                                    <Button size="sm" onClick={() => handleAcceptFriendRequest(request.id, request.requesterId)} className="h-8 text-xs font-bold bg-green-600 hover:bg-green-700">
-                                        Accept
-                                    </Button>
-                                    <Button size="sm" variant="outline" onClick={() => handleDeclineFriendRequest(request.id)} className="h-8 text-xs font-bold">
-                                        Decline
-                                    </Button>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            </div>
-        )}
 
         {/* Squad Section */}
         <div className="mb-24">

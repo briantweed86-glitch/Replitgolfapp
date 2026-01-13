@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle, Settings } from 'lucide-react';
-import { MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
+import { MOCK_PLAYERS, MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
 import { Link, useLocation } from 'wouter';
@@ -12,6 +12,11 @@ import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
+import media1 from '@assets/stock_images/golf_course_scenic_v_c3500d5d.jpg';
+import media2 from '@assets/stock_images/golf_swing_action_sh_774061f9.jpg';
+import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
+import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
+import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 import { ProfileView } from '@/components/profile-view';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
@@ -53,13 +58,13 @@ const calculateMatchStatus = (
         let t2Score: number | null = null;
         
         if (activeRound.gameType === '2v2') {
-             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
              if (t1Vals.length === 2) t1Score = t1Vals.reduce((a: number, b: number) => a + b, 0);
              if (t2Vals.length === 2) t2Score = t2Vals.reduce((a: number, b: number) => a + b, 0);
         } else {
-             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
              if (t1Vals.length > 0) t1Score = Math.min(...t1Vals);
              if (t2Vals.length > 0) t2Score = Math.min(...t2Vals);
         }
@@ -88,7 +93,7 @@ const calculateMatchStatus = (
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players, invitePlayer, respondToInvitation, dbRoundIds, friendRequests, fetchFriendRequests } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup } = useData();
   const bettingSettings = bettingState;
   
   const profileImageInputRef = useRef<HTMLInputElement>(null);
@@ -98,7 +103,7 @@ export default function Dashboard() {
     if (file) {
       const reader = new FileReader();
       reader.onload = (event) => {
-        if (event.target?.result && currentUser) {
+        if (event.target?.result) {
           setCurrentUser({
             ...currentUser,
             image: event.target.result as string
@@ -125,7 +130,13 @@ export default function Dashboard() {
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
 
   // Media State
-  const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
+  const [mediaItems, setMediaItems] = useState<MediaItem[]>([
+    { id: 'm1', type: 'image', url: media1, caption: 'Morning view on hole 4', uploaderId: '1', timestamp: '8:15 AM' },
+    { id: 'm2', type: 'image', url: media2, caption: 'Hunter driving on the 7th', uploaderId: '2', timestamp: '9:30 AM' },
+    { id: 'm3', type: 'video', url: media3, caption: 'Team 2 celebration (Mock Video)', uploaderId: '3', timestamp: '12:45 PM' },
+    { id: 'm4', type: 'image', url: media4, caption: 'Sand trap recovery', uploaderId: '4', timestamp: '1:20 PM' },
+    { id: 'm5', type: 'image', url: media5, caption: 'Sunset at the clubhouse', uploaderId: '1', timestamp: '6:00 PM' },
+  ]);
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -143,8 +154,8 @@ export default function Dashboard() {
                  id: `m${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
                  type: isVideo ? 'video' : 'image',
                  url: event.target.result as string,
-                 caption: `Uploaded by ${currentUser?.name || 'Unknown'}`,
-                 uploaderId: currentUser?.id || '',
+                 caption: `Uploaded by ${currentUser.name}`,
+                 uploaderId: currentUser.id,
                  timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
              };
              setMediaItems(prev => [newItem, ...prev]);
@@ -175,33 +186,18 @@ export default function Dashboard() {
       }
   }
 
-  const handleStartNextRound = async (currentRoundNum: number) => {
-      // 1. Finish current round (currentRoundNum is 1-based)
-      const currentRoundId = `r${currentRoundNum}`;
+  const handleStartNextRound = (nextRoundIdx: number) => {
+      // 1. Finish current round
+      // Assuming previous round is nextRoundIdx - 1 (0-based) -> so roundId r{nextRoundIdx}
+      const currentRoundId = `r${nextRoundIdx}`;
       finishRound(currentRoundId);
       
       // 2. Start next round
-      const nextRoundNum = currentRoundNum + 1;
-      const nextRoundId = `r${nextRoundNum}`;
-      const nextRoundIdx = nextRoundNum - 1; // Convert to 0-based index for tournamentSetup
-      const courseId = tournamentSetup.roundCourses[nextRoundIdx];
-      const gameType = tournamentSetup.roundConfigs[nextRoundIdx] || 'Stroke Play';
-      
-      const dbRoundId = await startRound(nextRoundId, courseId, gameType);
+      const nextRoundId = `r${nextRoundIdx + 1}`;
+      startRound(nextRoundId);
       setActiveRoundId(nextRoundId);
       
-      // Send invitations if round was created in DB
-      if (dbRoundId) {
-          const allPlayers = teams.flatMap(t => t.playerIds);
-          const uniquePlayers = Array.from(new Set(allPlayers));
-          uniquePlayers.forEach(pid => {
-              if (pid !== currentUser?.id) {
-                  invitePlayer(nextRoundId, pid, dbRoundId);
-              } else {
-                  respondToInvitation(nextRoundId, pid, 'accepted');
-              }
-          });
-      }
+      // Force refresh/update if needed
   };
   
   // Calculate active game scores
@@ -314,14 +310,10 @@ export default function Dashboard() {
             }
 
             // Award points (Projected)
-            // Determine if this team matches team1 or team2 in the match
-            const isTeam1 = match.team1PlayerIds.some((pid: string) => team.playerIds.includes(pid));
-            const isTeam2 = match.team2PlayerIds.some((pid: string) => team.playerIds.includes(pid));
-            
-            if (isTeam1) {
+            if (team.id === 't1') {
                 if (t1Score < t2Score) points += 1;
                 else if (t1Score === t2Score) points += 0.5;
-            } else if (isTeam2) {
+            } else if (team.id === 't2') {
                 if (t2Score < t1Score) points += 1;
                 else if (t2Score === t1Score) points += 0.5;
             }
@@ -406,18 +398,6 @@ export default function Dashboard() {
     const interval = setInterval(fetchWeather, 15 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
-
-  // Fetch friend requests when user is logged in
-  useEffect(() => {
-    if (currentUser?.id) {
-      fetchFriendRequests(currentUser.id);
-    }
-  }, [currentUser?.id, fetchFriendRequests]);
-
-  // Filter for pending friend requests where current user is the recipient
-  const pendingFriendRequests = friendRequests.filter(
-    fr => fr.recipientId === currentUser?.id && fr.status === 'pending'
-  );
 
   const getWeatherIcon = (code: number) => {
     if (code === 0 || code === 1) return <Sun size={20} />;
@@ -533,7 +513,7 @@ export default function Dashboard() {
       
       setMessages([...messages, { 
         id: Date.now(), 
-        senderId: currentUser?.id || '', 
+        senderId: currentUser.id, 
         text: newMessage, 
         timestamp: timeString 
       }]);
@@ -542,7 +522,7 @@ export default function Dashboard() {
   };
 
   const handleStartLongPress = (msg: typeof messages[0]) => {
-    if (msg.senderId !== currentUser?.id) return;
+    if (msg.senderId !== currentUser.id) return;
     
     longPressTimer.current = setTimeout(() => {
       setEditingMessageId(msg.id);
@@ -570,7 +550,7 @@ export default function Dashboard() {
     .filter(r => r.gameType === 'Captains Choice')
     .map(r => r.courseId);
 
-  const playerStats = players.map(player => {
+  const playerStats = MOCK_PLAYERS.map(player => {
     let totalStrokes = 0;
     rounds.forEach(r => {
         if (r.gameType === 'Captains Choice') return;
@@ -649,27 +629,19 @@ export default function Dashboard() {
             if (hasScores) break;
         }
         
-        if (hasScores && teams.length >= 2) {
-            // Use first two teams dynamically instead of hardcoded 't1'/'t2'
-            const t1Team = teams[0];
-            const t2Team = teams[1];
-            
-            const t1Score = getTeamRoundScore(t1Team, round);
-            const t2Score = getTeamRoundScore(t2Team, round);
+        if (hasScores) {
+            const t1Score = getTeamRoundScore(teams.find(t => t.id === 't1')!, round);
+            const t2Score = getTeamRoundScore(teams.find(t => t.id === 't2')!, round);
             
             // Lower score wins 1 point
             if (t1Score < t2Score && t1Score > 0) {
-                const tp = teamPoints.find(t => t.id === t1Team.id);
-                if (tp) tp.points += 1;
+                teamPoints.find(t => t.id === 't1')!.points += 1;
             } else if (t2Score < t1Score && t2Score > 0) {
-                const tp = teamPoints.find(t => t.id === t2Team.id);
-                if (tp) tp.points += 1;
+                teamPoints.find(t => t.id === 't2')!.points += 1;
             } else if (t1Score === t2Score && t1Score > 0) {
                 // Tie
-                const tp1 = teamPoints.find(t => t.id === t1Team.id);
-                const tp2 = teamPoints.find(t => t.id === t2Team.id);
-                if (tp1) tp1.points += 0.5;
-                if (tp2) tp2.points += 0.5;
+                teamPoints.find(t => t.id === 't1')!.points += 0.5;
+                teamPoints.find(t => t.id === 't2')!.points += 0.5;
             }
         }
       }
@@ -681,7 +653,7 @@ export default function Dashboard() {
 
   // 3. Mini Games Leaderboard
   const miniGamePoints: Record<string, number> = {};
-  players.forEach(p => miniGamePoints[p.id] = 0);
+  MOCK_PLAYERS.forEach(p => miniGamePoints[p.id] = 0);
 
   // Longest Drive (1pt)
   MOCK_ROUNDS.forEach(round => {
@@ -698,7 +670,7 @@ export default function Dashboard() {
           if (hole.par === 5) {
               let maxDist = 0;
               // 1. Find the max distance among PARTICIPATING players
-              players.forEach(p => {
+              MOCK_PLAYERS.forEach(p => {
                   // Filter by participation if defined
                   if (participants && !participants.includes(p.id)) return;
 
@@ -710,7 +682,7 @@ export default function Dashboard() {
 
               // 2. Award points to ALL players who tied for max distance (and are participants)
               if (maxDist > 0) {
-                  players.forEach(p => {
+                  MOCK_PLAYERS.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
 
                       const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
@@ -737,7 +709,7 @@ export default function Dashboard() {
               let hasValidEntry = false;
 
               // 1. Find the min distance
-              players.forEach(p => {
+              MOCK_PLAYERS.forEach(p => {
                   if (participants && !participants.includes(p.id)) return;
 
                   const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
@@ -751,7 +723,7 @@ export default function Dashboard() {
 
               // 2. Award points to ALL players who tied for min distance
               if (hasValidEntry) {
-                  players.forEach(p => {
+                  MOCK_PLAYERS.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
 
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
@@ -765,7 +737,7 @@ export default function Dashboard() {
   });
 
   // Lost Balls (-0.25pts)
-  players.forEach(p => {
+  MOCK_PLAYERS.forEach(p => {
       MOCK_ROUNDS.forEach(round => {
           const gameSettings = miniGameSettings[round.id]?.games['lost-balls'];
           const participants = gameSettings?.participants;
@@ -788,7 +760,7 @@ export default function Dashboard() {
 
   const sortedMiniGameLeaders = Object.entries(miniGamePoints)
       .map(([playerId, score]) => ({
-          player: players.find(p => p.id === playerId)!,
+          player: MOCK_PLAYERS.find(p => p.id === playerId)!,
           score
       }))
       .sort((a, b) => b.score - a.score);
@@ -855,7 +827,7 @@ export default function Dashboard() {
   
   // --- Betting Stats Calculation ---
   const playerBetStats: Record<string, { totalBets: number, rejectedBets: number }> = {};
-  players.forEach(p => playerBetStats[p.id] = { totalBets: 0, rejectedBets: 0 });
+  MOCK_PLAYERS.forEach(p => playerBetStats[p.id] = { totalBets: 0, rejectedBets: 0 });
 
   Object.values(bettingState).forEach(roundState => {
       roundState.bets.forEach(bet => {
@@ -890,7 +862,7 @@ export default function Dashboard() {
 
   const sortedBettingLeaders = Object.entries(bettingPoints)
     .map(([playerId, score]) => ({
-        player: players.find(p => p.id === playerId)!,
+        player: MOCK_PLAYERS.find(p => p.id === playerId)!,
         score,
         isAddict: maxBets > 0 && playerBetStats[playerId]?.totalBets === maxBets,
         isScared: maxRejected > 0 && playerBetStats[playerId]?.rejectedBets === maxRejected
@@ -963,24 +935,20 @@ export default function Dashboard() {
              
         } else {
              // Stroke play (Captains Choice)
-             // Use first two teams dynamically
-             if (teams.length >= 2) {
-               const t1Team = teams[0];
-               const t2Team = teams[1];
-               
-               // T1 Score
-               const t1Scores = t1Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
-               const t1HoleScore = Math.min(...t1Scores); // Scramble best score
-               
-               // T2 Score
-               const t2Scores = t2Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
-               const t2HoleScore = Math.min(...t2Scores);
-               
-               // For stroke play, lower is better. 
-               // If T1 < T2, T1 gains. 
-               const diff = t2HoleScore - t1HoleScore; // Positive if T1 is lower (better)
-               cumulativeScoreDiff += diff;
-             }
+             // T1 Score
+             const t1Team = teams.find(t => t.id === 't1')!;
+             const t1Scores = t1Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
+             const t1HoleScore = Math.min(...t1Scores); // Scramble best score
+             
+             // T2 Score
+             const t2Team = teams.find(t => t.id === 't2')!;
+             const t2Scores = t2Team.playerIds.map(pid => scores[`${displayedRound.id}-${pid}-${i}`] || 99);
+             const t2HoleScore = Math.min(...t2Scores);
+             
+             // For stroke play, lower is better. 
+             // If T1 < T2, T1 gains. 
+             const diff = t2HoleScore - t1HoleScore; // Positive if T1 is lower (better)
+             cumulativeScoreDiff += diff;
         }
 
         // Convert cumulative diff to probability
@@ -1026,9 +994,9 @@ export default function Dashboard() {
                 <div className="flex items-center gap-3">
                     <div className="relative cursor-pointer group" onClick={() => profileImageInputRef.current?.click()}>
                         <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
-                            <AvatarImage src={currentUser?.image || undefined} alt={currentUser?.name || ''} className="object-cover" />
+                            <AvatarImage src={currentUser.image} alt={currentUser.name} className="object-cover" />
                             <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
-                                {(currentUser?.name || '?').split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2)}
+                                {currentUser.name.substring(0, 2).toUpperCase()}
                             </AvatarFallback>
                         </Avatar>
                         <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
@@ -1044,7 +1012,7 @@ export default function Dashboard() {
                     </div>
 
                     <div className="text-left">
-                        <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser?.name || 'Guest'}</div>
+                        <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser.name}</div>
                         
                         <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
                             <DialogTrigger asChild>
@@ -1061,31 +1029,6 @@ export default function Dashboard() {
 
                 <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
             </div>
-
-            {/* Friend Request Notification Banner */}
-            {pendingFriendRequests.length > 0 && (
-              <div 
-                onClick={() => setProfileOpen(true)}
-                className="bg-amber-500 text-white px-4 py-3 flex items-center justify-between cursor-pointer hover:bg-amber-600 transition-colors"
-                data-testid="banner-friend-request"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="bg-white/20 rounded-full p-2">
-                    <Users size={18} />
-                  </div>
-                  <div>
-                    <span className="font-bold">New Friend Request</span>
-                    <span className="text-white/80 text-sm ml-2">
-                      {pendingFriendRequests.length === 1 
-                        ? `${players.find(p => p.id === pendingFriendRequests[0].requesterId)?.name || 'Someone'} wants to be your friend`
-                        : `${pendingFriendRequests.length} pending requests`
-                      }
-                    </span>
-                  </div>
-                </div>
-                <ChevronRight size={20} className="text-white/70" />
-              </div>
-            )}
 
             <div className="p-4 space-y-6">
             
@@ -1179,7 +1122,7 @@ export default function Dashboard() {
                                
                                // Check scores for hole 18
                                const participatingPlayerIds = teams.flatMap(t => t.playerIds);
-                               const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : players.map(p => p.id);
+                               const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : MOCK_PLAYERS.map(p => p.id);
                                return playersToCheck.every(pid => scores[`${rId}-${pid}-18`] !== undefined);
                            });
 
@@ -1215,10 +1158,10 @@ export default function Dashboard() {
                                    const participatingPlayerIds = teams.flatMap(t => t.playerIds);
                                    
                                    // If no teams set up yet, maybe check all players? Or return false?
-                                   // For safety, if no teams, we assume not complete or just use players (legacy)
+                                   // For safety, if no teams, we assume not complete or just use MOCK_PLAYERS (legacy)
                                    const playersToCheck = participatingPlayerIds.length > 0 
                                        ? participatingPlayerIds 
-                                       : players.map(p => p.id);
+                                       : MOCK_PLAYERS.map(p => p.id);
                                        
                                    // If no players at all, it's not complete
                                    if (playersToCheck.length === 0) return false;
@@ -1285,26 +1228,18 @@ export default function Dashboard() {
                                                                     <Button 
                                                                         size="sm" 
                                                                         className="h-7 text-xs gap-1 font-bold animate-pulse"
-                                                                        onClick={async () => {
-                                                                            // Get course and game type for this round (idx is 0-based)
-                                                                            const courseId = tournamentSetup.roundCourses[idx];
-                                                                            const gameType = tournamentSetup.roundConfigs[idx] || 'Stroke Play';
-                                                                            
-                                                                            // Start round and create in database
-                                                                            const dbRoundId = await startRound(rId, courseId, gameType);
-                                                                            
-                                                                            // Invitations logic - only if round was created in DB
-                                                                            if (dbRoundId) {
-                                                                                const allPlayers = teams.flatMap(t => t.playerIds);
-                                                                                const uniquePlayers = Array.from(new Set(allPlayers));
-                                                                                uniquePlayers.forEach(pid => {
-                                                                                     if (pid !== currentUser?.id) {
-                                                                                          invitePlayer(rId, pid, dbRoundId); 
-                                                                                     } else {
-                                                                                          respondToInvitation(rId, pid, 'accepted');
-                                                                                     }
-                                                                                });
-                                                                            }
+                                                                        onClick={() => {
+                                                                            startRound(rId);
+                                                                            // Invitations logic
+                                                                            const allPlayers = teams.flatMap(t => t.playerIds);
+                                                                            const uniquePlayers = Array.from(new Set(allPlayers));
+                                                                            uniquePlayers.forEach(pid => {
+                                                                                 if (pid !== currentUser.id) {
+                                                                                      // invitePlayer(rId, pid); 
+                                                                                 } else {
+                                                                                      // respondToInvitation(rId, pid, 'accepted');
+                                                                                 }
+                                                                            });
                                                                             
                                                                             // Redirect to scorecard
                                                                             setLocation('/scorecard');
@@ -1389,11 +1324,11 @@ export default function Dashboard() {
                           <div className="p-4 bg-card">
                               <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-2">Active Players</p>
                               <div className="space-y-2">
-                                 {players.map(player => {
-                                    // Filter by invitation if needed, but for now show all players or just a subset
+                                 {MOCK_PLAYERS.map(player => {
+                                    // Filter by invitation if needed, but for now show all MOCK_PLAYERS or just a subset
                                     // Check if invited/accepted
                                     const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
-                                    if (inviteStatus !== 'accepted' && player.id !== currentUser?.id) return null;
+                                    if (inviteStatus !== 'accepted' && player.id !== currentUser.id) return null;
 
                                     return (
                                      <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
@@ -1442,7 +1377,7 @@ export default function Dashboard() {
                                    {/* Player List for Team */}
                                    <div className="pl-10 grid grid-cols-2 gap-2">
                                        {team.playerIds.map(pid => {
-                                           const p = players.find(mp => mp.id === pid);
+                                           const p = MOCK_PLAYERS.find(mp => mp.id === pid);
                                            if (!p) return null;
                                            return (
                                                <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
@@ -1505,7 +1440,7 @@ export default function Dashboard() {
                             <span className="text-sm font-bold text-foreground block">{team.name}</span>
                             <div className="flex -space-x-1 mt-1">
                                {team.playerIds.map(pid => {
-                                  const p = players.find(pl => pl.id === pid);
+                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
                                   return p ? (
                                     <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
                                        {p.avatar}

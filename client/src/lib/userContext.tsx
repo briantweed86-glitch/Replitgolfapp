@@ -1,154 +1,66 @@
-import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
-import { useAuth } from '@/hooks/use-auth';
-import type { User } from '@shared/models/auth';
-
-export interface Player {
-  id: string;
-  name: string;
-  handicap?: string | null;
-  team?: 'usa' | 'europe' | null;
-  avatar: string;
-  username?: string | null;
-  email?: string | null;
-  image?: string | null;
-  squad?: string[];
-}
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { MOCK_PLAYERS, Player } from './mockData';
 
 interface UserContextType {
-  user: User | null;
   currentUser: Player | null;
-  currentPlayer: Player | null;
-  setCurrentUser: (player: Player | null) => void;
-  setCurrentPlayer: (player: Player | null) => void;
+  setCurrentUser: (user: Player) => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
-  loading: boolean;
+  login: (user: Player) => void;
   logout: () => void;
-  login: (player: Player) => void;
-  testModePlayer: Player | null;
-  setTestModePlayer: (player: Player | null) => void;
-  realPlayer: Player | null;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
+const STORAGE_KEY = 'golf_app_user';
+
 export function UserProvider({ children }: { children: ReactNode }) {
-  const { user, isLoading, isAuthenticated, logout } = useAuth();
-  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
-  const [playerLoading, setPlayerLoading] = useState(true);
-  const playerLoadingCompletedRef = useRef(false);
-  
-  // Dev test mode - allows switching to view as different players
-  const [testModePlayer, setTestModePlayer] = useState<Player | null>(null);
-  
-  // Fetch player profile when user changes
-  useEffect(() => {
-    let isMounted = true;
-    let timeoutId: NodeJS.Timeout | null = null;
-    
-    // Reset the ref when effect runs
-    playerLoadingCompletedRef.current = false;
-    
-    const completeLoading = () => {
-      if (isMounted && !playerLoadingCompletedRef.current) {
-        playerLoadingCompletedRef.current = true;
-        setPlayerLoading(false);
-      }
-    };
-    
-    const fetchPlayer = async () => {
-      // If auth is still loading, wait for it
-      if (isLoading) {
-        return;
-      }
-      
-      // Not authenticated - no need to fetch player
-      if (!user) {
-        setCurrentPlayer(null);
-        completeLoading();
-        return;
-      }
-      
-      // User exists but no playerId - needs profile setup
-      if (!user.playerId) {
-        setCurrentPlayer(null);
-        completeLoading();
-        return;
-      }
-      
-      // User has playerId - fetch the player profile
+  const [currentUser, setCurrentUser] = useState<Player | null>(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
       try {
-        const response = await fetch(`/api/players/${user.playerId}`, {
-          credentials: 'include',
-        });
-        
-        if (!isMounted) return;
-        
-        if (response.ok) {
-          const player = await response.json();
-          setCurrentPlayer(player);
-        } else {
-          // Player not found or error - user needs to set up profile again
-          console.warn('Player not found for playerId:', user.playerId);
-          setCurrentPlayer(null);
-        }
-      } catch (error) {
-        console.error('Failed to fetch player:', error);
-        if (isMounted) {
-          setCurrentPlayer(null);
-        }
-      } finally {
-        completeLoading();
+        const parsed = JSON.parse(saved);
+        const player = MOCK_PLAYERS.find(p => p.id === parsed.id);
+        return player || null;
+      } catch {
+        return null;
       }
-    };
+    }
+    return null;
+  });
+  
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return localStorage.getItem(STORAGE_KEY) !== null;
+  });
 
-    // Set a timeout fallback - if loading doesn't complete in 5 seconds, force it
-    timeoutId = setTimeout(() => {
-      if (isMounted && !playerLoadingCompletedRef.current) {
-        console.warn('Player loading timeout - forcing completion');
-        completeLoading();
-      }
-    }, 5000);
+  const isAdmin = currentUser?.id === '1';
 
-    fetchPlayer();
-    
-    return () => {
-      isMounted = false;
-      if (timeoutId) {
-        clearTimeout(timeoutId);
-      }
-    };
-  }, [user, isLoading]);
-
-  // Check if user is admin (first user or named "Brian Tweed")
-  const isAdmin = currentPlayer?.name?.includes('Brian Tweed') || user?.email === 'brian.tweed86@gmail.com';
-
-  // Backward compatibility: login just sets the current player
-  const login = (player: Player) => {
-    setCurrentPlayer(player);
+  const login = (user: Player) => {
+    setCurrentUser(user);
+    setIsAuthenticated(true);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: user.id }));
   };
 
-  // Overall loading: true while auth is loading OR while player is loading (for authenticated users)
-  const overallLoading = isLoading || (isAuthenticated && playerLoading);
-  
-  // If test mode is active, use the test player instead of the real one
-  const effectivePlayer = testModePlayer || currentPlayer;
+  const logout = () => {
+    setCurrentUser(null);
+    setIsAuthenticated(false);
+    localStorage.removeItem(STORAGE_KEY);
+  };
+
+  useEffect(() => {
+    if (currentUser) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: currentUser.id }));
+    }
+  }, [currentUser]);
 
   return (
     <UserContext.Provider value={{ 
-      user: user || null,
-      currentUser: effectivePlayer,
-      currentPlayer: effectivePlayer, 
-      setCurrentUser: setCurrentPlayer,
-      setCurrentPlayer, 
-      isAdmin: !!isAdmin, 
+      currentUser, 
+      setCurrentUser, 
+      isAdmin, 
       isAuthenticated,
-      loading: overallLoading,
-      logout,
       login,
-      testModePlayer,
-      setTestModePlayer,
-      realPlayer: currentPlayer
+      logout
     }}>
       {children}
     </UserContext.Provider>

@@ -4,7 +4,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as SonnerToaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ErrorBoundary } from "@/components/error-boundary";
 import NotFound from "@/pages/not-found";
 import Dashboard from "@/pages/dashboard";
 import Leaderboard from "@/pages/leaderboard";
@@ -18,53 +17,29 @@ import RoundSetup from "@/pages/round-setup";
 import TournamentSetup from "@/pages/tournament-setup";
 import TournamentRounds from "@/pages/tournament-rounds";
 import Login from "@/pages/login";
-import ProfileSetup from "@/pages/profile-setup";
 import { UserProvider, useUser } from "@/lib/userContext";
 import { DataProvider } from "@/lib/dataContext";
 
 import RoundHistory from "@/pages/round-history";
 import Bets from "@/pages/bets";
 
-function ProtectedRoute({ component: Component, allowWithoutProfile = false }: { component: React.ComponentType; allowWithoutProfile?: boolean }) {
-  const { isAuthenticated, loading, currentUser } = useUser();
-  
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
+  const { isAuthenticated } = useUser();
   
   if (!isAuthenticated) {
     return <Redirect to="/login" />;
-  }
-  
-  if (!allowWithoutProfile && !currentUser) {
-    return <Redirect to="/profile-setup" />;
   }
   
   return <Component />;
 }
 
 function Router() {
-  const { isAuthenticated, loading } = useUser();
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
+  const { isAuthenticated } = useUser();
 
   return (
     <Switch>
       <Route path="/login">
         {isAuthenticated ? <Redirect to="/" /> : <Login />}
-      </Route>
-      <Route path="/profile-setup">
-        <ProtectedRoute component={ProfileSetup} allowWithoutProfile={true} />
       </Route>
       <Route path="/">
         <ProtectedRoute component={Dashboard} />
@@ -112,19 +87,17 @@ function Router() {
 
 function App() {
   return (
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <DataProvider>
-          <UserProvider>
-            <TooltipProvider>
-              <Toaster />
-              <SonnerToaster />
-              <Router />
-            </TooltipProvider>
-          </UserProvider>
-        </DataProvider>
-      </QueryClientProvider>
-    </ErrorBoundary>
+    <QueryClientProvider client={queryClient}>
+      <DataProvider>
+        <UserProvider>
+          <TooltipProvider>
+            <Toaster />
+            <SonnerToaster />
+            <Router />
+          </TooltipProvider>
+        </UserProvider>
+      </DataProvider>
+    </QueryClientProvider>
   );
 }
 

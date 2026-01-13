@@ -3,16 +3,22 @@ import { pgTable, text, varchar, integer, timestamp, decimal, pgEnum, boolean, j
 import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Export auth models (users and sessions tables for Replit Auth)
-export * from "./models/auth";
-
 // Enums
 export const teamTypeEnum = pgEnum('team_type', ['usa', 'europe']);
-export const gameTypeEnum = pgEnum('game_type', ['Two Ball', '2v2', 'Captains Choice', 'Stroke Play', 'Singles']);
+export const gameTypeEnum = pgEnum('game_type', ['Two Ball', '2v2', 'Captains Choice', 'Stroke Play']);
 export const betStatusEnum = pgEnum('bet_status', ['pending', 'accepted', 'rejected', 'settled']);
 export const depositStatusEnum = pgEnum('deposit_status', ['pending', 'confirmed']);
 export const roundStatusEnum = pgEnum('round_status', ['pending', 'active', 'completed']);
-export const inviteStatusEnum = pgEnum('invite_status', ['pending', 'accepted', 'rejected', 'withdrawn']);
+export const inviteStatusEnum = pgEnum('invite_status', ['pending', 'accepted', 'rejected']);
+
+// Users table - for authentication
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: text("email").notNull().unique(),
+  password: text("password").notNull(),
+  playerId: varchar("player_id").references(() => players.id),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
 
 // Players table - golf player profiles
 export const players = pgTable("players", {
@@ -125,15 +131,6 @@ export const roundInvitations = pgTable("round_invitations", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-// Friend requests table
-export const friendRequests = pgTable("friend_requests", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  requesterId: varchar("requester_id").notNull().references(() => players.id),
-  recipientId: varchar("recipient_id").notNull().references(() => players.id),
-  status: inviteStatusEnum("status").default('pending').notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
-
 // Payment history table
 export const paymentHistory = pgTable("payment_history", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -145,18 +142,20 @@ export const paymentHistory = pgTable("payment_history", {
 });
 
 // Insert schemas
+export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true });
 export const insertPlayerSchema = createInsertSchema(players).omit({ id: true, createdAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true });
 export const insertTeamSchema = createInsertSchema(teams).omit({ id: true, createdAt: true });
-export const insertRoundSchema = createInsertSchema(rounds).omit({ id: true, createdAt: true });
+export const insertRoundSchema = createInsertSchema(rounds).omit({ id: true, createdAt: true, status: true });
 export const insertScoreSchema = createInsertSchema(scores).omit({ id: true, createdAt: true });
 export const insertBetSchema = createInsertSchema(bets).omit({ id: true, createdAt: true, status: true });
 export const insertDepositSchema = createInsertSchema(deposits).omit({ id: true, createdAt: true, status: true });
 export const insertTabTransactionSchema = createInsertSchema(tabTransactions).omit({ id: true, createdAt: true });
 export const insertRoundInvitationSchema = createInsertSchema(roundInvitations).omit({ id: true, createdAt: true, status: true });
-export const insertFriendRequestSchema = createInsertSchema(friendRequests).omit({ id: true, createdAt: true, status: true });
 
-// Types (User and UpsertUser are exported from ./models/auth)
+// Types
+export type InsertUser = z.infer<typeof insertUserSchema>;
+export type User = typeof users.$inferSelect;
 
 export type InsertPlayer = z.infer<typeof insertPlayerSchema>;
 export type Player = typeof players.$inferSelect;
@@ -188,6 +187,3 @@ export type RoundInvitation = typeof roundInvitations.$inferSelect;
 export type PlayerFunds = typeof playerFunds.$inferSelect;
 export type BetSettlement = typeof betSettlements.$inferSelect;
 export type PaymentHistory = typeof paymentHistory.$inferSelect;
-
-export type InsertFriendRequest = z.infer<typeof insertFriendRequestSchema>;
-export type FriendRequest = typeof friendRequests.$inferSelect;

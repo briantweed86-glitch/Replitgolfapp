@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
@@ -19,23 +19,7 @@ import {
   RotateCcw,
   CheckCircle
 } from 'lucide-react';
-import { MOCK_COURSES } from '@/lib/mockData';
-import { useQuery } from '@tanstack/react-query';
-
-type Course = {
-  id: string;
-  name: string;
-  holes: Array<{ number: number; par: number; yardage: number }>;
-};
-
-type Player = {
-  id: string;
-  name: string;
-  handicap?: number;
-  image?: string | null;
-  avatar?: string;
-  email?: string;
-};
+import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
 import {
   Select,
   SelectContent,
@@ -119,46 +103,12 @@ export default function RoundSetup() {
     restartRound,
     invitePlayer,
     respondToInvitation,
-    leaveRound,
     rounds,
     scores,
     finishRound,
     strokeAllocations,
-    resetActiveGame,
-    players,
-    dbRoundIds,
-    roundCreators
+    resetActiveGame
   } = useData();
-
-  const { data: dbPlayers = [] } = useQuery<Player[]>({
-    queryKey: ['/api/players'],
-    queryFn: async () => {
-      const res = await fetch('/api/players');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
-  const { data: dbCourses = [] } = useQuery<Course[]>({
-    queryKey: ['/api/courses'],
-    queryFn: async () => {
-      const res = await fetch('/api/courses');
-      if (!res.ok) return [];
-      return res.json();
-    },
-  });
-
-  const allCourses = useMemo(() => {
-    if (dbCourses.length > 0) return dbCourses;
-    return MOCK_COURSES;
-  }, [dbCourses]);
-
-  const allPlayers = useMemo(() => {
-    const dbPlayerIds = new Set(dbPlayers.map(p => p.id));
-    const mockPlayersNotInDb = players.filter(p => !dbPlayerIds.has(p.id));
-    return [...dbPlayers, ...mockPlayersNotInDb];
-  }, [dbPlayers]);
-
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
@@ -182,27 +132,18 @@ export default function RoundSetup() {
   const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  
-  // Track if round start is in progress (prevents double-clicks)
-  const [isStartingRound, setIsStartingRound] = useState(false);
-
-  useEffect(() => {
-    if (currentUser?.id && !selectedPlayerIds.includes(currentUser.id)) {
-      setSelectedPlayerIds(prev => [...prev, currentUser.id]);
-    }
-  }, [currentUser?.id]);
 
   const checkRoundCompletion = (roundId: string) => {
       // Find round and course
       const round = rounds.find(r => r.id === roundId);
       if (!round) return false;
-      const course = allCourses.find(c => c.id === round.courseId);
+      const course = MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return false;
       
-      // Check only selected players, not all mock players
-      for (const playerId of selectedPlayerIds) {
+      // Check every player, every hole
+      for (const player of MOCK_PLAYERS) {
           for (const hole of course.holes) {
-              const scoreKey = `${roundId}-${playerId}-${hole.number}`;
+              const scoreKey = `${roundId}-${player.id}-${hole.number}`;
               if (scores[scoreKey] === undefined) {
                   return false;
               }
@@ -230,7 +171,6 @@ export default function RoundSetup() {
   const isActive = status === 'active';
   const isCompleted = status === 'completed';
   const isRoundComplete = checkRoundCompletion(activeRoundId);
-  const isRoundCreator = currentUser?.id ? roundCreators[activeRoundId] === currentUser.id : false;
 
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
@@ -268,7 +208,7 @@ export default function RoundSetup() {
       // If no players are selected (e.g. empty selection), it might default to empty or MOCK_PLAYERS based on preference, 
       // but user asked for "selected players".
       
-      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id);
+      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id);
       
       // Default to "all" mode if not set
       const currentSetting = currentMiniGameSettings.games[gameId];
@@ -328,7 +268,7 @@ export default function RoundSetup() {
   };
 
   const toggleParticipant = (gameId: string, playerId: string) => {
-      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id));
+      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
       let newParticipants;
       
       if (currentParticipants.includes(playerId)) {
@@ -411,10 +351,7 @@ export default function RoundSetup() {
       toast.success("Teams randomized!");
   };
 
-  const handleStartRound = async () => {
-    // Prevent double-clicks
-    if (isStartingRound) return;
-    
+  const handleStartRound = () => {
     if (selectedCourseId) {
         // Validation for Team Games
         if (['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '')) {
@@ -432,31 +369,19 @@ export default function RoundSetup() {
             }
         }
 
-        // Set loading state to prevent double-clicks
-        setIsStartingRound(true);
-
-        try {
-            // Start round - this will either promote existing pending round or create new active round
-            const result = await startRound(activeRoundId, selectedCourseId, selectedGameType || 'Stroke Play', currentUser?.id);
-            
-            // Only send invitations if this is a NEW round (not promoting an existing pending round)
-            // wasPromotion=true means the round already existed and invites were already sent
-            if (result.dbRoundId && selectedPlayerIds.length > 1 && !result.wasPromotion) {
-                selectedPlayerIds.forEach(pid => {
-                    if (pid !== currentUser?.id) {
-                        invitePlayer(activeRoundId, pid, result.dbRoundId!);
-                    }
-                });
-                // Auto-accept for Creator
-                if (currentUser?.id) {
-                    respondToInvitation(activeRoundId, currentUser.id, 'accepted');
-                }
+        startRound(activeRoundId);
+        
+        // Invite Selected Players
+        selectedPlayerIds.forEach(pid => {
+            if (pid !== currentUser.id) {
+                invitePlayer(activeRoundId, pid);
             }
+        });
+        
+        // Auto-accept for Creator
+        respondToInvitation(activeRoundId, currentUser.id, 'accepted');
 
-            setLocation('/scorecard');
-        } finally {
-            setIsStartingRound(false);
-        }
+        setLocation('/scorecard');
     }
   };
 
@@ -559,7 +484,7 @@ export default function RoundSetup() {
                                     {isPlayersListExpanded && (
                                         <div className="grid grid-cols-1 gap-2 animate-in slide-in-from-top-2">
                                             {selectedPlayerIds.map(pid => {
-                                                const p = allPlayers.find(mp => mp.id === pid);
+                                                const p = MOCK_PLAYERS.find(mp => mp.id === pid);
                                                 if(!p) return null;
                                                 
                                                 // Check current assignment
@@ -574,7 +499,7 @@ export default function RoundSetup() {
                                                     <div key={pid} className="flex items-center justify-between p-2 rounded border bg-card/50">
                                                         <div className="flex items-center gap-2">
                                                             <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
-                                                                {p.avatar || p.name?.split(' ').map(n => n[0]).join('').substring(0, 2)}
+                                                                {p.avatar}
                                                             </div>
                                                             <span className="text-sm font-medium">{p.name}</span>
                                                         </div>
@@ -610,7 +535,7 @@ export default function RoundSetup() {
                                     <SelectValue placeholder="Select Course" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {allCourses.map(course => (
+                                    {MOCK_COURSES.map(course => (
                                         <SelectItem key={course.id} value={course.id}>
                                             {course.name}
                                         </SelectItem>
@@ -828,7 +753,7 @@ export default function RoundSetup() {
                                                 <div className="space-y-3">
                                                     <MiniGameParticipantsSelector 
                                                         gameId={game.id}
-                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id))}
+                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id))}
                                                         onToggle={(id) => toggleParticipant(game.id, id)}
                                                     />
                                                 </div>
@@ -859,24 +784,21 @@ export default function RoundSetup() {
                 }}
                 roundId={activeRoundId}
                 courseId={selectedCourseId}
-                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : allPlayers.map(p => p.id)}
+                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id)}
             />
             
             {/* Start/Finish Round Button */}
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20 flex gap-2 justify-center">
                 {!isActive && !isCompleted ? (
-                    <div className="w-full flex gap-2">
-                        {/* Start Round button - invitations are sent automatically */}
-                        <Button 
-                            className="w-full h-12 text-lg font-bold gap-2"
-                            size="lg"
-                            disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
-                            onClick={handleStartRound}
-                        >
-                            <Trophy size={18} />
-                            Start Round
-                        </Button>
-                    </div>
+                    <Button 
+                        className="w-full h-12 text-lg font-bold gap-2" 
+                        size="lg"
+                        disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
+                        onClick={handleStartRound}
+                    >
+                        <Trophy size={18} />
+                        Start Round
+                    </Button>
                 ) : (
                     <div className="w-full flex items-center justify-between gap-4">
                         {isActive && (
@@ -942,42 +864,26 @@ export default function RoundSetup() {
         </div>
       </div>
       
-      {/* Cancel Setup / Leave Round Confirmation Dialog */}
+      {/* Cancel Setup Confirmation Dialog */}
       <AlertDialog open={showCancelConfirm} onOpenChange={setShowCancelConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              {isActive 
-                ? (isRoundCreator ? 'Cancel Round for Everyone?' : 'Leave Round?') 
-                : 'Cancel Round Setup?'}
-            </AlertDialogTitle>
+            <AlertDialogTitle>Cancel Round Setup?</AlertDialogTitle>
             <AlertDialogDescription>
-              {isActive 
-                ? (isRoundCreator 
-                    ? 'As the round creator, cancelling will end the round for all players. Are you sure?'
-                    : 'Are you sure you want to leave this round? Other players will continue without you.')
-                : 'Are you sure you want to cancel round setup? Any unsaved changes will be lost.'}
+              Are you sure you want to cancel round setup? Any unsaved changes will be lost.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-no">
-              {isActive ? 'No, Stay in Round' : 'No, Continue Setup'}
-            </AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={async () => {
-                if (isActive && currentUser?.id) {
-                  await leaveRound(activeRoundId, currentUser.id);
-                  toast.success(isRoundCreator ? "Round has been cancelled." : "You have left the round.");
-                }
+              onClick={() => {
                 resetActiveGame();
                 setLocation('/');
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               data-testid="button-cancel-yes"
             >
-              {isActive 
-                ? (isRoundCreator ? 'Yes, Cancel Round' : 'Yes, Leave Round') 
-                : 'Yes, Cancel Setup'}
+              Yes, Cancel Setup
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
