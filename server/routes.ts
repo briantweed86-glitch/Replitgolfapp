@@ -413,14 +413,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Users can only fetch their own invitations (or use test mode)
       const user = req.user as User;
       const effectivePlayerId = getEffectivePlayerId(req, user);
-      console.log('[Fetch Invitations] playerId:', req.params.playerId, 'effectivePlayerId:', effectivePlayerId);
+      console.log('[Fetch Invitations] Requested playerId:', req.params.playerId);
+      console.log('[Fetch Invitations] user.playerId:', user.playerId);
+      console.log('[Fetch Invitations] effectivePlayerId:', effectivePlayerId);
+      console.log('[Fetch Invitations] NODE_ENV:', process.env.NODE_ENV);
       if (!effectivePlayerId || effectivePlayerId !== req.params.playerId) {
+        console.log('[Fetch Invitations] DENIED - playerId mismatch');
         return res.status(403).json({ error: "Not authorized to view these invitations" });
       }
       const invitations = await storage.getPlayerInvitations(req.params.playerId);
       console.log('[Fetch Invitations] Found:', invitations.length, 'invitations for player', req.params.playerId);
       res.json(invitations);
     } catch (error: any) {
+      console.error('[Fetch Invitations] Error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });

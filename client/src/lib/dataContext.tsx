@@ -337,10 +337,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (testPlayerId) {
         headers['X-Test-Player-Id'] = testPlayerId;
       }
+      console.log('[FetchInvitations] Fetching for playerId:', playerId, 'testPlayerId:', testPlayerId);
       const response = await fetch(`/api/players/${playerId}/invitations`, {
         credentials: 'include',
         headers
       });
+      console.log('[FetchInvitations] Response status:', response.status);
       if (response.ok) {
         const data = await response.json();
         // Convert array to nested Record format for local state
@@ -368,11 +370,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
         
         setInvitations(inviteMap);
         setInvitationsList(flatList);
+        console.log('[FetchInvitations] Loaded', flatList.length, 'invitations');
         // Update roundStatus with database values for invited rounds
         setRoundStatus(prev => ({ ...prev, ...roundStatusUpdates }));
+      } else {
+        const errorText = await response.text();
+        console.error('[FetchInvitations] Error response:', response.status, errorText);
       }
     } catch (error) {
-      console.error('Failed to fetch invitations:', error);
+      console.error('[FetchInvitations] Failed:', error);
     }
   }, []);
 
