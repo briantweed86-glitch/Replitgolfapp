@@ -168,6 +168,107 @@ const DYE_BASE: Hole[] = [
   { number: 18, par: 4, yardage: 415, handicap: 5 }
 ];
 
+// BRYCE GOLF COURSE - Blue Tees (Tips) - Par 71 (36 out, 35 in) - 6260 yards
+// Yardages: Front 3314, Back 2946
+const BRYCE_BLUE: Hole[] = [
+  { number: 1, par: 5, yardage: 573, handicap: 1 },
+  { number: 2, par: 4, yardage: 373, handicap: 5 },
+  { number: 3, par: 3, yardage: 180, handicap: 15 },
+  { number: 4, par: 4, yardage: 316, handicap: 13 },
+  { number: 5, par: 5, yardage: 395, handicap: 7 },
+  { number: 6, par: 4, yardage: 511, handicap: 3 },
+  { number: 7, par: 3, yardage: 392, handicap: 9 },
+  { number: 8, par: 4, yardage: 180, handicap: 17 },
+  { number: 9, par: 4, yardage: 394, handicap: 11 },
+  { number: 10, par: 4, yardage: 354, handicap: 6 },
+  { number: 11, par: 3, yardage: 177, handicap: 14 },
+  { number: 12, par: 4, yardage: 310, handicap: 12 },
+  { number: 13, par: 5, yardage: 548, handicap: 2 },
+  { number: 14, par: 4, yardage: 371, handicap: 10 },
+  { number: 15, par: 3, yardage: 144, handicap: 18 },
+  { number: 16, par: 5, yardage: 529, handicap: 4 },
+  { number: 17, par: 4, yardage: 357, handicap: 8 },
+  { number: 18, par: 3, yardage: 156, handicap: 16 }
+];
+
+// BRYCE GOLF COURSE - White Tees - Par 71 - 6027 yards
+// Yardages: Front 3177, Back 2850
+const BRYCE_WHITE: Hole[] = [
+  { number: 1, par: 5, yardage: 558, handicap: 1 },
+  { number: 2, par: 4, yardage: 365, handicap: 5 },
+  { number: 3, par: 3, yardage: 168, handicap: 15 },
+  { number: 4, par: 4, yardage: 310, handicap: 13 },
+  { number: 5, par: 5, yardage: 383, handicap: 7 },
+  { number: 6, par: 4, yardage: 472, handicap: 3 },
+  { number: 7, par: 3, yardage: 376, handicap: 9 },
+  { number: 8, par: 4, yardage: 164, handicap: 17 },
+  { number: 9, par: 4, yardage: 381, handicap: 11 },
+  { number: 10, par: 4, yardage: 337, handicap: 6 },
+  { number: 11, par: 3, yardage: 167, handicap: 14 },
+  { number: 12, par: 4, yardage: 301, handicap: 12 },
+  { number: 13, par: 5, yardage: 534, handicap: 2 },
+  { number: 14, par: 4, yardage: 362, handicap: 10 },
+  { number: 15, par: 3, yardage: 139, handicap: 18 },
+  { number: 16, par: 5, yardage: 517, handicap: 4 },
+  { number: 17, par: 4, yardage: 346, handicap: 8 },
+  { number: 18, par: 3, yardage: 147, handicap: 16 }
+];
+
+// BRYCE GOLF COURSE - Gold Tees - Par 70 (hole 5 is par 4 from gold) - 5297 yards
+// Yardages: Front 2692, Back 2605
+const BRYCE_GOLD: Hole[] = [
+  { number: 1, par: 5, yardage: 463, handicap: 1 },
+  { number: 2, par: 4, yardage: 308, handicap: 5 },
+  { number: 3, par: 3, yardage: 156, handicap: 15 },
+  { number: 4, par: 4, yardage: 298, handicap: 13 },
+  { number: 5, par: 4, yardage: 295, handicap: 7 },
+  { number: 6, par: 4, yardage: 378, handicap: 3 },
+  { number: 7, par: 3, yardage: 316, handicap: 9 },
+  { number: 8, par: 4, yardage: 157, handicap: 17 },
+  { number: 9, par: 4, yardage: 321, handicap: 11 },
+  { number: 10, par: 4, yardage: 329, handicap: 6 },
+  { number: 11, par: 3, yardage: 161, handicap: 14 },
+  { number: 12, par: 4, yardage: 296, handicap: 12 },
+  { number: 13, par: 5, yardage: 434, handicap: 2 },
+  { number: 14, par: 4, yardage: 354, handicap: 10 },
+  { number: 15, par: 3, yardage: 135, handicap: 18 },
+  { number: 16, par: 5, yardage: 424, handicap: 4 },
+  { number: 17, par: 4, yardage: 339, handicap: 8 },
+  { number: 18, par: 3, yardage: 133, handicap: 16 }
+];
+
+// BRYCE GOLF COURSE - Green Tees (Forward) - Par 70 - 3993 yards
+// Yardages: Front 2094, Back 1899
+const BRYCE_GREEN: Hole[] = [
+  { number: 1, par: 5, yardage: 376, handicap: 1 },
+  { number: 2, par: 4, yardage: 251, handicap: 5 },
+  { number: 3, par: 3, yardage: 77, handicap: 15 },
+  { number: 4, par: 4, yardage: 230, handicap: 13 },
+  { number: 5, par: 4, yardage: 246, handicap: 7 },
+  { number: 6, par: 4, yardage: 324, handicap: 3 },
+  { number: 7, par: 3, yardage: 240, handicap: 9 },
+  { number: 8, par: 4, yardage: 77, handicap: 17 },
+  { number: 9, par: 4, yardage: 273, handicap: 11 },
+  { number: 10, par: 4, yardage: 254, handicap: 6 },
+  { number: 11, par: 3, yardage: 113, handicap: 14 },
+  { number: 12, par: 4, yardage: 369, handicap: 12 },
+  { number: 13, par: 5, yardage: 261, handicap: 2 },
+  { number: 14, par: 4, yardage: 97, handicap: 10 },
+  { number: 15, par: 3, yardage: 254, handicap: 18 },
+  { number: 16, par: 5, yardage: 246, handicap: 4 },
+  { number: 17, par: 4, yardage: 90, handicap: 8 },
+  { number: 18, par: 3, yardage: 215, handicap: 16 }
+];
+
+// Custom tees for Bryce (maps to app's tee colors)
+const BRYCE_TEES: Record<TeeColor, Hole[]> = {
+  'Platinum': BRYCE_BLUE,
+  'Black': BRYCE_BLUE,
+  'White': BRYCE_WHITE,
+  'Green': BRYCE_GREEN,
+  'Gold': BRYCE_GOLD
+};
+
 export const MOCK_COURSES: Course[] = [
   { 
     id: 'norman', 
@@ -192,6 +293,12 @@ export const MOCK_COURSES: Course[] = [
     name: 'Dye Course', 
     holes: DYE_BASE,
     tees: generateTees(DYE_BASE)
+  },
+  { 
+    id: 'bryce', 
+    name: 'Bryce Golf Course', 
+    holes: BRYCE_WHITE,
+    tees: BRYCE_TEES
   }
 ];
 
