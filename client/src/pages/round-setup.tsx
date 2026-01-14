@@ -435,18 +435,20 @@ export default function RoundSetup() {
                                         )}
                                     </Button>
                                 </DialogTrigger>
-                                <DialogContent className="max-w-md">
-                                    <DialogHeader>
+                                <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
+                                    <DialogHeader className="flex-shrink-0">
                                         <DialogTitle>Select Players</DialogTitle>
                                         <DialogDescription>
                                             Choose players for this round.
                                         </DialogDescription>
                                     </DialogHeader>
-                                    <SelectPlayersContent 
-                                        selectedIds={selectedPlayerIds}
-                                        onToggle={handlePlayerToggle}
-                                        onSave={() => setIsPlayerDialogOpen(false)}
-                                    />
+                                    <div className="flex-1 overflow-y-auto min-h-0">
+                                        <SelectPlayersContent 
+                                            selectedIds={selectedPlayerIds}
+                                            onToggle={handlePlayerToggle}
+                                            onSave={() => setIsPlayerDialogOpen(false)}
+                                        />
+                                    </div>
                                 </DialogContent>
                             </Dialog>
 

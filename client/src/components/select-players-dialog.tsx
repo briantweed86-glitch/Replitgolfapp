@@ -129,7 +129,7 @@ export function SelectPlayersContent({
                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                         {searchQuery ? 'Search Results' : 'Other Players'}
                     </h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[200px] overflow-y-auto pr-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pr-1">
                         {otherPlayers.length === 0 ? (
                             <p className="text-muted-foreground text-xs italic py-2">No players found.</p>
                         ) : (
