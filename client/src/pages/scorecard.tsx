@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock, MapPin } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock, MapPin, LogOut } from 'lucide-react';
 import { toast } from "sonner";
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
@@ -16,6 +16,16 @@ import {
   DropdownMenuSeparator
 } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { cn } from '@/lib/utils';
 import { Link } from 'wouter';
 import { useUser } from '@/lib/userContext';
@@ -59,7 +69,8 @@ export default function Scorecard() {
     respondToInvitation,
     bettingState,
     getStrokesForHole,
-    getAdjustedScore
+    getAdjustedScore,
+    leaveRound
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -146,6 +157,9 @@ export default function Scorecard() {
   );
   // Track expanded player for scorecard details
   const [expandedPlayerId, setExpandedPlayerId] = useState<string | null>(null);
+  
+  // Leave round confirmation dialog
+  const [showLeaveRoundDialog, setShowLeaveRoundDialog] = useState(false);
   
   // Update default tee when course changes
   useEffect(() => {
@@ -1224,6 +1238,51 @@ export default function Scorecard() {
                     </Button>
                 </div>
             )}
+
+            {/* Leave Round Button - Only show when round is active */}
+            {isRoundStarted && (
+                <div className="p-4 border-t border-border bg-card/30">
+                    <Button 
+                        variant="outline"
+                        size="lg" 
+                        className="w-full text-destructive border-destructive/50 hover:bg-destructive/10"
+                        onClick={() => setShowLeaveRoundDialog(true)}
+                        data-testid="button-leave-round"
+                    >
+                        <LogOut className="h-4 w-4 mr-2" />
+                        Leave Round
+                    </Button>
+                </div>
+            )}
+
+            {/* Leave Round Confirmation Dialog */}
+            <AlertDialog open={showLeaveRoundDialog} onOpenChange={setShowLeaveRoundDialog}>
+                <AlertDialogContent>
+                    <AlertDialogHeader>
+                        <AlertDialogTitle>Leave This Round?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                            Your scores for this round will be discarded and won't count toward the leaderboard. 
+                            Other players can continue their round normally.
+                        </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction 
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                            onClick={() => {
+                                leaveRound(activeRoundId, currentUser.id);
+                                toast.success("You've left the round", {
+                                    description: "Your scores have been discarded."
+                                });
+                                setShowLeaveRoundDialog(false);
+                            }}
+                            data-testid="button-confirm-leave-round"
+                        >
+                            Leave Round
+                        </AlertDialogAction>
+                    </AlertDialogFooter>
+                </AlertDialogContent>
+            </AlertDialog>
 
             {/* Save Button Removed - Auto Save */}
           </div>

@@ -111,7 +111,9 @@ export default function RoundSetup() {
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
-  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
+  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>(() => 
+    currentUser ? [currentUser.id] : []
+  );
   const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
   const [isMatchupDialogOpen, setIsMatchupDialogOpen] = useState(false);
   

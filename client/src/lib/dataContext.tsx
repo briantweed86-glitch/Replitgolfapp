@@ -131,6 +131,7 @@ interface DataContextType {
   getAdjustedScore: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number;
   getStrokesForHole: (roundId: string, playerId: string, holeNumber: number) => number;
   resetActiveGame: () => void;
+  leaveRound: (roundId: string, playerId: string) => void;
 }
 
 export interface TournamentSetup {
@@ -577,6 +578,74 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
     // Reset status to pending so they can start over
     setRoundStatus(prev => ({ ...prev, [roundId]: 'pending' }));
+  };
+
+  // Leave a round - clears player's scores without affecting other players
+  const leaveRound = (roundId: string, playerId: string) => {
+    // Clear this player's scores for this round
+    setScores(prev => {
+      const next = { ...prev };
+      Object.keys(next).forEach(key => {
+        if (key.startsWith(`${roundId}-${playerId}-`)) delete next[key];
+      });
+      return next;
+    });
+
+    // Clear drive distances
+    setDriveDistances(prev => {
+      const next = { ...prev };
+      Object.keys(next).forEach(key => {
+        if (key.startsWith(`${roundId}-${playerId}-`)) delete next[key];
+      });
+      return next;
+    });
+
+    // Clear closest pin
+    setClosestPinDistances(prev => {
+      const next = { ...prev };
+      Object.keys(next).forEach(key => {
+        if (key.startsWith(`${roundId}-${playerId}-`)) delete next[key];
+      });
+      return next;
+    });
+
+    // Clear lost balls for this player
+    setLostBalls(prev => {
+      const next = { ...prev };
+      Object.keys(next).forEach(key => {
+        if (key.startsWith(`${roundId}-${playerId}`)) delete next[key];
+      });
+      return next;
+    });
+
+    // Clear GIR for this player
+    setGreenInRegulation(prev => {
+      const next = { ...prev };
+      Object.keys(next).forEach(key => {
+        if (key.startsWith(`${roundId}-${playerId}-`)) delete next[key];
+      });
+      return next;
+    });
+
+    // Remove player from this round's player status (marks them as no longer in the round)
+    setPlayerRoundStatus(prev => {
+      const roundPlayers = prev[roundId] || {};
+      const { [playerId]: removed, ...rest } = roundPlayers;
+      return { ...prev, [roundId]: rest };
+    });
+
+    // Remove from invitations if they had accepted
+    setInvitations(prev => {
+      const roundInvites = prev[roundId] || {};
+      const { [playerId]: removed, ...rest } = roundInvites;
+      return { ...prev, [roundId]: rest };
+    });
+
+    // Clear player's current hole tracking
+    setPlayerHoles(prev => {
+      const { [playerId]: removed, ...rest } = prev;
+      return rest;
+    });
   };
 
   // Reset all active game data (called when tournament/round is canceled)
@@ -1096,7 +1165,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setStrokeAllocations,
       getAdjustedScore,
       getStrokesForHole,
-      resetActiveGame
+      resetActiveGame,
+      leaveRound
     }}>
       {children}
     </DataContext.Provider>
