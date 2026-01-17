@@ -77,6 +77,38 @@ export function ProfileView() {
     image: currentUser?.image,
     username: currentUser?.username || `@${(currentUser?.name || '').replace(/\s+/g, '').toLowerCase()}`
   });
+
+  // Load saved profile from database on mount
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    
+    fetch(`/api/player-profiles/${currentUser.id}`)
+      .then(res => {
+        if (res.ok) return res.json();
+        return null;
+      })
+      .then(savedProfile => {
+        if (savedProfile) {
+          const updatedData = {
+            name: savedProfile.name || currentUser.name || '',
+            handicap: savedProfile.handicap ?? currentUser.handicap,
+            email: savedProfile.email || currentUser.email || '',
+            image: savedProfile.image || currentUser.image,
+            username: savedProfile.username || currentUser.username || `@${(currentUser.name || '').replace(/\s+/g, '').toLowerCase()}`
+          };
+          setFormData(updatedData);
+          setCurrentUser({
+            ...currentUser,
+            name: updatedData.name,
+            handicap: updatedData.handicap,
+            email: updatedData.email,
+            image: updatedData.image,
+            username: updatedData.username
+          });
+        }
+      })
+      .catch(err => console.error('Failed to load profile:', err));
+  }, [currentUser?.id]);
   
   const currentFunds = funds[currentUser?.id || ''] || 0;
   const currentLifetimeDeposits = lifetimeDeposits[currentUser?.id || ''] || 0;
@@ -371,17 +403,8 @@ export function ProfileView() {
     }
   };
 
-  const handleSave = () => {
-    // Check for duplicate username
+  const handleSave = async () => {
     const requestedUsername = formData.username.startsWith('@') ? formData.username : `@${formData.username}`;
-    
-    // Check if any OTHER player has this username
-    // Note: Since MOCK_PLAYERS is static, we check against it.
-    // In a real app we'd check against DB.
-    // Also we need to make sure we aren't flagging ourselves if we didn't change it.
-    
-    // We need to check against MOCK_PLAYERS but assume the 'currentUser' in that array might be outdated if we haven't synced it back yet,
-    // but actually for this prototype checking MOCK_PLAYERS is the best approximation.
     
     const isDuplicate = MOCK_PLAYERS.some(p => 
         p.id !== currentUser.id && 
@@ -397,23 +420,45 @@ export function ProfileView() {
         return;
     }
 
-    // In a real app, we'd call an API update here.
-    // For now, we just update the local context state.
-    // Note: This won't persist across refreshes since MOCK_PLAYERS is static,
-    // but it works for the session.
-    setCurrentUser({
-      ...currentUser,
-      name: formData.name,
-      handicap: formData.handicap,
-      email: formData.email,
-      image: formData.image,
-      username: requestedUsername
-    });
-    setIsEditing(false);
-    toast({
-      title: "Profile Updated",
-      description: "Your profile details have been saved successfully.",
-    });
+    try {
+      const response = await fetch('/api/player-profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          playerId: currentUser.id,
+          name: formData.name,
+          handicap: formData.handicap,
+          email: formData.email,
+          image: formData.image,
+          username: requestedUsername
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save profile');
+      }
+
+      setCurrentUser({
+        ...currentUser,
+        name: formData.name,
+        handicap: formData.handicap,
+        email: formData.email,
+        image: formData.image,
+        username: requestedUsername
+      });
+      setIsEditing(false);
+      toast({
+        title: "Profile Updated",
+        description: "Your profile details have been saved successfully.",
+      });
+    } catch (error) {
+      console.error('Error saving profile:', error);
+      toast({
+        title: "Save Failed",
+        description: "Could not save your profile. Please try again.",
+        variant: "destructive"
+      });
+    }
   };
 
   // --- Team Score Calculation ---
