@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -16,3 +16,19 @@ export const users = pgTable("users", {
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
+
+// Player profiles - stores editable profile data that persists across refreshes
+export const playerProfiles = pgTable("player_profiles", {
+  playerId: varchar("player_id").primaryKey(), // Matches MOCK_PLAYERS id (e.g., '1', '2', etc.)
+  name: text("name"),
+  handicap: integer("handicap"),
+  image: text("image"), // URL for profile picture
+  username: text("username"),
+  email: text("email"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPlayerProfileSchema = createInsertSchema(playerProfiles);
+export const updatePlayerProfileSchema = insertPlayerProfileSchema.partial().required({ playerId: true });
+export type InsertPlayerProfile = z.infer<typeof insertPlayerProfileSchema>;
+export type PlayerProfile = typeof playerProfiles.$inferSelect;
