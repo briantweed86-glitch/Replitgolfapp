@@ -421,21 +421,27 @@ export function ProfileView() {
     }
 
     try {
+      const profileData = {
+        playerId: currentUser.id,
+        name: formData.name,
+        handicap: formData.handicap,
+        email: formData.email,
+        image: formData.image,
+        username: requestedUsername
+      };
+      console.log('Saving profile:', profileData);
+      
       const response = await fetch('/api/player-profiles', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          playerId: currentUser.id,
-          name: formData.name,
-          handicap: formData.handicap,
-          email: formData.email,
-          image: formData.image,
-          username: requestedUsername
-        })
+        body: JSON.stringify(profileData)
       });
 
+      const responseData = await response.json().catch(() => ({}));
+      console.log('Save response:', response.status, responseData);
+
       if (!response.ok) {
-        throw new Error('Failed to save profile');
+        throw new Error(responseData?.message || responseData?.error || 'Failed to save profile');
       }
 
       setCurrentUser({
@@ -451,11 +457,11 @@ export function ProfileView() {
         title: "Profile Updated",
         description: "Your profile details have been saved successfully.",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error saving profile:', error);
       toast({
         title: "Save Failed",
-        description: "Could not save your profile. Please try again.",
+        description: error?.message || "Could not save your profile. Please try again.",
         variant: "destructive"
       });
     }

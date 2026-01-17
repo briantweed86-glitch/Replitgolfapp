@@ -1,9 +1,46 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { pool } from "./db";
 import { insertPlayerProfileSchema, insertRoundInvitationSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Health check endpoint for debugging database issues
+  app.get("/api/health", async (req, res) => {
+    try {
+      const client = await pool.connect();
+      try {
+        // Check if tables exist
+        const tablesResult = await client.query(`
+          SELECT table_name 
+          FROM information_schema.tables 
+          WHERE table_schema = 'public' 
+          AND table_name IN ('player_profiles', 'round_invitations')
+        `);
+        
+        const tables = tablesResult.rows.map(r => r.table_name);
+        
+        res.json({
+          status: "connected",
+          database: "ok",
+          tables,
+          hasPlayerProfiles: tables.includes('player_profiles'),
+          hasRoundInvitations: tables.includes('round_invitations'),
+          timestamp: new Date().toISOString()
+        });
+      } finally {
+        client.release();
+      }
+    } catch (error: any) {
+      console.error("Health check failed:", error);
+      res.status(500).json({
+        status: "error",
+        database: "failed",
+        error: error?.message,
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
   // Get all player profiles
   app.get("/api/player-profiles", async (req, res) => {
     try {
