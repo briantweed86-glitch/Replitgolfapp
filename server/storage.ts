@@ -1,12 +1,18 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getPlayerProfile(playerId: string): Promise<PlayerProfile | undefined>;
   getAllPlayerProfiles(): Promise<PlayerProfile[]>;
   upsertPlayerProfile(profile: InsertPlayerProfile): Promise<PlayerProfile>;
+  // Invitation methods
+  getInvitationsForPlayer(playerId: string): Promise<RoundInvitation[]>;
+  getInvitationsForRound(roundId: string): Promise<RoundInvitation[]>;
+  getAllInvitations(): Promise<RoundInvitation[]>;
+  createInvitation(invitation: InsertRoundInvitation): Promise<RoundInvitation>;
+  updateInvitationStatus(roundId: string, playerId: string, status: string): Promise<RoundInvitation | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -44,6 +50,71 @@ export class DatabaseStorage implements IStorage {
           updatedAt: new Date(),
         },
       })
+      .returning();
+    return result;
+  }
+
+  async getInvitationsForPlayer(playerId: string): Promise<RoundInvitation[]> {
+    return db
+      .select()
+      .from(roundInvitations)
+      .where(eq(roundInvitations.playerId, playerId));
+  }
+
+  async getInvitationsForRound(roundId: string): Promise<RoundInvitation[]> {
+    return db
+      .select()
+      .from(roundInvitations)
+      .where(eq(roundInvitations.roundId, roundId));
+  }
+
+  async getAllInvitations(): Promise<RoundInvitation[]> {
+    return db.select().from(roundInvitations);
+  }
+
+  async createInvitation(invitation: InsertRoundInvitation): Promise<RoundInvitation> {
+    // Check if invitation already exists
+    const [existing] = await db
+      .select()
+      .from(roundInvitations)
+      .where(
+        and(
+          eq(roundInvitations.roundId, invitation.roundId),
+          eq(roundInvitations.playerId, invitation.playerId)
+        )
+      );
+    
+    if (existing) {
+      // Update existing invitation
+      const [updated] = await db
+        .update(roundInvitations)
+        .set({
+          status: invitation.status,
+          invitedBy: invitation.invitedBy,
+          updatedAt: new Date(),
+        })
+        .where(eq(roundInvitations.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [result] = await db
+      .insert(roundInvitations)
+      .values(invitation)
+      .returning();
+    return result;
+  }
+
+  async updateInvitationStatus(roundId: string, playerId: string, status: string): Promise<RoundInvitation | undefined> {
+    const [result] = await db
+      .update(roundInvitations)
+      .set({ status, updatedAt: new Date() })
+      .where(
+        and(
+          eq(roundInvitations.roundId, roundId),
+          eq(roundInvitations.playerId, playerId)
+        )
+      )
       .returning();
     return result;
   }

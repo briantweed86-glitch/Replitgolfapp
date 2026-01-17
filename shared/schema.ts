@@ -32,3 +32,18 @@ export const insertPlayerProfileSchema = createInsertSchema(playerProfiles);
 export const updatePlayerProfileSchema = insertPlayerProfileSchema.partial().required({ playerId: true });
 export type InsertPlayerProfile = z.infer<typeof insertPlayerProfileSchema>;
 export type PlayerProfile = typeof playerProfiles.$inferSelect;
+
+// Round invitations - tracks which players are invited to which rounds
+export const roundInvitations = pgTable("round_invitations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  invitedBy: varchar("invited_by").notNull(),
+  status: varchar("status").notNull().default("pending"), // 'pending', 'accepted', 'declined'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertRoundInvitationSchema = createInsertSchema(roundInvitations).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertRoundInvitation = z.infer<typeof insertRoundInvitationSchema>;
+export type RoundInvitation = typeof roundInvitations.$inferSelect;
