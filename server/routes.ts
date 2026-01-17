@@ -33,16 +33,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save/update a player profile
   app.post("/api/player-profiles", async (req, res) => {
     try {
+      console.log("Saving profile for:", req.body.playerId);
       const parsed = insertPlayerProfileSchema.safeParse(req.body);
       if (!parsed.success) {
+        console.error("Validation failed:", parsed.error);
         res.status(400).json({ error: "Invalid profile data", details: parsed.error });
         return;
       }
       const profile = await storage.upsertPlayerProfile(parsed.data);
+      console.log("Profile saved successfully:", profile.playerId);
       res.json(profile);
-    } catch (error) {
-      console.error("Error saving player profile:", error);
-      res.status(500).json({ error: "Failed to save player profile" });
+    } catch (error: any) {
+      console.error("Error saving player profile:", error?.message || error);
+      res.status(500).json({ error: "Failed to save player profile", message: error?.message });
     }
   });
 

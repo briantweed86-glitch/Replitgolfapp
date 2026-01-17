@@ -10,13 +10,27 @@ if (!process.env.DATABASE_URL) {
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+// Configure pool with SSL for production
+const poolConfig: pg.PoolConfig = {
+  connectionString: process.env.DATABASE_URL,
+};
+
+// Handle SSL for production (Neon and other cloud providers require SSL)
+if (process.env.NODE_ENV === 'production' || process.env.DATABASE_URL?.includes('neon')) {
+  poolConfig.ssl = { rejectUnauthorized: false };
+}
+
+export const pool = new Pool(poolConfig);
 export const db = drizzle(pool, { schema });
 
 // Ensure required tables exist (runs on app startup)
 export async function ensureSchema(): Promise<void> {
-  const client = await pool.connect();
+  console.log("Checking database connection...");
+  let client;
   try {
+    client = await pool.connect();
+    console.log("Database connected successfully");
+    
     // Create player_profiles table if it doesn't exist
     await client.query(`
       CREATE TABLE IF NOT EXISTS player_profiles (
@@ -29,6 +43,7 @@ export async function ensureSchema(): Promise<void> {
         updated_at TIMESTAMP DEFAULT NOW()
       );
     `);
+    console.log("player_profiles table verified");
 
     // Create round_invitations table if it doesn't exist
     await client.query(`
@@ -42,12 +57,16 @@ export async function ensureSchema(): Promise<void> {
         updated_at TIMESTAMP DEFAULT NOW()
       );
     `);
+    console.log("round_invitations table verified");
 
-    console.log("Database schema verified");
-  } catch (error) {
-    console.error("Error ensuring schema:", error);
-    throw error;
+    console.log("Database schema verified successfully");
+  } catch (error: any) {
+    console.error("Error ensuring schema:", error?.message || error);
+    // Don't throw - let the app continue and fail on individual queries
+    // This allows the app to start even if there's a transient DB issue
   } finally {
-    client.release();
+    if (client) {
+      client.release();
+    }
   }
 }
