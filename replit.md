@@ -1,0 +1,84 @@
+# Fairway - Golf Companion App
+
+## Overview
+
+Fairway is a modern golf companion web application built for tracking scores, managing multi-round tournaments, team-based games, and live leaderboards. The app supports various golf game formats (2v2, Singles, Two Ball, Captains Choice, Stroke Play), mini-games (longest drive, closest to pin), and a betting/wagering system between players.
+
+The application uses a React frontend with a Node.js/Express backend, PostgreSQL database via Drizzle ORM, and is optimized for mobile-first usage during golf rounds.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+- **Framework**: React 18 with TypeScript
+- **Routing**: Wouter (lightweight React router)
+- **State Management**: React Context API for global state (UserContext, DataContext)
+- **Data Fetching**: TanStack React Query for server state
+- **UI Components**: shadcn/ui component library built on Radix UI primitives
+- **Styling**: Tailwind CSS v4 with CSS variables for theming
+- **Drag & Drop**: @dnd-kit for sortable player/team management
+
+**Key Design Decisions**:
+- Mobile-first responsive design with bottom navigation
+- Client-side authentication using birthday codes (stored in localStorage)
+- Heavy use of React Context for sharing game state (scores, teams, rounds, bets)
+- Mock data patterns in `mockData.ts` for players, courses, and rounds
+
+### Backend Architecture
+
+- **Runtime**: Node.js with Express
+- **Language**: TypeScript with ES modules
+- **API Style**: RESTful JSON APIs under `/api/*` prefix
+- **Development**: Vite dev server with HMR, proxied through Express
+- **Production**: Vite builds static assets, Express serves them
+
+**Server Structure**:
+- `server/app.ts` - Express app setup with middleware
+- `server/routes.ts` - API route definitions
+- `server/storage.ts` - Database access layer (storage interface pattern)
+- `server/db.ts` - Drizzle database connection
+
+### Data Storage
+
+- **Database**: PostgreSQL (via Neon serverless driver or standard pg)
+- **ORM**: Drizzle ORM with push-based migrations
+- **Schema Location**: `shared/schema.ts` (shared between client/server)
+
+**Current Tables**:
+- `users` - Basic user profile (currently minimal usage)
+- `player_profiles` - Editable player data (name, handicap, image, username, email)
+
+**Note**: Most game state (scores, rounds, teams, bets) is currently managed in client-side React Context with mock data. The database primarily stores persistent player profile customizations.
+
+### Authentication
+
+- Simple birthday code authentication (4-digit codes mapped to player IDs)
+- No server-side sessions - authentication state stored in localStorage
+- Player selection from predefined roster (MOCK_PLAYERS)
+
+## External Dependencies
+
+### Core Services
+- **PostgreSQL Database**: Required for player profile persistence (DATABASE_URL environment variable)
+- **Neon Serverless**: Optional serverless Postgres driver (`@neondatabase/serverless`)
+
+### Key NPM Packages
+- **UI**: Radix UI primitives, shadcn/ui components, Lucide icons
+- **Charts**: Recharts for score visualization
+- **Forms**: React Hook Form with Zod validation
+- **Dates**: date-fns for date formatting
+- **Notifications**: Sonner for toast notifications
+
+### Build Tools
+- **Vite**: Frontend bundling and dev server
+- **esbuild**: Production server bundling
+- **Drizzle Kit**: Database schema management (`db:push` command)
+
+### Replit-Specific
+- `@replit/vite-plugin-runtime-error-modal` - Error overlay in development
+- `@replit/vite-plugin-cartographer` - Development tooling
+- Custom `vite-plugin-meta-images` for OpenGraph image handling
