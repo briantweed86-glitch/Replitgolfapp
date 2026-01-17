@@ -51,8 +51,9 @@ Preferred communication style: Simple, everyday language.
 **Current Tables**:
 - `users` - Basic user profile (currently minimal usage)
 - `player_profiles` - Editable player data (name, handicap, image, username, email)
+- `round_invitations` - Tracks round invitations between players (roundId, playerId, invitedBy, status)
 
-**Note**: Most game state (scores, rounds, teams, bets) is currently managed in client-side React Context with mock data. The database primarily stores persistent player profile customizations.
+**Note**: Most game state (scores, rounds, teams, bets) is currently managed in client-side React Context with mock data. The database stores persistent player profiles and round invitations for cross-device sync.
 
 ### Authentication
 
