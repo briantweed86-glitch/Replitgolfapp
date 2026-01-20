@@ -239,7 +239,7 @@ export default function TournamentSetup() {
           setItems(prev => ({ pool: prev.pool })); // Clear teams from items
       }
   }, []); // Run once on mount
-  
+
   // Helper to get all currently selected IDs (Pool + Teams)
   const getAllSelectedIds = () => {
       // items.pool is the pool
@@ -247,6 +247,28 @@ export default function TournamentSetup() {
       const teamIds = Object.keys(items).filter(k => k !== 'pool').flatMap(k => items[k]);
       return [...items.pool, ...teamIds];
   };
+
+  // Effect to ensure current user is always in the pool when they become available
+  useEffect(() => {
+      if (!currentUser?.id) return;
+      const userId = currentUser.id;
+      
+      // Use setItems with callback to check current state without causing dependency loop
+      setItems(prev => {
+          const poolIds = prev.pool || [];
+          const teamIds = Object.keys(prev).filter(k => k !== 'pool').flatMap(k => prev[k]);
+          const allSelected = [...poolIds, ...teamIds];
+          
+          // If current user is not already selected, add them to pool
+          if (!allSelected.includes(userId)) {
+              return {
+                  ...prev,
+                  pool: [...poolIds, userId]
+              };
+          }
+          return prev;
+      });
+  }, [currentUser?.id]);
 
   const selectedIds = getAllSelectedIds();
 
