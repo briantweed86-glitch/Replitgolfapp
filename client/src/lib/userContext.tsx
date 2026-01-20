@@ -3,6 +3,7 @@ import { MOCK_PLAYERS, Player } from './mockData';
 
 interface UserContextType {
   currentUser: Player | null;
+  authenticatedUser: Player | null;
   setCurrentUser: (user: Player) => void;
   isAdmin: boolean;
   isAuthenticated: boolean;
@@ -13,9 +14,24 @@ interface UserContextType {
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 const STORAGE_KEY = 'golf_app_user';
+const AUTH_USER_KEY = 'golf_app_auth_user';
 
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [currentUser, setCurrentUser] = useState<Player | null>(() => {
+  const [authenticatedUser, setAuthenticatedUser] = useState<Player | null>(() => {
+    const saved = localStorage.getItem(AUTH_USER_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        const player = MOCK_PLAYERS.find(p => p.id === parsed.id);
+        return player || null;
+      } catch {
+        return null;
+      }
+    }
+    return null;
+  });
+
+  const [currentUser, setCurrentUserState] = useState<Player | null>(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
@@ -30,20 +46,29 @@ export function UserProvider({ children }: { children: ReactNode }) {
   });
   
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return localStorage.getItem(STORAGE_KEY) !== null;
+    return localStorage.getItem(AUTH_USER_KEY) !== null;
   });
 
-  const isAdmin = currentUser?.id === '1';
+  const isAdmin = authenticatedUser?.id === '1';
+
+  const setCurrentUser = (user: Player) => {
+    setCurrentUserState(user);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: user.id }));
+  };
 
   const login = (user: Player) => {
-    setCurrentUser(user);
+    setAuthenticatedUser(user);
+    setCurrentUserState(user);
     setIsAuthenticated(true);
+    localStorage.setItem(AUTH_USER_KEY, JSON.stringify({ id: user.id }));
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: user.id }));
   };
 
   const logout = () => {
-    setCurrentUser(null);
+    setAuthenticatedUser(null);
+    setCurrentUserState(null);
     setIsAuthenticated(false);
+    localStorage.removeItem(AUTH_USER_KEY);
     localStorage.removeItem(STORAGE_KEY);
   };
 
@@ -56,6 +81,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   return (
     <UserContext.Provider value={{ 
       currentUser, 
+      authenticatedUser,
       setCurrentUser, 
       isAdmin, 
       isAuthenticated,

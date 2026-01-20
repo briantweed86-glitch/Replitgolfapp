@@ -38,7 +38,7 @@ import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 
 export function ProfileView() {
-  const { currentUser, setCurrentUser, isAdmin, logout } = useUser();
+  const { currentUser, authenticatedUser, setCurrentUser, isAdmin, logout } = useUser();
   const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const { toast } = useToast();
@@ -668,13 +668,14 @@ export function ProfileView() {
                <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                      <button className="text-xs text-muted-foreground flex items-center hover:text-primary transition-colors">
-                        Viewing: {currentUser.name} <ChevronDown size={12} className="ml-1" />
+                        Viewing as: {currentUser.name} {currentUser.id !== authenticatedUser?.id && <span className="ml-1 text-primary">(switched)</span>} <ChevronDown size={12} className="ml-1" />
                      </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
                      {MOCK_PLAYERS.map(p => (
                         <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
                            {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
+                           {p.id === currentUser.id && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}
                         </DropdownMenuItem>
                      ))}
                   </DropdownMenuContent>
