@@ -647,6 +647,15 @@ export function ProfileView() {
       });
   };
 
+  // Guard: If no user is logged in, show loading state
+  if (!currentUser) {
+    return (
+      <div className="p-4 text-center text-muted-foreground">
+        Loading profile...
+      </div>
+    );
+  }
+
   return (
     // <Layout>
       <div className="p-1 max-h-[80vh] overflow-y-auto">
