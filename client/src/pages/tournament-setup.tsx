@@ -172,14 +172,11 @@ export default function TournamentSetup() {
     teams, 
     setTeams, 
     updateTeamName, 
-    activeRoundId, 
     roundStatus, 
     restartRound,
     tournamentSetup,
     setTournamentSetup,
-    resetActiveGame,
-    invitePlayer,
-    respondToInvitation
+    resetActiveGame
   } = useData();
   
   // Wizard Step State
@@ -517,7 +514,7 @@ export default function TournamentSetup() {
   );
 
   const renderStep2 = () => {
-      const mySquadIds = currentUser.squad || [];
+      const mySquadIds = currentUser?.squad || [];
       const mySquadPlayers = mySquadIds.map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
       
       const availablePlayers = MOCK_PLAYERS.filter(p => 
@@ -568,7 +565,7 @@ export default function TournamentSetup() {
                                           {p.avatar}
                                       </div>
                                       <span className="text-sm font-medium">{p.name}</span>
-                                      {id !== currentUser.id && (
+                                      {currentUser && id !== currentUser.id && (
                                           <button 
                                             onClick={() => removeFromPool(id)}
                                             className="ml-1 text-muted-foreground hover:text-destructive transition-colors"
@@ -920,22 +917,7 @@ export default function TournamentSetup() {
                     size="lg" 
                     className="w-full h-12 text-lg font-bold" 
                     disabled={!allAssigned}
-                    onClick={() => {
-                      // Invite all players in teams
-                      const allPlayerIds = teams.flatMap(t => t.playerIds);
-                      const uniquePlayerIds = Array.from(new Set(allPlayerIds));
-                      
-                      uniquePlayerIds.forEach(pid => {
-                        if (currentUser && pid !== currentUser.id) {
-                          invitePlayer(activeRoundId, pid);
-                        } else if (currentUser && pid === currentUser.id) {
-                          // Auto-accept for creator
-                          respondToInvitation(activeRoundId, pid, 'accepted');
-                        }
-                      });
-                      
-                      setLocation('/play/tournament-rounds');
-                    }}
+                    onClick={() => setLocation('/play/tournament-rounds')}
                  >
                     Next: Round Setup <ArrowRight className="ml-2" size={16} />
                  </Button>

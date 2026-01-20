@@ -852,9 +852,9 @@ export default function TournamentRounds() {
                         const uniquePlayers = Array.from(new Set(allPlayers));
                         
                         uniquePlayers.forEach(pid => {
-                             if (pid !== currentUser.id) {
+                             if (currentUser && pid !== currentUser.id) {
                                   invitePlayer(firstRoundId, pid);
-                             } else {
+                             } else if (currentUser && pid === currentUser.id) {
                                   // Auto accept for creator
                                   respondToInvitation(firstRoundId, pid, 'accepted');
                              }
