@@ -38,16 +38,17 @@ export default function PlayGolf() {
   const isRoundActive = !isTournamentActive && roundStatus[activeRoundId] === 'active';
 
   // Check for pending invitations
-  const pendingInvites = Object.keys(invitations).filter(roundId => {
+  const pendingInvites = currentUser ? Object.keys(invitations).filter(roundId => {
       // Must be active round and pending for current user
       return roundStatus[roundId] === 'active' && invitations[roundId]?.[currentUser.id] === 'pending';
-  });
+  }) : [];
 
   // Get User History
-  const userHistory = roundHistory[currentUser.id] || [];
+  const userHistory = currentUser ? (roundHistory[currentUser.id] || []) : [];
   const sortedHistory = [...userHistory].sort((a, b) => b.date - a.date);
 
   const handleAcceptInvite = (roundId: string) => {
+      if (!currentUser) return;
       respondToInvitation(roundId, currentUser.id, 'accepted');
       setActiveRoundId(roundId);
       toast.success("Invitation Accepted! Loading game...", {
@@ -59,6 +60,7 @@ export default function PlayGolf() {
   };
 
   const handleDeclineInvite = (roundId: string) => {
+      if (!currentUser) return;
       respondToInvitation(roundId, currentUser.id, 'declined');
       toast.info("Invitation declined");
   };
