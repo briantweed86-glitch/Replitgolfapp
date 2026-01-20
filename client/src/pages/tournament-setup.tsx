@@ -177,7 +177,9 @@ export default function TournamentSetup() {
     restartRound,
     tournamentSetup,
     setTournamentSetup,
-    resetActiveGame
+    resetActiveGame,
+    invitePlayer,
+    respondToInvitation
   } = useData();
   
   // Wizard Step State
@@ -200,10 +202,12 @@ export default function TournamentSetup() {
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
     // START EMPTY (Only Current User)
     const assignedIds = teams.flatMap(t => t.playerIds);
-    let poolIds: string[] = [];
     
     // Ensure current user is selected initially if not already
-    const initialPool = assignedIds.includes(currentUser.id) ? [] : [currentUser.id];
+    const userId = currentUser?.id;
+    const initialPool = userId 
+      ? (assignedIds.includes(userId) ? [] : [userId])
+      : [];
     
     // Check if we are freshly initialized or coming back
     // If teams are default/empty, start fresh with no teams
@@ -916,7 +920,22 @@ export default function TournamentSetup() {
                     size="lg" 
                     className="w-full h-12 text-lg font-bold" 
                     disabled={!allAssigned}
-                    onClick={() => setLocation('/play/tournament-rounds')}
+                    onClick={() => {
+                      // Invite all players in teams
+                      const allPlayerIds = teams.flatMap(t => t.playerIds);
+                      const uniquePlayerIds = Array.from(new Set(allPlayerIds));
+                      
+                      uniquePlayerIds.forEach(pid => {
+                        if (currentUser && pid !== currentUser.id) {
+                          invitePlayer(activeRoundId, pid);
+                        } else if (currentUser && pid === currentUser.id) {
+                          // Auto-accept for creator
+                          respondToInvitation(activeRoundId, pid, 'accepted');
+                        }
+                      });
+                      
+                      setLocation('/play/tournament-rounds');
+                    }}
                  >
                     Next: Round Setup <ArrowRight className="ml-2" size={16} />
                  </Button>
