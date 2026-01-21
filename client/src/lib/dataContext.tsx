@@ -407,7 +407,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchRounds();
     fetchInvitations();
-    const interval = setInterval(fetchInvitations, 10000);
+    const interval = setInterval(fetchInvitations, 3000);
     return () => clearInterval(interval);
   }, [fetchRounds, fetchInvitations]);
 
