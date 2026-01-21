@@ -823,7 +823,7 @@ export default function TournamentRounds() {
                     className="w-full h-12 text-lg font-bold gap-2" 
                     size="lg"
                     disabled={!isComplete || !areMatchupsSet()}
-                    onClick={() => {
+                    onClick={async () => {
                         // Start tournament
                         updateSetup({ status: 'active', createdBy: currentUser?.id });
 
@@ -851,14 +851,15 @@ export default function TournamentRounds() {
                         // Filter out duplicates
                         const uniquePlayers = Array.from(new Set(allPlayers));
                         
-                        uniquePlayers.forEach(pid => {
-                             if (currentUser && pid !== currentUser.id) {
-                                  invitePlayer(firstRoundId, pid);
-                             } else if (currentUser && pid === currentUser.id) {
-                                  // Auto accept for creator
-                                  respondToInvitation(firstRoundId, pid, 'accepted');
-                             }
-                        });
+                        // First, invite ALL players (including creator)
+                        for (const pid of uniquePlayers) {
+                            await invitePlayer(firstRoundId, pid);
+                        }
+                        
+                        // Then auto-accept for creator (now that invitation exists)
+                        if (currentUser) {
+                            await respondToInvitation(firstRoundId, currentUser.id, 'accepted');
+                        }
 
                         // Redirect to Home
                         setLocation('/');
