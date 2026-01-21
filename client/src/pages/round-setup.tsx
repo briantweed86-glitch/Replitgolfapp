@@ -399,15 +399,13 @@ export default function RoundSetup() {
     // Start the round
     startRound(newRound.id);
     
-    // Invite Selected Players
-    selectedPlayerIds.forEach(pid => {
-        if (pid !== currentUser.id) {
-            invitePlayer(newRound.id, pid);
-        }
-    });
+    // Invite ALL Selected Players (including creator)
+    for (const pid of selectedPlayerIds) {
+        await invitePlayer(newRound.id, pid);
+    }
     
-    // Auto-accept for Creator
-    respondToInvitation(newRound.id, currentUser.id, 'accepted');
+    // Auto-accept for Creator (now that invitation exists)
+    await respondToInvitation(newRound.id, currentUser.id, 'accepted');
 
     setLocation('/scorecard');
   };
