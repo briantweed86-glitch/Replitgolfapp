@@ -207,6 +207,7 @@ export default function Dashboard() {
 
   // Shared helper for team score calculation
   const getTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
+    if (!round) return 0;
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
     if (!course) return 0;
     
