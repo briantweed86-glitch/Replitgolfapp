@@ -47,3 +47,21 @@ export const roundInvitations = pgTable("round_invitations", {
 export const insertRoundInvitationSchema = createInsertSchema(roundInvitations).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertRoundInvitation = z.infer<typeof insertRoundInvitationSchema>;
 export type RoundInvitation = typeof roundInvitations.$inferSelect;
+
+// Rounds table - stores round data for persistence across refreshes
+export const rounds = pgTable("rounds", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  courseId: varchar("course_id").notNull(),
+  date: text("date").notNull(),
+  gameType: varchar("game_type").notNull().default("Stroke Play"),
+  createdBy: varchar("created_by").notNull(),
+  status: varchar("status").notNull().default("pending"), // 'pending', 'active', 'completed'
+  playerIds: text("player_ids").array(), // Array of player IDs participating
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertRoundSchema = createInsertSchema(rounds).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertRound = z.infer<typeof insertRoundSchema>;
+export type DbRound = typeof rounds.$inferSelect;

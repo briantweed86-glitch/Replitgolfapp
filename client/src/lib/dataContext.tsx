@@ -45,7 +45,8 @@ export interface PaymentTransaction {
 }
 
 interface DataContextType {
-  rounds: typeof MOCK_ROUNDS;
+  rounds: Round[];
+  roundsLoaded: boolean;
   teams: Team[];
   funds: Record<string, number>; // playerId -> current wallet balance
   lifetimeDeposits: Record<string, number>; // playerId -> total amount deposited
@@ -55,6 +56,7 @@ interface DataContextType {
   requestDeposit: (playerId: string, amount: number) => void;
   confirmDeposit: (depositId: string) => void;
   addFunds: (playerId: string, amount: number) => void; // Keeping for compatibility but deprecated
+  createRound: (round: Omit<Round, 'id'>, createdBy: string, playerIds?: string[]) => Promise<Round | null>;
   updateRoundGameType: (roundId: string, gameType: string) => void;
   updateTeamName: (teamId: string, name: string) => void;
   setTeams: (teams: Team[]) => void;
@@ -92,8 +94,8 @@ interface DataContextType {
   }>>;
   tournamentHistory: TournamentHistoryItem[]; // New
   archiveTournament: (data: TournamentHistoryItem) => void; // New
-  startRound: (roundId: string) => void;
-  finishRound: (roundId: string, playerId?: string) => void;
+  startRound: (roundId: string) => Promise<void>;
+  finishRound: (roundId: string, playerId?: string) => Promise<void>;
   archiveRound: (roundId: string, playerId: string) => void;
   resumeRound: (roundId: string, playerId: string) => void;
   restartRound: (roundId: string) => void;
@@ -269,7 +271,8 @@ const INITIAL_PAIRINGS: Record<string, Match[]> = {
 };
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [rounds, setRounds] = useState(MOCK_ROUNDS);
+  const [rounds, setRounds] = useState<Round[]>([]);
+  const [roundsLoaded, setRoundsLoaded] = useState(false);
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [funds, setFunds] = useState<Record<string, number>>({});
   const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
@@ -284,7 +287,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [playerHoles, setPlayerHoles] = useState<Record<string, number>>({});
   const [pairings, setPairingsState] = useState<Record<string, Match[]>>({});
   const [isTeamsLocked, setTeamsLocked] = useState(true);
-  const [activeRoundId, setActiveRoundId] = useState('r1');
+  const [activeRoundId, setActiveRoundId] = useState('');
   const [activeCourseId, setActiveCourseId] = useState('norman');
   const [settlements, setSettlements] = useState<Record<string, number>>({});
   const [manualDebts, setManualDebts] = useState<Record<string, number>>({});
@@ -298,6 +301,82 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const archiveTournament = (data: TournamentHistoryItem) => {
     setTournamentHistory(prev => [data, ...prev]);
   };
+
+  // Fetch rounds from server
+  const fetchRounds = useCallback(async () => {
+    try {
+      const response = await fetch('/api/rounds');
+      if (response.ok) {
+        const data = await response.json();
+        // Convert DB format to frontend Round format
+        const loadedRounds: Round[] = data.map((r: any) => ({
+          id: r.id,
+          name: r.name,
+          courseId: r.courseId,
+          date: r.date,
+          gameType: r.gameType,
+        }));
+        setRounds(loadedRounds);
+        setRoundsLoaded(true);
+        
+        // Rehydrate roundStatus from database
+        const statusMap: Record<string, 'pending' | 'active' | 'completed'> = {};
+        data.forEach((r: any) => {
+          if (r.status && ['pending', 'active', 'completed'].includes(r.status)) {
+            statusMap[r.id] = r.status;
+          }
+        });
+        setRoundStatus(prev => ({ ...prev, ...statusMap }));
+        
+        // Set active round to first active/pending round if not set
+        if (!activeRoundId) {
+          const activeOrPendingRound = data.find((r: any) => r.status === 'active' || r.status === 'pending');
+          if (activeOrPendingRound) {
+            setActiveRoundId(activeOrPendingRound.id);
+          } else if (loadedRounds.length > 0) {
+            setActiveRoundId(loadedRounds[0].id);
+          }
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching rounds:', error);
+      setRoundsLoaded(true);
+    }
+  }, [activeRoundId]);
+
+  // Create a new round and save to database
+  const createRound = useCallback(async (round: Omit<Round, 'id'>, createdBy: string, playerIds: string[] = []): Promise<Round | null> => {
+    try {
+      const response = await fetch('/api/rounds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: round.name,
+          courseId: round.courseId,
+          date: round.date,
+          gameType: round.gameType,
+          createdBy,
+          playerIds,
+          status: 'pending',
+        })
+      });
+      if (response.ok) {
+        const newRound = await response.json();
+        const frontendRound: Round = {
+          id: newRound.id,
+          name: newRound.name,
+          courseId: newRound.courseId,
+          date: newRound.date,
+          gameType: newRound.gameType,
+        };
+        setRounds(prev => [...prev, frontendRound]);
+        return frontendRound;
+      }
+    } catch (error) {
+      console.error('Error creating round:', error);
+    }
+    return null;
+  }, []);
 
   // Fetch invitations from server
   const fetchInvitations = useCallback(async () => {
@@ -320,12 +399,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Load invitations on mount and poll every 10 seconds
+  // Load rounds and invitations on mount
   useEffect(() => {
+    fetchRounds();
     fetchInvitations();
     const interval = setInterval(fetchInvitations, 10000);
     return () => clearInterval(interval);
-  }, [fetchInvitations]);
+  }, [fetchRounds, fetchInvitations]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
     // Optimistic update
@@ -426,7 +506,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     scores: Record<number, number>;
   }>>>({});
 
-  const startRound = (roundId: string) => {
+  const startRound = async (roundId: string) => {
+    // Update in-memory state
     setRoundStatus(prev => ({ ...prev, [roundId]: 'active' }));
     
     // Initialize player statuses for this round if not exists
@@ -440,9 +521,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
         return { ...prev, [roundId]: initialStatus };
     });
+    
+    // Persist status change to database
+    try {
+      await fetch(`/api/rounds/${roundId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'active' })
+      });
+    } catch (error) {
+      console.error('Error persisting round start:', error);
+    }
   };
 
-  const finishRound = (roundId: string, playerId?: string) => {
+  const finishRound = async (roundId: string, playerId?: string) => {
     if (playerId) {
         // Individual completion
         setPlayerRoundStatus(prev => ({
@@ -455,6 +547,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } else {
         // Global completion (legacy support or admin action)
         setRoundStatus(prev => ({ ...prev, [roundId]: 'completed' }));
+        
+        // Persist status change to database
+        try {
+          await fetch(`/api/rounds/${roundId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'completed' })
+          });
+        } catch (error) {
+          console.error('Error persisting round completion:', error);
+        }
     }
   };
 
@@ -1147,6 +1250,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   return (
     <DataContext.Provider value={{ 
       rounds, 
+      roundsLoaded,
       teams, 
       funds,
       lifetimeDeposits,
@@ -1156,6 +1260,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       requestDeposit,
       confirmDeposit,
       addFunds,
+      createRound,
       scores,
       driveDistances,
       closestPinDistances,

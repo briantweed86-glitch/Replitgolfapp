@@ -29,7 +29,8 @@ export default function PlayGolf() {
     invitations,
     respondToInvitation,
     setActiveRoundId,
-    roundHistory
+    roundHistory,
+    rounds
   } = useData();
   const { currentUser } = useUser();
 
@@ -39,8 +40,18 @@ export default function PlayGolf() {
 
   // Check for pending invitations
   const pendingInvites = currentUser ? Object.keys(invitations).filter(roundId => {
-      // Must be active round and pending for current user
-      return roundStatus[roundId] === 'active' && invitations[roundId]?.[currentUser.id] === 'pending';
+      // Check if round exists in database or has in-memory status
+      const roundExists = rounds.some(r => r.id === roundId);
+      const inMemoryStatus = roundStatus[roundId];
+      
+      // If round doesn't exist in database and no in-memory status, skip
+      if (!roundExists && !inMemoryStatus) return false;
+      
+      // If explicitly completed, skip
+      if (inMemoryStatus === 'completed') return false;
+      
+      // Check if pending for current user
+      return invitations[roundId]?.[currentUser.id] === 'pending';
   }) : [];
 
   // Get User History

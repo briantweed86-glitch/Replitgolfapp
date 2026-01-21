@@ -6,15 +6,22 @@ import { useUser } from '@/lib/userContext';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { invitations, roundStatus, bettingState } = useData();
+  const { invitations, roundStatus, bettingState, rounds } = useData();
   const { currentUser } = useUser();
 
   if (!currentUser) return null;
 
   // Calculate pending invitations count
   const pendingInvitesCount = Object.keys(invitations).reduce((count, roundId) => {
-    // Check if the round is still active/valid
-    if (roundStatus[roundId] !== 'active') return count;
+    // Check if the round exists and is not completed (either via in-memory status or check rounds list)
+    const inMemoryStatus = roundStatus[roundId];
+    const roundExists = rounds.some(r => r.id === roundId);
+    
+    // If round doesn't exist in database and no in-memory status, skip
+    if (!roundExists && !inMemoryStatus) return count;
+    
+    // If explicitly completed, skip
+    if (inMemoryStatus === 'completed') return count;
     
     // Check if user has a pending invite for this round
     const status = invitations[roundId]?.[currentUser.id];

@@ -92,6 +92,7 @@ export default function RoundSetup() {
   const { currentUser } = useUser();
   const { 
     setActiveCourseId, 
+    setActiveRoundId,
     updateRoundGameType, 
     activeRoundId, 
     miniGameSettings, 
@@ -107,7 +108,8 @@ export default function RoundSetup() {
     scores,
     finishRound,
     strokeAllocations,
-    resetActiveGame
+    resetActiveGame,
+    createRound
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -353,38 +355,61 @@ export default function RoundSetup() {
       toast.success("Teams randomized!");
   };
 
-  const handleStartRound = () => {
-    if (selectedCourseId) {
-        // Validation for Team Games
-        if (['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '')) {
-            const currentPairings = pairings[activeRoundId] || [];
-            // Check if we have at least one match/team set up
-            if (currentPairings.length === 0) {
-                 toast.error("Please set up teams and matchups before starting the round.");
-                 return;
-            }
-            // Check if teams are full/valid
-            const match = currentPairings[0];
-            if ((match.team1PlayerIds?.length || 0) === 0 || (match.team2PlayerIds?.length || 0) === 0) {
-                 toast.error("Both teams must have players assigned.");
-                 return;
-            }
+  const handleStartRound = async () => {
+    if (!selectedCourseId || !currentUser) return;
+    
+    // Validation for Team Games
+    if (['2v2', 'Two Ball', 'Captains Choice'].includes(selectedGameType || '')) {
+        const currentPairings = pairings[activeRoundId] || [];
+        // Check if we have at least one match/team set up
+        if (currentPairings.length === 0) {
+             toast.error("Please set up teams and matchups before starting the round.");
+             return;
         }
-
-        startRound(activeRoundId);
-        
-        // Invite Selected Players
-        selectedPlayerIds.forEach(pid => {
-            if (pid !== currentUser.id) {
-                invitePlayer(activeRoundId, pid);
-            }
-        });
-        
-        // Auto-accept for Creator
-        respondToInvitation(activeRoundId, currentUser.id, 'accepted');
-
-        setLocation('/scorecard');
+        // Check if teams are full/valid
+        const match = currentPairings[0];
+        if ((match.team1PlayerIds?.length || 0) === 0 || (match.team2PlayerIds?.length || 0) === 0) {
+             toast.error("Both teams must have players assigned.");
+             return;
+        }
     }
+
+    // Create a new round in the database
+    const courseName = MOCK_COURSES.find(c => c.id === selectedCourseId)?.name || 'Round';
+    const newRound = await createRound(
+        {
+            name: `${courseName} Round`,
+            courseId: selectedCourseId,
+            date: new Date().toISOString().split('T')[0],
+            gameType: selectedGameType || 'Stroke Play',
+        },
+        currentUser.id,
+        selectedPlayerIds
+    );
+
+    if (!newRound) {
+        toast.error("Failed to create round. Please try again.");
+        return;
+    }
+
+    // Set the new round as active
+    setActiveRoundId(newRound.id);
+    setActiveCourseId(selectedCourseId);
+    
+    // Start the round
+    startRound(newRound.id);
+    
+    // Invite Selected Players
+    selectedPlayerIds.forEach(pid => {
+        if (pid !== currentUser.id) {
+            invitePlayer(newRound.id, pid);
+        }
+    });
+    
+    // Auto-accept for Creator
+    respondToInvitation(newRound.id, currentUser.id, 'accepted');
+
+    setLocation('/scorecard');
   };
 
   return (

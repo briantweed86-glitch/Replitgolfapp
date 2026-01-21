@@ -59,6 +59,57 @@ export async function ensureSchema(): Promise<void> {
     `);
     console.log("round_invitations table verified");
 
+    // Create rounds table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS rounds (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        name TEXT NOT NULL,
+        course_id VARCHAR NOT NULL,
+        date TEXT NOT NULL,
+        game_type VARCHAR NOT NULL DEFAULT 'Stroke Play',
+        created_by VARCHAR NOT NULL,
+        status VARCHAR NOT NULL DEFAULT 'pending',
+        player_ids TEXT[],
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    
+    // Add missing columns if they don't exist (for existing tables)
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'rounds' AND column_name = 'player_ids'
+        ) THEN
+          ALTER TABLE rounds ADD COLUMN player_ids TEXT[];
+        END IF;
+        
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'rounds' AND column_name = 'updated_at'
+        ) THEN
+          ALTER TABLE rounds ADD COLUMN updated_at TIMESTAMP DEFAULT NOW();
+        END IF;
+        
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'rounds' AND column_name = 'created_by'
+        ) THEN
+          ALTER TABLE rounds ADD COLUMN created_by VARCHAR NOT NULL DEFAULT 'system';
+        END IF;
+        
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'rounds' AND column_name = 'status'
+        ) THEN
+          ALTER TABLE rounds ADD COLUMN status VARCHAR NOT NULL DEFAULT 'pending';
+        END IF;
+      END $$;
+    `);
+    console.log("rounds table verified");
+
     console.log("Database schema verified successfully");
   } catch (error: any) {
     console.error("Error ensuring schema:", error?.message || error);

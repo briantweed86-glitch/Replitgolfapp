@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -156,6 +156,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error updating invitation:", error);
       res.status(500).json({ error: "Failed to update invitation" });
+    }
+  });
+
+  // ============= ROUNDS ROUTES =============
+  
+  // Get all rounds
+  app.get("/api/rounds", async (req, res) => {
+    try {
+      const rounds = await storage.getAllRounds();
+      res.json(rounds);
+    } catch (error) {
+      console.error("Error fetching rounds:", error);
+      res.status(500).json({ error: "Failed to fetch rounds" });
+    }
+  });
+
+  // Get a specific round
+  app.get("/api/rounds/:id", async (req, res) => {
+    try {
+      const round = await storage.getRound(req.params.id);
+      if (!round) {
+        res.status(404).json({ error: "Round not found" });
+        return;
+      }
+      res.json(round);
+    } catch (error) {
+      console.error("Error fetching round:", error);
+      res.status(500).json({ error: "Failed to fetch round" });
+    }
+  });
+
+  // Get rounds for a player
+  app.get("/api/rounds/player/:playerId", async (req, res) => {
+    try {
+      const rounds = await storage.getRoundsForPlayer(req.params.playerId);
+      res.json(rounds);
+    } catch (error) {
+      console.error("Error fetching player rounds:", error);
+      res.status(500).json({ error: "Failed to fetch rounds" });
+    }
+  });
+
+  // Create a new round
+  app.post("/api/rounds", async (req, res) => {
+    try {
+      const parsed = insertRoundSchema.safeParse(req.body);
+      if (!parsed.success) {
+        console.error("Round validation failed:", parsed.error);
+        res.status(400).json({ error: "Invalid round data", details: parsed.error });
+        return;
+      }
+      const round = await storage.createRound(parsed.data);
+      console.log("Round created:", round.id);
+      res.json(round);
+    } catch (error: any) {
+      console.error("Error creating round:", error?.message || error);
+      res.status(500).json({ error: "Failed to create round", message: error?.message });
+    }
+  });
+
+  // Update a round
+  app.put("/api/rounds/:id", async (req, res) => {
+    try {
+      const round = await storage.updateRound(req.params.id, req.body);
+      if (!round) {
+        res.status(404).json({ error: "Round not found" });
+        return;
+      }
+      res.json(round);
+    } catch (error) {
+      console.error("Error updating round:", error);
+      res.status(500).json({ error: "Failed to update round" });
+    }
+  });
+
+  // Delete a round
+  app.delete("/api/rounds/:id", async (req, res) => {
+    try {
+      const success = await storage.deleteRound(req.params.id);
+      if (!success) {
+        res.status(404).json({ error: "Round not found" });
+        return;
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting round:", error);
+      res.status(500).json({ error: "Failed to delete round" });
     }
   });
 

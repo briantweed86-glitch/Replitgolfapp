@@ -1,6 +1,6 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds } from "@shared/schema";
 import { db } from "./db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, or, sql } from "drizzle-orm";
 
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
@@ -13,6 +13,13 @@ export interface IStorage {
   getAllInvitations(): Promise<RoundInvitation[]>;
   createInvitation(invitation: InsertRoundInvitation): Promise<RoundInvitation>;
   updateInvitationStatus(roundId: string, playerId: string, status: string): Promise<RoundInvitation | undefined>;
+  // Round methods
+  getAllRounds(): Promise<DbRound[]>;
+  getRound(id: string): Promise<DbRound | undefined>;
+  getRoundsForPlayer(playerId: string): Promise<DbRound[]>;
+  createRound(round: InsertRound): Promise<DbRound>;
+  updateRound(id: string, data: Partial<InsertRound>): Promise<DbRound | undefined>;
+  deleteRound(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -117,6 +124,64 @@ export class DatabaseStorage implements IStorage {
       )
       .returning();
     return result;
+  }
+
+  // Round methods
+  async getAllRounds(): Promise<DbRound[]> {
+    return db.select().from(rounds);
+  }
+
+  async getRound(id: string): Promise<DbRound | undefined> {
+    const [round] = await db
+      .select()
+      .from(rounds)
+      .where(eq(rounds.id, id));
+    return round;
+  }
+
+  async getRoundsForPlayer(playerId: string): Promise<DbRound[]> {
+    // Get rounds where player is creator or in playerIds array
+    return db
+      .select()
+      .from(rounds)
+      .where(
+        or(
+          eq(rounds.createdBy, playerId),
+          sql`${playerId} = ANY(${rounds.playerIds})`
+        )
+      );
+  }
+
+  async createRound(round: InsertRound): Promise<DbRound> {
+    const [result] = await db
+      .insert(rounds)
+      .values({
+        ...round,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .returning();
+    return result;
+  }
+
+  async updateRound(id: string, data: Partial<InsertRound>): Promise<DbRound | undefined> {
+    const [result] = await db
+      .update(rounds)
+      .set({
+        ...data,
+        updatedAt: new Date(),
+      })
+      .where(eq(rounds.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteRound(id: string): Promise<boolean> {
+    const result = await db
+      .delete(rounds)
+      .where(eq(rounds.id, id))
+      .returning();
+    return result.length > 0;
   }
 }
 
