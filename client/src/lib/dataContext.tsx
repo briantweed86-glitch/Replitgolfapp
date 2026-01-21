@@ -500,6 +500,40 @@ export function DataProvider({ children }: { children: ReactNode }) {
     'r4': 'pending'
   });
 
+  // Ensure tournament rounds exist in the rounds array when tournament is active
+  useEffect(() => {
+    if (tournamentSetup.status === 'active' && tournamentSetup.rounds) {
+      const numRounds = parseInt(tournamentSetup.rounds);
+      if (!isNaN(numRounds) && numRounds > 0) {
+        setRounds(prev => {
+          const existingIds = new Set(prev.map(r => r.id));
+          const tournamentRounds: Round[] = [];
+          
+          for (let i = 1; i <= numRounds; i++) {
+            const roundId = `r${i}`;
+            if (!existingIds.has(roundId)) {
+              const courseId = tournamentSetup.roundCourses?.[i] || 'norman';
+              const gameType = tournamentSetup.roundConfigs?.[i] || 'Stroke Play';
+              const roundDate = tournamentSetup.roundDates?.[i];
+              tournamentRounds.push({
+                id: roundId,
+                name: `Round ${i}`,
+                courseId,
+                date: roundDate ? (roundDate instanceof Date ? roundDate.toISOString().split('T')[0] : String(roundDate)) : new Date().toISOString().split('T')[0],
+                gameType: gameType as Round['gameType'],
+              });
+            }
+          }
+          
+          if (tournamentRounds.length > 0) {
+            return [...prev, ...tournamentRounds];
+          }
+          return prev;
+        });
+      }
+    }
+  }, [tournamentSetup.status, tournamentSetup.rounds, tournamentSetup.roundCourses, tournamentSetup.roundConfigs, tournamentSetup.roundDates]);
+
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
   const [roundHistory, setRoundHistory] = useState<Record<string, Array<{
     roundId: string;
