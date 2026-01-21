@@ -825,7 +825,7 @@ export default function TournamentRounds() {
                     disabled={!isComplete || !areMatchupsSet()}
                     onClick={() => {
                         // Start tournament
-                        updateSetup({ status: 'active' });
+                        updateSetup({ status: 'active', createdBy: currentUser?.id });
 
                         // Initialize first round state to match scorecard expectations
                         const firstRoundId = 'r1';

@@ -96,6 +96,9 @@ export default function Dashboard() {
   const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup } = useData();
   const bettingSettings = bettingState;
   
+  // Check if current user is the tournament creator
+  const isTournamentCreator = currentUser && tournamentSetup.createdBy === currentUser.id;
+  
   const profileImageInputRef = useRef<HTMLInputElement>(null);
 
   const handleProfileImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1230,31 +1233,38 @@ export default function Dashboard() {
                                                             // And make sure previous round is indeed done.
                                                             
                                                             if (isNextUp) {
-                                                                return (
-                                                                    <Button 
-                                                                        size="sm" 
-                                                                        className="h-7 text-xs gap-1 font-bold animate-pulse"
-                                                                        onClick={() => {
-                                                                            startRound(rId);
-                                                                            // Invitations logic
-                                                                            const allPlayers = teams.flatMap(t => t.playerIds);
-                                                                            const uniquePlayers = Array.from(new Set(allPlayers));
-                                                                            uniquePlayers.forEach(pid => {
-                                                                                 if (pid !== currentUser.id) {
-                                                                                      // invitePlayer(rId, pid); 
-                                                                                 } else {
-                                                                                      // respondToInvitation(rId, pid, 'accepted');
-                                                                                 }
-                                                                            });
-                                                                            
-                                                                            // Redirect to scorecard
-                                                                            setLocation('/scorecard');
-                                                                        }}
-                                                                    >
-                                                                        <Play size={10} className="fill-current" />
-                                                                        Start Round
-                                                                    </Button>
-                                                                );
+                                                                // Only tournament creator can start rounds
+                                                                if (isTournamentCreator) {
+                                                                    return (
+                                                                        <Button 
+                                                                            size="sm" 
+                                                                            className="h-7 text-xs gap-1 font-bold animate-pulse"
+                                                                            onClick={() => {
+                                                                                startRound(rId);
+                                                                                // Invitations logic
+                                                                                const allPlayers = teams.flatMap(t => t.playerIds);
+                                                                                const uniquePlayers = Array.from(new Set(allPlayers));
+                                                                                uniquePlayers.forEach(pid => {
+                                                                                     if (pid !== currentUser.id) {
+                                                                                          // invitePlayer(rId, pid); 
+                                                                                     } else {
+                                                                                          // respondToInvitation(rId, pid, 'accepted');
+                                                                                     }
+                                                                                });
+                                                                                
+                                                                                // Redirect to scorecard
+                                                                                setLocation('/scorecard');
+                                                                            }}
+                                                                        >
+                                                                            <Play size={10} className="fill-current" />
+                                                                            Start Round
+                                                                        </Button>
+                                                                    );
+                                                                } else {
+                                                                    return (
+                                                                        <span className="text-amber-600 text-xs font-medium">Pending Start</span>
+                                                                    );
+                                                                }
                                                             } else {
                                                                 return (
                                                                     <span className="text-muted-foreground opacity-50">Pending</span>
@@ -1267,7 +1277,7 @@ export default function Dashboard() {
                                        </div>
 
                                        {/* Start Next Round Button */}
-                                       {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && (
+                                       {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && isTournamentCreator && (
                                            <div className="pt-2 animate-in fade-in slide-in-from-top-1">
                                                 <Button 
                                                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all hover:scale-[1.01]"
