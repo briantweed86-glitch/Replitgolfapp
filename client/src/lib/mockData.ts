@@ -341,6 +341,7 @@ export interface Round {
   courseId: string;
   date: string;
   gameType: string;
+  createdBy?: string;
 }
 
 export interface Match {

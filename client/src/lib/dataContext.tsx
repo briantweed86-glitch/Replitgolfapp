@@ -153,6 +153,7 @@ export interface TournamentSetup {
   endDate?: Date;
   roundDates: Record<number, Date>;
   roundTimes: Record<number, string>;
+  createdBy?: string;
 }
 
 export interface TournamentHistoryItem {
@@ -315,6 +316,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           courseId: r.courseId,
           date: r.date,
           gameType: r.gameType,
+          createdBy: r.createdBy,
         }));
         setRounds(loadedRounds);
         setRoundsLoaded(true);
@@ -368,6 +370,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           courseId: newRound.courseId,
           date: newRound.date,
           gameType: newRound.gameType,
+          createdBy: newRound.createdBy,
         };
         setRounds(prev => [...prev, frontendRound]);
         return frontendRound;

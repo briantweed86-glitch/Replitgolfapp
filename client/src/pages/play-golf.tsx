@@ -1,7 +1,7 @@
 import React from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight } from 'lucide-react';
+import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight, LogOut } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
@@ -30,13 +30,19 @@ export default function PlayGolf() {
     respondToInvitation,
     setActiveRoundId,
     roundHistory,
-    rounds
+    rounds,
+    leaveRound
   } = useData();
   const { currentUser } = useUser();
 
   const isTournamentActive = tournamentSetup.status === 'active';
   // Check if round 'r1' is active and NOT part of a tournament
   const isRoundActive = !isTournamentActive && roundStatus[activeRoundId] === 'active';
+  
+  // Check if current user is the creator of the round or tournament
+  const activeRound = rounds.find(r => r.id === activeRoundId);
+  const isRoundCreator = currentUser && activeRound?.createdBy === currentUser.id;
+  const isTournamentCreator = currentUser && tournamentSetup.createdBy === currentUser.id;
 
   // Check for pending invitations
   const pendingInvites = currentUser ? Object.keys(invitations).filter(roundId => {
@@ -124,6 +130,24 @@ export default function PlayGolf() {
             roundTimes: {}
           });
           restartRound(activeRoundId);
+      }
+  };
+
+  const handleLeaveRound = () => {
+      if (!currentUser) return;
+      if (confirm("Are you sure you want to leave this round? Your scores will not be saved.")) {
+          leaveRound(activeRoundId, currentUser.id);
+          toast.info("You have left the round");
+          setLocation('/');
+      }
+  };
+
+  const handleLeaveTournament = () => {
+      if (!currentUser) return;
+      if (confirm("Are you sure you want to leave this tournament? Your scores will not be saved.")) {
+          leaveRound(activeRoundId, currentUser.id);
+          toast.info("You have left the tournament");
+          setLocation('/');
       }
   };
 
@@ -300,14 +324,25 @@ export default function PlayGolf() {
 
                             <div className="h-px bg-border my-2" />
 
-                            <Button 
-                                onClick={endTournament}
-                                variant="destructive" 
-                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
-                            >
-                                <XCircle className="h-5 w-5" />
-                                End Tournament
-                            </Button>
+                            {isTournamentCreator ? (
+                                <Button 
+                                    onClick={endTournament}
+                                    variant="destructive" 
+                                    className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                                >
+                                    <XCircle className="h-5 w-5" />
+                                    End Tournament
+                                </Button>
+                            ) : (
+                                <Button 
+                                    onClick={handleLeaveTournament}
+                                    variant="outline" 
+                                    className="w-full justify-start gap-3 text-muted-foreground"
+                                >
+                                    <LogOut className="h-5 w-5" />
+                                    Leave Tournament
+                                </Button>
+                            )}
                         </div>
                     </DialogContent>
                 </Dialog>
@@ -353,14 +388,25 @@ export default function PlayGolf() {
                             
                             <div className="h-px bg-border my-2" />
 
-                            <Button 
-                                onClick={cancelRound}
-                                variant="destructive" 
-                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
-                            >
-                                <XCircle className="h-5 w-5" />
-                                Cancel Round
-                            </Button>
+                            {isRoundCreator ? (
+                                <Button 
+                                    onClick={cancelRound}
+                                    variant="destructive" 
+                                    className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                                >
+                                    <XCircle className="h-5 w-5" />
+                                    Cancel Round
+                                </Button>
+                            ) : (
+                                <Button 
+                                    onClick={handleLeaveRound}
+                                    variant="outline" 
+                                    className="w-full justify-start gap-3 text-muted-foreground"
+                                >
+                                    <LogOut className="h-5 w-5" />
+                                    Leave Round
+                                </Button>
+                            )}
                         </div>
                     </DialogContent>
                 </Dialog>
@@ -431,14 +477,25 @@ export default function PlayGolf() {
 
                             <div className="h-px bg-border my-2" />
 
-                            <Button 
-                                onClick={endTournament}
-                                variant="destructive" 
-                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
-                            >
-                                <XCircle className="h-5 w-5" />
-                                End Tournament
-                            </Button>
+                            {isTournamentCreator ? (
+                                <Button 
+                                    onClick={endTournament}
+                                    variant="destructive" 
+                                    className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                                >
+                                    <XCircle className="h-5 w-5" />
+                                    End Tournament
+                                </Button>
+                            ) : (
+                                <Button 
+                                    onClick={handleLeaveTournament}
+                                    variant="outline" 
+                                    className="w-full justify-start gap-3 text-muted-foreground"
+                                >
+                                    <LogOut className="h-5 w-5" />
+                                    Leave Tournament
+                                </Button>
+                            )}
                         </div>
                     </DialogContent>
                 </Dialog>
@@ -477,14 +534,25 @@ export default function PlayGolf() {
                             
                             <div className="h-px bg-border my-2" />
 
-                            <Button 
-                                onClick={cancelRound}
-                                variant="destructive" 
-                                className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
-                            >
-                                <XCircle className="h-5 w-5" />
-                                Cancel Round
-                            </Button>
+                            {isRoundCreator ? (
+                                <Button 
+                                    onClick={cancelRound}
+                                    variant="destructive" 
+                                    className="w-full justify-start gap-3 bg-red-50 text-red-600 hover:bg-red-100 hover:text-red-700 border-red-200 border"
+                                >
+                                    <XCircle className="h-5 w-5" />
+                                    Cancel Round
+                                </Button>
+                            ) : (
+                                <Button 
+                                    onClick={handleLeaveRound}
+                                    variant="outline" 
+                                    className="w-full justify-start gap-3 text-muted-foreground"
+                                >
+                                    <LogOut className="h-5 w-5" />
+                                    Leave Round
+                                </Button>
+                            )}
                         </div>
                     </DialogContent>
                 </Dialog>
