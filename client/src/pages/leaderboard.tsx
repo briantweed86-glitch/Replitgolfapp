@@ -386,15 +386,24 @@ export default function Leaderboard() {
   const activePlayers = useMemo(() => {
     if (isTournamentMode) {
       const teamPlayerIds = new Set(teams.flatMap(t => t.playerIds));
-      if (teamPlayerIds.size === 0) return MOCK_PLAYERS; 
+      if (teamPlayerIds.size === 0) return []; 
       return MOCK_PLAYERS.filter(p => teamPlayerIds.has(p.id));
     } else {
+      // Get the current round
+      const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+      
+      // Use round.playerIds as the primary source (from database)
+      if (currentRound?.playerIds && currentRound.playerIds.length > 0) {
+        return MOCK_PLAYERS.filter(p => currentRound.playerIds!.includes(p.id));
+      }
+      
+      // Fallback to invitations if playerIds not available
       const currentRoundId = activeRoundId || rounds[0]?.id;
       const roundInvites = invitations[currentRoundId] || {};
       const acceptedIds = Object.keys(roundInvites).filter(pid => roundInvites[pid] === 'accepted');
       
       if (acceptedIds.length === 0) {
-          return MOCK_PLAYERS; 
+          return []; // No players in this round
       }
       
       return MOCK_PLAYERS.filter(p => acceptedIds.includes(p.id));

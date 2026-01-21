@@ -317,6 +317,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           date: r.date,
           gameType: r.gameType,
           createdBy: r.createdBy,
+          playerIds: r.playerIds || [],
         }));
         setRounds(loadedRounds);
         setRoundsLoaded(true);
