@@ -144,7 +144,14 @@ export default function Scorecard() {
   };
 
   // Use global active round/course
-  const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+  // For tournament rounds (r1, r2, etc.), create a fallback if not found
+  const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0] || {
+    id: activeRoundId || 'r1',
+    name: activeRoundId ? `Round ${activeRoundId.replace('r', '')}` : 'Round 1',
+    courseId: activeCourseId || 'norman',
+    date: new Date().toISOString().split('T')[0],
+    gameType: 'Stroke Play' as const,
+  };
   const currentCourse = MOCK_COURSES.find(c => c.id === activeCourseId) || MOCK_COURSES[0];
 
   // Initialize hole index from user's saved progress or default to 0
