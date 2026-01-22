@@ -105,11 +105,13 @@ export default function TournamentRounds() {
     updateRoundGameType,
     startRound,
     restartRound,
+    deleteRound,
     activeRoundId,
     invitePlayer,
     respondToInvitation,
     roundStatus,
-    strokeAllocations
+    strokeAllocations,
+    rounds: dbRounds
   } = useData();
   const { currentUser } = useUser();
   
@@ -356,8 +358,21 @@ export default function TournamentRounds() {
     return true;
   };
 
-  const handleCancelTournament = () => {
+  const handleCancelTournament = async () => {
     if (confirm("Are you sure you want to cancel the active tournament? All progress will be lost.")) {
+        // Delete all tournament rounds from the database
+        const roundCount = parseInt(tournamentSetup.rounds) || 0;
+        for (let i = 1; i <= roundCount; i++) {
+            const roundId = `r${i}`;
+            await deleteRound(roundId);
+        }
+        
+        // Also delete any rounds from DB that match tournament pattern
+        const tournamentRounds = dbRounds.filter(r => /^r\d+$/.test(r.id));
+        for (const round of tournamentRounds) {
+            await deleteRound(round.id);
+        }
+        
         setTournamentSetup({
             rounds: "",
             roundConfigs: {},
@@ -373,7 +388,6 @@ export default function TournamentRounds() {
             selectedHoles: {},
             miniGameModes: {}
         });
-        restartRound(activeRoundId);
         setLocation('/');
     }
   };
