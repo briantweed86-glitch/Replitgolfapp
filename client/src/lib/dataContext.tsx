@@ -403,6 +403,45 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Fetch scores for a specific round
+  const fetchScores = useCallback(async (roundId: string) => {
+    if (!roundId) return;
+    try {
+      const response = await fetch(`/api/scores/${roundId}`);
+      if (response.ok) {
+        const data = await response.json();
+        // Convert DB format to frontend scores format
+        const scoreMap: Record<string, number> = {};
+        data.forEach((s: { roundId: string; playerId: string; holeNumber: number; strokes: number }) => {
+          const key = `${s.roundId}-${s.playerId}-${s.holeNumber}`;
+          scoreMap[key] = s.strokes;
+        });
+        // Merge with existing scores (keeping scores from other rounds)
+        setScores(prev => {
+          const filteredPrev = Object.fromEntries(
+            Object.entries(prev).filter(([key]) => !key.startsWith(`${roundId}-`))
+          );
+          return { ...filteredPrev, ...scoreMap };
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching scores:', error);
+    }
+  }, []);
+
+  // Save a score to the database
+  const saveScoreToDb = useCallback(async (roundId: string, playerId: string, holeNumber: number, strokes: number) => {
+    try {
+      await fetch('/api/scores', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roundId, playerId, holeNumber, strokes })
+      });
+    } catch (error) {
+      console.error('Error saving score:', error);
+    }
+  }, []);
+
   // Load rounds and invitations on mount
   useEffect(() => {
     fetchRounds();
@@ -410,6 +449,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const interval = setInterval(fetchInvitations, 3000);
     return () => clearInterval(interval);
   }, [fetchRounds, fetchInvitations]);
+
+  // Poll for scores when there's an active round
+  useEffect(() => {
+    if (!activeRoundId) return;
+    
+    // Initial fetch
+    fetchScores(activeRoundId);
+    
+    // Poll every 3 seconds for score updates from other players
+    const interval = setInterval(() => {
+      fetchScores(activeRoundId);
+    }, 3000);
+    
+    return () => clearInterval(interval);
+  }, [activeRoundId, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
     // Optimistic update
@@ -1227,6 +1281,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const updateScore = (key: string, value: number | undefined) => {
+    // Optimistic update to local state
     setScores(prev => {
         const newScores = { ...prev };
         if (value === undefined) {
@@ -1235,6 +1290,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         return { ...prev, [key]: value };
     });
+    
+    // Also save to database for real-time sync
+    if (value !== undefined) {
+      // Parse key format: roundId-playerId-holeNumber
+      const parts = key.split('-');
+      if (parts.length >= 3) {
+        const roundId = parts[0];
+        const playerId = parts[1];
+        const holeNumber = parseInt(parts[2]);
+        if (!isNaN(holeNumber)) {
+          saveScoreToDb(roundId, playerId, holeNumber, value);
+        }
+      }
+    }
   };
 
   const updateDriveDistance = (key: string, value: number | undefined) => {
