@@ -412,17 +412,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         const data = await response.json();
         // Convert DB format to frontend scores format
-        const scoreMap: Record<string, number> = {};
+        const dbScoreMap: Record<string, number> = {};
         data.forEach((s: { roundId: string; playerId: string; holeNumber: number; strokes: number }) => {
           const key = `${s.roundId}-${s.playerId}-${s.holeNumber}`;
-          scoreMap[key] = s.strokes;
+          dbScoreMap[key] = s.strokes;
         });
-        // Merge with existing scores (keeping scores from other rounds)
+        // Merge DB scores with local scores - DB scores take precedence for sync,
+        // but we keep all local scores (in case save is still in progress)
         setScores(prev => {
-          const filteredPrev = Object.fromEntries(
-            Object.entries(prev).filter(([key]) => !key.startsWith(`${roundId}-`))
-          );
-          return { ...filteredPrev, ...scoreMap };
+          // Start with all existing scores
+          const merged = { ...prev };
+          // Add/update with DB scores for this round
+          Object.entries(dbScoreMap).forEach(([key, value]) => {
+            merged[key] = value;
+          });
+          return merged;
         });
       }
     } catch (error) {
