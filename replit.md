@@ -53,7 +53,12 @@ Preferred communication style: Simple, everyday language.
 - `player_profiles` - Editable player data (name, handicap, image, username, email)
 - `round_invitations` - Tracks round invitations between players (roundId, playerId, invitedBy, status)
 
-**Note**: Most game state (scores, rounds, teams, bets) is currently managed in client-side React Context with mock data. The database stores persistent player profiles and round invitations for cross-device sync.
+**Real-Time Sync Architecture**:
+- Player profiles sync across all devices via 5-second polling (fetchPlayerProfiles in DataContext)
+- getMergedPlayerData helper combines MOCK_PLAYERS with synced database profiles
+- Profile pictures, handicaps, and names update in real-time on leaderboard and other views
+- Invitations sync with 3-second polling
+- Scores sync with 5-second polling when viewing active rounds
 
 ### Authentication
 
