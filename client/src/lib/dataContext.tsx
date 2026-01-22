@@ -1294,12 +1294,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Also save to database for real-time sync
     if (value !== undefined) {
       // Parse key format: roundId-playerId-holeNumber
+      // Note: roundId may contain hyphens (UUID), so parse from the end
       const parts = key.split('-');
       if (parts.length >= 3) {
-        const roundId = parts[0];
-        const playerId = parts[1];
-        const holeNumber = parseInt(parts[2]);
-        if (!isNaN(holeNumber)) {
+        const holeNumber = parseInt(parts[parts.length - 1]);
+        const playerId = parts[parts.length - 2];
+        // Join all parts except the last two to get the full roundId (handles UUIDs with hyphens)
+        const roundId = parts.slice(0, parts.length - 2).join('-');
+        if (!isNaN(holeNumber) && roundId && playerId) {
           saveScoreToDb(roundId, playerId, holeNumber, value);
         }
       }
