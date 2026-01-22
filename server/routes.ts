@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -243,6 +243,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting round:", error);
       res.status(500).json({ error: "Failed to delete round" });
+    }
+  });
+
+  // ============= SCORES ROUTES =============
+  
+  // Get all scores for a round
+  app.get("/api/scores/:roundId", async (req, res) => {
+    try {
+      const scores = await storage.getScoresForRound(req.params.roundId);
+      res.json(scores);
+    } catch (error) {
+      console.error("Error fetching scores:", error);
+      res.status(500).json({ error: "Failed to fetch scores" });
+    }
+  });
+
+  // Save/update a score
+  app.post("/api/scores", async (req, res) => {
+    try {
+      const parsed = insertScoreSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid score data", details: parsed.error });
+        return;
+      }
+      const score = await storage.upsertScore(parsed.data);
+      res.json(score);
+    } catch (error: any) {
+      console.error("Error saving score:", error?.message || error);
+      res.status(500).json({ error: "Failed to save score", message: error?.message });
     }
   });
 

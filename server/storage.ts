@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 
@@ -20,6 +20,9 @@ export interface IStorage {
   createRound(round: InsertRound): Promise<DbRound>;
   updateRound(id: string, data: Partial<InsertRound>): Promise<DbRound | undefined>;
   deleteRound(id: string): Promise<boolean>;
+  // Score methods
+  getScoresForRound(roundId: string): Promise<DbScore[]>;
+  upsertScore(score: InsertScore): Promise<DbScore>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -182,6 +185,42 @@ export class DatabaseStorage implements IStorage {
       .where(eq(rounds.id, id))
       .returning();
     return result.length > 0;
+  }
+
+  // Score methods
+  async getScoresForRound(roundId: string): Promise<DbScore[]> {
+    return db
+      .select()
+      .from(scores)
+      .where(eq(scores.roundId, roundId));
+  }
+
+  async upsertScore(score: InsertScore): Promise<DbScore> {
+    const [existing] = await db
+      .select()
+      .from(scores)
+      .where(
+        and(
+          eq(scores.roundId, score.roundId),
+          eq(scores.playerId, score.playerId),
+          eq(scores.holeNumber, score.holeNumber)
+        )
+      );
+
+    if (existing) {
+      const [updated] = await db
+        .update(scores)
+        .set({ strokes: score.strokes })
+        .where(eq(scores.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [result] = await db
+      .insert(scores)
+      .values(score)
+      .returning();
+    return result;
   }
 }
 
