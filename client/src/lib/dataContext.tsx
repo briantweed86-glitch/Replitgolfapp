@@ -460,13 +460,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, [fetchRounds, fetchInvitations]);
 
-  // Fetch scores when active round changes (initial load only, no polling for now)
-  // Polling was causing issues, so we'll just fetch once when round becomes active
+  // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
     if (!activeRoundId) return;
     
-    // Only fetch scores on initial round load
-    fetchScores(activeRoundId);
+    let isMounted = true;
+    
+    // Safely fetch scores with mount check
+    const safeFetchScores = async () => {
+      if (!isMounted) return;
+      try {
+        await fetchScores(activeRoundId);
+      } catch (error) {
+        console.error('Score fetch error:', error);
+      }
+    };
+    
+    // Initial fetch
+    safeFetchScores();
+    
+    // Poll every 5 seconds for score updates from other players
+    const interval = setInterval(safeFetchScores, 5000);
+    
+    return () => {
+      isMounted = false;
+      clearInterval(interval);
+    };
   }, [activeRoundId, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
