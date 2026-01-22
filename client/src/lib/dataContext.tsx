@@ -411,11 +411,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const response = await fetch(`/api/scores/${roundId}`);
       if (response.ok) {
         const data = await response.json();
+        // Guard against null/undefined data
+        if (!data || !Array.isArray(data)) return;
+        
         // Convert DB format to frontend scores format
         const dbScoreMap: Record<string, number> = {};
         data.forEach((s: { roundId: string; playerId: string; holeNumber: number; strokes: number }) => {
-          const key = `${s.roundId}-${s.playerId}-${s.holeNumber}`;
-          dbScoreMap[key] = s.strokes;
+          if (s && s.roundId && s.playerId && s.holeNumber != null && s.strokes != null) {
+            const key = `${s.roundId}-${s.playerId}-${s.holeNumber}`;
+            dbScoreMap[key] = s.strokes;
+          }
         });
         // Merge DB scores with local scores - DB scores take precedence for sync,
         // but we keep all local scores (in case save is still in progress)
@@ -455,19 +460,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, [fetchRounds, fetchInvitations]);
 
-  // Poll for scores when there's an active round
+  // Fetch scores when active round changes (initial load only, no polling for now)
+  // Polling was causing issues, so we'll just fetch once when round becomes active
   useEffect(() => {
     if (!activeRoundId) return;
     
-    // Initial fetch
+    // Only fetch scores on initial round load
     fetchScores(activeRoundId);
-    
-    // Poll every 3 seconds for score updates from other players
-    const interval = setInterval(() => {
-      fetchScores(activeRoundId);
-    }, 3000);
-    
-    return () => clearInterval(interval);
   }, [activeRoundId, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
