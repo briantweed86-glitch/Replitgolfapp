@@ -99,6 +99,7 @@ interface DataContextType {
   archiveRound: (roundId: string, playerId: string) => void;
   resumeRound: (roundId: string, playerId: string) => void;
   restartRound: (roundId: string) => void;
+  deleteRound: (roundId: string) => Promise<void>;
   
   // Betting
   bettingState: Record<string, { participants: Record<string, number>; bets: Bet[] }>;
@@ -827,6 +828,31 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setRoundStatus(prev => ({ ...prev, [roundId]: 'pending' }));
   };
 
+  const deleteRound = async (roundId: string) => {
+    // Delete from database
+    try {
+      await fetch(`/api/rounds/${roundId}`, { method: 'DELETE' });
+    } catch (error) {
+      console.error('Error deleting round from database:', error);
+    }
+    
+    // Clear all local state for this round (same as restartRound)
+    restartRound(roundId);
+    
+    // Remove round from rounds array
+    setRounds(prev => prev.filter(r => r.id !== roundId));
+    
+    // Clear active round if it's this one
+    setActiveRoundId(prev => prev === roundId ? '' : prev);
+    
+    // Clear invitations for this round
+    setInvitations(prev => {
+      const next = { ...prev };
+      delete next[roundId];
+      return next;
+    });
+  };
+
   // Leave a round - clears player's scores without affecting other players
   const leaveRound = (roundId: string, playerId: string) => {
     // Clear this player's scores for this round
@@ -1399,6 +1425,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       startRound,
       finishRound,
       restartRound,
+      deleteRound,
       bettingState,
       toggleBettingParticipant,
       placeBet,

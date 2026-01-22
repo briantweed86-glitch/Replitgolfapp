@@ -24,7 +24,8 @@ export default function PlayGolf() {
     tournamentSetup, 
     setTournamentSetup, 
     roundStatus, 
-    restartRound, 
+    restartRound,
+    deleteRound,
     activeRoundId,
     invitations,
     respondToInvitation,
@@ -108,7 +109,7 @@ export default function PlayGolf() {
     }
   };
 
-  const cancelRound = () => {
+  const cancelRound = async () => {
       if (confirm("Are you sure you want to cancel the current round? All progress will be lost.")) {
           // Reset tournament setup to default state (clears round setup screens)
           setTournamentSetup({
@@ -129,7 +130,8 @@ export default function PlayGolf() {
             roundDates: {},
             roundTimes: {}
           });
-          restartRound(activeRoundId);
+          // Delete round from database and clear all local state
+          await deleteRound(activeRoundId);
       }
   };
 
