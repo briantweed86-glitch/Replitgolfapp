@@ -65,3 +65,17 @@ export const rounds = pgTable("rounds", {
 export const insertRoundSchema = createInsertSchema(rounds).omit({ id: true, createdAt: true, updatedAt: true });
 export type InsertRound = z.infer<typeof insertRoundSchema>;
 export type DbRound = typeof rounds.$inferSelect;
+
+// Scores table - stores individual hole scores for real-time syncing across devices
+export const scores = pgTable("scores", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  holeNumber: integer("hole_number").notNull(),
+  strokes: integer("strokes").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertScoreSchema = createInsertSchema(scores).omit({ id: true, createdAt: true });
+export type InsertScore = z.infer<typeof insertScoreSchema>;
+export type DbScore = typeof scores.$inferSelect;
