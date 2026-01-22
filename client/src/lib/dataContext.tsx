@@ -124,6 +124,11 @@ interface DataContextType {
   invitePlayer: (roundId: string, playerId: string, invitedBy?: string) => void;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => void;
 
+  // Player Profiles (synced across devices)
+  playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
+  getPlayerProfile: (playerId: string) => { name?: string; handicap?: number; image?: string; email?: string; username?: string } | undefined;
+  getMergedPlayerData: (playerId: string) => { id: string; name: string; handicap?: number; image?: string; email?: string; username?: string } | undefined;
+
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;
   setTournamentSetup: React.Dispatch<React.SetStateAction<TournamentSetup>>;
@@ -298,6 +303,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
   
+  // Player profiles synced from database
+  const [playerProfiles, setPlayerProfiles] = useState<Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>>({});
+  
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
 
   const archiveTournament = (data: TournamentHistoryItem) => {
@@ -404,6 +412,59 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Fetch all player profiles from server - for cross-device sync
+  const fetchPlayerProfiles = useCallback(async () => {
+    try {
+      const response = await fetch('/api/player-profiles');
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          const profileMap: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }> = {};
+          data.forEach((p: { playerId: string; name?: string; handicap?: number; image?: string; email?: string; username?: string }) => {
+            if (p.playerId) {
+              profileMap[p.playerId] = {
+                name: p.name,
+                handicap: p.handicap,
+                image: p.image,
+                email: p.email,
+                username: p.username
+              };
+            }
+          });
+          setPlayerProfiles(profileMap);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching player profiles:', error);
+    }
+  }, []);
+
+  // Helper to get a player's profile
+  const getPlayerProfile = useCallback((playerId: string) => {
+    return playerProfiles[playerId];
+  }, [playerProfiles]);
+
+  // Helper to get merged player data (MOCK_PLAYERS + synced profiles)
+  // Returns a full Player object with synced profile data
+  const getMergedPlayerData = useCallback((playerId: string) => {
+    const mockPlayer = MOCK_PLAYERS.find(p => p.id === playerId);
+    if (!mockPlayer) return undefined;
+    
+    const profile = playerProfiles[playerId];
+    if (!profile) return mockPlayer;
+    
+    const mergedName = profile.name || mockPlayer.name;
+    return {
+      ...mockPlayer,
+      name: mergedName,
+      handicap: profile.handicap ?? mockPlayer.handicap,
+      image: profile.image || mockPlayer.image,
+      email: profile.email || mockPlayer.email,
+      username: profile.username || mockPlayer.username,
+      avatar: mergedName.substring(0, 2).toUpperCase() // Update avatar based on merged name
+    };
+  }, [playerProfiles]);
+
   // Fetch scores for a specific round
   const fetchScores = useCallback(async (roundId: string) => {
     if (!roundId) return;
@@ -442,11 +503,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Save a score to the database
   const saveScoreToDb = useCallback(async (roundId: string, playerId: string, holeNumber: number, strokes: number) => {
     try {
-      await fetch('/api/scores', {
+      console.log('Saving score to DB:', { roundId, playerId, holeNumber, strokes });
+      const response = await fetch('/api/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roundId, playerId, holeNumber, strokes })
       });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Score save failed:', response.status, errorData);
+      } else {
+        console.log('Score saved successfully');
+      }
     } catch (error) {
       console.error('Error saving score:', error);
     }
@@ -456,9 +524,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     fetchRounds();
     fetchInvitations();
-    const interval = setInterval(fetchInvitations, 3000);
-    return () => clearInterval(interval);
-  }, [fetchRounds, fetchInvitations]);
+    fetchPlayerProfiles(); // Load all player profiles on mount
+    const invitationInterval = setInterval(fetchInvitations, 3000);
+    const profileInterval = setInterval(fetchPlayerProfiles, 5000); // Sync profiles every 5 seconds
+    return () => {
+      clearInterval(invitationInterval);
+      clearInterval(profileInterval);
+    };
+  }, [fetchRounds, fetchInvitations, fetchPlayerProfiles]);
 
   // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
@@ -1468,6 +1541,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       invitations,
       invitePlayer,
       respondToInvitation,
+      // Player Profiles
+      playerProfiles,
+      getPlayerProfile,
+      getMergedPlayerData,
       tournamentSetup,
       setTournamentSetup,
       playerRoundStatus,

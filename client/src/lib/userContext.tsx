@@ -78,6 +78,42 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   }, [currentUser]);
 
+  // Load player profile from database on app startup
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    
+    const userId = currentUser.id;
+    
+    const loadProfile = async () => {
+      try {
+        const response = await fetch(`/api/player-profiles/${userId}`);
+        if (response.ok) {
+          const savedProfile = await response.json();
+          if (savedProfile) {
+            // Only update if profile has meaningful data
+            if (savedProfile.name || savedProfile.image || savedProfile.handicap !== null) {
+              setCurrentUserState(prev => {
+                if (!prev || prev.id !== userId) return prev;
+                return {
+                  ...prev,
+                  name: savedProfile.name || prev.name,
+                  handicap: savedProfile.handicap ?? prev.handicap,
+                  email: savedProfile.email || prev.email,
+                  image: savedProfile.image || prev.image,
+                  username: savedProfile.username || prev.username
+                };
+              });
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error loading profile on startup:', error);
+      }
+    };
+    
+    loadProfile();
+  }, [currentUser?.id]); // Only run when user ID changes
+
   return (
     <UserContext.Provider value={{ 
       currentUser, 

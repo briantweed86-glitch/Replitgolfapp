@@ -109,6 +109,7 @@ const calculateMatchStatus = (
 
 const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { matches: any[], activeRound: any, scores: Record<string, number>, getAdjustedScore?: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number }) => {
     const [selectedMatchId, setSelectedMatchId] = useState<string | null>(null);
+    const { getMergedPlayerData } = useData();
 
     // Default to first match selected if available
     useEffect(() => {
@@ -119,7 +120,7 @@ const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { match
 
     const activeMatch = matches.find(m => m.id === selectedMatchId) || matches[0];
 
-    const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
+    const getPlayer = (id: string) => getMergedPlayerData(id);
 
     return (
         <div className="w-full rounded-xl overflow-hidden shadow-sm border border-border mt-6 bg-card">
@@ -280,8 +281,12 @@ export default function Leaderboard() {
     closestPinDistances,
     lostBalls,
     getAdjustedScore,
-    getStrokesForHole
+    getStrokesForHole,
+    getMergedPlayerData
   } = useData();
+  
+  // Helper to get player with synced profile data
+  const getPlayer = (id: string) => getMergedPlayerData(id);
 
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
   const [selectedPlayerRound, setSelectedPlayerRound] = useState<Record<string, string | null>>({});
@@ -561,7 +566,7 @@ export default function Leaderboard() {
 
   const sortedMiniGameLeaders = Array.from(participantIds)
       .map(playerId => ({
-          player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+          player: getPlayer(playerId),
           score: miniGamePoints[playerId] || 0
       }))
       .filter(item => item.player) // Safety check
@@ -891,7 +896,7 @@ export default function Leaderboard() {
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
                                 {(() => {
-                                    const p = MOCK_PLAYERS.find(p => p.id === selectedMiniGamePlayerId);
+                                    const p = selectedMiniGamePlayerId ? getPlayer(selectedMiniGamePlayerId) : null;
                                     if (!p) return 'Player Stats';
                                     return (
                                         <>
@@ -1164,7 +1169,7 @@ export default function Leaderboard() {
                                 <span className="text-sm font-bold text-foreground block">{team.name}</span>
                                 <div className="flex -space-x-1.5 mt-1">
                                    {team.playerIds.map(pid => {
-                                      const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                      const p = getPlayer(pid);
                                       return p ? (
                                         <div key={pid} className="h-5 w-5 rounded-full bg-secondary border-2 border-white flex items-center justify-center text-[8px] font-bold text-primary shadow-sm" title={p.name}>
                                            {p.avatar}
@@ -1281,7 +1286,7 @@ export default function Leaderboard() {
                                                 </span>
                                                 <div className="flex flex-wrap justify-end gap-1">
                                                     {teams[0].playerIds.map((pid: string) => {
-                                                        const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                        const p = getPlayer(pid);
                                                         if (!p) return null;
                                                         return (
                                                             <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
@@ -1317,7 +1322,7 @@ export default function Leaderboard() {
                                                 </span>
                                                 <div className="flex flex-wrap justify-start gap-1">
                                                     {teams[1].playerIds.map((pid: string) => {
-                                                        const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                        const p = getPlayer(pid);
                                                         if (!p) return null;
                                                         return (
                                                             <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
@@ -1404,7 +1409,7 @@ export default function Leaderboard() {
                                                          {/* Team 1 Side */}
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${statusData.status === 't1' ? 'bg-blue-50/50' : ''}`}>
                                                               {match.team1PlayerIds.map((pid: string) => {
-                                                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                                  const p = getPlayer(pid);
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-end gap-2 mb-1 last:mb-0">
@@ -1434,7 +1439,7 @@ export default function Leaderboard() {
                                                          {/* Team 2 Side */}
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${statusData.status === 't2' ? 'bg-red-50/50' : ''}`}>
                                                               {match.team2PlayerIds.map((pid: string) => {
-                                                                  const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                                                                  const p = getPlayer(pid);
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-start gap-2 mb-1 last:mb-0">
