@@ -622,7 +622,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [activeRoundId, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
-    // Optimistic update
+    const prevStatus = invitations[roundId]?.[playerId];
+
     setInvitations(prev => ({
         ...prev,
         [roundId]: {
@@ -631,20 +632,30 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
     }));
     
-    // Save to server
     try {
-      await fetch('/api/invitations', {
+      const res = await fetch('/api/invitations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roundId, playerId, invitedBy, status: 'pending' })
       });
+      if (!res.ok) throw new Error('Failed to create invitation');
     } catch (error) {
-      console.error('Error creating invitation:', error);
+      console.error('Error creating invitation, rolling back:', error);
+      setInvitations(prev => {
+        const roundInvites = { ...(prev[roundId] || {}) };
+        if (prevStatus) {
+          roundInvites[playerId] = prevStatus;
+        } else {
+          delete roundInvites[playerId];
+        }
+        return { ...prev, [roundId]: roundInvites };
+      });
     }
   };
 
   const respondToInvitation = async (roundId: string, playerId: string, response: 'accepted' | 'declined') => {
-    // Optimistic update
+    const prevStatus = invitations[roundId]?.[playerId] || 'pending';
+
     setInvitations(prev => ({
         ...prev,
         [roundId]: {
@@ -653,15 +664,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
     }));
     
-    // Save to server
     try {
-      await fetch(`/api/invitations/${roundId}/${playerId}`, {
+      const res = await fetch(`/api/invitations/${roundId}/${playerId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: response })
       });
+      if (!res.ok) throw new Error('Failed to update invitation');
     } catch (error) {
-      console.error('Error updating invitation:', error);
+      console.error('Error updating invitation, rolling back:', error);
+      setInvitations(prev => ({
+        ...prev,
+        [roundId]: {
+          ...(prev[roundId] || {}),
+          [playerId]: prevStatus
+        }
+      }));
     }
   };
 
