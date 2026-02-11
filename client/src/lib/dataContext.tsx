@@ -520,18 +520,78 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Load rounds and invitations on mount
+  // Betting State - declared before the polling useEffect so it's available
+  const [bettingState, setBettingState] = useState<Record<string, { participants: Record<string, number>; bets: Bet[] }>>({});
+
+  const fetchBettingData = useCallback(async () => {
+    try {
+      const [betsRes, participantsRes] = await Promise.all([
+        fetch('/api/bets'),
+        fetch('/api/betting-participants')
+      ]);
+      if (betsRes.ok && participantsRes.ok) {
+        const betsData = await betsRes.json();
+        const participantsData = await participantsRes.json();
+        
+        const newState: Record<string, { participants: Record<string, number>; bets: Bet[] }> = {};
+        
+        participantsData.forEach((p: { roundId: string; playerId: string; startHole: number }) => {
+          if (!newState[p.roundId]) newState[p.roundId] = { participants: {}, bets: [] };
+          newState[p.roundId].participants[p.playerId] = p.startHole;
+        });
+        
+        betsData.forEach((b: { id: string; roundId: string; holeNumber: number; initiatorId: string; targetId: string; amount: number; status: string; type: string; createdAt: string; winnerId?: string; result?: string }) => {
+          if (!newState[b.roundId]) newState[b.roundId] = { participants: {}, bets: [] };
+          newState[b.roundId].bets.push({
+            id: b.id,
+            roundId: b.roundId,
+            holeNumber: b.holeNumber,
+            initiatorId: b.initiatorId,
+            targetId: b.targetId,
+            amount: b.amount,
+            status: b.status as Bet['status'],
+            type: b.type as BetType,
+            createdAt: new Date(b.createdAt).getTime(),
+            winnerId: b.winnerId || undefined,
+            result: b.result as Bet['result'] || undefined
+          });
+        });
+        
+        setBettingState(prev => {
+          const merged = { ...newState };
+          for (const roundId in prev) {
+            if (!merged[roundId]) {
+              merged[roundId] = { participants: {}, bets: [] };
+            }
+            const dbBetIds = new Set(merged[roundId].bets.map(b => b.id));
+            const localOnlyBets = (prev[roundId]?.bets || []).filter(b => !dbBetIds.has(b.id));
+            if (localOnlyBets.length > 0) {
+              merged[roundId].bets = [...merged[roundId].bets, ...localOnlyBets];
+            }
+          }
+          return merged;
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching betting data:', error);
+    }
+  }, []);
+
+  // Load rounds, invitations, profiles, and bets on mount
   useEffect(() => {
     fetchRounds();
     fetchInvitations();
-    fetchPlayerProfiles(); // Load all player profiles on mount
+    fetchPlayerProfiles();
+    fetchBettingData();
     const invitationInterval = setInterval(fetchInvitations, 3000);
-    const profileInterval = setInterval(fetchPlayerProfiles, 5000); // Sync profiles every 5 seconds
+    const profileInterval = setInterval(fetchPlayerProfiles, 5000);
+    const bettingInterval = setInterval(fetchBettingData, 5000);
     return () => {
       clearInterval(invitationInterval);
       clearInterval(profileInterval);
+      clearInterval(bettingInterval);
     };
-  }, [fetchRounds, fetchInvitations, fetchPlayerProfiles]);
+  }, [fetchRounds, fetchInvitations, fetchPlayerProfiles, fetchBettingData]);
 
   // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
@@ -1083,9 +1143,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setActiveRoundId('r1');
   };
 
-  // Betting State
-  const [bettingState, setBettingState] = useState<Record<string, { participants: Record<string, number>; bets: Bet[] }>>({});
-
   const toggleBettingParticipant = (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => {
     setBettingState(prev => {
         const roundState = prev[roundId] || { participants: {}, bets: [] };
@@ -1102,33 +1159,62 @@ export function DataProvider({ children }: { children: ReactNode }) {
             [roundId]: { ...roundState, participants: newParticipants }
         };
     });
+
+    if (isParticipating) {
+      fetch('/api/betting-participants', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roundId, playerId, startHole })
+      }).catch(err => console.error('Error saving betting participant:', err));
+    } else {
+      fetch(`/api/betting-participants/${roundId}/${playerId}`, {
+        method: 'DELETE'
+      }).catch(err => console.error('Error removing betting participant:', err));
+    }
   };
 
   const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => {
-      // Deduct from initiator immediately
+      const betId = `bet-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
+      
       setFunds(prev => ({
           ...prev,
           [initiatorId]: (prev[initiatorId] || 0) - amount
       }));
 
+      const newBet: Bet = {
+          id: betId,
+          roundId,
+          holeNumber,
+          initiatorId,
+          targetId,
+          amount: amount,
+          status: 'pending',
+          type: type,
+          createdAt: Date.now()
+      };
+
       setBettingState(prev => {
           const roundState = prev[roundId] || { participants: {}, bets: [] };
-          const newBet: Bet = {
-              id: `bet-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-              roundId,
-              holeNumber,
-              initiatorId,
-              targetId,
-              amount: amount,
-              status: 'pending',
-              type: type,
-              createdAt: Date.now()
-          };
           return {
               ...prev,
               [roundId]: { ...roundState, bets: [...roundState.bets, newBet] }
           };
       });
+
+      fetch('/api/bets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: betId,
+          roundId,
+          holeNumber,
+          initiatorId,
+          targetId,
+          amount,
+          status: 'pending',
+          type
+        })
+      }).catch(err => console.error('Error saving bet:', err));
   };
 
   const settleBet = (betId: string, winnerId: string) => {
@@ -1140,7 +1226,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
               if (betIndex !== -1) {
                   const bet = bets[betIndex];
                   
-                  // Update status to completed
                   const updatedBets = [...bets];
                   updatedBets[betIndex] = { 
                       ...bet, 
@@ -1148,17 +1233,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
                       winnerId: winnerId
                   };
                   
-                  // Handle money transfer
-                  // Winner gets the pot (2x bet amount)
-                  // We update winner's wallet directly here
                   setFunds(currentFunds => ({
                       ...currentFunds,
                       [winnerId]: (currentFunds[winnerId] || 0) + (bet.amount * 2)
                   }));
-
-                  // Record settlement/history?
-                  // Winner gains 2x amount (return of own stake + winning)
-                  // Loser lost their stake when placing/accepting.
                   
                   newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
                   break;
@@ -1166,10 +1244,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
           }
           return newPrev;
       });
+
+      fetch(`/api/bets/${betId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: 'completed', winnerId })
+      }).catch(err => console.error('Error settling bet:', err));
   };
 
   const respondToBet = (betId: string, response: 'accepted' | 'rejected') => {
-      // Find the bet first to get details
       let targetBet: Bet | undefined;
       for (const rId in bettingState) {
           const found = bettingState[rId].bets.find(b => b.id === betId);
@@ -1182,13 +1265,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!targetBet) return;
 
       if (response === 'accepted') {
-          // Deduct from Target (Accepter)
           setFunds(prev => ({
               ...prev,
               [targetBet!.targetId]: (prev[targetBet!.targetId] || 0) - targetBet!.amount
           }));
       } else if (response === 'rejected') {
-          // Refund Initiator
           setFunds(prev => ({
               ...prev,
               [targetBet!.initiatorId]: (prev[targetBet!.initiatorId] || 0) + targetBet!.amount
@@ -1197,7 +1278,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
       setBettingState(prev => {
           const newPrev = { ...prev };
-          // Find the round containing this bet
           for (const roundId in newPrev) {
               const bets = newPrev[roundId].bets;
               const betIndex = bets.findIndex(b => b.id === betId);
@@ -1213,6 +1293,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
           }
           return newPrev;
       });
+
+      fetch(`/api/bets/${betId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: response })
+      }).catch(err => console.error('Error responding to bet:', err));
   };
 
   const payDebt = (fromId: string, toId: string, amount: number) => {

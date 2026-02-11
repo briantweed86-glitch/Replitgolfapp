@@ -52,6 +52,10 @@ Preferred communication style: Simple, everyday language.
 - `users` - Basic user profile (currently minimal usage)
 - `player_profiles` - Editable player data (name, handicap, image, username, email)
 - `round_invitations` - Tracks round invitations between players (roundId, playerId, invitedBy, status)
+- `rounds` - Round data (name, courseId, date, gameType, createdBy, status, playerIds)
+- `scores` - Individual hole scores (roundId, playerId, holeNumber, strokes)
+- `bets` - Betting records (id, roundId, holeNumber, initiatorId, targetId, amount, status, type, winnerId, result)
+- `betting_participants` - Players opted into betting for a round (roundId, playerId, startHole)
 
 **Real-Time Sync Architecture**:
 - Player profiles sync across all devices via 5-second polling (fetchPlayerProfiles in DataContext)
@@ -59,6 +63,9 @@ Preferred communication style: Simple, everyday language.
 - Profile pictures, handicaps, and names update in real-time on leaderboard and other views
 - Invitations sync with 3-second polling
 - Scores sync with 5-second polling when viewing active rounds
+- Bets sync across all devices via 5-second polling (fetchBettingData in DataContext)
+- Bet notifications (pending bets badge) appear in real-time on all devices
+- Optimistic updates with local-only bet preservation during polling
 
 ### Authentication
 

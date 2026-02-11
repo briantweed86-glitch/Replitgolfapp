@@ -110,6 +110,36 @@ export async function ensureSchema(): Promise<void> {
     `);
     console.log("rounds table verified");
 
+    // Create bets table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS bets (
+        id VARCHAR PRIMARY KEY,
+        round_id VARCHAR NOT NULL,
+        hole_number INTEGER NOT NULL,
+        initiator_id VARCHAR NOT NULL,
+        target_id VARCHAR NOT NULL,
+        amount INTEGER NOT NULL,
+        status VARCHAR NOT NULL DEFAULT 'pending',
+        type VARCHAR NOT NULL,
+        winner_id VARCHAR,
+        result VARCHAR,
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    console.log("bets table verified");
+
+    // Create betting_participants table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS betting_participants (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        round_id VARCHAR NOT NULL,
+        player_id VARCHAR NOT NULL,
+        start_hole INTEGER NOT NULL,
+        created_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    console.log("betting_participants table verified");
+
     console.log("Database schema verified successfully");
   } catch (error: any) {
     console.error("Error ensuring schema:", error?.message || error);

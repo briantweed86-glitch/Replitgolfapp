@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 
@@ -23,6 +23,16 @@ export interface IStorage {
   // Score methods
   getScoresForRound(roundId: string): Promise<DbScore[]>;
   upsertScore(score: InsertScore): Promise<DbScore>;
+  // Bet methods
+  getAllBets(): Promise<DbBet[]>;
+  getBetsForRound(roundId: string): Promise<DbBet[]>;
+  createBet(bet: InsertBet): Promise<DbBet>;
+  updateBetStatus(betId: string, status: string, winnerId?: string, result?: string): Promise<DbBet | undefined>;
+  // Betting participant methods
+  getAllBettingParticipants(): Promise<DbBettingParticipant[]>;
+  getBettingParticipantsForRound(roundId: string): Promise<DbBettingParticipant[]>;
+  upsertBettingParticipant(participant: InsertBettingParticipant): Promise<DbBettingParticipant>;
+  removeBettingParticipant(roundId: string, playerId: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -221,6 +231,68 @@ export class DatabaseStorage implements IStorage {
       .values(score)
       .returning();
     return result;
+  }
+  // Bet methods
+  async getAllBets(): Promise<DbBet[]> {
+    return db.select().from(bets);
+  }
+
+  async getBetsForRound(roundId: string): Promise<DbBet[]> {
+    return db.select().from(bets).where(eq(bets.roundId, roundId));
+  }
+
+  async createBet(bet: InsertBet): Promise<DbBet> {
+    const [existing] = await db.select().from(bets).where(eq(bets.id, bet.id));
+    if (existing) {
+      return existing;
+    }
+    const [result] = await db.insert(bets).values(bet).returning();
+    return result;
+  }
+
+  async updateBetStatus(betId: string, status: string, winnerId?: string, result?: string): Promise<DbBet | undefined> {
+    const updateData: Record<string, any> = { status };
+    if (winnerId !== undefined) updateData.winnerId = winnerId;
+    if (result !== undefined) updateData.result = result;
+    const [updated] = await db.update(bets).set(updateData).where(eq(bets.id, betId)).returning();
+    return updated;
+  }
+
+  // Betting participant methods
+  async getAllBettingParticipants(): Promise<DbBettingParticipant[]> {
+    return db.select().from(bettingParticipants);
+  }
+
+  async getBettingParticipantsForRound(roundId: string): Promise<DbBettingParticipant[]> {
+    return db.select().from(bettingParticipants).where(eq(bettingParticipants.roundId, roundId));
+  }
+
+  async upsertBettingParticipant(participant: InsertBettingParticipant): Promise<DbBettingParticipant> {
+    const [existing] = await db.select().from(bettingParticipants).where(
+      and(
+        eq(bettingParticipants.roundId, participant.roundId),
+        eq(bettingParticipants.playerId, participant.playerId)
+      )
+    );
+    if (existing) {
+      const [updated] = await db.update(bettingParticipants)
+        .set({ startHole: participant.startHole })
+        .where(eq(bettingParticipants.id, existing.id))
+        .returning();
+      return updated;
+    }
+    const [result] = await db.insert(bettingParticipants).values(participant).returning();
+    return result;
+  }
+
+  async removeBettingParticipant(roundId: string, playerId: string): Promise<boolean> {
+    const result = await db.delete(bettingParticipants).where(
+      and(
+        eq(bettingParticipants.roundId, roundId),
+        eq(bettingParticipants.playerId, playerId)
+      )
+    ).returning();
+    return result.length > 0;
   }
 }
 

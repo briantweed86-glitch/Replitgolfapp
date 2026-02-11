@@ -79,3 +79,33 @@ export const scores = pgTable("scores", {
 export const insertScoreSchema = createInsertSchema(scores).omit({ id: true, createdAt: true });
 export type InsertScore = z.infer<typeof insertScoreSchema>;
 export type DbScore = typeof scores.$inferSelect;
+
+export const bets = pgTable("bets", {
+  id: varchar("id").primaryKey(),
+  roundId: varchar("round_id").notNull(),
+  holeNumber: integer("hole_number").notNull(),
+  initiatorId: varchar("initiator_id").notNull(),
+  targetId: varchar("target_id").notNull(),
+  amount: integer("amount").notNull(),
+  status: varchar("status").notNull().default("pending"),
+  type: varchar("type").notNull(),
+  winnerId: varchar("winner_id"),
+  result: varchar("result"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBetSchema = createInsertSchema(bets).omit({ createdAt: true });
+export type InsertBet = z.infer<typeof insertBetSchema>;
+export type DbBet = typeof bets.$inferSelect;
+
+export const bettingParticipants = pgTable("betting_participants", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  startHole: integer("start_hole").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBettingParticipantSchema = createInsertSchema(bettingParticipants).omit({ id: true, createdAt: true });
+export type InsertBettingParticipant = z.infer<typeof insertBettingParticipantSchema>;
+export type DbBettingParticipant = typeof bettingParticipants.$inferSelect;

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -272,6 +272,99 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error saving score:", error?.message || error);
       res.status(500).json({ error: "Failed to save score", message: error?.message });
+    }
+  });
+
+  // ============= BETS ROUTES =============
+
+  app.get("/api/bets", async (req, res) => {
+    try {
+      const allBets = await storage.getAllBets();
+      res.json(allBets);
+    } catch (error) {
+      console.error("Error fetching bets:", error);
+      res.status(500).json({ error: "Failed to fetch bets" });
+    }
+  });
+
+  app.get("/api/bets/round/:roundId", async (req, res) => {
+    try {
+      const roundBets = await storage.getBetsForRound(req.params.roundId);
+      res.json(roundBets);
+    } catch (error) {
+      console.error("Error fetching round bets:", error);
+      res.status(500).json({ error: "Failed to fetch bets" });
+    }
+  });
+
+  app.post("/api/bets", async (req, res) => {
+    try {
+      const parsed = insertBetSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid bet data", details: parsed.error });
+        return;
+      }
+      const bet = await storage.createBet(parsed.data);
+      res.json(bet);
+    } catch (error: any) {
+      console.error("Error creating bet:", error?.message || error);
+      res.status(500).json({ error: "Failed to create bet", message: error?.message });
+    }
+  });
+
+  app.put("/api/bets/:betId", async (req, res) => {
+    try {
+      const { status, winnerId, result } = req.body;
+      if (!status) {
+        res.status(400).json({ error: "Status is required" });
+        return;
+      }
+      const bet = await storage.updateBetStatus(req.params.betId, status, winnerId, result);
+      if (!bet) {
+        res.status(404).json({ error: "Bet not found" });
+        return;
+      }
+      res.json(bet);
+    } catch (error) {
+      console.error("Error updating bet:", error);
+      res.status(500).json({ error: "Failed to update bet" });
+    }
+  });
+
+  // ============= BETTING PARTICIPANTS ROUTES =============
+
+  app.get("/api/betting-participants", async (req, res) => {
+    try {
+      const participants = await storage.getAllBettingParticipants();
+      res.json(participants);
+    } catch (error) {
+      console.error("Error fetching betting participants:", error);
+      res.status(500).json({ error: "Failed to fetch betting participants" });
+    }
+  });
+
+  app.post("/api/betting-participants", async (req, res) => {
+    try {
+      const parsed = insertBettingParticipantSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid participant data", details: parsed.error });
+        return;
+      }
+      const participant = await storage.upsertBettingParticipant(parsed.data);
+      res.json(participant);
+    } catch (error: any) {
+      console.error("Error saving betting participant:", error?.message || error);
+      res.status(500).json({ error: "Failed to save betting participant", message: error?.message });
+    }
+  });
+
+  app.delete("/api/betting-participants/:roundId/:playerId", async (req, res) => {
+    try {
+      const success = await storage.removeBettingParticipant(req.params.roundId, req.params.playerId);
+      res.json({ success });
+    } catch (error) {
+      console.error("Error removing betting participant:", error);
+      res.status(500).json({ error: "Failed to remove betting participant" });
     }
   });
 
