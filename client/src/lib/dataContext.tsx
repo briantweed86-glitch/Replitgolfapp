@@ -309,7 +309,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
 
   const archiveTournament = (data: TournamentHistoryItem) => {
-    setTournamentHistory(prev => [data, ...prev]);
+    setTournamentHistory(prev => {
+      const newHistory = [data, ...prev];
+      fetch('/api/app-state/tournamentHistory', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: newHistory })
+      }).catch(err => console.error('Error saving tournament history:', err));
+      return newHistory;
+    });
   };
 
   // Fetch rounds from server
@@ -520,6 +528,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const saveGameStat = useCallback(async (roundId: string, playerId: string, holeNumber: number, statType: string, value: string) => {
+    try {
+      await fetch('/api/game-stats', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roundId, playerId, holeNumber, statType, value })
+      });
+    } catch (error) {
+      console.error('Error saving game stat:', error);
+    }
+  }, []);
+
   // Betting State - declared before the polling useEffect so it's available
   const [bettingState, setBettingState] = useState<Record<string, { participants: Record<string, number>; bets: Bet[] }>>({});
 
@@ -577,21 +597,185 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const fetchTeams = useCallback(async () => {
+    try {
+      const res = await fetch('/api/teams');
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const dbTeams: Team[] = data.map((t: any) => ({
+            id: t.id,
+            name: t.name,
+            playerIds: t.playerIds || [],
+          }));
+          setTeams(dbTeams);
+        }
+      }
+    } catch (error) {
+      console.error('Error fetching teams:', error);
+    }
+  }, []);
+
+  const fetchPairings = useCallback(async () => {
+    try {
+      const res = await fetch('/api/match-pairings');
+      if (res.ok) {
+        const data = await res.json();
+        const pairingMap: Record<string, Match[]> = {};
+        data.forEach((p: any) => {
+          if (!pairingMap[p.roundId]) pairingMap[p.roundId] = [];
+          pairingMap[p.roundId].push({
+            id: p.id,
+            roundId: p.roundId,
+            team1PlayerIds: p.team1PlayerIds || [],
+            team2PlayerIds: p.team2PlayerIds || [],
+          });
+        });
+        setPairingsState(pairingMap);
+      }
+    } catch (error) {
+      console.error('Error fetching pairings:', error);
+    }
+  }, []);
+
+  const fetchGameStats = useCallback(async () => {
+    try {
+      const res = await fetch('/api/game-stats');
+      if (res.ok) {
+        const data = await res.json();
+        const drives: Record<string, number> = {};
+        const pins: Record<string, number> = {};
+        const gir: Record<string, boolean> = {};
+        const balls: Record<string, number> = {};
+        data.forEach((s: any) => {
+          const key = `${s.roundId}-${s.playerId}-${s.holeNumber}`;
+          const lostBallKey = `${s.roundId}-${s.playerId}`;
+          switch (s.statType) {
+            case 'drive_distance': drives[key] = Number(s.value); break;
+            case 'closest_pin': pins[key] = Number(s.value); break;
+            case 'gir': gir[key] = s.value === 'true'; break;
+            case 'lost_balls': balls[lostBallKey] = Number(s.value); break;
+          }
+        });
+        setDriveDistances(drives);
+        setClosestPinDistances(pins);
+        setGreenInRegulation(gir);
+        setLostBalls(balls);
+      }
+    } catch (error) {
+      console.error('Error fetching game stats:', error);
+    }
+  }, []);
+
+  const fetchPlayerHolesData = useCallback(async () => {
+    try {
+      const res = await fetch('/api/player-holes');
+      if (res.ok) {
+        const data = await res.json();
+        const holesMap: Record<string, number> = {};
+        data.forEach((ph: any) => {
+          holesMap[ph.playerId] = ph.holeIndex;
+        });
+        setPlayerHoles(holesMap);
+      }
+    } catch (error) {
+      console.error('Error fetching player holes:', error);
+    }
+  }, []);
+
+  const fetchStrokeAllocations = useCallback(async () => {
+    try {
+      const res = await fetch('/api/stroke-allocations');
+      if (res.ok) {
+        const data = await res.json();
+        const allocations: Record<string, Record<string, Record<number, number>>> = {};
+        data.forEach((sa: any) => {
+          if (!allocations[sa.roundId]) allocations[sa.roundId] = {};
+          if (!allocations[sa.roundId][sa.playerId]) allocations[sa.roundId][sa.playerId] = {};
+          allocations[sa.roundId][sa.playerId][sa.holeNumber] = sa.strokes;
+        });
+        setStrokeAllocations(allocations);
+      }
+    } catch (error) {
+      console.error('Error fetching stroke allocations:', error);
+    }
+  }, []);
+
+  const fetchAppState = useCallback(async () => {
+    try {
+      const res = await fetch('/api/app-state');
+      if (res.ok) {
+        const data = await res.json();
+        data.forEach((item: any) => {
+          switch (item.key) {
+            case 'miniGameSettings':
+              if (item.value) setMiniGameSettings(item.value);
+              break;
+            case 'tournamentSetup':
+              if (item.value) {
+                const setup = item.value;
+                if (setup.startDate) setup.startDate = new Date(setup.startDate);
+                if (setup.endDate) setup.endDate = new Date(setup.endDate);
+                if (setup.roundDates) {
+                  const dates: Record<number, Date> = {};
+                  for (const k in setup.roundDates) {
+                    dates[Number(k)] = new Date(setup.roundDates[k]);
+                  }
+                  setup.roundDates = dates;
+                }
+                setTournamentSetup(setup);
+              }
+              break;
+            case 'tournamentHistory':
+              if (Array.isArray(item.value)) setTournamentHistory(item.value);
+              break;
+            case 'roundHistory':
+              if (item.value) setRoundHistory(item.value);
+              break;
+            case 'playerRoundStatus':
+              if (item.value) setPlayerRoundStatus(item.value);
+              break;
+          }
+        });
+      }
+    } catch (error) {
+      console.error('Error fetching app state:', error);
+    }
+  }, []);
+
   // Load rounds, invitations, profiles, and bets on mount
   useEffect(() => {
     fetchRounds();
     fetchInvitations();
     fetchPlayerProfiles();
     fetchBettingData();
+    fetchTeams();
+    fetchPairings();
+    fetchGameStats();
+    fetchPlayerHolesData();
+    fetchStrokeAllocations();
+    fetchAppState();
     const invitationInterval = setInterval(fetchInvitations, 3000);
     const profileInterval = setInterval(fetchPlayerProfiles, 5000);
     const bettingInterval = setInterval(fetchBettingData, 5000);
+    const teamsInterval = setInterval(fetchTeams, 5000);
+    const pairingsInterval = setInterval(fetchPairings, 5000);
+    const gameStatsInterval = setInterval(fetchGameStats, 5000);
+    const playerHolesInterval = setInterval(fetchPlayerHolesData, 5000);
+    const strokeAllocationsInterval = setInterval(fetchStrokeAllocations, 5000);
+    const appStateInterval = setInterval(fetchAppState, 5000);
     return () => {
       clearInterval(invitationInterval);
       clearInterval(profileInterval);
       clearInterval(bettingInterval);
+      clearInterval(teamsInterval);
+      clearInterval(pairingsInterval);
+      clearInterval(gameStatsInterval);
+      clearInterval(playerHolesInterval);
+      clearInterval(strokeAllocationsInterval);
+      clearInterval(appStateInterval);
     };
-  }, [fetchRounds, fetchInvitations, fetchPlayerProfiles, fetchBettingData]);
+  }, [fetchRounds, fetchInvitations, fetchPlayerProfiles, fetchBettingData, fetchTeams, fetchPairings, fetchGameStats, fetchPlayerHolesData, fetchStrokeAllocations, fetchAppState]);
 
   // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
@@ -771,6 +955,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
     totalScore: number;
     scores: Record<number, number>;
   }>>>({});
+
+  const isInitialPlayerRoundStatus = React.useRef(true);
+  useEffect(() => {
+    if (isInitialPlayerRoundStatus.current) {
+      isInitialPlayerRoundStatus.current = false;
+      return;
+    }
+    fetch('/api/app-state/playerRoundStatus', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: playerRoundStatus })
+    }).catch(err => console.error('Error saving player round status:', err));
+  }, [playerRoundStatus]);
+
+  const isInitialRoundHistory = React.useRef(true);
+  useEffect(() => {
+    if (isInitialRoundHistory.current) {
+      isInitialRoundHistory.current = false;
+      return;
+    }
+    fetch('/api/app-state/roundHistory', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: roundHistory })
+    }).catch(err => console.error('Error saving round history:', err));
+  }, [roundHistory]);
 
   const startRound = async (roundId: string) => {
     // Update in-memory state
@@ -1533,22 +1743,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[], selectedHoles?: number[], mode?: 'all' | 'select') => {
     setMiniGameSettings(prev => {
-        const roundSettings = prev[roundId] || { master: false, games: {} };
-        
-        if (setting === 'master') {
-            return { ...prev, [roundId]: { ...roundSettings, master: value } };
-        } else {
-            return { 
-                ...prev, 
-                [roundId]: { 
-                    ...roundSettings, 
-                    games: { 
-                        ...roundSettings.games, 
-                        [setting]: { enabled: value, startHole, participants, selectedHoles, mode } 
-                    } 
-                } 
-            };
-        }
+      const roundSettings = prev[roundId] || { master: false, games: {} };
+      let newSettings;
+      if (setting === 'master') {
+        newSettings = { ...prev, [roundId]: { ...roundSettings, master: value } };
+      } else {
+        newSettings = { 
+          ...prev, 
+          [roundId]: { 
+            ...roundSettings, 
+            games: { 
+              ...roundSettings.games, 
+              [setting]: { enabled: value, startHole, participants, selectedHoles, mode } 
+            } 
+          } 
+        };
+      }
+      fetch('/api/app-state/miniGameSettings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: newSettings })
+      }).catch(err => console.error('Error saving mini game settings:', err));
+      return newSettings;
     });
   };
 
@@ -1557,6 +1773,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
       ...prev,
       [roundId]: matches
     }));
+    fetch(`/api/match-pairings/${roundId}`, { method: 'DELETE' })
+      .then(() => {
+        matches.forEach(match => {
+          fetch('/api/match-pairings', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: match.id,
+              roundId: match.roundId,
+              team1PlayerIds: match.team1PlayerIds,
+              team2PlayerIds: match.team2PlayerIds,
+            })
+          }).catch(err => console.error('Error saving pairing:', err));
+        });
+      })
+      .catch(err => console.error('Error clearing pairings:', err));
   };
 
   const updateRoundGameType = (roundId: string, gameType: string) => {
@@ -1566,9 +1798,29 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const updateTeamName = (teamId: string, name: string) => {
-    setTeams(prev => prev.map(t => 
-      t.id === teamId ? { ...t, name } : t
-    ));
+    setTeams(prev => {
+      const updated = prev.map(t => t.id === teamId ? { ...t, name } : t);
+      const team = updated.find(t => t.id === teamId);
+      if (team) {
+        fetch('/api/teams', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: team.id, name: team.name, playerIds: team.playerIds })
+        }).catch(err => console.error('Error saving team:', err));
+      }
+      return updated;
+    });
+  };
+
+  const setTeamsAndPersist = (newTeams: Team[]) => {
+    setTeams(newTeams);
+    newTeams.forEach(team => {
+      fetch('/api/teams', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: team.id, name: team.name, playerIds: team.playerIds })
+      }).catch(err => console.error('Error saving team:', err));
+    });
   };
 
   const updateScore = (key: string, value: number | undefined) => {
@@ -1608,6 +1860,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         return { ...prev, [key]: value };
     });
+    if (value !== undefined) {
+      const parts = key.split('-');
+      if (parts.length >= 3) {
+        const holeNumber = parseInt(parts[parts.length - 1]);
+        const playerId = parts[parts.length - 2];
+        const roundId = parts.slice(0, parts.length - 2).join('-');
+        if (!isNaN(holeNumber)) saveGameStat(roundId, playerId, holeNumber, 'drive_distance', String(value));
+      }
+    }
   };
 
   const updateClosestPinDistance = (key: string, value: number | undefined) => {
@@ -1619,6 +1880,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         return { ...prev, [key]: value };
     });
+    if (value !== undefined) {
+      const parts = key.split('-');
+      if (parts.length >= 3) {
+        const holeNumber = parseInt(parts[parts.length - 1]);
+        const playerId = parts[parts.length - 2];
+        const roundId = parts.slice(0, parts.length - 2).join('-');
+        if (!isNaN(holeNumber)) saveGameStat(roundId, playerId, holeNumber, 'closest_pin', String(value));
+      }
+    }
   };
 
   const updateGreenInRegulation = (key: string, value: boolean | undefined) => {
@@ -1630,6 +1900,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         return { ...prev, [key]: value };
     });
+    if (value !== undefined) {
+      const parts = key.split('-');
+      if (parts.length >= 3) {
+        const holeNumber = parseInt(parts[parts.length - 1]);
+        const playerId = parts[parts.length - 2];
+        const roundId = parts.slice(0, parts.length - 2).join('-');
+        if (!isNaN(holeNumber)) saveGameStat(roundId, playerId, holeNumber, 'gir', String(value));
+      }
+    }
   };
 
   const updateLostBalls = (key: string, value: number | undefined) => {
@@ -1641,10 +1920,57 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
         return { ...prev, [key]: value };
     });
+    if (value !== undefined) {
+      const parts = key.split('-');
+      if (parts.length >= 2) {
+        const playerId = parts[parts.length - 1];
+        const roundId = parts.slice(0, parts.length - 1).join('-');
+        saveGameStat(roundId, playerId, 0, 'lost_balls', String(value));
+      }
+    }
   };
 
   const updatePlayerHole = (playerId: string, holeIndex: number) => {
     setPlayerHoles(prev => ({ ...prev, [playerId]: holeIndex }));
+    if (activeRoundId) {
+      fetch('/api/player-holes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roundId: activeRoundId, playerId, holeIndex })
+      }).catch(err => console.error('Error saving player hole:', err));
+    }
+  };
+
+  const setStrokeAllocationsAndPersist: React.Dispatch<React.SetStateAction<Record<string, Record<string, Record<number, number>>>>> = (action) => {
+    setStrokeAllocations(prev => {
+      const newValue = typeof action === 'function' ? action(prev) : action;
+      for (const roundId in newValue) {
+        for (const playerId in newValue[roundId]) {
+          for (const holeStr in newValue[roundId][playerId]) {
+            const holeNumber = Number(holeStr);
+            const strokes = newValue[roundId][playerId][holeNumber];
+            fetch('/api/stroke-allocations', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ roundId, playerId, holeNumber, strokes })
+            }).catch(err => console.error('Error saving stroke allocation:', err));
+          }
+        }
+      }
+      return newValue;
+    });
+  };
+
+  const setTournamentSetupAndPersist: React.Dispatch<React.SetStateAction<TournamentSetup>> = (action) => {
+    setTournamentSetup(prev => {
+      const newValue = typeof action === 'function' ? action(prev) : action;
+      fetch('/api/app-state/tournamentSetup', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: newValue })
+      }).catch(err => console.error('Error saving tournament setup:', err));
+      return newValue;
+    });
   };
 
   return (
@@ -1670,7 +1996,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       isTeamsLocked,
       updateRoundGameType, 
       updateTeamName,
-      setTeams,
+      setTeams: setTeamsAndPersist,
       updateScore,
       updateDriveDistance,
       updateClosestPinDistance,
@@ -1716,7 +2042,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       getPlayerProfile,
       getMergedPlayerData,
       tournamentSetup,
-      setTournamentSetup,
+      setTournamentSetup: setTournamentSetupAndPersist,
       playerRoundStatus,
       roundHistory,
       archiveRound,
@@ -1724,7 +2050,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       tournamentHistory,
       archiveTournament,
       strokeAllocations,
-      setStrokeAllocations,
+      setStrokeAllocations: setStrokeAllocationsAndPersist,
       getAdjustedScore,
       getStrokesForHole,
       resetActiveGame,

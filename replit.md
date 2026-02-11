@@ -56,6 +56,12 @@ Preferred communication style: Simple, everyday language.
 - `scores` - Individual hole scores (roundId, playerId, holeNumber, strokes)
 - `bets` - Betting records (id, roundId, holeNumber, initiatorId, targetId, amount, status, type, winnerId, result)
 - `betting_participants` - Players opted into betting for a round (roundId, playerId, startHole)
+- `teams` - Team definitions (id, name, playerIds[], updatedAt)
+- `match_pairings` - Match pairings per round (id, roundId, team1PlayerIds[], team2PlayerIds[])
+- `game_stats` - Mini-game statistics (id, roundId, playerId, holeNumber, statType, value) - covers drive_distance, closest_pin, gir, lost_balls
+- `player_holes` - Current hole tracking per player (id, roundId, playerId, holeIndex)
+- `stroke_allocations` - Handicap stroke allocations (id, roundId, playerId, holeNumber, strokes)
+- `app_state` - Key-value JSONB storage for complex configs (key, value, updatedAt) - stores miniGameSettings, tournamentSetup, tournamentHistory, roundHistory, playerRoundStatus
 
 **Real-Time Sync Architecture**:
 - Player profiles sync across all devices via 5-second polling (fetchPlayerProfiles in DataContext)
@@ -66,6 +72,9 @@ Preferred communication style: Simple, everyday language.
 - Bets sync across all devices via 5-second polling (fetchBettingData in DataContext)
 - Bet notifications (pending bets badge) appear in real-time on all devices
 - Optimistic updates with local-only bet preservation during polling
+- Teams, pairings, game stats, player holes, stroke allocations sync via 5-second polling
+- App state (tournament config, mini-game settings, round history, player round status) syncs via 5-second polling with JSONB storage
+- All mutator functions persist changes to DB with optimistic local updates
 
 ### Authentication
 

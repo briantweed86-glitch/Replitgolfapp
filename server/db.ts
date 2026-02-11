@@ -182,6 +182,74 @@ export async function ensureSchema(): Promise<void> {
     `);
     console.log("betting_participants columns verified");
 
+    // Create teams table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS teams (
+        id VARCHAR PRIMARY KEY,
+        name TEXT NOT NULL,
+        player_ids TEXT[] NOT NULL,
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    console.log("teams table verified");
+
+    // Create match_pairings table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS match_pairings (
+        id VARCHAR PRIMARY KEY,
+        round_id VARCHAR NOT NULL,
+        team1_player_ids TEXT[] NOT NULL,
+        team2_player_ids TEXT[] NOT NULL
+      );
+    `);
+    console.log("match_pairings table verified");
+
+    // Create game_stats table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS game_stats (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        round_id VARCHAR NOT NULL,
+        player_id VARCHAR NOT NULL,
+        hole_number INTEGER NOT NULL,
+        stat_type VARCHAR NOT NULL,
+        value TEXT NOT NULL
+      );
+    `);
+    console.log("game_stats table verified");
+
+    // Create player_holes table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS player_holes (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        round_id VARCHAR NOT NULL,
+        player_id VARCHAR NOT NULL,
+        hole_index INTEGER NOT NULL
+      );
+    `);
+    console.log("player_holes table verified");
+
+    // Create stroke_allocations table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS stroke_allocations (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        round_id VARCHAR NOT NULL,
+        player_id VARCHAR NOT NULL,
+        hole_number INTEGER NOT NULL,
+        strokes INTEGER NOT NULL
+      );
+    `);
+    console.log("stroke_allocations table verified");
+
+    // Create app_state table if it doesn't exist
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS app_state (
+        key VARCHAR PRIMARY KEY,
+        value JSONB NOT NULL,
+        updated_at TIMESTAMP DEFAULT NOW()
+      );
+    `);
+    console.log("app_state table verified");
+
     console.log("Database schema verified successfully");
   } catch (error: any) {
     console.error("Error ensuring schema:", error?.message || error);

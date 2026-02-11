@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage, ConflictError } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -388,6 +388,202 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing betting participant:", error);
       res.status(500).json({ error: "Failed to remove betting participant" });
+    }
+  });
+
+  // ============= TEAMS ROUTES =============
+
+  app.get("/api/teams", async (req, res) => {
+    try {
+      const teams = await storage.getAllTeams();
+      res.json(teams);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+      res.status(500).json({ error: "Failed to fetch teams" });
+    }
+  });
+
+  app.post("/api/teams", async (req, res) => {
+    try {
+      const parsed = insertTeamSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid team data", details: parsed.error });
+        return;
+      }
+      const team = await storage.upsertTeam(parsed.data);
+      res.json(team);
+    } catch (error: any) {
+      console.error("Error saving team:", error?.message || error);
+      res.status(500).json({ error: "Failed to save team" });
+    }
+  });
+
+  app.delete("/api/teams/:id", async (req, res) => {
+    try {
+      const success = await storage.deleteTeam(req.params.id);
+      res.json({ success });
+    } catch (error) {
+      console.error("Error deleting team:", error);
+      res.status(500).json({ error: "Failed to delete team" });
+    }
+  });
+
+  // ============= MATCH PAIRINGS ROUTES =============
+
+  app.get("/api/match-pairings", async (req, res) => {
+    try {
+      const pairings = await storage.getAllPairings();
+      res.json(pairings);
+    } catch (error) {
+      console.error("Error fetching pairings:", error);
+      res.status(500).json({ error: "Failed to fetch pairings" });
+    }
+  });
+
+  app.post("/api/match-pairings", async (req, res) => {
+    try {
+      const parsed = insertMatchPairingSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid pairing data", details: parsed.error });
+        return;
+      }
+      const pairing = await storage.upsertPairing(parsed.data);
+      res.json(pairing);
+    } catch (error: any) {
+      console.error("Error saving pairing:", error?.message || error);
+      res.status(500).json({ error: "Failed to save pairing" });
+    }
+  });
+
+  app.delete("/api/match-pairings/:roundId", async (req, res) => {
+    try {
+      const success = await storage.deletePairingsForRound(req.params.roundId);
+      res.json({ success });
+    } catch (error) {
+      console.error("Error deleting pairings:", error);
+      res.status(500).json({ error: "Failed to delete pairings" });
+    }
+  });
+
+  // ============= GAME STATS ROUTES =============
+
+  app.get("/api/game-stats", async (req, res) => {
+    try {
+      const stats = await storage.getAllGameStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching game stats:", error);
+      res.status(500).json({ error: "Failed to fetch game stats" });
+    }
+  });
+
+  app.post("/api/game-stats", async (req, res) => {
+    try {
+      const parsed = insertGameStatSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid game stat data", details: parsed.error });
+        return;
+      }
+      const stat = await storage.upsertGameStat(parsed.data);
+      res.json(stat);
+    } catch (error: any) {
+      console.error("Error saving game stat:", error?.message || error);
+      res.status(500).json({ error: "Failed to save game stat" });
+    }
+  });
+
+  // ============= PLAYER HOLES ROUTES =============
+
+  app.get("/api/player-holes", async (req, res) => {
+    try {
+      const holes = await storage.getAllPlayerHoles();
+      res.json(holes);
+    } catch (error) {
+      console.error("Error fetching player holes:", error);
+      res.status(500).json({ error: "Failed to fetch player holes" });
+    }
+  });
+
+  app.post("/api/player-holes", async (req, res) => {
+    try {
+      const parsed = insertPlayerHoleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid player hole data", details: parsed.error });
+        return;
+      }
+      const hole = await storage.upsertPlayerHole(parsed.data);
+      res.json(hole);
+    } catch (error: any) {
+      console.error("Error saving player hole:", error?.message || error);
+      res.status(500).json({ error: "Failed to save player hole" });
+    }
+  });
+
+  // ============= STROKE ALLOCATIONS ROUTES =============
+
+  app.get("/api/stroke-allocations", async (req, res) => {
+    try {
+      const allocations = await storage.getAllStrokeAllocations();
+      res.json(allocations);
+    } catch (error) {
+      console.error("Error fetching stroke allocations:", error);
+      res.status(500).json({ error: "Failed to fetch stroke allocations" });
+    }
+  });
+
+  app.post("/api/stroke-allocations", async (req, res) => {
+    try {
+      const parsed = insertStrokeAllocationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid stroke allocation data", details: parsed.error });
+        return;
+      }
+      const allocation = await storage.upsertStrokeAllocation(parsed.data);
+      res.json(allocation);
+    } catch (error: any) {
+      console.error("Error saving stroke allocation:", error?.message || error);
+      res.status(500).json({ error: "Failed to save stroke allocation" });
+    }
+  });
+
+  // ============= APP STATE ROUTES =============
+
+  app.get("/api/app-state", async (req, res) => {
+    try {
+      const states = await storage.getAllAppState();
+      res.json(states);
+    } catch (error) {
+      console.error("Error fetching app state:", error);
+      res.status(500).json({ error: "Failed to fetch app state" });
+    }
+  });
+
+  app.get("/api/app-state/:key", async (req, res) => {
+    try {
+      const state = await storage.getAppState(req.params.key);
+      if (!state) {
+        res.status(404).json({ error: "State not found" });
+        return;
+      }
+      res.json(state);
+    } catch (error) {
+      console.error("Error fetching app state:", error);
+      res.status(500).json({ error: "Failed to fetch app state" });
+    }
+  });
+
+  app.put("/api/app-state/:key", async (req, res) => {
+    try {
+      const { value } = req.body;
+      if (value === undefined) {
+        res.status(400).json({ error: "Value is required" });
+        return;
+      }
+      const state = await storage.upsertAppState(req.params.key, value);
+      res.json(state);
+    } catch (error: any) {
+      console.error("Error saving app state:", error?.message || error);
+      res.status(500).json({ error: "Failed to save app state" });
     }
   });
 

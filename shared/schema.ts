@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -109,3 +109,71 @@ export const bettingParticipants = pgTable("betting_participants", {
 export const insertBettingParticipantSchema = createInsertSchema(bettingParticipants).omit({ id: true, createdAt: true });
 export type InsertBettingParticipant = z.infer<typeof insertBettingParticipantSchema>;
 export type DbBettingParticipant = typeof bettingParticipants.$inferSelect;
+
+export const teams = pgTable("teams", {
+  id: varchar("id").primaryKey(),
+  name: text("name").notNull(),
+  playerIds: text("player_ids").array().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertTeamSchema = createInsertSchema(teams).omit({ updatedAt: true });
+export type InsertTeam = z.infer<typeof insertTeamSchema>;
+export type DbTeam = typeof teams.$inferSelect;
+
+export const matchPairings = pgTable("match_pairings", {
+  id: varchar("id").primaryKey(),
+  roundId: varchar("round_id").notNull(),
+  team1PlayerIds: text("team1_player_ids").array().notNull(),
+  team2PlayerIds: text("team2_player_ids").array().notNull(),
+});
+
+export const insertMatchPairingSchema = createInsertSchema(matchPairings);
+export type InsertMatchPairing = z.infer<typeof insertMatchPairingSchema>;
+export type DbMatchPairing = typeof matchPairings.$inferSelect;
+
+export const gameStats = pgTable("game_stats", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  holeNumber: integer("hole_number").notNull(),
+  statType: varchar("stat_type").notNull(),
+  value: text("value").notNull(),
+});
+
+export const insertGameStatSchema = createInsertSchema(gameStats).omit({ id: true });
+export type InsertGameStat = z.infer<typeof insertGameStatSchema>;
+export type DbGameStat = typeof gameStats.$inferSelect;
+
+export const playerHoles = pgTable("player_holes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  holeIndex: integer("hole_index").notNull(),
+});
+
+export const insertPlayerHoleSchema = createInsertSchema(playerHoles).omit({ id: true });
+export type InsertPlayerHole = z.infer<typeof insertPlayerHoleSchema>;
+export type DbPlayerHole = typeof playerHoles.$inferSelect;
+
+export const strokeAllocations = pgTable("stroke_allocations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  holeNumber: integer("hole_number").notNull(),
+  strokes: integer("strokes").notNull(),
+});
+
+export const insertStrokeAllocationSchema = createInsertSchema(strokeAllocations).omit({ id: true });
+export type InsertStrokeAllocation = z.infer<typeof insertStrokeAllocationSchema>;
+export type DbStrokeAllocation = typeof strokeAllocations.$inferSelect;
+
+export const appState = pgTable("app_state", {
+  key: varchar("key").primaryKey(),
+  value: jsonb("value").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertAppStateSchema = createInsertSchema(appState).omit({ updatedAt: true });
+export type InsertAppState = z.infer<typeof insertAppStateSchema>;
+export type DbAppState = typeof appState.$inferSelect;

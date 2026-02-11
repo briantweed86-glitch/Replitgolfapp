@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 
@@ -40,6 +40,28 @@ export interface IStorage {
   getBettingParticipantsForRound(roundId: string): Promise<DbBettingParticipant[]>;
   upsertBettingParticipant(participant: InsertBettingParticipant): Promise<DbBettingParticipant>;
   removeBettingParticipant(roundId: string, playerId: string): Promise<boolean>;
+  // Teams
+  getAllTeams(): Promise<DbTeam[]>;
+  upsertTeam(team: InsertTeam): Promise<DbTeam>;
+  deleteTeam(id: string): Promise<boolean>;
+  // Match Pairings
+  getPairingsForRound(roundId: string): Promise<DbMatchPairing[]>;
+  getAllPairings(): Promise<DbMatchPairing[]>;
+  upsertPairing(pairing: InsertMatchPairing): Promise<DbMatchPairing>;
+  deletePairingsForRound(roundId: string): Promise<boolean>;
+  // Game Stats
+  getAllGameStats(): Promise<DbGameStat[]>;
+  upsertGameStat(stat: InsertGameStat): Promise<DbGameStat>;
+  // Player Holes
+  getAllPlayerHoles(): Promise<DbPlayerHole[]>;
+  upsertPlayerHole(ph: InsertPlayerHole): Promise<DbPlayerHole>;
+  // Stroke Allocations
+  getAllStrokeAllocations(): Promise<DbStrokeAllocation[]>;
+  upsertStrokeAllocation(sa: InsertStrokeAllocation): Promise<DbStrokeAllocation>;
+  // App State
+  getAppState(key: string): Promise<DbAppState | undefined>;
+  getAllAppState(): Promise<DbAppState[]>;
+  upsertAppState(key: string, value: any): Promise<DbAppState>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -315,6 +337,179 @@ export class DatabaseStorage implements IStorage {
       )
     ).returning();
     return result.length > 0;
+  }
+
+  // Teams
+  async getAllTeams(): Promise<DbTeam[]> {
+    return db.select().from(teams);
+  }
+
+  async upsertTeam(team: InsertTeam): Promise<DbTeam> {
+    const [result] = await db
+      .insert(teams)
+      .values({ ...team, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: teams.id,
+        set: {
+          name: team.name,
+          playerIds: team.playerIds,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return result;
+  }
+
+  async deleteTeam(id: string): Promise<boolean> {
+    const result = await db.delete(teams).where(eq(teams.id, id)).returning();
+    return result.length > 0;
+  }
+
+  // Match Pairings
+  async getPairingsForRound(roundId: string): Promise<DbMatchPairing[]> {
+    return db.select().from(matchPairings).where(eq(matchPairings.roundId, roundId));
+  }
+
+  async getAllPairings(): Promise<DbMatchPairing[]> {
+    return db.select().from(matchPairings);
+  }
+
+  async upsertPairing(pairing: InsertMatchPairing): Promise<DbMatchPairing> {
+    const [result] = await db
+      .insert(matchPairings)
+      .values(pairing)
+      .onConflictDoUpdate({
+        target: matchPairings.id,
+        set: {
+          team1PlayerIds: pairing.team1PlayerIds,
+          team2PlayerIds: pairing.team2PlayerIds,
+        },
+      })
+      .returning();
+    return result;
+  }
+
+  async deletePairingsForRound(roundId: string): Promise<boolean> {
+    const result = await db.delete(matchPairings).where(eq(matchPairings.roundId, roundId)).returning();
+    return result.length > 0;
+  }
+
+  // Game Stats
+  async getAllGameStats(): Promise<DbGameStat[]> {
+    return db.select().from(gameStats);
+  }
+
+  async upsertGameStat(stat: InsertGameStat): Promise<DbGameStat> {
+    const [existing] = await db
+      .select()
+      .from(gameStats)
+      .where(
+        and(
+          eq(gameStats.roundId, stat.roundId),
+          eq(gameStats.playerId, stat.playerId),
+          eq(gameStats.holeNumber, stat.holeNumber),
+          eq(gameStats.statType, stat.statType)
+        )
+      );
+
+    if (existing) {
+      const [updated] = await db
+        .update(gameStats)
+        .set({ value: stat.value })
+        .where(eq(gameStats.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [result] = await db.insert(gameStats).values(stat).returning();
+    return result;
+  }
+
+  // Player Holes
+  async getAllPlayerHoles(): Promise<DbPlayerHole[]> {
+    return db.select().from(playerHoles);
+  }
+
+  async upsertPlayerHole(ph: InsertPlayerHole): Promise<DbPlayerHole> {
+    const [existing] = await db
+      .select()
+      .from(playerHoles)
+      .where(
+        and(
+          eq(playerHoles.roundId, ph.roundId),
+          eq(playerHoles.playerId, ph.playerId)
+        )
+      );
+
+    if (existing) {
+      const [updated] = await db
+        .update(playerHoles)
+        .set({ holeIndex: ph.holeIndex })
+        .where(eq(playerHoles.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [result] = await db.insert(playerHoles).values(ph).returning();
+    return result;
+  }
+
+  // Stroke Allocations
+  async getAllStrokeAllocations(): Promise<DbStrokeAllocation[]> {
+    return db.select().from(strokeAllocations);
+  }
+
+  async upsertStrokeAllocation(sa: InsertStrokeAllocation): Promise<DbStrokeAllocation> {
+    const [existing] = await db
+      .select()
+      .from(strokeAllocations)
+      .where(
+        and(
+          eq(strokeAllocations.roundId, sa.roundId),
+          eq(strokeAllocations.playerId, sa.playerId),
+          eq(strokeAllocations.holeNumber, sa.holeNumber)
+        )
+      );
+
+    if (existing) {
+      const [updated] = await db
+        .update(strokeAllocations)
+        .set({ strokes: sa.strokes })
+        .where(eq(strokeAllocations.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [result] = await db.insert(strokeAllocations).values(sa).returning();
+    return result;
+  }
+
+  // App State
+  async getAppState(key: string): Promise<DbAppState | undefined> {
+    const [result] = await db
+      .select()
+      .from(appState)
+      .where(eq(appState.key, key));
+    return result;
+  }
+
+  async getAllAppState(): Promise<DbAppState[]> {
+    return db.select().from(appState);
+  }
+
+  async upsertAppState(key: string, value: any): Promise<DbAppState> {
+    const [result] = await db
+      .insert(appState)
+      .values({ key, value, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: appState.key,
+        set: {
+          value,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return result;
   }
 }
 
