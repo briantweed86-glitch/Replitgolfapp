@@ -1143,7 +1143,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setActiveRoundId('r1');
   };
 
-  const toggleBettingParticipant = (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => {
+  const toggleBettingParticipant = async (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => {
+    const prevState = bettingState[roundId];
+
     setBettingState(prev => {
         const roundState = prev[roundId] || { participants: {}, bets: [] };
         const newParticipants = { ...roundState.participants };
@@ -1160,20 +1162,30 @@ export function DataProvider({ children }: { children: ReactNode }) {
         };
     });
 
-    if (isParticipating) {
-      fetch('/api/betting-participants', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roundId, playerId, startHole })
-      }).catch(err => console.error('Error saving betting participant:', err));
-    } else {
-      fetch(`/api/betting-participants/${roundId}/${playerId}`, {
-        method: 'DELETE'
-      }).catch(err => console.error('Error removing betting participant:', err));
+    try {
+      if (isParticipating) {
+        const res = await fetch('/api/betting-participants', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ roundId, playerId, startHole })
+        });
+        if (!res.ok) throw new Error('Failed to save participant');
+      } else {
+        const res = await fetch(`/api/betting-participants/${roundId}/${playerId}`, {
+          method: 'DELETE'
+        });
+        if (!res.ok) throw new Error('Failed to remove participant');
+      }
+    } catch (err) {
+      console.error('Error toggling betting participant, rolling back:', err);
+      setBettingState(prev => ({
+        ...prev,
+        [roundId]: prevState || { participants: {}, bets: [] }
+      }));
     }
   };
 
-  const placeBet = (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => {
+  const placeBet = async (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => {
       const betId = `bet-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
       
       setFunds(prev => ({
@@ -1201,23 +1213,45 @@ export function DataProvider({ children }: { children: ReactNode }) {
           };
       });
 
-      fetch('/api/bets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          id: betId,
-          roundId,
-          holeNumber,
-          initiatorId,
-          targetId,
-          amount,
-          status: 'pending',
-          type
-        })
-      }).catch(err => console.error('Error saving bet:', err));
+      try {
+        const res = await fetch('/api/bets', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: betId,
+            roundId,
+            holeNumber,
+            initiatorId,
+            targetId,
+            amount,
+            status: 'pending',
+            type
+          })
+        });
+        if (!res.ok) {
+          const errorData = await res.json().catch(() => ({}));
+          throw new Error(errorData.message || 'Failed to place bet');
+        }
+      } catch (err) {
+        console.error('Error saving bet, rolling back:', err);
+        setFunds(prev => ({
+          ...prev,
+          [initiatorId]: (prev[initiatorId] || 0) + amount
+        }));
+        setBettingState(prev => {
+          const roundState = prev[roundId] || { participants: {}, bets: [] };
+          return {
+            ...prev,
+            [roundId]: { ...roundState, bets: roundState.bets.filter(b => b.id !== betId) }
+          };
+        });
+      }
   };
 
-  const settleBet = (betId: string, winnerId: string) => {
+  const settleBet = async (betId: string, winnerId: string) => {
+      const prevBettingState = { ...bettingState };
+      let betAmount = 0;
+
       setBettingState(prev => {
           const newPrev = { ...prev };
           for (const roundId in newPrev) {
@@ -1225,6 +1259,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
               const betIndex = bets.findIndex(b => b.id === betId);
               if (betIndex !== -1) {
                   const bet = bets[betIndex];
+                  betAmount = bet.amount;
                   
                   const updatedBets = [...bets];
                   updatedBets[betIndex] = { 
@@ -1245,14 +1280,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
           return newPrev;
       });
 
-      fetch(`/api/bets/${betId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'completed', winnerId })
-      }).catch(err => console.error('Error settling bet:', err));
+      try {
+        const res = await fetch(`/api/bets/${betId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'completed', winnerId })
+        });
+        if (!res.ok) throw new Error('Failed to settle bet');
+      } catch (err) {
+        console.error('Error settling bet, rolling back:', err);
+        setBettingState(prevBettingState);
+        if (betAmount > 0) {
+          setFunds(prev => ({
+            ...prev,
+            [winnerId]: (prev[winnerId] || 0) - (betAmount * 2)
+          }));
+        }
+      }
   };
 
-  const respondToBet = (betId: string, response: 'accepted' | 'rejected') => {
+  const respondToBet = async (betId: string, response: 'accepted' | 'rejected') => {
       let targetBet: Bet | undefined;
       for (const rId in bettingState) {
           const found = bettingState[rId].bets.find(b => b.id === betId);
@@ -1263,6 +1310,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
 
       if (!targetBet) return;
+
+      const prevBettingState = { ...bettingState };
 
       if (response === 'accepted') {
           setFunds(prev => ({
@@ -1294,11 +1343,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
           return newPrev;
       });
 
-      fetch(`/api/bets/${betId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: response })
-      }).catch(err => console.error('Error responding to bet:', err));
+      try {
+        const res = await fetch(`/api/bets/${betId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: response })
+        });
+        if (!res.ok) throw new Error('Failed to respond to bet');
+      } catch (err) {
+        console.error('Error responding to bet, rolling back:', err);
+        setBettingState(prevBettingState);
+        if (response === 'accepted') {
+          setFunds(prev => ({
+            ...prev,
+            [targetBet!.targetId]: (prev[targetBet!.targetId] || 0) + targetBet!.amount
+          }));
+        } else if (response === 'rejected') {
+          setFunds(prev => ({
+            ...prev,
+            [targetBet!.initiatorId]: (prev[targetBet!.initiatorId] || 0) - targetBet!.amount
+          }));
+        }
+      }
   };
 
   const payDebt = (fromId: string, toId: string, amount: number) => {

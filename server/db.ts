@@ -140,6 +140,48 @@ export async function ensureSchema(): Promise<void> {
     `);
     console.log("betting_participants table verified");
 
+    // Verify and add missing columns for bets table
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'bets' AND column_name = 'winner_id'
+        ) THEN
+          ALTER TABLE bets ADD COLUMN winner_id VARCHAR;
+        END IF;
+        
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'bets' AND column_name = 'result'
+        ) THEN
+          ALTER TABLE bets ADD COLUMN result VARCHAR;
+        END IF;
+        
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'bets' AND column_name = 'created_at'
+        ) THEN
+          ALTER TABLE bets ADD COLUMN created_at TIMESTAMP DEFAULT NOW();
+        END IF;
+      END $$;
+    `);
+    console.log("bets columns verified");
+
+    // Verify and add missing columns for betting_participants table
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'betting_participants' AND column_name = 'created_at'
+        ) THEN
+          ALTER TABLE betting_participants ADD COLUMN created_at TIMESTAMP DEFAULT NOW();
+        END IF;
+      END $$;
+    `);
+    console.log("betting_participants columns verified");
+
     console.log("Database schema verified successfully");
   } catch (error: any) {
     console.error("Error ensuring schema:", error?.message || error);

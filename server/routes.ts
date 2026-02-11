@@ -1,6 +1,6 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
+import { storage, ConflictError } from "./storage";
 import { pool } from "./db";
 import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema } from "@shared/schema";
 
@@ -15,10 +15,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           SELECT table_name 
           FROM information_schema.tables 
           WHERE table_schema = 'public' 
-          AND table_name IN ('player_profiles', 'round_invitations')
+          AND table_name IN ('player_profiles', 'round_invitations', 'rounds', 'scores', 'bets', 'betting_participants')
         `);
         
         const tables = tablesResult.rows.map(r => r.table_name);
+
+        const columnCheck = await client.query(`
+          SELECT table_name, column_name 
+          FROM information_schema.columns 
+          WHERE table_schema = 'public' 
+          AND table_name IN ('bets', 'betting_participants')
+          ORDER BY table_name, ordinal_position
+        `);
+        const tableColumns: Record<string, string[]> = {};
+        columnCheck.rows.forEach((r: any) => {
+          if (!tableColumns[r.table_name]) tableColumns[r.table_name] = [];
+          tableColumns[r.table_name].push(r.column_name);
+        });
         
         res.json({
           status: "connected",
@@ -26,6 +39,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           tables,
           hasPlayerProfiles: tables.includes('player_profiles'),
           hasRoundInvitations: tables.includes('round_invitations'),
+          hasRounds: tables.includes('rounds'),
+          hasScores: tables.includes('scores'),
+          hasBets: tables.includes('bets'),
+          hasBettingParticipants: tables.includes('betting_participants'),
+          betsColumns: tableColumns['bets'] || [],
+          bettingParticipantsColumns: tableColumns['betting_participants'] || [],
           timestamp: new Date().toISOString()
         });
       } finally {
@@ -307,6 +326,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const bet = await storage.createBet(parsed.data);
       res.json(bet);
     } catch (error: any) {
+      if (error instanceof ConflictError) {
+        res.status(409).json({ error: "Conflict", message: error.message });
+        return;
+      }
       console.error("Error creating bet:", error?.message || error);
       res.status(500).json({ error: "Failed to create bet", message: error?.message });
     }

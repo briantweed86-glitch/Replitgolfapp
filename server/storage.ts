@@ -2,6 +2,13 @@ import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfil
 import { db } from "./db";
 import { eq, and, or, sql } from "drizzle-orm";
 
+export class ConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ConflictError';
+  }
+}
+
 export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getPlayerProfile(playerId: string): Promise<PlayerProfile | undefined>;
@@ -242,10 +249,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createBet(bet: InsertBet): Promise<DbBet> {
-    const [existing] = await db.select().from(bets).where(eq(bets.id, bet.id));
-    if (existing) {
-      return existing;
+    const [existingById] = await db.select().from(bets).where(eq(bets.id, bet.id));
+    if (existingById) {
+      return existingById;
     }
+
+    const [semanticDuplicate] = await db.select().from(bets).where(
+      and(
+        eq(bets.roundId, bet.roundId),
+        eq(bets.holeNumber, bet.holeNumber),
+        eq(bets.initiatorId, bet.initiatorId),
+        eq(bets.targetId, bet.targetId),
+        eq(bets.type, bet.type),
+        eq(bets.status, 'pending')
+      )
+    );
+    if (semanticDuplicate) {
+      throw new ConflictError('A pending bet already exists for this matchup on this hole');
+    }
+
     const [result] = await db.insert(bets).values(bet).returning();
     return result;
   }
