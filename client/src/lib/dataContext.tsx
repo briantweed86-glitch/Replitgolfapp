@@ -755,9 +755,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     fetchPlayerHolesData();
     fetchStrokeAllocations();
     fetchAppState();
-    const invitationInterval = setInterval(fetchInvitations, 3000);
+    const roundsInterval = setInterval(fetchRounds, 2000);
+    const invitationInterval = setInterval(fetchInvitations, 1000);
+    const bettingInterval = setInterval(fetchBettingData, 1000);
     const profileInterval = setInterval(fetchPlayerProfiles, 5000);
-    const bettingInterval = setInterval(fetchBettingData, 5000);
     const teamsInterval = setInterval(fetchTeams, 5000);
     const pairingsInterval = setInterval(fetchPairings, 5000);
     const gameStatsInterval = setInterval(fetchGameStats, 5000);
@@ -765,9 +766,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const strokeAllocationsInterval = setInterval(fetchStrokeAllocations, 5000);
     const appStateInterval = setInterval(fetchAppState, 5000);
     return () => {
+      clearInterval(roundsInterval);
       clearInterval(invitationInterval);
-      clearInterval(profileInterval);
       clearInterval(bettingInterval);
+      clearInterval(profileInterval);
       clearInterval(teamsInterval);
       clearInterval(pairingsInterval);
       clearInterval(gameStatsInterval);

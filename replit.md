@@ -67,9 +67,10 @@ Preferred communication style: Simple, everyday language.
 - Player profiles sync across all devices via 5-second polling (fetchPlayerProfiles in DataContext)
 - getMergedPlayerData helper combines MOCK_PLAYERS with synced database profiles
 - Profile pictures, handicaps, and names update in real-time on leaderboard and other views
-- Invitations sync with 3-second polling
+- Invitations sync with 1-second polling for near-instant notifications
 - Scores sync with 5-second polling when viewing active rounds
-- Bets sync across all devices via 5-second polling (fetchBettingData in DataContext)
+- Bets sync across all devices via 1-second polling for near-instant bet notifications
+- Rounds sync with 2-second polling for fast tournament/round invite detection
 - Bet notifications (pending bets badge) appear in real-time on all devices
 - Optimistic updates with local-only bet preservation during polling
 - Teams, pairings, game stats, player holes, stroke allocations sync via 5-second polling
