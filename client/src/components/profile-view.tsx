@@ -908,23 +908,6 @@ export function ProfileView() {
                                     </div>
                                 </div>
                             </div>
-                            <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                    <Button 
-                                        variant="ghost" 
-                                        size="icon" 
-                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <ChevronDown size={16} />
-                                    </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                    <DropdownMenuItem className="text-destructive focus:text-destructive cursor-pointer" onClick={() => handleRemoveFromSquad(member.id)}>
-                                        <X className="mr-2 h-4 w-4" /> Remove from Squad
-                                    </DropdownMenuItem>
-                                </DropdownMenuContent>
-                            </DropdownMenu>
                         </div>
                     ))
                 )}
