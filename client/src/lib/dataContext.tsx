@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match } from './mockData';
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
@@ -287,6 +287,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [tabTransactions, setTabTransactions] = useState<TabTransaction[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<PaymentTransaction[]>([]);
   const [scores, setScores] = useState<Record<string, number>>({});
+  const pendingSaves = useRef<Set<string>>(new Set());
   const [driveDistances, setDriveDistances] = useState<Record<string, number>>({});
   const [closestPinDistances, setClosestPinDistances] = useState<Record<string, number>>({});
   const [greenInRegulation, setGreenInRegulation] = useState<Record<string, boolean>>({});
@@ -491,18 +492,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
             dbScoreMap[key] = s.strokes;
           }
         });
-        // Merge DB scores with local scores - DB is the source of truth
         setScores(prev => {
           const merged = { ...prev };
-          // Remove local scores for this round that are no longer in the DB
           Object.keys(merged).forEach(key => {
-            if (key.startsWith(roundId + '-') && !(key in dbScoreMap)) {
+            if (key.startsWith(roundId + '-') && !(key in dbScoreMap) && !pendingSaves.current.has(key)) {
               delete merged[key];
             }
           });
-          // Add/update with DB scores for this round
           Object.entries(dbScoreMap).forEach(([key, value]) => {
-            merged[key] = value;
+            if (!pendingSaves.current.has(key)) {
+              merged[key] = value;
+            }
           });
           return merged;
         });
@@ -512,10 +512,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Save a score to the database
   const saveScoreToDb = useCallback(async (roundId: string, playerId: string, holeNumber: number, strokes: number) => {
+    const key = `${roundId}-${playerId}-${holeNumber}`;
+    pendingSaves.current.add(key);
     try {
-      console.log('Saving score to DB:', { roundId, playerId, holeNumber, strokes });
       const response = await fetch('/api/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -524,11 +524,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         console.error('Score save failed:', response.status, errorData);
-      } else {
-        console.log('Score saved successfully');
       }
     } catch (error) {
       console.error('Error saving score:', error);
+    } finally {
+      pendingSaves.current.delete(key);
     }
   }, []);
 
@@ -1851,11 +1851,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
         if (value !== undefined) {
           saveScoreToDb(roundId, playerId, holeNumber, value);
         } else {
+          const deleteKey = `${roundId}-${playerId}-${holeNumber}`;
+          pendingSaves.current.add(deleteKey);
           fetch('/api/scores', {
             method: 'DELETE',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ roundId, playerId, holeNumber })
-          }).catch(err => console.error('Error deleting score:', err));
+          }).then(() => {
+            pendingSaves.current.delete(deleteKey);
+          }).catch(err => {
+            pendingSaves.current.delete(deleteKey);
+            console.error('Error deleting score:', err);
+          });
         }
       }
     }
