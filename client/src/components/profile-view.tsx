@@ -395,10 +395,28 @@ export function ProfileView() {
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({ ...prev, image: reader.result as string }));
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        const MAX_SIZE = 400;
+        let width = img.width;
+        let height = img.height;
+        if (width > height) {
+          if (width > MAX_SIZE) { height = height * MAX_SIZE / width; width = MAX_SIZE; }
+        } else {
+          if (height > MAX_SIZE) { width = width * MAX_SIZE / height; height = MAX_SIZE; }
+        }
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.8);
+          setFormData(prev => ({ ...prev, image: compressed }));
+        }
       };
+      const reader = new FileReader();
+      reader.onloadend = () => { img.src = reader.result as string; };
       reader.readAsDataURL(file);
     }
   };
@@ -710,12 +728,20 @@ export function ProfileView() {
 
             {/* Avatar Upload */}
             <div className="relative group mb-4">
-              <Avatar className="h-28 w-28 border-4 border-white/20 shadow-xl">
-                <AvatarImage src={isEditing ? formData.image : currentUser.image} className="object-cover" />
-                <AvatarFallback className="bg-secondary text-primary text-3xl font-bold">
-                  {currentUser.avatar}
-                </AvatarFallback>
-              </Avatar>
+              {(() => {
+                const imgSrc = isEditing ? formData.image : currentUser.image;
+                return imgSrc ? (
+                  <div className="h-28 w-28 rounded-full border-4 border-white/20 shadow-xl overflow-hidden">
+                    <img src={imgSrc} alt={currentUser.name} className="h-full w-full object-cover" />
+                  </div>
+                ) : (
+                  <Avatar className="h-28 w-28 border-4 border-white/20 shadow-xl">
+                    <AvatarFallback className="bg-secondary text-primary text-3xl font-bold">
+                      {currentUser.avatar}
+                    </AvatarFallback>
+                  </Avatar>
+                );
+              })()}
               
               {isEditing && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
