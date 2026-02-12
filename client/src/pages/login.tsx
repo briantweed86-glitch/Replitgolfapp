@@ -23,7 +23,6 @@ const PLAYER_CODES: Record<string, string> = {
   '5': '0219', // Chris Belson
   '6': '0203', // Stuart Tweed
   '7': '0717', // Jay Macklin
-  '8': '0313', // Kenny Millard
 };
 
 export default function Login() {

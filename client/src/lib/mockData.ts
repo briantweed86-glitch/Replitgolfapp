@@ -43,20 +43,19 @@ export interface Score {
 }
 
 export const MOCK_PLAYERS: Player[] = [
-  { id: '1', name: 'Brian Tweed', handicap: undefined, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['2', '3', '4', '5', '6', '7', '8'] },
-  { id: '2', name: 'Tyler Guenther', handicap: undefined, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['1', '3', '4', '5', '6', '7', '8'] },
-  { id: '3', name: 'Matt Weissenborn', handicap: undefined, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1', '2', '4', '5', '6', '7', '8'] },
-  { id: '4', name: 'Hunter Tweed', handicap: undefined, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['1', '2', '3', '5', '6', '7', '8'] },
-  { id: '5', name: 'Chris Belson', handicap: undefined, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1', '2', '3', '4', '6', '7', '8'] },
-  { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['1', '2', '3', '4', '5', '7', '8'] },
-  { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: ['1', '2', '3', '4', '5', '6', '8'] },
-  { id: '8', name: 'Kenny Millard', handicap: undefined, team: 'europe', avatar: 'KM', username: '@kenny', email: 'kenny@example.com', squad: ['1', '2', '3', '4', '5', '6', '7'] },
+  { id: '1', name: 'Brian Tweed', handicap: undefined, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['2', '3', '4', '5', '6', '7'] },
+  { id: '2', name: 'Tyler Guenther', handicap: undefined, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['1', '3', '4', '5', '6', '7'] },
+  { id: '3', name: 'Matt Weissenborn', handicap: undefined, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1', '2', '4', '5', '6', '7'] },
+  { id: '4', name: 'Hunter Tweed', handicap: undefined, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['1', '2', '3', '5', '6', '7'] },
+  { id: '5', name: 'Chris Belson', handicap: undefined, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1', '2', '3', '4', '6', '7'] },
+  { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['1', '2', '3', '4', '5', '7'] },
+  { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: ['1', '2', '3', '4', '5', '6'] },
 ];
 
 // Global Teams (2 teams of 4)
 export const MOCK_TEAMS: Team[] = [
   { id: 't1', name: 'Team Alpha', playerIds: ['1', '3', '5', '7'] },
-  { id: 't2', name: 'Team Bravo', playerIds: ['2', '4', '6', '8'] },
+  { id: 't2', name: 'Team Bravo', playerIds: ['2', '4', '6'] },
 ];
 
 // Helper to generate tee variations for the prototype
