@@ -528,7 +528,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       console.error('Error saving score:', error);
     } finally {
-      pendingSaves.current.delete(key);
+      setTimeout(() => {
+        pendingSaves.current.delete(key);
+      }, 5000);
     }
   }, []);
 
@@ -1858,9 +1860,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ roundId, playerId, holeNumber })
           }).then(() => {
-            pendingSaves.current.delete(deleteKey);
+            setTimeout(() => pendingSaves.current.delete(deleteKey), 5000);
           }).catch(err => {
-            pendingSaves.current.delete(deleteKey);
+            setTimeout(() => pendingSaves.current.delete(deleteKey), 5000);
             console.error('Error deleting score:', err);
           });
         }

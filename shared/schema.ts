@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, jsonb, real } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -21,7 +21,7 @@ export type User = typeof users.$inferSelect;
 export const playerProfiles = pgTable("player_profiles", {
   playerId: varchar("player_id").primaryKey(), // Matches MOCK_PLAYERS id (e.g., '1', '2', etc.)
   name: text("name"),
-  handicap: integer("handicap"),
+  handicap: real("handicap"),
   image: text("image"), // URL for profile picture
   username: text("username"),
   email: text("email"),
