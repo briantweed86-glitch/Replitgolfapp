@@ -60,11 +60,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     }
   });
-  // Get all player profiles
   app.get("/api/player-profiles", async (req, res) => {
     try {
       const profiles = await storage.getAllPlayerProfiles();
-      res.json(profiles);
+      const lightweight = profiles.map(p => ({
+        playerId: p.playerId,
+        name: p.name,
+        handicap: p.handicap,
+        email: p.email,
+        username: p.username,
+        hasImage: !!p.image,
+      }));
+      res.json(lightweight);
     } catch (error) {
       console.error("Error fetching player profiles:", error);
       res.status(500).json({ error: "Failed to fetch player profiles" });

@@ -429,12 +429,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
         const data = await response.json();
         if (Array.isArray(data)) {
           const profileMap: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }> = {};
-          data.forEach((p: { playerId: string; name?: string; handicap?: number; image?: string; email?: string; username?: string }) => {
+          data.forEach((p: { playerId: string; name?: string; handicap?: number; hasImage?: boolean; email?: string; username?: string }) => {
             if (p.playerId) {
               profileMap[p.playerId] = {
                 name: p.name,
                 handicap: p.handicap,
-                image: p.image,
+                image: p.hasImage ? `/api/player-image/${p.playerId}` : undefined,
                 email: p.email,
                 username: p.username
               };

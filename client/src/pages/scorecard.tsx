@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import Layout from '@/components/layout';
-import { MOCK_COURSES, MOCK_PLAYERS, TeeColor } from '@/lib/mockData';
+import { MOCK_COURSES, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock, MapPin, LogOut } from 'lucide-react';
@@ -70,7 +70,8 @@ export default function Scorecard() {
     bettingState,
     getStrokesForHole,
     getAdjustedScore,
-    leaveRound
+    leaveRound,
+    getMergedPlayerData
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -488,11 +489,11 @@ export default function Scorecard() {
                       <div className="flex -space-x-2 justify-center overflow-hidden py-1">
                            {/* Show other participants if known */}
                            {Object.keys(invitations[activeRoundId] || {}).map(pid => {
-                               const p = MOCK_PLAYERS.find(pl => pl.id === pid);
+                               const p = getMergedPlayerData(pid);
                                if (!p) return null;
                                return (
-                                   <div key={pid} className="inline-block h-8 w-8 rounded-full ring-2 ring-background bg-muted flex items-center justify-center text-[10px] font-bold">
-                                       {p.avatar}
+                                   <div key={pid} className="inline-block h-8 w-8 rounded-full ring-2 ring-background bg-muted overflow-hidden flex items-center justify-center text-[10px] font-bold">
+                                       {p.image ? <img src={p.image} alt={p.name} className="h-full w-full object-cover" /> : p.avatar}
                                    </div>
                                );
                            })}
@@ -856,7 +857,7 @@ export default function Scorecard() {
                           <div className="flex-1 min-w-0">
                               <div className="font-bold text-foreground text-sm">{team.name}</div>
                               <div className="text-[10px] text-muted-foreground truncate">
-                                  {team.playerIds.map(pid => MOCK_PLAYERS.find(p => p.id === pid)?.name.split(' ')[0]).join(', ')}
+                                  {team.playerIds.map(pid => getMergedPlayerData(pid)?.name.split(' ')[0]).join(', ')}
                               </div>
                           </div>
                           <div className="flex items-center shrink-0">
@@ -989,7 +990,7 @@ export default function Scorecard() {
                 // Determine longest drive (Par 5)
                 let isLongestDrive = false;
                 if (currentHole.par === 5 && driveDist) {
-                    const allDrives = MOCK_PLAYERS.map(p => driveDistances[`${currentRound.id}-${p.id}-${currentHole.number}`] || 0);
+                    const allDrives = (currentRound.playerIds || []).map(pid => driveDistances[`${currentRound.id}-${pid}-${currentHole.number}`] || 0);
                     const maxDrive = Math.max(...allDrives);
                     if (maxDrive > 0 && driveDist === maxDrive) {
                         isLongestDrive = true;
@@ -1000,8 +1001,8 @@ export default function Scorecard() {
                 let isClosestPin = false;
                 if (currentHole.par === 3 && pinDist) {
                     // Get all valid distances (> 0)
-                    const allPins = MOCK_PLAYERS
-                        .map(p => closestPinDistances[`${currentRound.id}-${p.id}-${currentHole.number}`])
+                    const allPins = (currentRound.playerIds || [])
+                        .map(pid => closestPinDistances[`${currentRound.id}-${pid}-${currentHole.number}`])
                         .filter((d): d is number => d !== undefined && d !== null);
                     
                     if (allPins.length > 0) {
@@ -1032,8 +1033,8 @@ export default function Scorecard() {
                     <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
                         {/* Top Row: Avatar + Name */}
                         <div className="flex items-center p-3 pb-1">
-                          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0">
-                            {player.avatar}
+                          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0 overflow-hidden">
+                            {player.image ? <img src={player.image} alt={player.name} className="h-full w-full object-cover" /> : player.avatar}
                           </div>
                           <div className="flex-1 min-w-0">
                               <div className="font-bold text-foreground text-sm">{player.name}</div>
