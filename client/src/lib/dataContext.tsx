@@ -127,7 +127,7 @@ interface DataContextType {
   // Player Profiles (synced across devices)
   playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
   getPlayerProfile: (playerId: string) => { name?: string; handicap?: number; image?: string; email?: string; username?: string } | undefined;
-  getMergedPlayerData: (playerId: string) => { id: string; name: string; handicap?: number; image?: string; email?: string; username?: string } | undefined;
+  getMergedPlayerData: (playerId: string) => { id: string; name: string; handicap?: number; image?: string; email?: string; username?: string; avatar?: string } | undefined;
 
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;

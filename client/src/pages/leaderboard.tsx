@@ -24,7 +24,7 @@ import {
 import { MatchupWizard } from '@/components/matchup-wizard';
 
 // Helper to get player image or fallback
-const getPlayerImage = (player: typeof MOCK_PLAYERS[0]) => {
+const getPlayerImage = (player: { id: string; name: string; image?: string; avatar?: string }) => {
     // 1. Use uploaded image if available
     if (player.image) return player.image;
     
@@ -72,14 +72,14 @@ const calculateMatchStatus = (
         
         if (activeRound.gameType === '2v2') {
              // Aggregate (Sum) - use NET scores
-             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
              if (t1Vals.length === 2) t1Score = t1Vals.reduce((a: number, b: number) => a + b, 0);
              if (t2Vals.length === 2) t2Score = t2Vals.reduce((a: number, b: number) => a + b, 0);
         } else {
              // Best Ball (Two Ball) or Default - use NET scores
-             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
-             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s): s is number => s !== undefined);
+             const t1Vals = match.team1PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
+             const t2Vals = match.team2PlayerIds.map((pid: string) => getScore(pid, i)).filter((s: number | undefined): s is number => s !== undefined);
              if (t1Vals.length > 0) t1Score = Math.min(...t1Vals);
              if (t2Vals.length > 0) t2Score = Math.min(...t2Vals);
         }
@@ -863,8 +863,8 @@ export default function Leaderboard() {
                  <>
                  {sortedMiniGameLeaders.map((item, index) => (
                    <div 
-                     key={item.player.id} 
-                     onClick={() => setSelectedMiniGamePlayerId(item.player.id)}
+                     key={item.player?.id || index} 
+                     onClick={() => setSelectedMiniGamePlayerId(item.player?.id || '')}
                      className={`
                        grid grid-cols-12 gap-2 p-4 items-center bg-card rounded-xl shadow-sm border border-border
                        transform transition-all hover:scale-[1.01] hover:shadow-md cursor-pointer
@@ -880,9 +880,9 @@ export default function Leaderboard() {
                      </div>
                      <div className="col-span-7 flex items-center gap-3">
                         <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white">
-                           {item.player.avatar}
+                           {item.player?.avatar || item.player?.name?.substring(0, 2).toUpperCase() || ''}
                         </div>
-                        <p className="font-bold text-foreground text-sm">{item.player.name}</p>
+                        <p className="font-bold text-foreground text-sm">{item.player?.name || 'Unknown'}</p>
                      </div>
                      <div className="col-span-3 text-right">
                         <span className="text-lg font-bold text-foreground">{item.score > 0 ? `+${item.score}` : item.score}</span>

@@ -39,8 +39,8 @@ export default function Media() {
              id: `m${Date.now()}`,
              type: isVideo ? 'video' : 'image',
              url: event.target.result as string,
-             caption: `Uploaded by ${currentUser.name}`,
-             uploaderId: currentUser.id,
+             caption: `Uploaded by ${currentUser?.name || 'Unknown'}`,
+             uploaderId: currentUser?.id || '',
              timestamp: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
          };
          setMediaItems([newItem, ...mediaItems]);

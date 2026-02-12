@@ -113,9 +113,9 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
 
   // Initialize bet hole to current hole
   useEffect(() => {
-    const currentHoleIndex = playerHoles[currentUser.id] || 0;
+    const currentHoleIndex = playerHoles[currentUser?.id || ''] || 0;
     setBetHole(currentHoleIndex + 1);
-  }, [playerHoles, currentUser.id]);
+  }, [playerHoles, currentUser?.id || '']);
 
   // Get settings for this round
   const currentSettings = miniGameSettings[round.id] || { master: false, games: {} };
@@ -125,13 +125,13 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
   const roundBettingState = bettingState[round.id] || { participants: {}, bets: [] };
 
   const handleToggleBettingPlayer = (playerId: string, isParticipating: boolean) => {
-      const currentHoleIndex = playerHoles[currentUser.id] || 0;
+      const currentHoleIndex = playerHoles[currentUser?.id || ''] || 0;
       const startHole = currentHoleIndex + 1;
       toggleBettingParticipant(round.id, playerId, isParticipating, startHole);
   };
 
   const handleToggleGame = (gameId: string, isEnabled: boolean) => {
-      const currentHoleIndex = playerHoles[currentUser.id] || 0;
+      const currentHoleIndex = playerHoles[currentUser?.id || ''] || 0;
       const startHole = currentHoleIndex + 1;
       
       const existingGame = currentSettings.games[gameId];
@@ -308,7 +308,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                 <div className="flex items-center gap-3">
                     <div className="text-right mr-2 hidden sm:block">
                         <div className="text-xs font-bold text-green-600">
-                            Wallet: ${(funds[currentUser.id] || 0).toFixed(2)}
+                            Wallet: ${(funds[currentUser?.id || ''] || 0).toFixed(2)}
                         </div>
                     </div>
                     {expandedGame === 'betting' ? <ChevronUp size={20} className="text-muted-foreground" /> : <ChevronDown size={20} className="text-muted-foreground" />}

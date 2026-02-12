@@ -76,11 +76,11 @@ export default function Scorecard() {
   // Tournament logic for Round Dropdown
   const isTournamentActive = tournamentSetup.status === 'active';
   const tournamentRoundCount = parseInt(tournamentSetup.rounds || "1");
-  const visibleRounds = isTournamentActive ? rounds.slice(0, tournamentRoundCount) : [rounds[0]];
+  const visibleRounds = isTournamentActive ? rounds.slice(0, tournamentRoundCount) : rounds.length > 0 ? [rounds[0]] : [];
 
   // Sync Course and Game Type when Round Changes (Tournament Mode)
   useEffect(() => {
-    if (isTournamentActive) {
+    if (isTournamentActive && activeRoundId) {
       // Extract numeric index from round ID (r1 -> 0, r2 -> 1, etc.)
       const roundIndex = parseInt(activeRoundId.replace('r', '')) - 1;
       
@@ -156,7 +156,7 @@ export default function Scorecard() {
 
   // Initialize hole index from user's saved progress or default to 0
   const [currentHoleIndex, setCurrentHoleIndex] = useState(() => {
-    return playerHoles[currentUser.id] || 0;
+    return playerHoles[currentUser?.id || ''] || 0;
   });
   
   const [currentTee, setCurrentTee] = useState<TeeColor>(() => 
@@ -185,7 +185,7 @@ export default function Scorecard() {
 
   // Calculate Current User Round Score
   const currentUserRoundScore = currentHoles.reduce((acc, h) => {
-    const key = `${currentRound.id}-${currentUser.id}-${h.number}`;
+    const key = `${currentRound.id}-${currentUser?.id || ''}-${h.number}`;
     const score = scores[key];
     if (score !== undefined) {
         return acc + (score - h.par);
@@ -196,18 +196,19 @@ export default function Scorecard() {
   const roundScoreText = currentUserRoundScore === 0 ? 'E' : currentUserRoundScore > 0 ? `+${currentUserRoundScore}` : `${currentUserRoundScore}`;
   
   // Current User Hole Data
-  const currentUserScoreKey = `${currentRound.id}-${currentUser.id}-${currentHole.number}`;
+  const currentUserScoreKey = `${currentRound.id}-${currentUser?.id || ''}-${currentHole.number}`;
   const currentUserHoleScore = scores[currentUserScoreKey];
-  const currentUserDriveKey = `${currentRound.id}-${currentUser.id}-${currentHole.number}`;
+  const currentUserDriveKey = `${currentRound.id}-${currentUser?.id || ''}-${currentHole.number}`;
   const currentUserDriveDist = driveDistances[currentUserDriveKey];
   const currentUserPinDist = closestPinDistances[currentUserDriveKey]; // Key is same format
   const currentUserLostBalls = lostBalls[currentUserDriveKey]; // Key is same format
 
   // Update global player hole tracking
   useEffect(() => {
+    if (!currentUser?.id) return;
     updatePlayerHole(currentUser.id, currentHoleIndex);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentHoleIndex, currentUser.id]);
+  }, [currentHoleIndex, currentUser?.id]);
 
   // Reset hole index when changing rounds ONLY if the user hasn't played this round yet
   // Or simplistically, just reset to 0 if we switch rounds to avoid out-of-bounds
@@ -230,6 +231,10 @@ export default function Scorecard() {
       }
     }
   }, [currentHoleIndex]);
+
+  if (!currentUser) {
+    return <Layout><div className="p-4 text-center text-muted-foreground">Please log in to view scorecard.</div></Layout>;
+  }
 
   const handleNextHole = () => {
     if (currentHoleIndex < 17) {
