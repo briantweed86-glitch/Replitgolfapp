@@ -1429,7 +1429,7 @@ export default function Dashboard() {
                           <h3 className="font-bold text-foreground">No Active Game</h3>
                           <p className="text-xs text-muted-foreground">Start a round to see live scores.</p>
                       </div>
-                      <Link href="/games">
+                      <Link href="/play">
                           <Button size="sm" variant="outline">Start a Game</Button>
                       </Link>
                   </div>
