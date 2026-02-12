@@ -294,6 +294,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Delete a score
+  app.delete("/api/scores", async (req, res) => {
+    try {
+      const { roundId, playerId, holeNumber } = req.body;
+      if (!roundId || !playerId || holeNumber == null) {
+        res.status(400).json({ error: "Missing roundId, playerId, or holeNumber" });
+        return;
+      }
+      await storage.deleteScore(roundId, playerId, holeNumber);
+      res.json({ success: true });
+    } catch (error: any) {
+      console.error("Error deleting score:", error?.message || error);
+      res.status(500).json({ error: "Failed to delete score" });
+    }
+  });
+
   // ============= BETS ROUTES =============
 
   app.get("/api/bets", async (req, res) => {

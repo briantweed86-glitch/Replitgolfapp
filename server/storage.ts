@@ -30,6 +30,7 @@ export interface IStorage {
   // Score methods
   getScoresForRound(roundId: string): Promise<DbScore[]>;
   upsertScore(score: InsertScore): Promise<DbScore>;
+  deleteScore(roundId: string, playerId: string, holeNumber: number): Promise<boolean>;
   // Bet methods
   getAllBets(): Promise<DbBet[]>;
   getBetsForRound(roundId: string): Promise<DbBet[]>;
@@ -260,6 +261,19 @@ export class DatabaseStorage implements IStorage {
       .values(score)
       .returning();
     return result;
+  }
+
+  async deleteScore(roundId: string, playerId: string, holeNumber: number): Promise<boolean> {
+    const result = await db
+      .delete(scores)
+      .where(
+        and(
+          eq(scores.roundId, roundId),
+          eq(scores.playerId, playerId),
+          eq(scores.holeNumber, holeNumber)
+        )
+      );
+    return true;
   }
   // Bet methods
   async getAllBets(): Promise<DbBet[]> {

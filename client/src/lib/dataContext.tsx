@@ -491,11 +491,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
             dbScoreMap[key] = s.strokes;
           }
         });
-        // Merge DB scores with local scores - DB scores take precedence for sync,
-        // but we keep all local scores (in case save is still in progress)
+        // Merge DB scores with local scores - DB is the source of truth
         setScores(prev => {
-          // Start with all existing scores
           const merged = { ...prev };
+          // Remove local scores for this round that are no longer in the DB
+          Object.keys(merged).forEach(key => {
+            if (key.startsWith(roundId + '-') && !(key in dbScoreMap)) {
+              delete merged[key];
+            }
+          });
           // Add/update with DB scores for this round
           Object.entries(dbScoreMap).forEach(([key, value]) => {
             merged[key] = value;
@@ -798,8 +802,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Initial fetch
     safeFetchScores();
     
-    // Poll every 5 seconds for score updates from other players
-    const interval = setInterval(safeFetchScores, 5000);
+    // Poll every 2 seconds for score updates from other players
+    const interval = setInterval(safeFetchScores, 2000);
     
     return () => {
       isMounted = false;
@@ -1836,18 +1840,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return { ...prev, [key]: value };
     });
     
-    // Also save to database for real-time sync
-    if (value !== undefined) {
-      // Parse key format: roundId-playerId-holeNumber
-      // Note: roundId may contain hyphens (UUID), so parse from the end
-      const parts = key.split('-');
-      if (parts.length >= 3) {
-        const holeNumber = parseInt(parts[parts.length - 1]);
-        const playerId = parts[parts.length - 2];
-        // Join all parts except the last two to get the full roundId (handles UUIDs with hyphens)
-        const roundId = parts.slice(0, parts.length - 2).join('-');
-        if (!isNaN(holeNumber) && roundId && playerId) {
+    // Parse key format: roundId-playerId-holeNumber
+    // Note: roundId may contain hyphens (UUID), so parse from the end
+    const parts = key.split('-');
+    if (parts.length >= 3) {
+      const holeNumber = parseInt(parts[parts.length - 1]);
+      const playerId = parts[parts.length - 2];
+      const roundId = parts.slice(0, parts.length - 2).join('-');
+      if (!isNaN(holeNumber) && roundId && playerId) {
+        if (value !== undefined) {
           saveScoreToDb(roundId, playerId, holeNumber, value);
+        } else {
+          fetch('/api/scores', {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ roundId, playerId, holeNumber })
+          }).catch(err => console.error('Error deleting score:', err));
         }
       }
     }
