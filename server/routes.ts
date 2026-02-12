@@ -72,6 +72,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get a specific player profile
+  app.get("/api/player-image/:playerId", async (req, res) => {
+    try {
+      const profile = await storage.getPlayerProfile(req.params.playerId);
+      if (!profile?.image) {
+        res.status(404).send("No image");
+        return;
+      }
+      const match = profile.image.match(/^data:([^;]+);base64,(.+)$/);
+      if (!match) {
+        res.status(404).send("Invalid image format");
+        return;
+      }
+      const mimeType = match[1];
+      const buffer = Buffer.from(match[2], 'base64');
+      res.setHeader('Content-Type', mimeType);
+      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.send(buffer);
+    } catch (error: any) {
+      res.status(500).send("Error loading image");
+    }
+  });
+
   app.get("/api/player-profiles/:playerId", async (req, res) => {
     try {
       const profile = await storage.getPlayerProfile(req.params.playerId);

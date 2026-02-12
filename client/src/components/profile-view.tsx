@@ -729,17 +729,17 @@ export function ProfileView() {
             {/* Avatar Upload */}
             <div className="relative group mb-4">
               {(() => {
-                const imgSrc = isEditing ? formData.image : currentUser.image;
-                return imgSrc ? (
-                  <div className="h-28 w-28 rounded-full border-4 border-white/20 shadow-xl overflow-hidden">
-                    <img src={imgSrc} alt={currentUser.name} className="h-full w-full object-cover" />
+                const imgSrc = isEditing ? formData.image : `/api/player-image/${currentUser.id}`;
+                return (
+                  <div className="h-28 w-28 rounded-full border-4 border-white/20 shadow-xl overflow-hidden bg-secondary flex items-center justify-center">
+                    <img 
+                      src={imgSrc} 
+                      alt={currentUser.name} 
+                      className="h-full w-full object-cover" 
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} 
+                    />
+                    <span className="absolute text-primary text-3xl font-bold pointer-events-none">{currentUser.avatar}</span>
                   </div>
-                ) : (
-                  <Avatar className="h-28 w-28 border-4 border-white/20 shadow-xl">
-                    <AvatarFallback className="bg-secondary text-primary text-3xl font-bold">
-                      {currentUser.avatar}
-                    </AvatarFallback>
-                  </Avatar>
                 );
               })()}
               
