@@ -70,11 +70,16 @@ export default function Bets() {
   const [selectedHole, setSelectedHole] = useState<number>(1); // Default to hole 1, or current hole if possible
   const [selectedRoundTarget, setSelectedRoundTarget] = useState<string>(activeRoundId);
 
-  const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
+  const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0] || null;
+
+  if (!currentUser) {
+    return <Layout><div className="p-4 text-center text-muted-foreground">Please log in to view bets.</div></Layout>;
+  }
   const roundBettingState = bettingState[activeRoundId] || { participants: {}, bets: [] };
 
   // Helper to get course data
   const getCourseData = () => {
+      if (!currentRound) return MOCK_COURSES[0];
       return MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES[0];
   };
 
@@ -341,12 +346,12 @@ export default function Bets() {
                 <Banknote className="text-emerald-600" /> Bets
               </h1>
               <p className="text-sm text-muted-foreground font-medium">
-                {currentRound.name} • Wallet
+                {currentRound?.name || 'No Round'} • Wallet
               </p>
             </div>
             <div className="bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-xl flex flex-col items-end">
               <span className="text-[10px] uppercase tracking-wider text-emerald-600 font-bold">Balance</span>
-              <span className="text-xl font-black text-emerald-700">${(funds[currentUser.id] || 0).toFixed(2)}</span>
+              <span className="text-xl font-black text-emerald-700">${(funds[currentUser?.id || ''] || 0).toFixed(2)}</span>
             </div>
           </div>
 
