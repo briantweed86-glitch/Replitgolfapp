@@ -10,15 +10,14 @@ import {
 } from "@/components/ui/select";
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
-import { MOCK_PLAYERS, Match } from '@/lib/mockData';
+import { Match } from '@/lib/mockData';
 
 import { DialogClose } from '@/components/ui/dialog';
 
-// Helper to get player object
-const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
-
 export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = false, gameType = '2v2' }: { roundId: string, onSave?: () => void, useDialogClose?: boolean, gameType?: string }) {
-  const { teams, pairings, setPairings } = useData();
+  const { teams, pairings, setPairings, players } = useData();
+  
+  const getPlayer = (id: string) => players.find(p => p.id === id);
   // We don't check isAdmin here for the tournament setup context, assume user can edit
   const isAdmin = true; 
   
@@ -31,7 +30,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
   
   // Calculate needed matches based on players count
   // Singles: 2 players per match, 2v2/Two Ball: 4 players per match
-  const playerCount = totalPlayers > 0 ? totalPlayers : MOCK_PLAYERS.length;
+  const playerCount = totalPlayers > 0 ? totalPlayers : players.length;
   const numMatches = Math.max(1, Math.ceil(playerCount / (playersPerSide * 2)));
 
   // Local state for pairings

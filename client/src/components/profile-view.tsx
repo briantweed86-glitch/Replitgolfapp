@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 // import Layout from '@/components/layout'; // Removed Layout
-import { MOCK_PLAYERS, MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
+import { MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -40,7 +40,7 @@ import { useData } from '@/lib/dataContext';
 
 export function ProfileView() {
   const { currentUser, authenticatedUser, setCurrentUser, isAdmin, logout } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -153,7 +153,7 @@ export function ProfileView() {
           timestamp: d.timestamp,
           type: 'deposit' as const,
           amount: d.amount,
-          player: MOCK_PLAYERS.find(p => p.id === d.playerId),
+          player: players.find(p => p.id === d.playerId),
           status: d.status,
           raw: d
       })),
@@ -162,7 +162,7 @@ export function ProfileView() {
           timestamp: t.timestamp,
           type: 'tab' as const,
           amount: t.totalAmount,
-          player: MOCK_PLAYERS.find(p => p.id === t.initiatorId),
+          player: players.find(p => p.id === t.initiatorId),
           description: `Tab (${t.categories.join(', ')})`,
           raw: t
       })),
@@ -171,8 +171,8 @@ export function ProfileView() {
           timestamp: p.timestamp,
           type: 'payment' as const,
           amount: p.amount,
-          player: MOCK_PLAYERS.find(pl => pl.id === p.fromId),
-          target: MOCK_PLAYERS.find(pl => pl.id === p.toId),
+          player: players.find(pl => pl.id === p.fromId),
+          target: players.find(pl => pl.id === p.toId),
           raw: p
       }))
   ].sort((a, b) => b.timestamp - a.timestamp);
@@ -212,7 +212,7 @@ export function ProfileView() {
       const amount = parseFloat(tabAmount);
       addTabTransaction(currentUser.id, selectedTabPlayers, amount, selectedCategories);
       
-      const names = selectedTabPlayers.map(id => MOCK_PLAYERS.find(p => p.id === id)?.name).join(', ');
+      const names = selectedTabPlayers.map(id => players.find(p => p.id === id)?.name).join(', ');
       
       toast({
           title: "Tab Added",
@@ -262,7 +262,7 @@ export function ProfileView() {
   const calculateBank = () => {
     // 1. Calculate TOTAL net winnings/losses vs every other player
     const bettingPoints: Record<string, number> = {};
-    MOCK_PLAYERS.forEach(p => bettingPoints[p.id] = 0);
+    players.forEach(p => bettingPoints[p.id] = 0);
 
     // Iterate through all rounds and bets
     Object.keys(bettingState).forEach(roundId => {
@@ -312,7 +312,7 @@ export function ProfileView() {
   const activeBankPlayers = Object.entries(netWinnings)
     .filter(([pid, amount]) => amount !== 0 && pid !== currentUser.id)
     .map(([pid, amount]) => {
-        const player = MOCK_PLAYERS.find(p => p.id === pid);
+        const player = players.find(p => p.id === pid);
         
         // Settlements where THEY paid ME (reduces positive balance)
         const paidToMe = settlements[`${pid}-${currentUser.id}`] || 0;
@@ -368,7 +368,7 @@ export function ProfileView() {
       payDebt(payerId, currentUser.id, amount);
       toast({
           title: "Debt Settled",
-          description: `Marked ${amount} as paid from ${MOCK_PLAYERS.find(p => p.id === payerId)?.name}.`,
+          description: `Marked ${amount} as paid from ${players.find(p => p.id === payerId)?.name}.`,
       });
   };
 
@@ -407,7 +407,7 @@ export function ProfileView() {
     if (!playerId) return;
     const requestedUsername = dataToSave.username.startsWith('@') ? dataToSave.username : `@${dataToSave.username}`;
     
-    const isDuplicate = MOCK_PLAYERS.some(p => 
+    const isDuplicate = players.some(p => 
         p.id !== playerId && 
         (p.username?.toLowerCase() === requestedUsername.toLowerCase())
     );
@@ -450,7 +450,7 @@ export function ProfileView() {
 
       if (saveVersionRef.current !== thisVersion) return;
 
-      const player = MOCK_PLAYERS.find(p => p.id === playerId);
+      const player = players.find(p => p.id === playerId);
       if (player) {
         setCurrentUser({
           ...player,
@@ -689,9 +689,9 @@ export function ProfileView() {
     return { avgScore, avgScoreToPar, numRoundsPlayed };
   };
   
-  const squadMembers = (currentUser.squad || []).map(id => MOCK_PLAYERS.find(p => p.id === id)).filter(Boolean) as Player[];
+  const squadMembers = (currentUser.squad || []).map(id => players.find(p => p.id === id)).filter(Boolean) as Player[];
   
-  const availablePlayers = MOCK_PLAYERS.filter(p => 
+  const availablePlayers = players.filter(p => 
       p.id !== currentUser.id && 
       !(currentUser.squad || []).includes(p.id) &&
       p.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -708,7 +708,7 @@ export function ProfileView() {
       
       toast({
           title: "Friends Updated",
-          description: `${MOCK_PLAYERS.find(p => p.id === playerId)?.name} added to your friends.`,
+          description: `${players.find(p => p.id === playerId)?.name} added to your friends.`,
       });
       setInviteDialogOpen(false);
       setSearchQuery('');
@@ -754,7 +754,7 @@ export function ProfileView() {
                      </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="start">
-                     {MOCK_PLAYERS.map(p => (
+                     {players.map(p => (
                         <DropdownMenuItem key={p.id} onClick={() => handleUserSwitch(p)}>
                            {p.name} {p.id === '1' && <ShieldCheck size={12} className="ml-1 text-primary" />}
                            {p.id === currentUser.id && <span className="ml-2 text-xs text-muted-foreground">(current)</span>}

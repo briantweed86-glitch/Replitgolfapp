@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
-import { GameType, MOCK_PLAYERS, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from '@/lib/mockData';
+import { GameType, Player, Match, MOCK_COURSES, MOCK_ROUNDS } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -30,8 +30,6 @@ import { Link } from 'wouter';
 import { Switch } from "@/components/ui/switch";
 import { PairingSetup } from '@/components/pairing-setup';
 
-// Helper to get player object
-const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
 
 
 
@@ -103,7 +101,8 @@ function ParticipantsDialog({
 
 
 function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
-  const { driveDistances, closestPinDistances, lostBalls, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant, placeBet, respondToBet, funds, scores } = useData();
+  const { driveDistances, closestPinDistances, lostBalls, miniGameSettings, updateMiniGameSetting, playerHoles, bettingState, toggleBettingParticipant, placeBet, respondToBet, funds, scores, players } = useData();
+  const getPlayer = (id: string) => players.find(p => p.id === id);
   const { currentUser } = useUser();
   const [expandedGame, setExpandedGame] = useState<string | null>(null);
   
@@ -136,7 +135,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
       const startHole = currentHoleIndex + 1;
       
       const existingGame = currentSettings.games[gameId];
-      const participants = existingGame?.participants || MOCK_PLAYERS.map(p => p.id);
+      const participants = existingGame?.participants || players.map(p => p.id);
       
       updateMiniGameSetting(round.id, gameId, isEnabled, startHole, participants);
   };
@@ -166,7 +165,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
   // Calculate Leaderboards (Global cumulative)
   const calculateLeaderboard = (gameId: string) => {
     const points: Record<string, number> = {};
-    MOCK_PLAYERS.forEach(p => points[p.id] = 0);
+    players.forEach(p => points[p.id] = 0);
 
     if (gameId === 'longest-drive') {
         MOCK_ROUNDS.forEach(r => {
@@ -177,7 +176,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                 if (hole.par === 5) {
                     let maxDist = 0;
                     let winnerId = null;
-                    MOCK_PLAYERS.forEach(p => {
+                    players.forEach(p => {
                         const dist = driveDistances[`${r.id}-${p.id}-${hole.number}`] || 0;
                         if (dist > maxDist) {
                             maxDist = dist;
@@ -197,7 +196,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                 if (hole.par === 3) {
                     let minDist = Infinity;
                     let winnerId = null;
-                    MOCK_PLAYERS.forEach(p => {
+                    players.forEach(p => {
                         const dist = closestPinDistances[`${r.id}-${p.id}-${hole.number}`];
                         if (dist !== undefined && dist !== null && dist < minDist) {
                             minDist = dist;
@@ -209,7 +208,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
             });
         });
     } else if (gameId === 'lost-balls') {
-        MOCK_PLAYERS.forEach(p => {
+        players.forEach(p => {
             let totalLost = 0;
             MOCK_ROUNDS.forEach(r => {
                 const course = MOCK_COURSES.find(c => c.id === r.courseId);
@@ -223,7 +222,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
         });
         return Object.entries(points)
             .map(([playerId, score]) => ({
-                player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+                player: players.find(p => p.id === playerId)!,
                 score
             }))
             .sort((a, b) => b.score - a.score);
@@ -231,7 +230,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
 
     return Object.entries(points)
         .map(([playerId, score]) => ({
-            player: MOCK_PLAYERS.find(p => p.id === playerId)!,
+            player: players.find(p => p.id === playerId)!,
             score
         }))
         .sort((a, b) => b.score - a.score);
@@ -323,7 +322,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                        {MOCK_PLAYERS.map(player => {
+                        {players.map(player => {
                             const isParticipating = !!roundBettingState.participants[player.id];
                             const startHole = roundBettingState.participants[player.id];
                             
@@ -397,7 +396,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                             <div className="flex flex-col items-center gap-1 mt-1">
                                 <div className="text-[10px] text-muted-foreground flex items-center">
                                     <Users size={10} className="mr-1" />
-                                    {gameSetting?.participants?.length || MOCK_PLAYERS.length}
+                                    {gameSetting?.participants?.length || players.length}
                                 </div>
                             </div>
                         )}
@@ -413,8 +412,8 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                             <div className="mb-6">
                                 <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3">Participants</h4>
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                                    {MOCK_PLAYERS.map(player => {
-                                        const participants = gameSetting?.participants || MOCK_PLAYERS.map(p => p.id);
+                                    {players.map(player => {
+                                        const participants = gameSetting?.participants || players.map(p => p.id);
                                         const isParticipating = participants.includes(player.id);
                                         
                                         return (
@@ -582,7 +581,7 @@ export const MiniGameRulesContent = () => {
 
 export default function Games() {
   const { isAdmin } = useUser();
-  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, restartRound, scores, pairings, tournamentSetup } = useData();
+  const { rounds, updateRoundGameType, roundStatus, startRound, finishRound, restartRound, scores, pairings, tournamentSetup, players } = useData();
 
   // Filter rounds based on tournament setup
   const visibleRounds = rounds.slice(0, parseInt(tournamentSetup.rounds || '4'));
@@ -601,7 +600,7 @@ export default function Games() {
       if (!course) return false;
       
       // Check every player, every hole
-      for (const player of MOCK_PLAYERS) {
+      for (const player of players) {
           for (const hole of course.holes) {
               const scoreKey = `${roundId}-${player.id}-${hole.number}`;
               if (scores[scoreKey] === undefined) {

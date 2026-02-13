@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogTrigger, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { MOCK_PLAYERS, MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
+import { MOCK_SCORES, MOCK_COURSE, MOCK_COURSES } from '@/lib/mockData';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown, ChevronUp, Minus, Users, Trophy, TrendingUp, PlayCircle, Crown, Target, Calendar, Info, ChevronRight, FileSpreadsheet, Flag, SearchX } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
@@ -269,7 +269,8 @@ export default function Leaderboard() {
     lostBalls,
     getAdjustedScore,
     getStrokesForHole,
-    getMergedPlayerData
+    getMergedPlayerData,
+    players
   } = useData();
   
   // Helper to get player with synced profile data
@@ -294,7 +295,7 @@ export default function Leaderboard() {
         course.holes.forEach(hole => {
             if (hole.par === 5) {
                 let maxDist = 0;
-                MOCK_PLAYERS.forEach(p => {
+                players.forEach(p => {
                     const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                     if (dist > maxDist) maxDist = dist;
                 });
@@ -310,7 +311,7 @@ export default function Leaderboard() {
             if (hole.par === 3) {
                  let minDist = Infinity;
                  let hasValidEntry = false;
-                 MOCK_PLAYERS.forEach(p => {
+                 players.forEach(p => {
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                       if (dist !== undefined && dist !== null) {
                           hasValidEntry = true;
@@ -379,14 +380,14 @@ export default function Leaderboard() {
     if (isTournamentMode) {
       const teamPlayerIds = new Set(teams.flatMap(t => t.playerIds));
       if (teamPlayerIds.size === 0) return []; 
-      return MOCK_PLAYERS.filter(p => teamPlayerIds.has(p.id));
+      return players.filter(p => teamPlayerIds.has(p.id));
     } else {
       // Get the current round
       const currentRound = rounds.find(r => r.id === activeRoundId) || rounds[0];
       
       // Use round.playerIds as the primary source (from database)
       if (currentRound?.playerIds && currentRound.playerIds.length > 0) {
-        return MOCK_PLAYERS.filter(p => currentRound.playerIds!.includes(p.id));
+        return players.filter(p => currentRound.playerIds!.includes(p.id));
       }
       
       // Fallback to invitations if playerIds not available
@@ -398,7 +399,7 @@ export default function Leaderboard() {
           return []; // No players in this round
       }
       
-      return MOCK_PLAYERS.filter(p => acceptedIds.includes(p.id));
+      return players.filter(p => acceptedIds.includes(p.id));
     }
   }, [isTournamentMode, teams, invitations, activeRoundId, rounds]);
 
@@ -478,13 +479,13 @@ export default function Leaderboard() {
           course.holes.forEach(hole => {
               if (hole.par === 5) {
                   let maxDist = 0;
-                  MOCK_PLAYERS.forEach(p => {
+                  players.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
                       const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                       if (dist > maxDist) maxDist = dist;
                   });
                   if (maxDist > 0) {
-                      MOCK_PLAYERS.forEach(p => {
+                      players.forEach(p => {
                           if (participants && !participants.includes(p.id)) return;
                           const dist = driveDistances[`${round.id}-${p.id}-${hole.number}`] || 0;
                           if (dist === maxDist) miniGamePoints[p.id] = (miniGamePoints[p.id] || 0) + 1;
@@ -503,7 +504,7 @@ export default function Leaderboard() {
               if (hole.par === 3) {
                   let minDist = Infinity;
                   let hasValidEntry = false;
-                  MOCK_PLAYERS.forEach(p => {
+                  players.forEach(p => {
                       if (participants && !participants.includes(p.id)) return;
                       const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                       if (dist !== undefined && dist !== null) {
@@ -512,7 +513,7 @@ export default function Leaderboard() {
                       }
                   });
                   if (hasValidEntry) {
-                      MOCK_PLAYERS.forEach(p => {
+                      players.forEach(p => {
                           if (participants && !participants.includes(p.id)) return;
                           const dist = closestPinDistances[`${round.id}-${p.id}-${hole.number}`];
                           if (dist !== undefined && dist !== null && dist === minDist) {
@@ -530,7 +531,7 @@ export default function Leaderboard() {
           addParticipants(lbSettings.participants);
           const participants = lbSettings.participants;
           course.holes.forEach(hole => {
-               MOCK_PLAYERS.forEach(p => {
+               players.forEach(p => {
                    if (participants && !participants.includes(p.id)) return;
                    const count = lostBalls[`${round.id}-${p.id}-${hole.number}`] || 0;
                    if (count > 0) {

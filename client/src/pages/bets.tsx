@@ -36,7 +36,7 @@ import {
   PlayCircle
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
+import { MOCK_COURSES } from '@/lib/mockData';
 import { cn } from '@/lib/utils';
 
 export default function Bets() {
@@ -52,7 +52,8 @@ export default function Bets() {
     scores,
     greenInRegulation, // Include this
     roundStatus,
-    tournamentSetup
+    tournamentSetup,
+    players
   } = useData();
 
   const isTournamentMode = tournamentSetup.status === 'active';
@@ -550,7 +551,7 @@ export default function Bets() {
                     <div className="space-y-3">
                         <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Opponents</Label>
                         <div className="grid grid-cols-1 gap-2">
-                            {MOCK_PLAYERS.filter(p => p.id !== currentUser.id).map(player => (
+                            {players.filter(p => p.id !== currentUser.id).map(player => (
                                 <div 
                                     key={player.id}
                                     className={cn(
@@ -686,7 +687,7 @@ export default function Bets() {
                                 <div className="space-y-3">
                                     <h3 className="text-xs uppercase tracking-wider font-bold text-muted-foreground pl-1">Requests Received</h3>
                                     {pendingBets.map(bet => {
-                                        const initiator = MOCK_PLAYERS.find(p => p.id === bet.initiatorId);
+                                        const initiator = players.find(p => p.id === bet.initiatorId);
                                         return (
                                             <Card key={bet.id} className="overflow-hidden border-l-4 border-l-amber-400">
                                                 <div className="p-3">
@@ -742,7 +743,7 @@ export default function Bets() {
                                 <div className="space-y-3 pt-2">
                                     <h3 className="text-xs uppercase tracking-wider font-bold text-muted-foreground pl-1">Requests Sent</h3>
                                     {pendingSentBets.map(bet => {
-                                        const target = MOCK_PLAYERS.find(p => p.id === bet.targetId);
+                                        const target = players.find(p => p.id === bet.targetId);
                                         return (
                                             <Card key={bet.id} className="overflow-hidden bg-muted/30">
                                                 <div className="p-3 flex items-center justify-between">
@@ -787,7 +788,7 @@ export default function Bets() {
                         activeBets.map(bet => {
                             const isInitiator = bet.initiatorId === currentUser.id;
                             const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
-                            const opponent = MOCK_PLAYERS.find(p => p.id === opponentId);
+                            const opponent = players.find(p => p.id === opponentId);
                             
                             const myScore = calculateScore(currentUser.id, bet.holeNumber);
                             const oppScore = opponent ? calculateScore(opponent.id, bet.holeNumber) : { display: '-', value: 0 };
@@ -893,7 +894,7 @@ export default function Bets() {
                         historyBets.map(bet => {
                             const isInitiator = bet.initiatorId === currentUser.id;
                             const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
-                            const opponent = MOCK_PLAYERS.find(p => p.id === opponentId);
+                            const opponent = players.find(p => p.id === opponentId);
                             
                             // Determine outcome
                             let outcome = 'tie';

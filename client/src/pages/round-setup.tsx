@@ -20,7 +20,7 @@ import {
   RotateCcw,
   CheckCircle
 } from 'lucide-react';
-import { MOCK_COURSES, MOCK_PLAYERS } from '@/lib/mockData';
+import { MOCK_COURSES } from '@/lib/mockData';
 import {
   Select,
   SelectContent,
@@ -110,7 +110,8 @@ export default function RoundSetup() {
     finishRound,
     strokeAllocations,
     resetActiveGame,
-    createRound
+    createRound,
+    players
   } = useData();
   const [selectedCourseId, setSelectedCourseId] = useState<string>("");
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -146,7 +147,7 @@ export default function RoundSetup() {
       if (!course) return false;
       
       // Check every player, every hole
-      for (const player of MOCK_PLAYERS) {
+      for (const player of players) {
           for (const hole of course.holes) {
               const scoreKey = `${roundId}-${player.id}-${hole.number}`;
               if (scores[scoreKey] === undefined) {
@@ -213,7 +214,7 @@ export default function RoundSetup() {
       // If no players are selected (e.g. empty selection), it might default to empty or MOCK_PLAYERS based on preference, 
       // but user asked for "selected players".
       
-      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id);
+      const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id);
       
       // Default to "all" mode if not set
       const currentSetting = currentMiniGameSettings.games[gameId];
@@ -273,7 +274,7 @@ export default function RoundSetup() {
   };
 
   const toggleParticipant = (gameId: string, playerId: string) => {
-      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id));
+      const currentParticipants = currentMiniGameSettings.games[gameId]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id));
       let newParticipants;
       
       if (currentParticipants.includes(playerId)) {
@@ -512,7 +513,7 @@ export default function RoundSetup() {
                                     {isPlayersListExpanded && (
                                         <div className="grid grid-cols-1 gap-2 animate-in slide-in-from-top-2">
                                             {selectedPlayerIds.map(pid => {
-                                                const p = MOCK_PLAYERS.find(mp => mp.id === pid);
+                                                const p = players.find(mp => mp.id === pid);
                                                 if(!p) return null;
                                                 
                                                 // Check current assignment
@@ -779,7 +780,7 @@ export default function RoundSetup() {
                                                 <div className="space-y-3">
                                                     <MiniGameParticipantsSelector 
                                                         gameId={game.id}
-                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id))}
+                                                        selectedIds={currentMiniGameSettings.games[game.id]?.participants || (selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id))}
                                                         onToggle={(id) => toggleParticipant(game.id, id)}
                                                     />
                                                 </div>
@@ -810,7 +811,7 @@ export default function RoundSetup() {
                 }}
                 roundId={activeRoundId}
                 courseId={selectedCourseId}
-                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : MOCK_PLAYERS.map(p => p.id)}
+                playerIds={selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id)}
             />
             
             {/* Start/Finish Round Button */}

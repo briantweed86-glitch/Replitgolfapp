@@ -15,7 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import PlayerAvatar from '@/components/player-avatar';
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
-import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
+import { MOCK_COURSES } from '@/lib/mockData';
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
@@ -50,9 +50,10 @@ const MiniGameParticipantsSelector = ({
     disabled?: boolean
 }) => {
     const [open, setOpen] = useState(false);
+    const { players } = useData();
     
     // Get player objects for display
-    const selectedPlayers = MOCK_PLAYERS.filter(p => selectedIds.includes(p.id));
+    const selectedPlayers = players.filter(p => selectedIds.includes(p.id));
 
     return (
         <div className="space-y-3">
@@ -110,7 +111,8 @@ export default function TournamentRounds() {
     respondToInvitation,
     roundStatus,
     strokeAllocations,
-    rounds: dbRounds
+    rounds: dbRounds,
+    players
   } = useData();
   const { currentUser } = useUser();
   
@@ -297,7 +299,7 @@ export default function TournamentRounds() {
       
       if (!selectedParticipants[key]) {
           const allAssignedPlayers = teams.flatMap(t => t.playerIds);
-          newSelectedParticipants[key] = allAssignedPlayers.length > 0 ? allAssignedPlayers : MOCK_PLAYERS.map(p => p.id);
+          newSelectedParticipants[key] = allAssignedPlayers.length > 0 ? allAssignedPlayers : players.map(p => p.id);
       }
       
       updateSetup({
@@ -336,7 +338,7 @@ export default function TournamentRounds() {
   };
 
   const totalPlayers = teams.reduce((acc, t) => acc + t.playerIds.length, 0);
-  const playerCount = totalPlayers > 0 ? totalPlayers : MOCK_PLAYERS.length;
+  const playerCount = totalPlayers > 0 ? totalPlayers : players.length;
   const requiredMatches = Math.max(1, Math.ceil(playerCount / 4));
 
   const isComplete = rounds && Object.keys(roundConfigs).length === parseInt(rounds);

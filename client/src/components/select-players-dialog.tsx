@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { MOCK_PLAYERS, Player } from '@/lib/mockData';
+import { Player } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
 import { Users, Check, Search, X } from 'lucide-react';
 import { useUser } from '@/lib/userContext';
+import { useData } from '@/lib/dataContext';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -20,27 +21,14 @@ export function SelectPlayersContent({
     alreadyAssignedIds?: string[]
 }) {
     const { currentUser } = useUser();
+    const { players } = useData();
     const [searchQuery, setSearchQuery] = useState('');
     
-    // Squad Logic
     const squadIds = currentUser?.squad || [];
     
-    // Players that are NOT in the "already assigned" list (e.g. not in team roster if that's passed)
-    // But for mini-games, "alreadyAssignedIds" might not be relevant if we are selecting from ALL roster players.
-    // The user wants the "same box" as Tournament Setup Step 2.
-    // Tournament Setup Step 2 has: Selected List (removable) + Search + Squad + All.
-    
-    // Let's adapt this to be self-contained selector like Step 2.
-    // However, Step 2 manages 'selectedIds' via parent state. Here we accept 'selectedIds' and 'onToggle'.
-    
-    // Filter available players:
-    // In Tournament Setup Step 2, available players are ALL players minus selectedIds.
-    // Here, we want to show players that can be toggled.
-    
-    const allCandidates = MOCK_PLAYERS.filter(p => !alreadyAssignedIds.includes(p.id));
+    const allCandidates = players.filter(p => !alreadyAssignedIds.includes(p.id));
 
-    // Players currently selected (for the top list)
-    const currentSelectedPlayers = MOCK_PLAYERS.filter(p => selectedIds.includes(p.id));
+    const currentSelectedPlayers = players.filter(p => selectedIds.includes(p.id));
 
     // Available to add (not selected yet)
     const availableToAdd = allCandidates.filter(p => !selectedIds.includes(p.id));

@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
-import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match } from './mockData';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode, useMemo } from 'react';
+import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match, Player } from './mockData';
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
 
@@ -128,6 +128,7 @@ interface DataContextType {
   playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
   getPlayerProfile: (playerId: string) => { name?: string; handicap?: number; image?: string; email?: string; username?: string } | undefined;
   getMergedPlayerData: (playerId: string) => { id: string; name: string; handicap?: number; image?: string; email?: string; username?: string; avatar?: string } | undefined;
+  players: Player[];
 
   // Tournament Setup Persistence
   tournamentSetup: TournamentSetup;
@@ -473,6 +474,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       avatar: mergedName.substring(0, 2).toUpperCase() // Update avatar based on merged name
     };
   }, [playerProfiles]);
+
+  const players = useMemo(() => {
+    return MOCK_PLAYERS.map(p => getMergedPlayerData(p.id) || p);
+  }, [getMergedPlayerData]);
 
   // Fetch scores for a specific round
   const fetchScores = useCallback(async (roundId: string) => {
@@ -2060,6 +2065,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       playerProfiles,
       getPlayerProfile,
       getMergedPlayerData,
+      players,
       tournamentSetup,
       setTournamentSetup: setTournamentSetupAndPersist,
       playerRoundStatus,

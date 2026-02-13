@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MOCK_PLAYERS, Player } from '@/lib/mockData';
+import { Player } from '@/lib/mockData';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -109,7 +109,7 @@ interface MatchupWizardProps {
 }
 
 export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWizardProps) {
-  const { teams, setTeams, updateTeamName } = useData();
+  const { teams, setTeams, updateTeamName, players: allPlayers } = useData();
   const [step, setStep] = useState<1 | 2>(1);
   
   // Initialize with Team 1 and Team 2
@@ -272,7 +272,7 @@ export function MatchupWizard({ selectedPlayerIds, roundId, onClose }: MatchupWi
       });
   };
 
-  const getPlayer = (id: string) => MOCK_PLAYERS.find(p => p.id === id);
+  const getPlayer = (id: string) => allPlayers.find(p => p.id === id);
 
   if (step === 2) {
       return (
