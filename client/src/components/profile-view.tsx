@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 // import Layout from '@/components/layout'; // Removed Layout
 import { MOCK_PLAYERS, MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PlayerAvatar from '@/components/player-avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search, LogOut } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search, LogOut, Loader2, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -42,6 +42,10 @@ export function ProfileView() {
   const { currentUser, authenticatedUser, setCurrentUser, isAdmin, logout } = useUser();
   const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory } = useData();
   const [isEditing, setIsEditing] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const saveStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const saveVersionRef = useRef(0);
   const { toast } = useToast();
   
   // Fund Adding State
@@ -380,17 +384,128 @@ export function ProfileView() {
   }, [currentUser.id]);
 
   // Update form data when user switches (via context)
+  const cancelPendingSaves = useCallback(() => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+    if (saveStatusTimerRef.current) {
+      clearTimeout(saveStatusTimerRef.current);
+      saveStatusTimerRef.current = null;
+    }
+    saveVersionRef.current++;
+  }, []);
+
   const handleUserSwitch = (newUser: Player) => {
+    cancelPendingSaves();
+    setSaveStatus('idle');
     setCurrentUser(newUser);
     setIsEditing(false);
   };
 
+  const saveProfile = useCallback(async (dataToSave: typeof formData, playerId: string, showToast = false) => {
+    if (!playerId) return;
+    const requestedUsername = dataToSave.username.startsWith('@') ? dataToSave.username : `@${dataToSave.username}`;
+    
+    const isDuplicate = MOCK_PLAYERS.some(p => 
+        p.id !== playerId && 
+        (p.username?.toLowerCase() === requestedUsername.toLowerCase())
+    );
+
+    if (isDuplicate) {
+        if (showToast) {
+          toast({
+              title: "Username Taken",
+              description: "This username is already in use by another player.",
+              variant: "destructive"
+          });
+        }
+        setSaveStatus('error');
+        return;
+    }
+
+    const thisVersion = ++saveVersionRef.current;
+    setSaveStatus('saving');
+    try {
+      const profileData = {
+        playerId,
+        name: dataToSave.name,
+        handicap: dataToSave.handicap,
+        email: dataToSave.email,
+        image: dataToSave.image,
+        username: requestedUsername
+      };
+      
+      const response = await fetch('/api/player-profiles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(profileData)
+      });
+
+      const responseData = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(responseData?.message || responseData?.error || 'Failed to save profile');
+      }
+
+      if (saveVersionRef.current !== thisVersion) return;
+
+      const player = MOCK_PLAYERS.find(p => p.id === playerId);
+      if (player) {
+        setCurrentUser({
+          ...player,
+          name: dataToSave.name,
+          handicap: dataToSave.handicap,
+          email: dataToSave.email,
+          image: dataToSave.image,
+          username: requestedUsername
+        });
+      }
+      setSaveStatus('saved');
+      saveStatusTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
+      if (showToast) {
+        toast({
+          title: "Profile Updated",
+          description: "Your profile details have been saved successfully.",
+        });
+      }
+    } catch (error: any) {
+      if (saveVersionRef.current !== thisVersion) return;
+      console.error('Error saving profile:', error);
+      setSaveStatus('error');
+      toast({
+        title: "Save Failed",
+        description: error?.message || "Could not save your profile. Please try again.",
+        variant: "destructive"
+      });
+    }
+  }, [setCurrentUser, toast]);
+
+  const triggerAutoSave = useCallback((updatedFormData: typeof formData) => {
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+    }
+    const playerId = currentUser?.id;
+    if (!playerId) return;
+    autoSaveTimerRef.current = setTimeout(() => {
+      saveProfile(updatedFormData, playerId);
+    }, 1500);
+  }, [saveProfile, currentUser?.id]);
+
+  useEffect(() => {
+    return () => {
+      cancelPendingSaves();
+    };
+  }, [currentUser?.id, cancelPendingSaves]);
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
+    const updated = {
+      ...formData,
       [name]: name === 'handicap' ? (value === '' ? undefined : parseFloat(value)) : value
-    }));
+    };
+    setFormData(updated);
+    triggerAutoSave(updated);
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -413,7 +528,9 @@ export function ProfileView() {
         if (ctx) {
           ctx.drawImage(img, 0, 0, width, height);
           const compressed = canvas.toDataURL('image/jpeg', 0.8);
-          setFormData(prev => ({ ...prev, image: compressed }));
+          const updated = { ...formData, image: compressed };
+          setFormData(updated);
+          if (currentUser?.id) saveProfile(updated, currentUser.id);
         }
       };
       const reader = new FileReader();
@@ -423,67 +540,13 @@ export function ProfileView() {
   };
 
   const handleSave = async () => {
-    const requestedUsername = formData.username.startsWith('@') ? formData.username : `@${formData.username}`;
-    
-    const isDuplicate = MOCK_PLAYERS.some(p => 
-        p.id !== currentUser.id && 
-        (p.username?.toLowerCase() === requestedUsername.toLowerCase())
-    );
-
-    if (isDuplicate) {
-        toast({
-            title: "Username Taken",
-            description: "This username is already in use by another player.",
-            variant: "destructive"
-        });
-        return;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
     }
-
-    try {
-      const profileData = {
-        playerId: currentUser.id,
-        name: formData.name,
-        handicap: formData.handicap,
-        email: formData.email,
-        image: formData.image,
-        username: requestedUsername
-      };
-      console.log('Saving profile:', profileData);
-      
-      const response = await fetch('/api/player-profiles', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(profileData)
-      });
-
-      const responseData = await response.json().catch(() => ({}));
-      console.log('Save response:', response.status, responseData);
-
-      if (!response.ok) {
-        throw new Error(responseData?.message || responseData?.error || 'Failed to save profile');
-      }
-
-      setCurrentUser({
-        ...currentUser,
-        name: formData.name,
-        handicap: formData.handicap,
-        email: formData.email,
-        image: formData.image,
-        username: requestedUsername
-      });
-      setIsEditing(false);
-      toast({
-        title: "Profile Updated",
-        description: "Your profile details have been saved successfully.",
-      });
-    } catch (error: any) {
-      console.error('Error saving profile:', error);
-      toast({
-        title: "Save Failed",
-        description: error?.message || "Could not save your profile. Please try again.",
-        variant: "destructive"
-      });
+    if (currentUser?.id) {
+      await saveProfile(formData, currentUser.id, true);
     }
+    setIsEditing(false);
   };
 
   // --- Team Score Calculation ---
@@ -794,8 +857,23 @@ export function ProfileView() {
                     autoComplete="off"
                   />
                 </div>
-                <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4 shadow-md">
-                  <Save className="mr-2 h-4 w-4" /> Save Changes
+                {saveStatus === 'saving' && (
+                  <div className="flex items-center justify-center gap-2 text-white/80 text-sm mt-2">
+                    <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                  </div>
+                )}
+                {saveStatus === 'saved' && (
+                  <div className="flex items-center justify-center gap-2 text-green-300 text-sm mt-2">
+                    <Check className="h-4 w-4" /> Saved
+                  </div>
+                )}
+                {saveStatus === 'error' && (
+                  <div className="flex items-center justify-center gap-2 text-red-300 text-sm mt-2">
+                    <X className="h-4 w-4" /> Save failed - tap below to retry
+                  </div>
+                )}
+                <Button onClick={handleSave} className="w-full bg-white text-primary hover:bg-white/90 font-bold mt-4 shadow-md" data-testid="button-save-profile">
+                  <Save className="mr-2 h-4 w-4" /> Save & Close
                 </Button>
               </div>
             ) : (
