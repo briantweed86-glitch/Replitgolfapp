@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import PlayerAvatar from '@/components/player-avatar';
 import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search, LogOut } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -885,10 +886,7 @@ export function ProfileView() {
                                     availablePlayers.map(player => (
                                         <div key={player.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/50 transition-colors border border-transparent hover:border-border/50">
                                             <div className="flex items-center gap-3">
-                                                <Avatar className="h-10 w-10 border border-border">
-                                                    <AvatarImage src={player.image} />
-                                                    <AvatarFallback className="text-xs font-bold">{player.avatar}</AvatarFallback>
-                                                </Avatar>
+                                                <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} image={player.image} size="lg" className="border border-border" />
                                                 <div>
                                                     <p className="font-bold text-sm text-foreground">{player.name}</p>
                                                 </div>
@@ -921,10 +919,7 @@ export function ProfileView() {
                             onClick={() => setViewingFriend(member)}
                         >
                             <div className="flex items-center gap-3">
-                                <Avatar className="h-12 w-12 border-2 border-white shadow-sm">
-                                    <AvatarImage src={member.image} />
-                                    <AvatarFallback className="font-bold text-primary bg-primary/10">{member.avatar}</AvatarFallback>
-                                </Avatar>
+                                <PlayerAvatar playerId={member.id} name={member.name} avatar={member.avatar} image={member.image} size="lg" className="h-12 w-12 border-2 border-white shadow-sm bg-primary/10 text-primary" />
                                 <div>
                                     <p className="font-bold text-foreground leading-tight">{member.name}</p>
                                     <div className="flex items-center gap-2 mt-1">
@@ -952,12 +947,7 @@ export function ProfileView() {
                 <div className="space-y-4">
                   <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
                     <CardContent className="p-6 flex flex-col items-center text-center">
-                      <Avatar className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4">
-                        <AvatarImage src={viewingFriend.image} className="object-cover" />
-                        <AvatarFallback className="bg-secondary text-primary text-2xl font-bold">
-                          {viewingFriend.avatar}
-                        </AvatarFallback>
-                      </Avatar>
+                      <PlayerAvatar playerId={viewingFriend.id} name={viewingFriend.name} avatar={viewingFriend.avatar} image={viewingFriend.image} size="xl" className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4 text-2xl" />
                       <h2 className="text-2xl font-bold mb-1">{viewingFriend.name}</h2>
                       <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
                         <p className="text-sm font-bold text-white tracking-wide">HCP {viewingFriend.handicap ?? 'N/A'}</p>

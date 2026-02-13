@@ -13,6 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import PlayerAvatar from '@/components/player-avatar';
 import { toast } from "sonner";
 import { Link } from 'wouter';
 import { 
@@ -563,9 +564,7 @@ export default function Bets() {
                                         onCheckedChange={() => toggleTarget(player.id)}
                                         className="mr-3"
                                     />
-                                    <div className="h-8 w-8 rounded-full bg-slate-200 flex items-center justify-center mr-3 text-xs font-bold">
-                                        {player.avatar}
-                                    </div>
+                                    <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="bg-slate-200 mr-3" />
                                     <span className="font-bold text-sm">{player.name}</span>
                                 </div>
                             ))}
@@ -693,9 +692,7 @@ export default function Bets() {
                                                 <div className="p-3">
                                                     <div className="flex justify-between items-start mb-2">
                                                         <div className="flex items-center gap-2">
-                                                            <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold border border-slate-200">
-                                                                {initiator?.avatar}
-                                                            </div>
+                                                            <PlayerAvatar playerId={bet.initiatorId} name={initiator?.name} avatar={initiator?.avatar} size="md" className="bg-slate-100 border border-slate-200" />
                                                             <div>
                                                                 <div className="font-bold text-sm">{initiator?.name}</div>
                                                                 <div className="text-[10px] text-muted-foreground">Challenges you</div>
@@ -750,9 +747,7 @@ export default function Bets() {
                                             <Card key={bet.id} className="overflow-hidden bg-muted/30">
                                                 <div className="p-3 flex items-center justify-between">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="h-8 w-8 rounded-full bg-white flex items-center justify-center text-xs font-bold border border-slate-200 opacity-70">
-                                                            {target?.avatar}
-                                                        </div>
+                                                        <PlayerAvatar playerId={bet.targetId} name={target?.name} avatar={target?.avatar} size="md" className="bg-white border border-slate-200 opacity-70" />
                                                         <div>
                                                             <div className="font-bold text-sm text-muted-foreground">vs {target?.name}</div>
                                                             <div className="text-[10px] text-muted-foreground flex items-center gap-1">
@@ -813,9 +808,7 @@ export default function Bets() {
                                     <div className="p-3">
                                         <div className="flex justify-between items-start mb-3">
                                             <div className="flex items-center gap-2">
-                                                <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold border border-slate-200">
-                                                    {opponent?.avatar}
-                                                </div>
+                                                <PlayerAvatar playerId={opponent?.id || ''} name={opponent?.name} avatar={opponent?.avatar} size="md" className="bg-slate-100 border border-slate-200" />
                                                 <div>
                                                     <div className="font-bold text-sm text-slate-800">vs {opponent?.name}</div>
                                                     <div className="text-[10px] text-muted-foreground font-medium flex items-center gap-1">
@@ -929,9 +922,7 @@ export default function Bets() {
                                 <Card key={bet.id} className="overflow-hidden opacity-80 hover:opacity-100 transition-opacity">
                                     <div className="p-3 flex items-center justify-between">
                                         <div className="flex items-center gap-3">
-                                            <div className="h-8 w-8 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold border border-slate-200 grayscale">
-                                                {opponent?.avatar}
-                                            </div>
+                                            <PlayerAvatar playerId={opponent?.id || ''} name={opponent?.name} avatar={opponent?.avatar} size="md" className="bg-slate-100 border border-slate-200 grayscale" />
                                             <div>
                                                 <div className="font-bold text-sm text-slate-700">vs {opponent?.name}</div>
                                                 <div className="text-[10px] text-muted-foreground flex items-center gap-1">

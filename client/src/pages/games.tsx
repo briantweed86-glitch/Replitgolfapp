@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Trophy, Calendar, Lock, Info, ChevronDown, Users, Save, Trash2, Shuffle, X, Target, MoveRight, CircleDashed, ChevronUp, Ruler, AlertOctagon, Play, CheckCircle, RotateCcw, Plus } from 'lucide-react';
 import { toast } from "sonner";
+import PlayerAvatar from '@/components/player-avatar';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -419,9 +420,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                                         return (
                                             <div key={player.id} className="flex items-center justify-between p-2 rounded border border-border bg-card">
                                                 <div className="flex items-center gap-2">
-                                                    <div className="h-6 w-6 rounded-full bg-secondary flex items-center justify-center text-xs font-bold shrink-0 border border-border">
-                                                        {player.avatar}
-                                                    </div>
+                                                    <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="sm" className="shrink-0 border border-border" />
                                                     <span className="font-medium text-sm">{player.name}</span>
                                                 </div>
                                                 <Switch 
@@ -446,9 +445,7 @@ function RoundMiniGames({ round }: { round: typeof MOCK_ROUNDS[0] }) {
                                                 <div className={`font-mono text-xs font-bold w-5 text-center ${idx === 0 ? 'text-yellow-600' : 'text-muted-foreground'}`}>
                                                     {idx + 1}
                                                 </div>
-                                                <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 border border-border">
-                                                    {entry.player.avatar}
-                                                </div>
+                                                <PlayerAvatar playerId={entry.player.id} name={entry.player.name} avatar={entry.player.avatar} size="md" className="shrink-0 border border-border" />
                                                 <span className="text-sm font-medium">{entry.player.name}</span>
                                             </div>
                                             <div className="text-sm font-bold">

@@ -11,6 +11,7 @@ import { Area, AreaChart, ResponsiveContainer, XAxis, YAxis, Tooltip, ReferenceL
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import PlayerAvatar from '@/components/player-avatar';
 import { GamesSummaryContent } from '@/components/games-summary-content';
 import {
   Select,
@@ -200,14 +201,7 @@ const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { match
                                                     <span className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate">
                                                         {player.name}
                                                     </span>
-                                                    <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border">
-                                                        {img ? (
-                                                            <AvatarImage src={img} alt={player.name} />
-                                                        ) : null}
-                                                        <AvatarFallback className="text-[10px] bg-secondary text-primary font-bold">
-                                                            {player.avatar || player.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
-                                                        </AvatarFallback>
-                                                    </Avatar>
+                                                    <PlayerAvatar playerId={pid} name={player.name} avatar={player.avatar} image={img} size="sm" className="sm:h-8 sm:w-8 border border-border" />
                                                 </div>
                                             );
                                         })}
@@ -241,14 +235,7 @@ const PairingsBox = ({ matches, activeRound, scores, getAdjustedScore }: { match
                                             const img = getPlayerImage(player);
                                             return (
                                                 <div key={pid} className="flex items-center justify-start gap-2">
-                                                    <Avatar className="h-6 w-6 sm:h-8 sm:w-8 border border-border">
-                                                        {img ? (
-                                                            <AvatarImage src={img} alt={player.name} />
-                                                        ) : null}
-                                                        <AvatarFallback className="text-[10px] bg-secondary text-primary font-bold">
-                                                            {player.avatar || player.name.split(' ').map((n: string) => n[0]).join('').substring(0, 2)}
-                                                        </AvatarFallback>
-                                                    </Avatar>
+                                                    <PlayerAvatar playerId={pid} name={player.name} avatar={player.avatar} image={img} size="sm" className="sm:h-8 sm:w-8 border border-border" />
                                                     <span className="font-bold text-slate-800 text-xs sm:text-sm uppercase tracking-wider truncate">
                                                         {player.name}
                                                     </span>
@@ -900,10 +887,7 @@ export default function Leaderboard() {
                                     if (!p) return 'Player Stats';
                                     return (
                                         <>
-                                            <Avatar className="h-8 w-8">
-                                                <AvatarImage src={p.image} />
-                                                <AvatarFallback>{p.avatar}</AvatarFallback>
-                                            </Avatar>
+                                            <PlayerAvatar playerId={selectedMiniGamePlayerId!} name={p.name} avatar={p.avatar} image={p.image} size="md" />
                                             {p.name}
                                         </>
                                     );
@@ -979,9 +963,7 @@ export default function Leaderboard() {
                             <div className="font-bold text-muted-foreground w-4 text-center text-xs shrink-0">
                                 {index + 1}
                             </div>
-                            <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary ring-2 ring-white shrink-0">
-                                {player.avatar}
-                            </div>
+                            <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="ring-2 ring-white shrink-0" />
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-center gap-2">
                                     <p className="font-bold text-foreground text-sm truncate">{player.name}</p>
@@ -1171,9 +1153,7 @@ export default function Leaderboard() {
                                    {team.playerIds.map(pid => {
                                       const p = getPlayer(pid);
                                       return p ? (
-                                        <div key={pid} className="h-5 w-5 rounded-full bg-secondary border-2 border-white flex items-center justify-center text-[8px] font-bold text-primary shadow-sm" title={p.name}>
-                                           {p.avatar}
-                                        </div>
+                                        <PlayerAvatar key={pid} playerId={pid} name={p.name} avatar={p.avatar} size="xs" className="border-2 border-white shadow-sm" />
                                       ) : null;
                                    })}
                                 </div>
@@ -1291,10 +1271,7 @@ export default function Leaderboard() {
                                                         return (
                                                             <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
                                                                 <span className="text-[10px] text-muted-foreground">{p.name}</span>
-                                                                <Avatar className="h-5 w-5 border border-border">
-                                                                    {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                    <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
-                                                                </Avatar>
+                                                                <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="xs" className="border border-border" />
                                                             </div>
                                                         );
                                                     })}
@@ -1326,10 +1303,7 @@ export default function Leaderboard() {
                                                         if (!p) return null;
                                                         return (
                                                             <div key={pid} className="flex items-center gap-1 bg-secondary/30 px-2 py-1 rounded-full">
-                                                                <Avatar className="h-5 w-5 border border-border">
-                                                                    {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                    <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
-                                                                </Avatar>
+                                                                <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="xs" className="border border-border" />
                                                                 <span className="text-[10px] text-muted-foreground">{p.name}</span>
                                                             </div>
                                                         );
@@ -1414,10 +1388,7 @@ export default function Leaderboard() {
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-end gap-2 mb-1 last:mb-0">
                                                                           <span className={`text-xs font-bold ${statusData.status === 't1' ? 'text-blue-700' : 'text-foreground'}`}>{p.name}</span>
-                                                                          <Avatar className="h-6 w-6 border border-border">
-                                                                              {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                              <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
-                                                                          </Avatar>
+                                                                          <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="sm" className="border border-border" />
                                                                       </div>
                                                                   );
                                                               })}
@@ -1443,10 +1414,7 @@ export default function Leaderboard() {
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-start gap-2 mb-1 last:mb-0">
-                                                                          <Avatar className="h-6 w-6 border border-border">
-                                                                              {p.image ? <AvatarImage src={p.image} /> : null}
-                                                                              <AvatarFallback className="text-[8px]">{p.avatar}</AvatarFallback>
-                                                                          </Avatar>
+                                                                          <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="sm" className="border border-border" />
                                                                           <span className={`text-xs font-bold ${statusData.status === 't2' ? 'text-red-700' : 'text-foreground'}`}>{p.name}</span>
                                                                       </div>
                                                                   );

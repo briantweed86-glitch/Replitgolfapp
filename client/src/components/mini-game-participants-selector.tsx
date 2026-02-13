@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Users } from "lucide-react";
 import { SelectPlayersContent } from '@/components/select-players-dialog';
 import { MOCK_PLAYERS } from '@/lib/mockData';
+import PlayerAvatar from '@/components/player-avatar';
 
 export const MiniGameParticipantsSelector = ({ 
     gameId, 
@@ -53,9 +54,7 @@ export const MiniGameParticipantsSelector = ({
                 <div className="flex flex-wrap gap-2">
                     {selectedPlayers.map(p => (
                         <div key={p.id} className="flex items-center gap-1.5 bg-background border border-border rounded-full pl-1 pr-2 py-1 shadow-sm">
-                             <div className="h-5 w-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
-                                {p.avatar}
-                            </div>
+                            <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="xs" className="bg-primary/10 text-primary" />
                             <span className="text-xs font-medium">{p.name}</span>
                         </div>
                     ))}

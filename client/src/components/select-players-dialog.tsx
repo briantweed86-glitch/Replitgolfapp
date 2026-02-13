@@ -6,6 +6,7 @@ import { useUser } from '@/lib/userContext';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import PlayerAvatar from '@/components/player-avatar';
 
 export function SelectPlayersContent({ 
     selectedIds, 
@@ -81,9 +82,7 @@ export function SelectPlayersContent({
                             <div className="flex flex-wrap gap-2">
                                 {currentSelectedPlayers.map(p => (
                                     <div key={p.id} className="flex items-center gap-2 bg-background border border-border rounded-full pl-1 pr-2 py-1 shadow-sm">
-                                        <div className="h-5 w-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
-                                            {p.avatar}
-                                        </div>
+                                        <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="xs" className="bg-primary/10 text-primary" />
                                         <span className="text-xs font-medium">{p.name}</span>
                                         <button 
                                             onClick={() => onToggle(p.id)}
@@ -108,9 +107,7 @@ export function SelectPlayersContent({
                             {squadPlayers.map(p => (
                                 <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                     <div className="flex items-center gap-2">
-                                        <div className="h-6 w-6 rounded-full bg-secondary text-primary flex items-center justify-center text-[10px] font-bold">
-                                            {p.avatar}
-                                        </div>
+                                        <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="sm" />
                                         <div>
                                             <div className="font-bold text-xs">{p.name}</div>
                                         </div>
@@ -136,9 +133,7 @@ export function SelectPlayersContent({
                             otherPlayers.map(p => (
                                 <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                     <div className="flex items-center gap-2">
-                                        <div className="h-6 w-6 rounded-full bg-secondary text-primary flex items-center justify-center text-[10px] font-bold">
-                                            {p.avatar}
-                                        </div>
+                                        <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="sm" />
                                         <div>
                                             <div className="font-bold text-xs">{p.name}</div>
                                         </div>

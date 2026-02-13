@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
+import PlayerAvatar from '@/components/player-avatar';
 import { 
   ArrowLeft, 
   MoveRight, 
@@ -525,9 +526,7 @@ export default function RoundSetup() {
                                                 return (
                                                     <div key={pid} className="flex items-center justify-between p-2 rounded border bg-card/50">
                                                         <div className="flex items-center gap-2">
-                                                            <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold border border-border">
-                                                                {p.avatar}
-                                                            </div>
+                                                            <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} size="xs" className="bg-muted border border-border" />
                                                             <span className="text-sm font-medium">{p.name}</span>
                                                         </div>
                                                         

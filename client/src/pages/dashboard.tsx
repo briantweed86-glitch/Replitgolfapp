@@ -19,6 +19,7 @@ import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
 import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 import { ProfileView } from '@/components/profile-view';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import PlayerAvatar from '@/components/player-avatar';
 
 import {
   DropdownMenu,
@@ -1350,12 +1351,7 @@ export default function Dashboard() {
                                     return (
                                      <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
                                          <div className="flex items-center gap-3">
-                                             <Avatar className="h-8 w-8 border border-border">
-                                                 <AvatarImage src={player.image || undefined} />
-                                                 <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                                                     {player.avatar}
-                                                 </AvatarFallback>
-                                             </Avatar>
+                                             <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} image={player.image} size="md" className="border border-border" />
                                              <div>
                                                  <span className="text-sm font-bold text-foreground block">{player.name}</span>
                                                  <span className="text-[10px] text-muted-foreground">Stroke Play</span>
@@ -1398,9 +1394,7 @@ export default function Dashboard() {
                                            if (!p) return null;
                                            return (
                                                <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
-                                                   <div className="h-4 w-4 rounded-full bg-secondary flex items-center justify-center text-[8px] font-bold border border-border">
-                                                       {p.avatar}
-                                                   </div>
+                                                   <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} size="xs" className="h-4 w-4 border border-border" />
                                                    <span className="truncate">{p.name}</span>
                                                </div>
                                            );
@@ -1459,9 +1453,7 @@ export default function Dashboard() {
                                {team.playerIds.map(pid => {
                                   const p = MOCK_PLAYERS.find(pl => pl.id === pid);
                                   return p ? (
-                                    <div key={pid} className="h-4 w-4 rounded-full bg-secondary border border-white flex items-center justify-center text-[8px] font-bold text-primary" title={p.name}>
-                                       {p.avatar}
-                                    </div>
+                                    <PlayerAvatar key={pid} playerId={pid} name={p.name} avatar={p.avatar} size="xs" className="h-4 w-4 border border-white" />
                                   ) : null;
                                })}
                             </div>

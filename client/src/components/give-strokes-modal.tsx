@@ -5,6 +5,7 @@ import { X, Check, Minus, Plus, ArrowLeft, Zap, Pencil, AlertTriangle } from 'lu
 import { MOCK_COURSES, MOCK_PLAYERS, Player } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
+import PlayerAvatar from '@/components/player-avatar';
 
 interface GiveStrokesModalProps {
   isOpen: boolean;
@@ -315,9 +316,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                     key={player.id}
                     className="flex items-center gap-3 p-3 rounded-lg border bg-card"
                   >
-                    <div className="h-8 w-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center text-xs font-bold">
-                      {player.avatar}
-                    </div>
+                    <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="bg-red-100 text-red-600" />
                     <span className="font-medium">{player.name}</span>
                     <span className="ml-auto text-sm text-muted-foreground">No handicap</span>
                   </div>
@@ -387,9 +386,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                       data-testid={`player-stroke-select-${player.id}`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-                          {player.avatar}
-                        </div>
+                        <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="bg-primary/10 text-primary" />
                         <span className="font-medium">{player.name}</span>
                       </div>
                       {isSelected && (
@@ -520,9 +517,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                             <tr key={playerId} className="border-t bg-amber-50/50">
                               <td className="px-3 py-2 sticky left-0 bg-amber-100 z-20 border-r">
                                 <div className="flex items-center gap-2">
-                                  <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold shrink-0">
-                                    {player.avatar}
-                                  </div>
+                                  <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="sm" className="bg-primary/10 text-primary shrink-0" />
                                   <span className="text-xs font-bold whitespace-nowrap">{player.name}</span>
                                 </div>
                               </td>

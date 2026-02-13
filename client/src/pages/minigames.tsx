@@ -6,6 +6,7 @@ import { Target, MoveRight, CircleDashed, Trophy, Ruler, ArrowRight, ChevronDown
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MOCK_PLAYERS, MOCK_COURSES, MOCK_ROUNDS } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
+import PlayerAvatar from '@/components/player-avatar';
 
 export default function MiniGames() {
   const { driveDistances, closestPinDistances } = useData();
@@ -164,9 +165,7 @@ export default function MiniGames() {
                                         <div className={`font-mono text-xs font-bold w-5 text-center ${idx === 0 ? 'text-yellow-600' : 'text-muted-foreground'}`}>
                                             {idx + 1}
                                         </div>
-                                        <div className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-xs font-bold text-primary shrink-0 border border-border">
-                                            {entry.player.avatar}
-                                        </div>
+                                        <PlayerAvatar playerId={entry.player.id} name={entry.player.name} avatar={entry.player.avatar} size="md" className="shrink-0 border border-border" />
                                         <span className="text-sm font-medium">{entry.player.name}</span>
                                     </div>
                                     <div className="text-sm font-bold">

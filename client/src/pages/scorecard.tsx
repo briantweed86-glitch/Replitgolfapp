@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock, MapPin, LogOut } from 'lucide-react';
 import { toast } from "sonner";
+import PlayerAvatar from '@/components/player-avatar';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -492,9 +493,7 @@ export default function Scorecard() {
                                const p = getMergedPlayerData(pid);
                                if (!p) return null;
                                return (
-                                   <div key={pid} className="inline-block h-8 w-8 rounded-full ring-2 ring-background bg-muted overflow-hidden flex items-center justify-center text-[10px] font-bold">
-                                       {p.image ? <img src={p.image} alt={p.name} className="h-full w-full object-cover" /> : p.avatar}
-                                   </div>
+                                   <PlayerAvatar key={pid} playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="md" className="inline-block ring-2 ring-background bg-muted" />
                                );
                            })}
                       </div>
@@ -1033,9 +1032,7 @@ export default function Scorecard() {
                     <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
                         {/* Top Row: Avatar + Name */}
                         <div className="flex items-center p-3 pb-1">
-                          <div className="h-10 w-10 rounded-lg bg-secondary flex items-center justify-center text-sm font-bold text-primary mr-3 shrink-0 overflow-hidden">
-                            {player.image ? <img src={player.image} alt={player.name} className="h-full w-full object-cover" /> : player.avatar}
-                          </div>
+                          <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} image={player.image} size="lg" className="rounded-lg mr-3 shrink-0" />
                           <div className="flex-1 min-w-0">
                               <div className="font-bold text-foreground text-sm">{player.name}</div>
                           </div>

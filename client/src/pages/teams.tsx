@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Shuffle, GripVertical, User as UserIcon, Lock, Unlock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
+import PlayerAvatar from '@/components/player-avatar';
 import { useUser } from '@/lib/userContext';
 import {
   DndContext,
@@ -66,9 +67,7 @@ function DraggablePlayer({ player, id, disabled }: DraggablePlayerProps) {
       )}
     >
       <div className="flex items-center gap-3">
-        <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-primary font-bold text-xs border border-border">
-          {player.avatar}
-        </div>
+        <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="bg-muted text-primary border border-border" />
         <div>
           <p className="font-bold text-sm leading-tight">{player.name}</p>
         </div>
@@ -403,9 +402,7 @@ export default function Teams() {
                   if (!player) return null;
                   return (
                     <div className="flex items-center gap-3 p-2 rounded-lg border bg-card shadow-xl">
-                      <div className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-primary font-bold text-xs border border-border">
-                        {player.avatar}
-                      </div>
+                      <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="bg-muted text-primary border border-border" />
                       <div>
                         <p className="font-bold text-sm leading-tight">{player.name}</p>
                       </div>

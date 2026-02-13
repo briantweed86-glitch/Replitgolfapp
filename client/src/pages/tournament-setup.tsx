@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
+import PlayerAvatar from '@/components/player-avatar';
 import { useUser } from '@/lib/userContext';
 import { useLocation } from 'wouter';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -583,9 +584,7 @@ export default function TournamentSetup() {
                               if (!p) return null;
                               return (
                                   <div key={id} className="flex items-center gap-2 bg-background border border-border rounded-full pl-1 pr-3 py-1 shadow-sm">
-                                      <div className="h-6 w-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
-                                          {p.avatar}
-                                      </div>
+                                      <PlayerAvatar playerId={id} name={p.name} avatar={p.avatar} size="sm" className="bg-primary/10 text-primary" />
                                       <span className="text-sm font-medium">{p.name}</span>
                                       {currentUser && id !== currentUser.id && (
                                           <button 
@@ -632,9 +631,7 @@ export default function TournamentSetup() {
                                   {availableFriends.map(p => (
                                       <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                           <div className="flex items-center gap-3">
-                                              <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
-                                                  {p.avatar}
-                                              </div>
+                                              <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="md" />
                                               <div>
                                                   <div className="font-bold text-sm">{p.name}</div>
                                               </div>
@@ -664,9 +661,7 @@ export default function TournamentSetup() {
                                       otherPlayers.map(p => (
                                           <div key={p.id} className="flex items-center justify-between p-2 rounded-lg border bg-card hover:border-primary/50 transition-colors">
                                               <div className="flex items-center gap-3">
-                                                  <div className="h-8 w-8 rounded-full bg-secondary text-primary flex items-center justify-center text-xs font-bold">
-                                                      {p.avatar}
-                                                  </div>
+                                                  <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="md" />
                                                   <div>
                                                       <div className="font-bold text-sm">{p.name}</div>
                                                   </div>
@@ -853,9 +848,7 @@ export default function TournamentSetup() {
                         return (
                             <div key={playerId} className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/5 transition-colors">
                                 <div className="flex items-center gap-3">
-                                    <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs font-bold">
-                                        {player.avatar}
-                                    </div>
+                                    <PlayerAvatar playerId={playerId} name={player.name} avatar={player.avatar} size="md" className="bg-primary/10 text-primary" />
                                     <div className="flex flex-col">
                                         <span className="font-bold text-sm">{player.name}</span>
                                     </div>

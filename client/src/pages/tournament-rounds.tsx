@@ -12,6 +12,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Card, CardContent } from '@/components/ui/card';
+import PlayerAvatar from '@/components/player-avatar';
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
 import { MOCK_PLAYERS, MOCK_COURSES } from '@/lib/mockData';
@@ -79,9 +80,7 @@ const MiniGameParticipantsSelector = ({
                 <div className="flex flex-wrap gap-2">
                     {selectedPlayers.map(p => (
                         <div key={p.id} className="flex items-center gap-1.5 bg-background border border-border rounded-full pl-1 pr-2 py-1 shadow-sm">
-                             <div className="h-5 w-5 rounded-full bg-primary/10 text-primary flex items-center justify-center text-[10px] font-bold">
-                                {p.avatar}
-                            </div>
+                            <PlayerAvatar playerId={p.id} name={p.name} avatar={p.avatar} size="xs" className="bg-primary/10 text-primary" />
                             <span className="text-xs font-medium">{p.name}</span>
                         </div>
                     ))}
