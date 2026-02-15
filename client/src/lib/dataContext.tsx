@@ -83,6 +83,8 @@ interface DataContextType {
   setActiveCourseId: (id: string) => void;
   miniGameSettings: Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>;
   updateMiniGameSetting: (roundId: string, setting: string, value: boolean, startHole?: number, participants?: string[], selectedHoles?: number[], mode?: 'all' | 'select') => void;
+  scoreNotificationsEnabled: Record<string, boolean>;
+  setScoreNotificationsEnabled: (roundId: string, enabled: boolean) => void;
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
   playerRoundStatus: Record<string, Record<string, 'active' | 'completed' | 'archived'>>;
   roundHistory: Record<string, Array<{
@@ -723,6 +725,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
             case 'miniGameSettings':
               if (item.value) setMiniGameSettings(item.value);
               break;
+            case 'scoreNotificationsEnabled':
+              if (item.value) setScoreNotificationsEnabledState(item.value);
+              break;
             case 'tournamentSetup':
               if (item.value) {
                 const setup = item.value;
@@ -797,6 +802,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const playersRef = useRef(players);
   const roundsRef = useRef(rounds);
   const teamsRef = useRef(teams);
+  const scoreNotificationsEnabledRef = useRef<Record<string, boolean>>({});
   playersRef.current = players;
   roundsRef.current = rounds;
   teamsRef.current = teams;
@@ -810,6 +816,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         for (const n of notifications) {
           if (seenNotifications.current.has(n.id)) continue;
           seenNotifications.current.add(n.id);
+
+          const roundNotifSetting = scoreNotificationsEnabledRef.current[n.roundId];
+          if (roundNotifSetting === false) continue;
 
           const round = roundsRef.current.find(r => r.id === n.roundId);
           const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
@@ -982,6 +991,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   // Mini Game Settings
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>>({});
+  const [scoreNotificationsEnabled, setScoreNotificationsEnabledState] = useState<Record<string, boolean>>({});
+  scoreNotificationsEnabledRef.current = scoreNotificationsEnabled;
   
   // Round Status
   const [roundStatus, setRoundStatus] = useState<Record<string, 'pending' | 'active' | 'completed'>>({
@@ -1847,6 +1858,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const setScoreNotificationsEnabled = (roundId: string, enabled: boolean) => {
+    if (!roundId) return;
+    setScoreNotificationsEnabledState(prev => {
+      const newSettings = { ...prev, [roundId]: enabled };
+      fetch('/api/app-state/scoreNotificationsEnabled', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: newSettings })
+      }).catch(err => console.error('Error saving score notification settings:', err));
+      return newSettings;
+    });
+  };
+
   const setPairings = (roundId: string, matches: Match[]) => {
     setPairingsState(prev => ({
       ...prev,
@@ -1915,6 +1939,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const checkForSpecialScore = useCallback((roundId: string, playerId: string, holeNumber: number, strokes: number) => {
+    if (scoreNotificationsEnabled[roundId] === false) return;
     const round = rounds.find(r => r.id === roundId);
     if (!round) return;
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
@@ -1932,7 +1957,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (type) {
       createScoreNotification(roundId, playerId, holeNumber, strokes, hole.par, type);
     }
-  }, [rounds, createScoreNotification]);
+  }, [rounds, createScoreNotification, scoreNotificationsEnabled]);
 
   const updateScore = (key: string, value: number | undefined) => {
     setScores(prev => {
@@ -2132,6 +2157,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setActiveCourseId,
       miniGameSettings,
       updateMiniGameSetting,
+      scoreNotificationsEnabled,
+      setScoreNotificationsEnabled,
       roundStatus,
       startRound,
       finishRound,

@@ -98,6 +98,8 @@ export default function RoundSetup() {
     activeRoundId, 
     miniGameSettings, 
     updateMiniGameSetting,
+    scoreNotificationsEnabled,
+    setScoreNotificationsEnabled,
     pairings,
     setPairings,
     startRound,
@@ -676,6 +678,20 @@ export default function RoundSetup() {
                                 <Switch 
                                     checked={currentMiniGameSettings.master}
                                     onCheckedChange={toggleMasterMiniGame}
+                                />
+                            </div>
+                        )}
+
+                        {selectedGameType && (
+                            <div className="flex items-center justify-between px-1 mt-2">
+                                <div className="flex flex-col">
+                                    <span className="text-sm font-medium text-muted-foreground">Score Notifications</span>
+                                    <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
+                                </div>
+                                <Switch 
+                                    checked={scoreNotificationsEnabled[activeRoundId] !== false}
+                                    onCheckedChange={(checked) => setScoreNotificationsEnabled(activeRoundId, checked)}
+                                    data-testid="switch-score-notifications"
                                 />
                             </div>
                         )}

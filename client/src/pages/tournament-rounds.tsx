@@ -112,7 +112,9 @@ export default function TournamentRounds() {
     roundStatus,
     strokeAllocations,
     rounds: dbRounds,
-    players
+    players,
+    scoreNotificationsEnabled,
+    setScoreNotificationsEnabled
   } = useData();
   const { currentUser } = useUser();
   
@@ -703,6 +705,21 @@ export default function TournamentRounds() {
                                                     checked={miniGameConfigs[idx] || false}
                                                     onCheckedChange={(checked) => updateMiniGame(idx, checked)}
                                                     disabled={isLocked}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {roundConfigs[idx] && (
+                                            <div className="flex items-center justify-between px-1">
+                                                <div className="flex flex-col">
+                                                    <span className="text-sm font-medium text-muted-foreground">Score Notifications</span>
+                                                    <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
+                                                </div>
+                                                <Switch 
+                                                    checked={scoreNotificationsEnabled[`r${idx + 1}`] !== false}
+                                                    onCheckedChange={(checked) => setScoreNotificationsEnabled(`r${idx + 1}`, checked)}
+                                                    disabled={isLocked}
+                                                    data-testid={`switch-score-notifications-round-${idx}`}
                                                 />
                                             </div>
                                         )}
