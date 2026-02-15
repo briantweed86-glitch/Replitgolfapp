@@ -22,6 +22,10 @@ declare module 'http' {
     rawBody: unknown
   }
 }
+app.get('/health', (_req, res) => {
+  res.status(200).send('OK');
+});
+
 app.use(express.json({
   limit: '10mb',
   verify: (req, _res, buf) => {
