@@ -94,7 +94,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const mimeType = match[1];
       const buffer = Buffer.from(match[2], 'base64');
       res.setHeader('Content-Type', mimeType);
-      res.setHeader('Cache-Control', 'public, max-age=300');
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.send(buffer);
     } catch (error: any) {
       res.status(500).send("Error loading image");
