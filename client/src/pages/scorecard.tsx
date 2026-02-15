@@ -788,34 +788,7 @@ export default function Scorecard() {
             </div>
             ) : (
             <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-xl relative z-10 pb-6 transition-all duration-300">
-                 {/* Top Controls for Inactive/Pending Rounds */}
-                 <div className="px-6 pt-6 pb-6 flex justify-between items-center opacity-90">
-                    <div className="flex gap-2 items-center">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild disabled={!isTournamentActive}>
-                            <Button size="sm" variant="outline" className="bg-white/10 border-white/20 text-white hover:bg-white/20 h-6 text-xs font-bold gap-1.5 px-2">
-                              {currentRound.name}
-                            </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start">
-                              {visibleRounds.map(r => (
-                                  <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)} className="justify-between gap-4">
-                                      <span>{r.name}</span>
-                                      {roundStatus[r.id] === 'active' && <span className="text-[10px] bg-green-500 text-white px-1.5 py-0.5 rounded-full font-bold">Active</span>}
-                                      {roundStatus[r.id] === 'completed' && <span className="text-[10px] text-muted-foreground italic">Done</span>}
-                                  </DropdownMenuItem>
-                              ))}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
-
-                        
-                        <span className="flex items-center text-primary-foreground/80 h-6 px-2 text-xs font-black">
-                          {currentCourse.name}
-                        </span>
-                     </div>
-                 </div>
-
-                 <div className="px-6">
+                 <div className="px-6 pt-6">
                     <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-inner flex flex-col items-center justify-center text-center">
                         <Trophy className="text-white/80 mb-3 h-10 w-10" />
                         <h2 className="text-xl font-bold mb-1">Setup a Round or Tournament</h2>
