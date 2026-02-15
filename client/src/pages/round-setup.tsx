@@ -379,10 +379,10 @@ export default function RoundSetup() {
     }
 
     // Create a new round in the database
-    const courseName = MOCK_COURSES.find(c => c.id === selectedCourseId)?.name || 'Round';
+    const roundNumber = rounds.length + 1;
     const newRound = await createRound(
         {
-            name: `${courseName} Round`,
+            name: `Round ${roundNumber}`,
             courseId: selectedCourseId,
             date: new Date().toISOString().split('T')[0],
             gameType: selectedGameType || 'Stroke Play',
