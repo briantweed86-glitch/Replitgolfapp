@@ -38,6 +38,34 @@ import { Link } from 'wouter';
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 
+function ProfileAvatar({ imgSrc, name, avatar }: { imgSrc?: string; name: string; avatar: string }) {
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgLoaded(false);
+    setImgError(false);
+  }, [imgSrc]);
+
+  return (
+    <div className="h-28 w-28 rounded-full border-4 border-white/20 shadow-xl overflow-hidden bg-secondary flex items-center justify-center">
+      {imgSrc && (
+        <img
+          src={imgSrc}
+          alt={name}
+          className="h-full w-full object-cover"
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgError(true)}
+          style={{ display: imgError ? 'none' : 'block' }}
+        />
+      )}
+      {(!imgLoaded || imgError || !imgSrc) && (
+        <span className="absolute text-primary text-3xl font-bold pointer-events-none">{avatar}</span>
+      )}
+    </div>
+  );
+}
+
 export function ProfileView() {
   const { currentUser, authenticatedUser, setCurrentUser, isAdmin, logout } = useUser();
   const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players } = useData();
@@ -792,20 +820,11 @@ export function ProfileView() {
 
             {/* Avatar Upload */}
             <div className="relative group mb-4">
-              {(() => {
-                const imgSrc = isEditing ? formData.image : `/api/player-image/${currentUser.id}`;
-                return (
-                  <div className="h-28 w-28 rounded-full border-4 border-white/20 shadow-xl overflow-hidden bg-secondary flex items-center justify-center">
-                    <img 
-                      src={imgSrc} 
-                      alt={currentUser.name} 
-                      className="h-full w-full object-cover" 
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} 
-                    />
-                    <span className="absolute text-primary text-3xl font-bold pointer-events-none">{currentUser.avatar}</span>
-                  </div>
-                );
-              })()}
+              <ProfileAvatar 
+                imgSrc={isEditing ? formData.image : `/api/player-image/${currentUser.id}`}
+                name={currentUser.name}
+                avatar={currentUser.avatar}
+              />
               
               {isEditing && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
