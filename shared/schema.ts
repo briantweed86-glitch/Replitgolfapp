@@ -168,6 +168,21 @@ export const insertStrokeAllocationSchema = createInsertSchema(strokeAllocations
 export type InsertStrokeAllocation = z.infer<typeof insertStrokeAllocationSchema>;
 export type DbStrokeAllocation = typeof strokeAllocations.$inferSelect;
 
+export const scoreNotifications = pgTable("score_notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  roundId: varchar("round_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  holeNumber: integer("hole_number").notNull(),
+  strokes: integer("strokes").notNull(),
+  par: integer("par").notNull(),
+  type: varchar("type").notNull(), // 'birdie', 'eagle', 'albatross', 'hole_in_one'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertScoreNotificationSchema = createInsertSchema(scoreNotifications).omit({ id: true, createdAt: true });
+export type InsertScoreNotification = z.infer<typeof insertScoreNotificationSchema>;
+export type DbScoreNotification = typeof scoreNotifications.$inferSelect;
+
 export const appState = pgTable("app_state", {
   key: varchar("key").primaryKey(),
   value: jsonb("value").notNull(),

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage, ConflictError } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -629,6 +629,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error saving app state:", error?.message || error);
       res.status(500).json({ error: "Failed to save app state" });
+    }
+  });
+
+  // Score Notifications
+  app.post("/api/score-notifications", async (req, res) => {
+    try {
+      const parsed = insertScoreNotificationSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid notification data", details: parsed.error });
+        return;
+      }
+      const notification = await storage.createScoreNotification(parsed.data);
+      res.json(notification);
+    } catch (error: any) {
+      console.error("Error creating score notification:", error?.message || error);
+      res.status(500).json({ error: "Failed to create score notification" });
+    }
+  });
+
+  app.get("/api/score-notifications", async (req, res) => {
+    try {
+      const since = req.query.since ? new Date(req.query.since as string) : new Date(Date.now() - 60000);
+      const notifications = await storage.getRecentScoreNotifications(since);
+      res.json(notifications);
+    } catch (error: any) {
+      console.error("Error fetching score notifications:", error?.message || error);
+      res.status(500).json({ error: "Failed to fetch score notifications" });
     }
   });
 

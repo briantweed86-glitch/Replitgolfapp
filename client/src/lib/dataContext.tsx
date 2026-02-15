@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode, useMemo } from 'react';
 import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match, Player } from './mockData';
+import { toast } from 'sonner';
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
 
@@ -789,6 +790,57 @@ export function DataProvider({ children }: { children: ReactNode }) {
       clearInterval(appStateInterval);
     };
   }, [fetchRounds, fetchInvitations, fetchPlayerProfiles, fetchBettingData, fetchTeams, fetchPairings, fetchGameStats, fetchPlayerHolesData, fetchStrokeAllocations, fetchAppState]);
+
+  // Poll for score notifications (birdie, eagle, etc.) and show toasts
+  const seenNotifications = useRef<Set<string>>(new Set());
+  const notificationPollSince = useRef<Date>(new Date());
+
+  useEffect(() => {
+    const fetchScoreNotifications = async () => {
+      try {
+        const res = await fetch(`/api/score-notifications?since=${notificationPollSince.current.toISOString()}`);
+        if (!res.ok) return;
+        const notifications = await res.json();
+        for (const n of notifications) {
+          if (seenNotifications.current.has(n.id)) continue;
+          seenNotifications.current.add(n.id);
+
+          const player = players.find(p => p.id === n.playerId);
+          const playerName = player?.name || 'Someone';
+          const round = rounds.find(r => r.id === n.roundId);
+          const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
+          const courseName = course?.name || '';
+
+          let emoji = '';
+          let label = '';
+          if (n.type === 'hole_in_one') { emoji = '🏆'; label = 'Hole in One'; }
+          else if (n.type === 'albatross') { emoji = '🦅🦅'; label = 'Albatross'; }
+          else if (n.type === 'eagle') { emoji = '🦅'; label = 'Eagle'; }
+          else if (n.type === 'birdie') { emoji = '🐦'; label = 'Birdie'; }
+
+          toast(`${emoji} ${label}!`, {
+            description: `${playerName} scored a ${label.toLowerCase()} on Hole ${n.holeNumber}${courseName ? ` at ${courseName}` : ''}!`,
+            duration: 8000,
+          });
+        }
+        if (notifications.length > 0) {
+          const latest = notifications[notifications.length - 1];
+          if (latest.createdAt) {
+            notificationPollSince.current = new Date(latest.createdAt);
+          }
+          if (seenNotifications.current.size > 200) {
+            const entries = Array.from(seenNotifications.current);
+            seenNotifications.current = new Set(entries.slice(-100));
+          }
+        }
+      } catch (error) {
+        // Silent fail for notification polling
+      }
+    };
+
+    const interval = setInterval(fetchScoreNotifications, 3000);
+    return () => clearInterval(interval);
+  }, [players, rounds]);
 
   // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
@@ -1836,8 +1888,39 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const createScoreNotification = useCallback(async (roundId: string, playerId: string, holeNumber: number, strokes: number, par: number, type: string) => {
+    try {
+      await fetch('/api/score-notifications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ roundId, playerId, holeNumber, strokes, par, type })
+      });
+    } catch (error) {
+      console.error('Error creating score notification:', error);
+    }
+  }, []);
+
+  const checkForSpecialScore = useCallback((roundId: string, playerId: string, holeNumber: number, strokes: number) => {
+    const round = rounds.find(r => r.id === roundId);
+    if (!round) return;
+    const course = MOCK_COURSES.find(c => c.id === round.courseId);
+    if (!course) return;
+    const hole = course.holes.find(h => h.number === holeNumber);
+    if (!hole) return;
+
+    const diff = strokes - hole.par;
+    let type: string | null = null;
+    if (strokes === 1) type = 'hole_in_one';
+    else if (diff <= -3) type = 'albatross';
+    else if (diff === -2) type = 'eagle';
+    else if (diff === -1) type = 'birdie';
+
+    if (type) {
+      createScoreNotification(roundId, playerId, holeNumber, strokes, hole.par, type);
+    }
+  }, [rounds, createScoreNotification]);
+
   const updateScore = (key: string, value: number | undefined) => {
-    // Optimistic update to local state
     setScores(prev => {
         const newScores = { ...prev };
         if (value === undefined) {
@@ -1847,8 +1930,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
         return { ...prev, [key]: value };
     });
     
-    // Parse key format: roundId-playerId-holeNumber
-    // Note: roundId may contain hyphens (UUID), so parse from the end
     const parts = key.split('-');
     if (parts.length >= 3) {
       const holeNumber = parseInt(parts[parts.length - 1]);
@@ -1857,6 +1938,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (!isNaN(holeNumber) && roundId && playerId) {
         if (value !== undefined) {
           saveScoreToDb(roundId, playerId, holeNumber, value);
+          checkForSpecialScore(roundId, playerId, holeNumber, value);
         } else {
           const deleteKey = `${roundId}-${playerId}-${holeNumber}`;
           pendingSaves.current.add(deleteKey);

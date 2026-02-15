@@ -1,6 +1,6 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, scoreNotifications, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState, type DbScoreNotification, type InsertScoreNotification } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, sql } from "drizzle-orm";
+import { eq, and, or, sql, gt } from "drizzle-orm";
 
 export class ConflictError extends Error {
   constructor(message: string) {
@@ -59,6 +59,9 @@ export interface IStorage {
   // Stroke Allocations
   getAllStrokeAllocations(): Promise<DbStrokeAllocation[]>;
   upsertStrokeAllocation(sa: InsertStrokeAllocation): Promise<DbStrokeAllocation>;
+  // Score Notifications
+  createScoreNotification(notification: InsertScoreNotification): Promise<DbScoreNotification>;
+  getRecentScoreNotifications(since: Date): Promise<DbScoreNotification[]>;
   // App State
   getAppState(key: string): Promise<DbAppState | undefined>;
   getAllAppState(): Promise<DbAppState[]>;
@@ -496,6 +499,34 @@ export class DatabaseStorage implements IStorage {
 
     const [result] = await db.insert(strokeAllocations).values(sa).returning();
     return result;
+  }
+
+  // Score Notifications
+  async createScoreNotification(notification: InsertScoreNotification): Promise<DbScoreNotification> {
+    const existing = await db
+      .select()
+      .from(scoreNotifications)
+      .where(
+        and(
+          eq(scoreNotifications.roundId, notification.roundId),
+          eq(scoreNotifications.playerId, notification.playerId),
+          eq(scoreNotifications.holeNumber, notification.holeNumber),
+          eq(scoreNotifications.type, notification.type)
+        )
+      );
+    if (existing.length > 0) {
+      return existing[0];
+    }
+    const [result] = await db.insert(scoreNotifications).values(notification).returning();
+    return result;
+  }
+
+  async getRecentScoreNotifications(since: Date): Promise<DbScoreNotification[]> {
+    return db
+      .select()
+      .from(scoreNotifications)
+      .where(gt(scoreNotifications.createdAt, since))
+      .orderBy(scoreNotifications.createdAt);
   }
 
   // App State
