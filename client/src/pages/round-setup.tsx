@@ -689,7 +689,7 @@ export default function RoundSetup() {
                                     <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
                                 </div>
                                 <Switch 
-                                    checked={scoreNotificationsEnabled[activeRoundId] !== false}
+                                    checked={scoreNotificationsEnabled[activeRoundId] === true}
                                     onCheckedChange={(checked) => setScoreNotificationsEnabled(activeRoundId, checked)}
                                     data-testid="switch-score-notifications"
                                 />

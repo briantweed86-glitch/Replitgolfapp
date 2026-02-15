@@ -716,7 +716,7 @@ export default function TournamentRounds() {
                                                     <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
                                                 </div>
                                                 <Switch 
-                                                    checked={scoreNotificationsEnabled[`r${idx + 1}`] !== false}
+                                                    checked={scoreNotificationsEnabled[`r${idx + 1}`] === true}
                                                     onCheckedChange={(checked) => setScoreNotificationsEnabled(`r${idx + 1}`, checked)}
                                                     disabled={isLocked}
                                                     data-testid={`switch-score-notifications-round-${idx}`}

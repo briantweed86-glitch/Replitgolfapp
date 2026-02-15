@@ -818,7 +818,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           seenNotifications.current.add(n.id);
 
           const roundNotifSetting = scoreNotificationsEnabledRef.current[n.roundId];
-          if (roundNotifSetting === false) continue;
+          if (roundNotifSetting !== true) continue;
 
           const round = roundsRef.current.find(r => r.id === n.roundId);
           const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
@@ -1939,7 +1939,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const checkForSpecialScore = useCallback((roundId: string, playerId: string, holeNumber: number, strokes: number) => {
-    if (scoreNotificationsEnabled[roundId] === false) return;
+    if (scoreNotificationsEnabled[roundId] !== true) return;
     const round = rounds.find(r => r.id === roundId);
     if (!round) return;
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
