@@ -5,6 +5,10 @@ import { z } from "zod";
 
 export const teamTypeEnum = pgEnum("team_type", ["usa", "europe"]);
 export const depositStatusEnum = pgEnum("deposit_status", ["pending", "confirmed"]);
+export const inviteStatusEnum = pgEnum("invite_status", ["pending", "accepted", "rejected"]);
+export const gameTypeEnum = pgEnum("game_type", ["Two Ball", "2v2", "Captains Choice", "Stroke Play"]);
+export const roundStatusEnum = pgEnum("round_status", ["pending", "active", "completed"]);
+export const betStatusEnum = pgEnum("bet_status", ["pending", "accepted", "rejected", "settled"]);
 
 // Users table - matches production database structure
 // Note: The app uses client-side birthday code authentication, not this table
@@ -42,7 +46,7 @@ export const roundInvitations = pgTable("round_invitations", {
   roundId: varchar("round_id").notNull(),
   playerId: varchar("player_id").notNull(),
   invitedBy: varchar("invited_by").notNull(),
-  status: varchar("status").notNull().default("pending"), // 'pending', 'accepted', 'declined'
+  status: inviteStatusEnum("status").notNull().default("pending"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -57,11 +61,11 @@ export const rounds = pgTable("rounds", {
   name: text("name").notNull(),
   courseId: varchar("course_id").notNull(),
   date: text("date").notNull(),
-  gameType: varchar("game_type").notNull().default("Stroke Play"),
-  createdBy: varchar("created_by").notNull(),
-  status: varchar("status").notNull().default("pending"), // 'pending', 'active', 'completed'
-  playerIds: text("player_ids").array(), // Array of player IDs participating
-  createdAt: timestamp("created_at").defaultNow(),
+  gameType: gameTypeEnum("game_type").notNull().default("Stroke Play"),
+  createdBy: varchar("created_by"),
+  status: roundStatusEnum("status").notNull().default("pending"),
+  playerIds: text("player_ids").array(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -116,7 +120,7 @@ export type DbBettingParticipant = typeof bettingParticipants.$inferSelect;
 export const teams = pgTable("teams", {
   id: varchar("id").primaryKey(),
   name: text("name").notNull(),
-  playerIds: text("player_ids").array().notNull(),
+  playerIds: jsonb("player_ids").notNull().$type<string[]>(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
