@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { ChevronLeft, ChevronRight, Save, ChevronDown, Lock, X, Trophy, Target, AlertOctagon, Mail, CheckCircle, XCircle, Clock, MapPin, LogOut } from 'lucide-react';
 import { toast } from "sonner";
 import PlayerAvatar from '@/components/player-avatar';
+import { ScoreSymbol } from '@/components/score-symbol';
 import { Card } from '@/components/ui/card';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import {
@@ -909,11 +910,13 @@ export default function Scorecard() {
                                         <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
                                         {hScore && strokesGiven > 0 ? (
                                             <div className="flex flex-col items-center leading-tight italic">
-                                                <span className={cn(textClass, "text-[10px]")}>{hScore}</span>
+                                                <ScoreSymbol score={hScore} par={h.par} textClassName={cn(textClass, "text-[10px]")} />
                                                 <span className="text-[8px] text-muted-foreground border-t border-muted-foreground/30 w-full text-center">{adjustedScore}</span>
                                             </div>
+                                        ) : hScore ? (
+                                            <ScoreSymbol score={hScore} par={h.par} textClassName={textClass} />
                                         ) : (
-                                            <span className={textClass}>{hScore || '-'}</span>
+                                            <span className={textClass}>-</span>
                                         )}
                                     </div>
                                 );
@@ -1091,11 +1094,13 @@ export default function Scorecard() {
                                             <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
                                             {hScore && strokesGiven > 0 ? (
                                                 <div className="flex flex-col items-center leading-tight italic">
-                                                    <span className={cn(textClass, "text-[10px]")}>{hScore}</span>
+                                                    <ScoreSymbol score={hScore} par={h.par} textClassName={cn(textClass, "text-[10px]")} />
                                                     <span className="text-[8px] text-muted-foreground border-t border-muted-foreground/30 w-full text-center">{adjustedScore}</span>
                                                 </div>
+                                            ) : hScore ? (
+                                                <ScoreSymbol score={hScore} par={h.par} textClassName={textClass} />
                                             ) : (
-                                                <span className={textClass}>{hScore || '-'}</span>
+                                                <span className={textClass}>-</span>
                                             )}
                                         </div>
                                     );

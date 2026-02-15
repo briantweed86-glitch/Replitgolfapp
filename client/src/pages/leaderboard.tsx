@@ -12,6 +12,7 @@ import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PlayerAvatar from '@/components/player-avatar';
+import { ScoreSymbol } from '@/components/score-symbol';
 import { GamesSummaryContent } from '@/components/games-summary-content';
 import {
   Select,
@@ -1100,11 +1101,13 @@ export default function Leaderboard() {
                                                                     <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
                                                                     {score && strokesGiven > 0 ? (
                                                                         <div className="flex flex-col items-center leading-tight italic">
-                                                                            <span className={`${textClass} text-[10px]`}>{score}</span>
+                                                                            <ScoreSymbol score={score} par={h.par} textClassName={`${textClass} text-[10px]`} />
                                                                             <span className="text-[8px] text-muted-foreground border-t border-muted-foreground/30 w-full text-center">{adjustedScore}</span>
                                                                         </div>
+                                                                    ) : score ? (
+                                                                        <ScoreSymbol score={score} par={h.par} textClassName={textClass} />
                                                                     ) : (
-                                                                        <span className={textClass}>{score || '-'}</span>
+                                                                        <span className={textClass}>-</span>
                                                                     )}
                                                                 </div>
                                                             );
