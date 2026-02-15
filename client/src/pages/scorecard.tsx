@@ -73,6 +73,7 @@ export default function Scorecard() {
     getStrokesForHole,
     getAdjustedScore,
     leaveRound,
+    deleteRound,
     getMergedPlayerData
   } = useData();
 
@@ -1244,33 +1245,52 @@ export default function Scorecard() {
             )}
 
             {/* Leave Round Confirmation Dialog */}
-            <AlertDialog open={showLeaveRoundDialog} onOpenChange={setShowLeaveRoundDialog}>
-                <AlertDialogContent>
-                    <AlertDialogHeader>
-                        <AlertDialogTitle>Leave This Round?</AlertDialogTitle>
-                        <AlertDialogDescription>
-                            Your scores for this round will be discarded and won't count toward the leaderboard. 
-                            Other players can continue their round normally.
-                        </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction 
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                            onClick={() => {
-                                leaveRound(activeRoundId, currentUser.id);
-                                toast.success("You've left the round", {
-                                    description: "Your scores have been discarded."
-                                });
-                                setShowLeaveRoundDialog(false);
-                            }}
-                            data-testid="button-confirm-leave-round"
-                        >
-                            Leave Round
-                        </AlertDialogAction>
-                    </AlertDialogFooter>
-                </AlertDialogContent>
-            </AlertDialog>
+            {(() => {
+                const roundPlayerIds = currentRound.playerIds || [];
+                const activePlayerIds = roundPlayerIds.filter(pid => {
+                    const status = playerRoundStatus[activeRoundId]?.[pid];
+                    return status !== 'left' && status !== undefined;
+                });
+                const isOnlyPlayer = activePlayerIds.length <= 1;
+                return (
+                    <AlertDialog open={showLeaveRoundDialog} onOpenChange={setShowLeaveRoundDialog}>
+                        <AlertDialogContent>
+                            <AlertDialogHeader>
+                                <AlertDialogTitle>{isOnlyPlayer ? "Cancel This Round?" : "Leave This Round?"}</AlertDialogTitle>
+                                <AlertDialogDescription>
+                                    {isOnlyPlayer 
+                                        ? "You're the only player in this round. Leaving will cancel the round entirely and discard all scores."
+                                        : "Your scores for this round will be discarded and won't count toward the leaderboard. Other players can continue their round normally."
+                                    }
+                                </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogAction 
+                                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                    onClick={async () => {
+                                        if (isOnlyPlayer) {
+                                            await deleteRound(activeRoundId);
+                                            toast.success("Round cancelled", {
+                                                description: "The round has been cancelled and all data discarded."
+                                            });
+                                        } else {
+                                            leaveRound(activeRoundId, currentUser.id);
+                                            toast.success("You've left the round", {
+                                                description: "Your scores have been discarded."
+                                            });
+                                        }
+                                        setShowLeaveRoundDialog(false);
+                                    }}
+                                    data-testid="button-confirm-leave-round"
+                                >
+                                    {isOnlyPlayer ? "Cancel Round" : "Leave Round"}
+                                </AlertDialogAction>
+                            </AlertDialogFooter>
+                        </AlertDialogContent>
+                    </AlertDialog>
+                );
+            })()}
 
             {/* Save Button Removed - Auto Save */}
           </div>
