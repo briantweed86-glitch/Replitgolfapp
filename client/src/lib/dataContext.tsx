@@ -794,6 +794,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Poll for score notifications (birdie, eagle, etc.) and show toasts
   const seenNotifications = useRef<Set<string>>(new Set());
   const notificationPollSince = useRef<Date>(new Date());
+  const playersRef = useRef(players);
+  const roundsRef = useRef(rounds);
+  playersRef.current = players;
+  roundsRef.current = rounds;
 
   useEffect(() => {
     const fetchScoreNotifications = async () => {
@@ -805,9 +809,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
           if (seenNotifications.current.has(n.id)) continue;
           seenNotifications.current.add(n.id);
 
-          const player = players.find(p => p.id === n.playerId);
+          const player = playersRef.current.find(p => p.id === n.playerId);
           const playerName = player?.name || 'Someone';
-          const round = rounds.find(r => r.id === n.roundId);
+          const round = roundsRef.current.find(r => r.id === n.roundId);
           const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
           const courseName = course?.name || '';
 
@@ -838,9 +842,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     };
 
+    fetchScoreNotifications();
     const interval = setInterval(fetchScoreNotifications, 3000);
     return () => clearInterval(interval);
-  }, [players, rounds]);
+  }, []);
 
   // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
