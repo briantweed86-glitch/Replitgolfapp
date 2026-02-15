@@ -1,16 +1,19 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, integer, boolean, jsonb, real } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, integer, boolean, jsonb, real, numeric, pgEnum } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export const teamTypeEnum = pgEnum("team_type", ["usa", "europe"]);
+export const depositStatusEnum = pgEnum("deposit_status", ["pending", "confirmed"]);
 
 // Users table - matches production database structure
 // Note: The app uses client-side birthday code authentication, not this table
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  firstName: text("first_name"),
-  lastName: text("last_name"),
-  profileImageUrl: text("profile_image_url"),
-  updatedAt: timestamp("updated_at"),
+  email: text("email").notNull(),
+  password: text("password").notNull(),
+  playerId: varchar("player_id"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
 export const insertUserSchema = createInsertSchema(users).omit({ id: true });
@@ -114,10 +117,11 @@ export const teams = pgTable("teams", {
   id: varchar("id").primaryKey(),
   name: text("name").notNull(),
   playerIds: text("player_ids").array().notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertTeamSchema = createInsertSchema(teams).omit({ updatedAt: true });
+export const insertTeamSchema = createInsertSchema(teams).omit({ createdAt: true, updatedAt: true });
 export type InsertTeam = z.infer<typeof insertTeamSchema>;
 export type DbTeam = typeof teams.$inferSelect;
 
@@ -192,3 +196,66 @@ export const appState = pgTable("app_state", {
 export const insertAppStateSchema = createInsertSchema(appState).omit({ updatedAt: true });
 export type InsertAppState = z.infer<typeof insertAppStateSchema>;
 export type DbAppState = typeof appState.$inferSelect;
+
+export const players = pgTable("players", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  handicap: numeric("handicap"),
+  team: teamTypeEnum("team"),
+  avatar: text("avatar").notNull(),
+  username: text("username"),
+  email: text("email"),
+  image: text("image"),
+  squad: jsonb("squad").default(sql`'[]'::jsonb`),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const courses = pgTable("courses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: text("name").notNull(),
+  holes: jsonb("holes").notNull(),
+  tees: jsonb("tees").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const betSettlements = pgTable("bet_settlements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fromPlayerId: varchar("from_player_id").notNull(),
+  toPlayerId: varchar("to_player_id").notNull(),
+  amount: numeric("amount").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const deposits = pgTable("deposits", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  playerId: varchar("player_id").notNull(),
+  amount: numeric("amount").notNull(),
+  status: depositStatusEnum("status").notNull().default("pending"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const playerFunds = pgTable("player_funds", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  playerId: varchar("player_id").notNull(),
+  balance: numeric("balance").notNull().default("0"),
+  lifetimeDeposits: numeric("lifetime_deposits").notNull().default("0"),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const paymentHistory = pgTable("payment_history", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  fromPlayerId: varchar("from_player_id").notNull(),
+  toPlayerId: varchar("to_player_id").notNull(),
+  amount: numeric("amount").notNull(),
+  type: text("type").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const tabTransactions = pgTable("tab_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  initiatorId: varchar("initiator_id").notNull(),
+  involvedPlayerIds: jsonb("involved_player_ids").notNull(),
+  totalAmount: numeric("total_amount").notNull(),
+  categories: jsonb("categories").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
