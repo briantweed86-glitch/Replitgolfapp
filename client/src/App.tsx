@@ -22,6 +22,7 @@ import { DataProvider } from "@/lib/dataContext";
 
 import RoundHistory from "@/pages/round-history";
 import Bets from "@/pages/bets";
+import ScorePreview from "@/pages/score-preview";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { isAuthenticated } = useUser();
@@ -79,6 +80,9 @@ function Router() {
       </Route>
       <Route path="/play/tournament-rounds">
         <ProtectedRoute component={TournamentRounds} />
+      </Route>
+      <Route path="/score-preview">
+        <ProtectedRoute component={ScorePreview} />
       </Route>
       <Route component={NotFound} />
     </Switch>
