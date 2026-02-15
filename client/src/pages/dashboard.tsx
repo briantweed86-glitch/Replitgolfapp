@@ -100,25 +100,6 @@ export default function Dashboard() {
   // Check if current user is the tournament creator
   const isTournamentCreator = currentUser && tournamentSetup.createdBy === currentUser.id;
   
-  const profileImageInputRef = useRef<HTMLInputElement>(null);
-
-  const handleProfileImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (!currentUser) return;
-        if (event.target?.result) {
-          setCurrentUser({
-            ...currentUser,
-            image: event.target.result as string
-          });
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
   
   // Chat State
   const [messages, setMessages] = useState([
@@ -1002,41 +983,30 @@ export default function Dashboard() {
             
             {/* New Header */}
             <div className="bg-primary p-4 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-10 text-primary-foreground">
-                <div className="flex items-center gap-3">
-                    <div className="relative cursor-pointer group" onClick={() => profileImageInputRef.current?.click()}>
-                        <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
-                            <AvatarImage src={currentUser?.image} alt={currentUser?.name || ''} className="object-cover" />
-                            <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
-                                {(currentUser?.name || '').substring(0, 2).toUpperCase()}
-                            </AvatarFallback>
-                        </Avatar>
-                        <div className="absolute inset-0 bg-black/20 rounded-full opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
-                            <Upload className="w-6 h-6 text-white" />
-                        </div>
-                        <input 
-                            type="file" 
-                            ref={profileImageInputRef} 
-                            className="hidden" 
-                            accept="image/*" 
-                            onChange={handleProfileImageUpload}
-                        />
-                    </div>
+                <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+                    <DialogTrigger asChild>
+                        <div className="flex items-center gap-3 cursor-pointer group" data-testid="button-open-profile">
+                            <div className="relative">
+                                <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
+                                    <AvatarImage src={currentUser?.image} alt={currentUser?.name || ''} className="object-cover" />
+                                    <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
+                                        {(currentUser?.name || '').substring(0, 2).toUpperCase()}
+                                    </AvatarFallback>
+                                </Avatar>
+                            </div>
 
-                    <div className="text-left">
-                        <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser?.name || ''}</div>
-                        
-                        <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
-                            <DialogTrigger asChild>
-                                <button className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide hover:underline hover:text-white">
+                            <div className="text-left">
+                                <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser?.name || ''}</div>
+                                <span className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide group-hover:underline group-hover:text-white">
                                     Profile
-                                </button>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-3xl h-[90vh] p-0">
-                                 <ProfileView />
-                            </DialogContent>
-                        </Dialog>
-                    </div>
-                </div>
+                                </span>
+                            </div>
+                        </div>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-3xl h-[90vh] p-0">
+                         <ProfileView />
+                    </DialogContent>
+                </Dialog>
 
                 <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
             </div>
