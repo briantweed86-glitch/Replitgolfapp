@@ -495,6 +495,7 @@ export function ProfileView() {
         toast({
           title: "Profile Updated",
           description: "Your profile details have been saved successfully.",
+          duration: 3000,
         });
       }
     } catch (error: any) {
