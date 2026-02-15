@@ -250,6 +250,22 @@ export default function TournamentSetup() {
       return [...items.pool, ...teamIds];
   };
 
+  // Effect to ensure items has entries for all current teams
+  useEffect(() => {
+      if (teams.length === 0) return;
+      setItems(prev => {
+          let changed = false;
+          const newItems = { ...prev };
+          for (const team of teams) {
+              if (!(team.id in newItems)) {
+                  newItems[team.id] = team.playerIds || [];
+                  changed = true;
+              }
+          }
+          return changed ? newItems : prev;
+      });
+  }, [teams]);
+
   // Effect to ensure current user is always in the pool when they become available
   useEffect(() => {
       if (!currentUser?.id) return;
@@ -882,11 +898,13 @@ export default function TournamentSetup() {
 
              {/* Teams Grid (Visualizer) */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-                {teams.map((team, index) => (
+                {teams.map((team, index) => {
+                const teamItems = items[team.id] || [];
+                return (
                 <DroppableContainer
                     key={team.id}
                     id={team.id}
-                    items={items[team.id]}
+                    items={teamItems}
                     className="h-full"
                 >
                     <Card className={cn(
@@ -900,22 +918,22 @@ export default function TournamentSetup() {
                             className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
                         />
                          <Badge variant="secondary" className="ml-2">
-                             {items[team.id]?.length || 0}
+                             {teamItems.length}
                          </Badge>
                     </CardHeader>
                     <CardContent className="flex-1 min-h-[100px]">
                         <SortableContext 
                             id={team.id} 
-                            items={items[team.id]} 
+                            items={teamItems} 
                             strategy={verticalListSortingStrategy}
                         >
                         <div className="flex flex-col gap-2">
-                            {items[team.id].map(playerId => {
+                            {teamItems.map(playerId => {
                                 const player = getPlayer(playerId);
                                 if (!player) return null;
                                 return <DraggablePlayer key={playerId} id={playerId} player={player} />;
                             })}
-                            {items[team.id].length === 0 && (
+                            {teamItems.length === 0 && (
                                 <div className="text-center py-8 text-sm text-muted-foreground/30 border-2 border-dashed border-border/50 rounded-lg">
                                     Empty
                                 </div>
@@ -925,7 +943,8 @@ export default function TournamentSetup() {
                     </CardContent>
                     </Card>
                 </DroppableContainer>
-                ))}
+                );
+                })}
             </div>
             
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
