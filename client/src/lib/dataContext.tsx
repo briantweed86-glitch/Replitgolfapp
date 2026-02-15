@@ -796,8 +796,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const notificationPollSince = useRef<Date>(new Date());
   const playersRef = useRef(players);
   const roundsRef = useRef(rounds);
+  const teamsRef = useRef(teams);
   playersRef.current = players;
   roundsRef.current = rounds;
+  teamsRef.current = teams;
 
   useEffect(() => {
     const fetchScoreNotifications = async () => {
@@ -809,11 +811,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
           if (seenNotifications.current.has(n.id)) continue;
           seenNotifications.current.add(n.id);
 
-          const player = playersRef.current.find(p => p.id === n.playerId);
-          const playerName = player?.name || 'Someone';
           const round = roundsRef.current.find(r => r.id === n.roundId);
           const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
           const courseName = course?.name || '';
+
+          let displayName = '';
+          if (round?.gameType === 'Captains Choice') {
+            const team = teamsRef.current.find(t => t.playerIds.includes(n.playerId));
+            displayName = team?.name || 'A team';
+          } else {
+            const player = playersRef.current.find(p => p.id === n.playerId);
+            displayName = player?.name || 'Someone';
+          }
 
           let emoji = '';
           let label = '';
@@ -823,7 +832,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           else if (n.type === 'birdie') { emoji = '🐦'; label = 'Birdie'; }
 
           toast(`${emoji} ${label}!`, {
-            description: `${playerName} scored a ${label.toLowerCase()} on Hole ${n.holeNumber}${courseName ? ` at ${courseName}` : ''}!`,
+            description: `${displayName} scored a ${label.toLowerCase()} on Hole ${n.holeNumber}${courseName ? ` at ${courseName}` : ''}!`,
             duration: 5000,
           });
         }
