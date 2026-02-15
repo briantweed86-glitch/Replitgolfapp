@@ -490,7 +490,7 @@ export function ProfileView() {
         });
       }
       setSaveStatus('saved');
-      saveStatusTimerRef.current = setTimeout(() => setSaveStatus('idle'), 2000);
+      saveStatusTimerRef.current = setTimeout(() => setSaveStatus('idle'), 3000);
       if (showToast) {
         toast({
           title: "Profile Updated",
