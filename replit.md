@@ -62,6 +62,7 @@ Preferred communication style: Simple, everyday language.
 - `player_holes` - Current hole tracking per player (id, roundId, playerId, holeIndex)
 - `stroke_allocations` - Handicap stroke allocations (id, roundId, playerId, holeNumber, strokes)
 - `app_state` - Key-value JSONB storage for complex configs (key, value, updatedAt) - stores miniGameSettings, tournamentSetup, tournamentHistory, roundHistory, playerRoundStatus
+- `score_notifications` - Birdie/eagle/albatross/hole-in-one notifications (roundId, playerId, holeNumber, strokes, par, type, createdAt) - unique on (round_id, player_id, hole_number, type)
 
 **Real-Time Sync Architecture**:
 - Player profiles sync across all devices via 5-second polling (fetchPlayerProfiles in DataContext)
@@ -75,6 +76,7 @@ Preferred communication style: Simple, everyday language.
 - Optimistic updates with local-only bet preservation during polling
 - Teams, pairings, game stats, player holes, stroke allocations sync via 5-second polling
 - App state (tournament config, mini-game settings, round history, player round status) syncs via 5-second polling with JSONB storage
+- Score notifications (birdie/eagle/albatross/hole-in-one) sync via 3-second polling with toast pop-ups on all devices
 - All mutator functions persist changes to DB with optimistic local updates
 
 ### Authentication
