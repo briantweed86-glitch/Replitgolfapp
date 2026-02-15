@@ -820,7 +820,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
           toast(`${emoji} ${label}!`, {
             description: `${playerName} scored a ${label.toLowerCase()} on Hole ${n.holeNumber}${courseName ? ` at ${courseName}` : ''}!`,
-            duration: 8000,
+            duration: 5000,
           });
         }
         if (notifications.length > 0) {
