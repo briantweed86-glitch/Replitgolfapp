@@ -1767,8 +1767,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
           const acceptedBets = roundData.bets.filter(b => b.status === 'accepted');
 
           for (const bet of acceptedBets) {
-            if (bet.type === 'drive' || bet.type === 'closest_pin') continue;
-
             const { initiatorId, targetId, holeNumber, type } = bet;
             let result: 'initiator_won' | 'target_won' | 'push' | undefined;
             let winnerId: string | undefined;
@@ -1837,6 +1835,56 @@ export function DataProvider({ children }: { children: ReactNode }) {
               else if (iGir) { result = 'initiator_won'; winnerId = initiatorId; }
               else if (tGir) { result = 'target_won'; winnerId = targetId; }
               else { result = 'push'; winnerId = undefined; }
+            } else if (type === 'drive' || type === 'closest_pin') {
+              const statsMap = type === 'drive' ? driveDistances : closestPinDistances;
+
+              if (holeNumber > 0) {
+                const iStat = statsMap[`${roundId}-${initiatorId}-${holeNumber}`];
+                const tStat = statsMap[`${roundId}-${targetId}-${holeNumber}`];
+
+                if (iStat !== undefined && tStat !== undefined) {
+                  if (type === 'drive') {
+                    if (iStat > tStat) { result = 'initiator_won'; winnerId = initiatorId; }
+                    else if (tStat > iStat) { result = 'target_won'; winnerId = targetId; }
+                    else { result = 'push'; winnerId = undefined; }
+                  } else {
+                    if (iStat < tStat) { result = 'initiator_won'; winnerId = initiatorId; }
+                    else if (tStat < iStat) { result = 'target_won'; winnerId = targetId; }
+                    else { result = 'push'; winnerId = undefined; }
+                  }
+                } else if (isRoundCompleted) {
+                  if (iStat !== undefined && tStat === undefined) { result = 'initiator_won'; winnerId = initiatorId; }
+                  else if (tStat !== undefined && iStat === undefined) { result = 'target_won'; winnerId = targetId; }
+                  else { result = 'push'; winnerId = undefined; }
+                } else {
+                  continue;
+                }
+              } else {
+                if (!isRoundCompleted) continue;
+                const targetPar = type === 'drive' ? 5 : 3;
+                const relevantHoles = course.holes.filter(h => h.par === targetPar);
+                const iVals = relevantHoles.map(h => statsMap[`${roundId}-${initiatorId}-${h.number}`]).filter((v): v is number => v !== undefined);
+                const tVals = relevantHoles.map(h => statsMap[`${roundId}-${targetId}-${h.number}`]).filter((v): v is number => v !== undefined);
+
+                if (iVals.length === 0 && tVals.length === 0) { result = 'push'; winnerId = undefined; }
+                else if (iVals.length > 0 && tVals.length === 0) { result = 'initiator_won'; winnerId = initiatorId; }
+                else if (tVals.length > 0 && iVals.length === 0) { result = 'target_won'; winnerId = targetId; }
+                else {
+                  if (type === 'drive') {
+                    const iBest = Math.max(...iVals);
+                    const tBest = Math.max(...tVals);
+                    if (iBest > tBest) { result = 'initiator_won'; winnerId = initiatorId; }
+                    else if (tBest > iBest) { result = 'target_won'; winnerId = targetId; }
+                    else { result = 'push'; winnerId = undefined; }
+                  } else {
+                    const iBest = Math.min(...iVals);
+                    const tBest = Math.min(...tVals);
+                    if (iBest < tBest) { result = 'initiator_won'; winnerId = initiatorId; }
+                    else if (tBest < iBest) { result = 'target_won'; winnerId = targetId; }
+                    else { result = 'push'; winnerId = undefined; }
+                  }
+                }
+              }
             }
 
             if (result === undefined) continue;
@@ -1857,7 +1905,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [scores, greenInRegulation, roundStatus, unresolvedBetKey]);
+  }, [scores, greenInRegulation, roundStatus, unresolvedBetKey, driveDistances, closestPinDistances]);
 
   const respondToBet = async (betId: string, response: 'accepted' | 'rejected') => {
       let targetBet: Bet | undefined;

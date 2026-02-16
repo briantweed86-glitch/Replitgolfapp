@@ -57,7 +57,10 @@ export default function Bets() {
     roundStatus,
     tournamentSetup,
     players,
-    getMergedPlayerData
+    getMergedPlayerData,
+    driveDistances,
+    closestPinDistances,
+    playerHoles
   } = useData();
 
   const isTournamentMode = tournamentSetup.status === 'active';
@@ -88,6 +91,31 @@ export default function Bets() {
   const getCourseData = () => {
       if (!currentRound) return MOCK_COURSES[0];
       return MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES[0];
+  };
+
+  const getMissingStatHoles = (bet: any) => {
+      if (bet.type !== 'drive' && bet.type !== 'closest_pin') return [];
+      const course = getCourseData();
+      const roundId = bet.roundId || activeRoundId;
+      const statsMap = bet.type === 'drive' ? driveDistances : closestPinDistances;
+      const targetPar = bet.type === 'drive' ? 5 : 3;
+      const missingHoles: number[] = [];
+
+      const holesToCheck = bet.holeNumber > 0
+          ? [bet.holeNumber]
+          : course.holes.filter(h => h.par === targetPar).map(h => h.number);
+
+      for (const holeNum of holesToCheck) {
+          const iScore = scores[`${roundId}-${bet.initiatorId}-${holeNum}`];
+          const tScore = scores[`${roundId}-${bet.targetId}-${holeNum}`];
+          const iStat = statsMap[`${roundId}-${bet.initiatorId}-${holeNum}`];
+          const tStat = statsMap[`${roundId}-${bet.targetId}-${holeNum}`];
+
+          if (iScore !== undefined && tScore !== undefined && iStat === undefined && tStat === undefined) {
+              missingHoles.push(holeNum);
+          }
+      }
+      return missingHoles;
   };
 
   // Helper to calculate score relative to par
@@ -856,7 +884,7 @@ export default function Bets() {
                                         <div className="flex justify-between items-center text-xs px-1">
                                             <div className="flex flex-col">
                                                 <span className="text-muted-foreground font-medium mb-1">
-                                                    {bet.type === 'birdie' ? 'Birdies' : (bet.type === 'par' ? 'Pars or Better' : (bet.type === 'green' ? 'Greens' : 'Current Score'))}
+                                                    {bet.type === 'birdie' ? 'Birdies' : (bet.type === 'par' ? 'Pars or Better' : (bet.type === 'green' ? 'Greens' : (bet.type === 'drive' ? 'Longest Drive' : (bet.type === 'closest_pin' ? 'Closest to Pin' : 'Current Score'))))}
                                                 </span>
                                                 <div className="flex gap-4">
                                                     <div className="flex flex-col items-center">
@@ -888,6 +916,20 @@ export default function Bets() {
                                                 </div>
                                             </div>
                                         </div>
+
+                                        {(() => {
+                                            const missingHoles = getMissingStatHoles(bet);
+                                            if (missingHoles.length === 0) return null;
+                                            const label = bet.type === 'drive' ? 'long drive' : 'closest to pin';
+                                            return (
+                                                <div className="mt-2 bg-red-50 border border-red-200 rounded-lg p-2 flex items-start gap-2" data-testid={`missing-stat-warning-${bet.id}`}>
+                                                    <AlertCircle size={14} className="text-red-500 mt-0.5 shrink-0" />
+                                                    <span className="text-[11px] text-red-700 font-medium">
+                                                        No {label} data entered on {missingHoles.length === 1 ? `Hole ${missingHoles[0]}` : `Holes ${missingHoles.join(', ')}`}. Go back to the scorecard to enter {label} info before the round is finalized.
+                                                    </span>
+                                                </div>
+                                            );
+                                        })()}
                                     </div>
                                 </Card>
                             );
