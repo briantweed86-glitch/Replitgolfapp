@@ -436,8 +436,8 @@ export default function Bets() {
                             )} onClick={() => setSelectedBetType('birdie')}>
                                 <RadioGroupItem value="birdie" id="type-birdie" className="sr-only" />
                                 <Zap className="mb-2 h-6 w-6 text-yellow-500" />
-                                <span className="text-sm font-bold">Birdie</span>
-                                <span className="text-[10px] text-muted-foreground">Bet on Birdie</span>
+                                <span className="text-sm font-bold">Birdie+</span>
+                                <span className="text-[10px] text-muted-foreground">Birdie or better</span>
                             </div>
 
                             <div className={cn(
@@ -551,7 +551,11 @@ export default function Bets() {
                     <div className="space-y-3">
                         <Label className="text-xs uppercase tracking-wider text-muted-foreground font-bold">Opponents</Label>
                         <div className="grid grid-cols-1 gap-2">
-                            {players.filter(p => p.id !== currentUser.id).map(player => (
+                            {players.filter(p => {
+                                if (p.id === currentUser.id) return false;
+                                const roundPlayerIds = currentRound?.playerIds || [];
+                                return roundPlayerIds.includes(p.id);
+                            }).map(player => (
                                 <div 
                                     key={player.id}
                                     className={cn(

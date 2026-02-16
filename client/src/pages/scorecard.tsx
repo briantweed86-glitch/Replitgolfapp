@@ -141,9 +141,9 @@ export default function Scorecard() {
       if (!isMiniGamesMasterEnabled) return false;
       const gameSetting = currentMiniGameSettings.games[gameId];
       if (!gameSetting || !gameSetting.enabled) return false;
-      
-      // Check if current hole is eligible based on startHole
-      // currentHole.number is 1-18
+      if (gameSetting.mode === 'select' && gameSetting.selectedHoles) {
+          return gameSetting.selectedHoles.includes(currentHole.number);
+      }
       return currentHole.number >= gameSetting.startHole;
   };
 
@@ -1152,8 +1152,8 @@ export default function Scorecard() {
                                 </div>
                              )}
 
-                             {/* Green in Regulation for Par 3s - Conditionally Show based on Bets */}
-                             {currentHole.par === 3 && (() => {
+                             {/* Green in Regulation - Conditionally Show based on Bets */}
+                             {(() => {
                                  // Check if there are any active bets involving GIR for this player on this hole
                                  const roundBets = bettingState[currentRound.id]?.bets || [];
                                  const hasActiveGIRBet = roundBets.some(b => 

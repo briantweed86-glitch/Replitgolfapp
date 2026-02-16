@@ -1581,6 +1581,39 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
   };
 
+  const evaluateBet = async (betId: string, winnerId: string | undefined, result: 'initiator_won' | 'target_won' | 'push') => {
+      setBettingState(prev => {
+          const newPrev = { ...prev };
+          for (const roundId in newPrev) {
+              const bets = newPrev[roundId].bets;
+              const betIndex = bets.findIndex(b => b.id === betId);
+              if (betIndex !== -1) {
+                  const bet = bets[betIndex];
+                  if (bet.winnerId === winnerId && bet.result === result) return prev;
+                  const updatedBets = [...bets];
+                  updatedBets[betIndex] = { 
+                      ...bet, 
+                      winnerId: winnerId || undefined,
+                      result
+                  };
+                  newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
+                  break;
+              }
+          }
+          return newPrev;
+      });
+
+      try {
+        await fetch(`/api/bets/${betId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ winnerId: winnerId || null, result })
+        });
+      } catch (err) {
+        console.error('Error evaluating bet:', err);
+      }
+  };
+
   const settleBet = async (betId: string, winnerId: string) => {
       const prevBettingState = { ...bettingState };
       let betAmount = 0;
@@ -1631,6 +1664,122 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       }
   };
+
+  // Auto-evaluate accepted bets when scores, GIR, or round status change
+  const evaluatingBetsRef = useRef(false);
+  const settledBetIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (evaluatingBetsRef.current) return;
+
+    const timer = setTimeout(async () => {
+      if (evaluatingBetsRef.current) return;
+      evaluatingBetsRef.current = true;
+
+      try {
+        for (const roundId in bettingState) {
+          const roundData = bettingState[roundId];
+          if (!roundData?.bets?.length) continue;
+
+          const round = rounds.find(r => r.id === roundId);
+          if (!round) continue;
+          const course = MOCK_COURSES.find(c => c.id === round.courseId);
+          if (!course) continue;
+
+          const isRoundCompleted = roundStatus[roundId] === 'completed';
+          const acceptedBets = roundData.bets.filter(b => b.status === 'accepted');
+
+          for (const bet of acceptedBets) {
+            if (bet.type === 'drive' || bet.type === 'closest_pin') continue;
+
+            const { initiatorId, targetId, holeNumber, type } = bet;
+            let result: 'initiator_won' | 'target_won' | 'push' | undefined;
+            let winnerId: string | undefined;
+
+            if (holeNumber === 0) {
+              if (!isRoundCompleted) continue;
+              let initiatorTotal = 0;
+              let targetTotal = 0;
+              let allScored = true;
+              for (let h = 1; h <= 18; h++) {
+                const iScore = scores[`${roundId}-${initiatorId}-${h}`];
+                const tScore = scores[`${roundId}-${targetId}-${h}`];
+                if (iScore === undefined || tScore === undefined) { allScored = false; break; }
+                initiatorTotal += iScore;
+                targetTotal += tScore;
+              }
+              if (!allScored) continue;
+
+              if (initiatorTotal < targetTotal) { result = 'initiator_won'; winnerId = initiatorId; }
+              else if (targetTotal < initiatorTotal) { result = 'target_won'; winnerId = targetId; }
+              else { result = 'push'; winnerId = undefined; }
+            } else if (type === 'hole_score') {
+              const iScore = scores[`${roundId}-${initiatorId}-${holeNumber}`];
+              const tScore = scores[`${roundId}-${targetId}-${holeNumber}`];
+              if (iScore === undefined || tScore === undefined) continue;
+
+              if (iScore < tScore) { result = 'initiator_won'; winnerId = initiatorId; }
+              else if (tScore < iScore) { result = 'target_won'; winnerId = targetId; }
+              else { result = 'push'; winnerId = undefined; }
+            } else if (type === 'birdie') {
+              const iScore = scores[`${roundId}-${initiatorId}-${holeNumber}`];
+              const tScore = scores[`${roundId}-${targetId}-${holeNumber}`];
+              if (iScore === undefined || tScore === undefined) continue;
+
+              const hole = course.holes.find(h => h.number === holeNumber);
+              if (!hole) continue;
+
+              const iBirdie = iScore <= hole.par - 1;
+              const tBirdie = tScore <= hole.par - 1;
+
+              if (iBirdie && tBirdie) { result = 'push'; winnerId = undefined; }
+              else if (iBirdie) { result = 'initiator_won'; winnerId = initiatorId; }
+              else if (tBirdie) { result = 'target_won'; winnerId = targetId; }
+              else { result = 'push'; winnerId = undefined; }
+            } else if (type === 'par') {
+              const iScore = scores[`${roundId}-${initiatorId}-${holeNumber}`];
+              const tScore = scores[`${roundId}-${targetId}-${holeNumber}`];
+              if (iScore === undefined || tScore === undefined) continue;
+
+              const hole = course.holes.find(h => h.number === holeNumber);
+              if (!hole) continue;
+
+              const iPar = iScore <= hole.par;
+              const tPar = tScore <= hole.par;
+
+              if (iPar && tPar) { result = 'push'; winnerId = undefined; }
+              else if (iPar) { result = 'initiator_won'; winnerId = initiatorId; }
+              else if (tPar) { result = 'target_won'; winnerId = targetId; }
+              else { result = 'push'; winnerId = undefined; }
+            } else if (type === 'green') {
+              const iGir = greenInRegulation[`${roundId}-${initiatorId}-${holeNumber}`];
+              const tGir = greenInRegulation[`${roundId}-${targetId}-${holeNumber}`];
+              if (iGir === undefined && tGir === undefined) continue;
+
+              if (iGir && tGir) { result = 'push'; winnerId = undefined; }
+              else if (iGir) { result = 'initiator_won'; winnerId = initiatorId; }
+              else if (tGir) { result = 'target_won'; winnerId = targetId; }
+              else { result = 'push'; winnerId = undefined; }
+            }
+
+            if (result === undefined) continue;
+
+            if (bet.result !== result || bet.winnerId !== winnerId) {
+              await evaluateBet(bet.id, winnerId, result);
+            }
+
+            if (isRoundCompleted && winnerId && !settledBetIdsRef.current.has(bet.id)) {
+              settledBetIdsRef.current.add(bet.id);
+              await settleBet(bet.id, winnerId);
+            }
+          }
+        }
+      } finally {
+        evaluatingBetsRef.current = false;
+      }
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [scores, greenInRegulation, roundStatus]);
 
   const respondToBet = async (betId: string, response: 'accepted' | 'rejected') => {
       let targetBet: Bet | undefined;
