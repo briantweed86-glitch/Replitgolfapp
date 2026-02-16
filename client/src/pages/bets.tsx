@@ -174,95 +174,90 @@ export default function Bets() {
       return greens;
   };
 
-  // Helper to calculate win probability
   const calculateWinProbability = (bet: any, opponent: any) => {
+    if (bet.result) {
+      const iAmInitiator = bet.initiatorId === currentUser.id;
+      if (bet.result === 'push') return 50;
+      if ((bet.result === 'initiator_won' && iAmInitiator) || (bet.result === 'target_won' && !iAmInitiator)) return 100;
+      return 0;
+    }
+
     const course = getCourseData();
     const holes = course.holes;
-    
-    // Determine Scope
-    let startHole = 1;
-    let endHole = 18;
-    
-    // If it's a hole bet, we only look at that hole.
-    // However, usually "Win Probability" on a single hole bet that hasn't started is based on Handicap.
-    // If it has started (some shots played?), we don't have shot data, only final hole score.
-    // So if score exists, prob is 100 or 0.
+    const roundId = bet.roundId || activeRoundId;
+
+    if (bet.type === 'drive' || bet.type === 'closest_pin') return 50;
+
     if (bet.holeNumber > 0) {
-        startHole = bet.holeNumber;
-        endHole = bet.holeNumber;
+      const myKey = `${roundId}-${currentUser.id}-${bet.holeNumber}`;
+      const oppKey = `${roundId}-${opponent.id}-${bet.holeNumber}`;
+      const myS = scores[myKey];
+      const oppS = scores[oppKey];
+
+      if (bet.type === 'green') {
+        const myGir = greenInRegulation[myKey];
+        const oppGir = greenInRegulation[oppKey];
+        if (myGir !== undefined || oppGir !== undefined) {
+          if (myGir && oppGir) return 50;
+          if (myGir) return 100;
+          if (oppGir) return 0;
+          return 50;
+        }
+        return 50;
+      }
+
+      if (myS !== undefined && oppS !== undefined) {
+        if (bet.type === 'hole_score') {
+          if (myS < oppS) return 100;
+          if (myS > oppS) return 0;
+          return 50;
+        }
+        if (bet.type === 'birdie' || bet.type === 'par') {
+          const hole = holes.find((h: any) => h.number === bet.holeNumber);
+          const threshold = bet.type === 'birdie' ? (hole?.par || 4) - 1 : (hole?.par || 4);
+          const iMade = myS <= threshold;
+          const oppMade = oppS <= threshold;
+          if (iMade && oppMade) return 50;
+          if (iMade) return 100;
+          if (oppMade) return 0;
+          return 50;
+        }
+        if (myS < oppS) return 100;
+        if (myS > oppS) return 0;
+        return 50;
+      }
+
+      const hcpDiff = (opponent.handicap || 0) - (currentUser.handicap || 0);
+      let prob = 50 + (hcpDiff * 2);
+      return Math.min(Math.max(Math.round(prob), 5), 95);
     }
 
-    // 1. Check if finalized
-    const myScoreObj = calculateScore(currentUser.id, bet.holeNumber);
-    const oppScoreObj = calculateScore(opponent.id, bet.holeNumber);
-    
-    // If hole bet and scores exist, it's done. But usually active bets are not done.
-    // Assuming active bets might have partial progress if we had hole-by-hole shot tracking, 
-    // but here we only have hole scores.
-    // So for "Active" bets in this mock, likely the score is not entered yet for the specific hole,
-    // OR we are in a "Round" bet where some holes are played.
-    
     let holesRemaining = 0;
-    let remainingDifficultySum = 0;
-    let currentLead = 0; // Negative means I am winning (lower score)
+    let currentLead = 0;
 
-    // Calculate state for Round/Tournament bets
-    if (bet.holeNumber <= 0) {
-        // It's a round bet. Check progress.
-        for (let i = 1; i <= 18; i++) {
-             const myKey = `${activeRoundId}-${currentUser.id}-${i}`;
-             const oppKey = `${activeRoundId}-${opponent.id}-${i}`;
-             const myS = scores[myKey];
-             const oppS = scores[oppKey];
-             
-             if (myS && oppS) {
-                 currentLead += (myS - oppS); // My score - Opponent score. +ve means I am losing.
-             } else {
-                 holesRemaining++;
-                 const hole = holes.find(h => h.number === i);
-                 if (hole) remainingDifficultySum += (19 - hole.handicap); // Using 19-hcp so higher is harder for the sum logic?
-                 // Let's stick to standard: Low handicap index = Hard.
-                 // So we want to know if remaining holes are hard.
-                 // Let's accumulate raw handicap index.
-                 if (hole) remainingDifficultySum += hole.handicap;
-             }
-        }
-    } else {
-        // Single hole bet
-        // If score entered, it's over. If not, it's 1 hole remaining.
-        const myKey = `${activeRoundId}-${currentUser.id}-${bet.holeNumber}`;
-        if (!scores[myKey]) {
-            holesRemaining = 1;
-            const hole = holes.find(h => h.number === bet.holeNumber);
-            if (hole) remainingDifficultySum = hole.handicap;
-        }
+    for (let i = 1; i <= 18; i++) {
+      const myKey = `${roundId}-${currentUser.id}-${i}`;
+      const oppKey = `${roundId}-${opponent.id}-${i}`;
+      const myS = scores[myKey];
+      const oppS = scores[oppKey];
+
+      if (myS !== undefined && oppS !== undefined) {
+        currentLead += (myS - oppS);
+      } else {
+        holesRemaining++;
+      }
     }
 
-    // Heuristic Calculation
-    // Base 50%
+    if (holesRemaining === 0) {
+      if (currentLead < 0) return 100;
+      if (currentLead > 0) return 0;
+      return 50;
+    }
+
     let prob = 50;
-
-    // 1. Current Lead (Round bets)
-    // currentLead is (My Score - Opp Score). 
-    // If currentLead is -2 (I am 2 shots ahead), prob should increase.
-    prob -= (currentLead * 10); 
-
-    // 2. Handicap
-    // Higher handicap is worse. 
-    // hcpDiff = Opp - Me. If +ve, Opp is worse (I am better).
+    prob -= (currentLead * 10);
     const hcpDiff = (opponent.handicap || 0) - (currentUser.handicap || 0);
     prob += (hcpDiff * 2);
-
-    // 3. Remaining Difficulty
-    // If I am better (hcpDiff > 0) and remaining holes are Hard (low handicap index), I have advantage.
-    if (holesRemaining > 0) {
-        const avgDifficulty = remainingDifficultySum / holesRemaining;
-        // Hard holes (Avg index < 9)
-        if (avgDifficulty < 9) {
-            if (hcpDiff > 0) prob += 5; // I am better on hard holes
-            if (hcpDiff < 0) prob -= 5; // Opponent is better on hard holes
-        }
-    }
 
     return Math.min(Math.max(Math.round(prob), 5), 95);
   };
@@ -274,8 +269,8 @@ export default function Bets() {
   );
 
   const pendingBets = myBets.filter(b => b.status === 'pending' && b.targetId === currentUser.id);
-  const activeBets = myBets.filter(b => b.status === 'accepted');
-  const historyBets = myBets.filter(b => ['completed', 'rejected', 'void'].includes(b.status));
+  const activeBets = myBets.filter(b => b.status === 'accepted' && !b.result);
+  const historyBets = myBets.filter(b => ['completed', 'rejected', 'void'].includes(b.status) || (b.status === 'accepted' && b.result));
   const pendingSentBets = myBets.filter(b => b.status === 'pending' && b.initiatorId === currentUser.id);
 
   const handlePlaceBet = () => {
@@ -907,7 +902,7 @@ export default function Bets() {
                             const roundData = bettingState[roundId];
                             if (!roundData?.bets?.length) continue;
                             for (const bet of roundData.bets) {
-                                if (!['completed', 'rejected', 'void'].includes(bet.status)) continue;
+                                if (!['completed', 'rejected', 'void'].includes(bet.status) && !(bet.status === 'accepted' && bet.result)) continue;
                                 if (bet.initiatorId !== currentUser.id && bet.targetId !== currentUser.id) continue;
                                 allHistoryBets.push({ bet, roundId });
                             }
