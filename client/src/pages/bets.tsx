@@ -33,7 +33,9 @@ import {
   Zap,
   Shield,
   MapPin,
-  PlayCircle
+  PlayCircle,
+  ChevronDown,
+  ChevronUp
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_COURSES } from '@/lib/mockData';
@@ -50,10 +52,11 @@ export default function Bets() {
     funds,
     requestDeposit,
     scores,
-    greenInRegulation, // Include this
+    greenInRegulation,
     roundStatus,
     tournamentSetup,
-    players
+    players,
+    getMergedPlayerData
   } = useData();
 
   const isTournamentMode = tournamentSetup.status === 'active';
@@ -64,6 +67,7 @@ export default function Bets() {
   const [isPlaceBetOpen, setIsPlaceBetOpen] = useState(false);
   const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
   const [selectedDepositAmount, setSelectedDepositAmount] = useState<number | null>(null);
+  const [expandedHistoryRounds, setExpandedHistoryRounds] = useState<Set<string>>(new Set());
   
   // New Bet State
   const [betAmount, setBetAmount] = useState('5');
@@ -897,72 +901,140 @@ export default function Bets() {
 
                 {/* History Tab */}
                 <TabsContent value="history" className="space-y-3">
-                    {historyBets.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center py-12 text-center">
-                            <div className="bg-slate-100 p-4 rounded-full mb-4">
-                                <History className="h-8 w-8 text-slate-400" />
-                            </div>
-                            <h3 className="text-lg font-bold text-slate-700">No History</h3>
-                            <p className="text-sm text-muted-foreground max-w-[200px]">Completed bets will appear here.</p>
-                        </div>
-                    ) : (
-                        historyBets.map(bet => {
-                            const isInitiator = bet.initiatorId === currentUser.id;
-                            const opponentId = isInitiator ? bet.targetId : bet.initiatorId;
-                            const opponent = players.find(p => p.id === opponentId);
-                            
-                            // Determine outcome
-                            let outcome = 'tie';
-                            let outcomeColor = 'text-slate-500';
-                            let outcomeBg = 'bg-slate-100';
-                            
-                            if (bet.winnerId) {
-                                if (bet.winnerId === currentUser.id) {
-                                    outcome = 'won';
-                                    outcomeColor = 'text-emerald-600';
-                                    outcomeBg = 'bg-emerald-50';
-                                } else {
-                                    outcome = 'lost';
-                                    outcomeColor = 'text-red-600';
-                                    outcomeBg = 'bg-red-50';
-                                }
+                    {(() => {
+                        const allHistoryBets: Array<{ bet: typeof historyBets[0]; roundId: string }> = [];
+                        for (const roundId in bettingState) {
+                            const roundData = bettingState[roundId];
+                            if (!roundData?.bets?.length) continue;
+                            for (const bet of roundData.bets) {
+                                if (!['completed', 'rejected', 'void'].includes(bet.status)) continue;
+                                if (bet.initiatorId !== currentUser.id && bet.targetId !== currentUser.id) continue;
+                                allHistoryBets.push({ bet, roundId });
+                            }
+                        }
+
+                        if (allHistoryBets.length === 0) {
+                            return (
+                                <div className="flex flex-col items-center justify-center py-12 text-center">
+                                    <div className="bg-slate-100 p-4 rounded-full mb-4">
+                                        <History className="h-8 w-8 text-slate-400" />
+                                    </div>
+                                    <h3 className="text-lg font-bold text-slate-700">No History</h3>
+                                    <p className="text-sm text-muted-foreground max-w-[200px]">Completed bets will appear here.</p>
+                                </div>
+                            );
+                        }
+
+                        const grouped: Record<string, typeof allHistoryBets> = {};
+                        for (const entry of allHistoryBets) {
+                            if (!grouped[entry.roundId]) grouped[entry.roundId] = [];
+                            grouped[entry.roundId].push(entry);
+                        }
+
+                        return Object.entries(grouped).map(([roundId, entries]) => {
+                            const round = rounds.find(r => r.id === roundId);
+                            const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
+                            const courseName = course?.name || round?.name || roundId;
+
+                            let totalBet = 0;
+                            let totalWonLost = 0;
+                            for (const { bet } of entries) {
+                                if (bet.status === 'rejected') continue;
+                                totalBet += bet.amount;
+                                if (bet.winnerId === currentUser.id) totalWonLost += bet.amount;
+                                else if (bet.winnerId && bet.winnerId !== currentUser.id) totalWonLost -= bet.amount;
                             }
 
-                            if (bet.status === 'rejected') {
-                                outcome = 'rejected';
-                                outcomeColor = 'text-slate-400';
-                                outcomeBg = 'bg-slate-50';
+                            const isExpanded = expandedHistoryRounds.has(roundId);
+
+                            const opponentMap: Record<string, { name: string; won: number; lost: number; push: number; bets: typeof entries }> = {};
+                            for (const entry of entries) {
+                                if (entry.bet.status === 'rejected') continue;
+                                const opponentId = entry.bet.initiatorId === currentUser.id ? entry.bet.targetId : entry.bet.initiatorId;
+                                if (!opponentMap[opponentId]) {
+                                    const opponentData = getMergedPlayerData(opponentId);
+                                    opponentMap[opponentId] = { name: opponentData?.name || 'Unknown', won: 0, lost: 0, push: 0, bets: [] };
+                                }
+                                opponentMap[opponentId].bets.push(entry);
+                                if (entry.bet.winnerId === currentUser.id) opponentMap[opponentId].won += entry.bet.amount;
+                                else if (entry.bet.winnerId && entry.bet.winnerId !== currentUser.id) opponentMap[opponentId].lost += entry.bet.amount;
+                                else opponentMap[opponentId].push += entry.bet.amount;
                             }
-                            
+
                             return (
-                                <Card key={bet.id} className="overflow-hidden opacity-80 hover:opacity-100 transition-opacity">
-                                    <div className="p-3 flex items-center justify-between">
+                                <Card key={roundId} className="overflow-hidden" data-testid={`history-round-${roundId}`}>
+                                    <div
+                                        className="p-3 flex items-center justify-between cursor-pointer hover:bg-muted/50 transition-colors"
+                                        onClick={() => {
+                                            setExpandedHistoryRounds(prev => {
+                                                const next = new Set(prev);
+                                                if (next.has(roundId)) next.delete(roundId);
+                                                else next.add(roundId);
+                                                return next;
+                                            });
+                                        }}
+                                        data-testid={`history-round-toggle-${roundId}`}
+                                    >
                                         <div className="flex items-center gap-3">
-                                            <PlayerAvatar playerId={opponent?.id || ''} name={opponent?.name} avatar={opponent?.avatar} size="md" className="bg-slate-100 border border-slate-200 grayscale" />
+                                            <div className="bg-slate-100 p-2 rounded-lg">
+                                                <Flag className="h-4 w-4 text-green-700" />
+                                            </div>
                                             <div>
-                                                <div className="font-bold text-sm text-slate-700">vs {opponent?.name}</div>
-                                                <div className="text-[10px] text-muted-foreground flex items-center gap-1">
-                                                    <span className="capitalize">{bet.type.replace('_', ' ')}</span>
-                                                    <span>•</span>
-                                                    <span>Hole {bet.holeNumber}</span>
+                                                <div className="font-bold text-sm">{courseName}</div>
+                                                <div className="text-[10px] text-muted-foreground">
+                                                    ${totalBet} total wagered · {entries.filter(e => e.bet.status !== 'rejected').length} bet{entries.filter(e => e.bet.status !== 'rejected').length !== 1 ? 's' : ''}
                                                 </div>
                                             </div>
                                         </div>
-                                        
-                                        <div className="flex flex-col items-end">
-                                            <Badge variant="outline" className={cn("mb-1 font-bold border-0", outcomeBg, outcomeColor)}>
-                                                {outcome === 'won' && `+$${bet.amount}`}
-                                                {outcome === 'lost' && `-$${bet.amount}`}
-                                                {outcome === 'tie' && `push`}
-                                                {outcome === 'rejected' && `declined`}
+                                        <div className="flex items-center gap-2">
+                                            <Badge variant="outline" className={cn("font-bold border-0 text-sm",
+                                                totalWonLost > 0 ? 'bg-emerald-50 text-emerald-600' :
+                                                totalWonLost < 0 ? 'bg-red-50 text-red-600' :
+                                                'bg-slate-100 text-slate-500'
+                                            )}>
+                                                {totalWonLost > 0 ? `+$${totalWonLost}` : totalWonLost < 0 ? `-$${Math.abs(totalWonLost)}` : 'Even'}
                                             </Badge>
-                                            <span className="text-[9px] uppercase text-muted-foreground font-medium">{new Date(bet.createdAt).toLocaleDateString()}</span>
+                                            {isExpanded ? <ChevronUp size={16} className="text-muted-foreground" /> : <ChevronDown size={16} className="text-muted-foreground" />}
                                         </div>
                                     </div>
+
+                                    {isExpanded && (
+                                        <div className="border-t border-border">
+                                            {Object.entries(opponentMap).map(([opponentId, data]) => {
+                                                const opponentData = getMergedPlayerData(opponentId);
+                                                const net = data.won - data.lost;
+                                                return (
+                                                    <div key={opponentId} className="p-3 border-b border-border last:border-b-0" data-testid={`history-opponent-${opponentId}`}>
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-3">
+                                                                <PlayerAvatar playerId={opponentId} name={opponentData?.name} avatar={opponentData?.avatar} size="md" className="bg-slate-100 border border-slate-200" />
+                                                                <div>
+                                                                    <div className="font-bold text-sm">vs {data.name}</div>
+                                                                    <div className="text-[10px] text-muted-foreground">
+                                                                        {data.bets.length} bet{data.bets.length !== 1 ? 's' : ''}
+                                                                        {data.won > 0 && <span className="text-emerald-600"> · Won ${data.won}</span>}
+                                                                        {data.lost > 0 && <span className="text-red-500"> · Lost ${data.lost}</span>}
+                                                                        {data.push > 0 && <span> · Push ${data.push}</span>}
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                            <Badge variant="outline" className={cn("font-bold border-0",
+                                                                net > 0 ? 'bg-emerald-50 text-emerald-600' :
+                                                                net < 0 ? 'bg-red-50 text-red-600' :
+                                                                'bg-slate-100 text-slate-500'
+                                                            )}>
+                                                                {net > 0 ? `+$${net}` : net < 0 ? `-$${Math.abs(net)}` : 'Even'}
+                                                            </Badge>
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    )}
                                 </Card>
                             );
-                        })
-                    )}
+                        });
+                    })()}
                 </TabsContent>
             </Tabs>
         </div>

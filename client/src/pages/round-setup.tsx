@@ -411,7 +411,7 @@ export default function RoundSetup() {
     
     // Invite ALL Selected Players (including creator)
     for (const pid of selectedPlayerIds) {
-        await invitePlayer(newRound.id, pid);
+        await invitePlayer(newRound.id, pid, currentUser.id);
     }
     
     // Auto-accept for Creator (now that invitation exists)

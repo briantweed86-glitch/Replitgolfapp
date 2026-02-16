@@ -1675,9 +1675,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
   };
 
-  // Auto-evaluate accepted bets when scores, GIR, or round status change
+  // Auto-evaluate accepted bets when scores, GIR, round status, or betting state change
   const evaluatingBetsRef = useRef(false);
   const settledBetIdsRef = useRef<Set<string>>(new Set());
+  const unresolvedBetKey = useMemo(() => {
+    const ids: string[] = [];
+    for (const roundId in bettingState) {
+      const roundData = bettingState[roundId];
+      if (!roundData?.bets?.length) continue;
+      for (const b of roundData.bets) {
+        if (b.status === 'accepted' && !b.result) ids.push(b.id);
+      }
+    }
+    return ids.sort().join(',');
+  }, [bettingState]);
   useEffect(() => {
     if (evaluatingBetsRef.current) return;
 
@@ -1789,7 +1800,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, 500);
 
     return () => clearTimeout(timer);
-  }, [scores, greenInRegulation, roundStatus]);
+  }, [scores, greenInRegulation, roundStatus, unresolvedBetKey]);
 
   const respondToBet = async (betId: string, response: 'accepted' | 'rejected') => {
       let targetBet: Bet | undefined;

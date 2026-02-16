@@ -36,7 +36,7 @@ export interface IStorage {
   getAllBets(): Promise<DbBet[]>;
   getBetsForRound(roundId: string): Promise<DbBet[]>;
   createBet(bet: InsertBet): Promise<DbBet>;
-  updateBetStatus(betId: string, status: string, winnerId?: string, result?: string): Promise<DbBet | undefined>;
+  updateBetStatus(betId: string, status: string | undefined, winnerId?: string, result?: string): Promise<DbBet | undefined>;
   // Betting participant methods
   getAllBettingParticipants(): Promise<DbBettingParticipant[]>;
   getBettingParticipantsForRound(roundId: string): Promise<DbBettingParticipant[]>;
@@ -327,10 +327,12 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
-  async updateBetStatus(betId: string, status: string, winnerId?: string, result?: string): Promise<DbBet | undefined> {
-    const updateData: Record<string, any> = { status };
+  async updateBetStatus(betId: string, status: string | undefined, winnerId?: string, result?: string): Promise<DbBet | undefined> {
+    const updateData: Record<string, any> = {};
+    if (status !== undefined) updateData.status = status;
     if (winnerId !== undefined) updateData.winnerId = winnerId;
     if (result !== undefined) updateData.result = result;
+    if (Object.keys(updateData).length === 0) return undefined;
     const [updated] = await db.update(bets).set(updateData).where(eq(bets.id, betId)).returning();
     return updated;
   }

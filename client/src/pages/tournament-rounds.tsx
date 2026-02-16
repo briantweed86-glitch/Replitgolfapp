@@ -885,7 +885,7 @@ export default function TournamentRounds() {
                         
                         // First, invite ALL players (including creator)
                         for (const pid of uniquePlayers) {
-                            await invitePlayer(firstRoundId, pid);
+                            await invitePlayer(firstRoundId, pid, currentUser?.id || 'system');
                         }
                         
                         // Then auto-accept for creator (now that invitation exists)

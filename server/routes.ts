@@ -418,11 +418,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/bets/:betId", async (req, res) => {
     try {
       const { status, winnerId, result } = req.body;
-      if (!status) {
-        res.status(400).json({ error: "Status is required" });
+      if (!status && !result) {
+        res.status(400).json({ error: "Status or result is required" });
         return;
       }
-      const bet = await storage.updateBetStatus(req.params.betId, status, winnerId, result);
+      const bet = await storage.updateBetStatus(req.params.betId, status || undefined, winnerId, result);
       if (!bet) {
         res.status(404).json({ error: "Bet not found" });
         return;

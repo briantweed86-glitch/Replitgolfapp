@@ -171,7 +171,8 @@ export default function PlayGolf() {
                     const round = rounds.find(r => r.id === roundId);
                     const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
                     const details = currentUser ? invitationDetails[roundId]?.[currentUser.id] : null;
-                    const inviterData = details?.invitedBy ? getMergedPlayerData(details.invitedBy) : null;
+                    const invitedById = details?.invitedBy && details.invitedBy !== 'system' ? details.invitedBy : round?.createdBy;
+                    const inviterData = invitedById ? getMergedPlayerData(invitedById) : null;
                     const inviterName = inviterData?.name || 'Someone';
                     const invitedAt = details?.createdAt ? new Date(details.createdAt) : null;
                     const numTournamentRounds = tournamentSetup.status === 'active' && tournamentSetup.rounds ? parseInt(tournamentSetup.rounds) : 0;
