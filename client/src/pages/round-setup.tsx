@@ -122,6 +122,7 @@ export default function RoundSetup() {
   );
   const [isPlayerDialogOpen, setIsPlayerDialogOpen] = useState(false);
   const [isMatchupDialogOpen, setIsMatchupDialogOpen] = useState(false);
+  const [localScoreNotifications, setLocalScoreNotifications] = useState(false);
   
   // New State for Event Name and Date
   const [eventName, setEventName] = useState("");
@@ -400,6 +401,11 @@ export default function RoundSetup() {
     setActiveRoundId(newRound.id);
     setActiveCourseId(selectedCourseId);
     
+    // Apply score notification setting from setup
+    if (localScoreNotifications) {
+        setScoreNotificationsEnabled(newRound.id, true);
+    }
+
     // Start the round
     startRound(newRound.id);
     
@@ -689,8 +695,14 @@ export default function RoundSetup() {
                                     <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
                                 </div>
                                 <Switch 
-                                    checked={scoreNotificationsEnabled[activeRoundId] === true}
-                                    onCheckedChange={(checked) => setScoreNotificationsEnabled(activeRoundId, checked)}
+                                    checked={activeRoundId ? scoreNotificationsEnabled[activeRoundId] === true : localScoreNotifications}
+                                    onCheckedChange={(checked) => {
+                                        if (activeRoundId) {
+                                            setScoreNotificationsEnabled(activeRoundId, checked);
+                                        } else {
+                                            setLocalScoreNotifications(checked);
+                                        }
+                                    }}
                                     data-testid="switch-score-notifications"
                                 />
                             </div>
