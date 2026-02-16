@@ -597,7 +597,7 @@ export default function RoundSetup() {
 
 
                             {/* Matchups Button (Conditionally Rendered) */}
-                            {selectedGameType && ['Singles', '2v2', 'Two Ball'].includes(selectedGameType) && (
+                            {selectedGameType && ['2v2', 'Two Ball'].includes(selectedGameType) && (
                                 <Dialog open={isMatchupDialogOpen} onOpenChange={setIsMatchupDialogOpen}>
                                     <DialogTrigger asChild>
                                         <Button variant="outline" size="sm" className={cn(
