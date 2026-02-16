@@ -294,6 +294,41 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Leave a round - removes all player data and removes player from round
+  app.post("/api/rounds/:id/leave", async (req, res) => {
+    try {
+      const roundId = req.params.id;
+      const { playerId } = req.body;
+      if (!playerId) {
+        res.status(400).json({ error: "Missing playerId" });
+        return;
+      }
+
+      await Promise.all([
+        storage.deleteScoresForPlayer(roundId, playerId),
+        storage.deleteGameStatsForPlayer(roundId, playerId),
+        storage.deletePlayerHolesForPlayer(roundId, playerId),
+      ]);
+
+      try {
+        await storage.updateInvitationStatus(roundId, playerId, 'declined');
+      } catch (e) {
+        // Invitation may not exist, ignore
+      }
+
+      const round = await storage.getRound(roundId);
+      if (round && round.playerIds) {
+        const updatedPlayerIds = round.playerIds.filter((pid: string) => pid !== playerId);
+        await storage.updateRound(roundId, { playerIds: updatedPlayerIds });
+      }
+
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error leaving round:", error);
+      res.status(500).json({ error: "Failed to leave round" });
+    }
+  });
+
   // ============= SCORES ROUTES =============
   
   // Get all scores for a round

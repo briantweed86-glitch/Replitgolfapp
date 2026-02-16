@@ -31,6 +31,7 @@ export interface IStorage {
   getScoresForRound(roundId: string): Promise<DbScore[]>;
   upsertScore(score: InsertScore): Promise<DbScore>;
   deleteScore(roundId: string, playerId: string, holeNumber: number): Promise<boolean>;
+  deleteScoresForPlayer(roundId: string, playerId: string): Promise<boolean>;
   // Bet methods
   getAllBets(): Promise<DbBet[]>;
   getBetsForRound(roundId: string): Promise<DbBet[]>;
@@ -53,9 +54,11 @@ export interface IStorage {
   // Game Stats
   getAllGameStats(): Promise<DbGameStat[]>;
   upsertGameStat(stat: InsertGameStat): Promise<DbGameStat>;
+  deleteGameStatsForPlayer(roundId: string, playerId: string): Promise<boolean>;
   // Player Holes
   getAllPlayerHoles(): Promise<DbPlayerHole[]>;
   upsertPlayerHole(ph: InsertPlayerHole): Promise<DbPlayerHole>;
+  deletePlayerHolesForPlayer(roundId: string, playerId: string): Promise<boolean>;
   // Stroke Allocations
   getAllStrokeAllocations(): Promise<DbStrokeAllocation[]>;
   upsertStrokeAllocation(sa: InsertStrokeAllocation): Promise<DbStrokeAllocation>;
@@ -278,6 +281,19 @@ export class DatabaseStorage implements IStorage {
       );
     return true;
   }
+
+  async deleteScoresForPlayer(roundId: string, playerId: string): Promise<boolean> {
+    await db
+      .delete(scores)
+      .where(
+        and(
+          eq(scores.roundId, roundId),
+          eq(scores.playerId, playerId)
+        )
+      );
+    return true;
+  }
+
   // Bet methods
   async getAllBets(): Promise<DbBet[]> {
     return db.select().from(bets);
@@ -442,6 +458,18 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
+  async deleteGameStatsForPlayer(roundId: string, playerId: string): Promise<boolean> {
+    await db
+      .delete(gameStats)
+      .where(
+        and(
+          eq(gameStats.roundId, roundId),
+          eq(gameStats.playerId, playerId)
+        )
+      );
+    return true;
+  }
+
   // Player Holes
   async getAllPlayerHoles(): Promise<DbPlayerHole[]> {
     return db.select().from(playerHoles);
@@ -469,6 +497,18 @@ export class DatabaseStorage implements IStorage {
 
     const [result] = await db.insert(playerHoles).values(ph).returning();
     return result;
+  }
+
+  async deletePlayerHolesForPlayer(roundId: string, playerId: string): Promise<boolean> {
+    await db
+      .delete(playerHoles)
+      .where(
+        and(
+          eq(playerHoles.roundId, roundId),
+          eq(playerHoles.playerId, playerId)
+        )
+      );
+    return true;
   }
 
   // Stroke Allocations

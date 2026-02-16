@@ -143,7 +143,7 @@ interface DataContextType {
   getAdjustedScore: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number;
   getStrokesForHole: (roundId: string, playerId: string, holeNumber: number) => number;
   resetActiveGame: () => void;
-  leaveRound: (roundId: string, playerId: string) => void;
+  leaveRound: (roundId: string, playerId: string) => Promise<void>;
 }
 
 export interface TournamentSetup {
@@ -1327,7 +1327,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Leave a round - clears player's scores without affecting other players
-  const leaveRound = (roundId: string, playerId: string) => {
+  const leaveRound = async (roundId: string, playerId: string) => {
+    // Persist to database first - removes scores, game stats, player holes, invitation, and player from round
+    try {
+      await fetch(`/api/rounds/${roundId}/leave`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId })
+      });
+    } catch (error) {
+      console.error('Error persisting leave round:', error);
+    }
+
     // Clear this player's scores for this round
     setScores(prev => {
       const next = { ...prev };
@@ -1386,6 +1397,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const { [playerId]: removed, ...rest } = roundInvites;
       return { ...prev, [roundId]: rest };
     });
+
+    // Remove player from round's playerIds locally
+    setRounds(prev => prev.map(r => {
+      if (r.id !== roundId) return r;
+      return { ...r, playerIds: (r.playerIds || []).filter(pid => pid !== playerId) };
+    }));
 
     // Clear player's current hole tracking
     setPlayerHoles(prev => {
