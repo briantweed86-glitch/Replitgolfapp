@@ -511,23 +511,34 @@ export default function Bets() {
                                 </div>
                             </RadioGroup>
                         </div>
-                        {selectedHole > 0 && (
-                            <Select
-                                value={selectedHole.toString()}
-                                onValueChange={(val) => setSelectedHole(parseInt(val))}
-                            >
-                                <SelectTrigger className="font-bold">
-                                    <SelectValue placeholder="Select hole" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {Array.from({ length: 18 }, (_, i) => i + 1).map((hole) => (
-                                        <SelectItem key={hole} value={hole.toString()} className="font-bold">
-                                            Hole {hole}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        )}
+                        {selectedHole > 0 && (() => {
+                            const course = getCourseData();
+                            const availableHoles = selectedBetType === 'closest_pin'
+                                ? course.holes.filter(h => h.par === 3).map(h => h.number)
+                                : selectedBetType === 'drive'
+                                ? course.holes.filter(h => h.par === 5).map(h => h.number)
+                                : Array.from({ length: 18 }, (_, i) => i + 1);
+                            if (availableHoles.length > 0 && !availableHoles.includes(selectedHole)) {
+                                setTimeout(() => setSelectedHole(availableHoles[0]), 0);
+                            }
+                            return (
+                                <Select
+                                    value={selectedHole.toString()}
+                                    onValueChange={(val) => setSelectedHole(parseInt(val))}
+                                >
+                                    <SelectTrigger className="font-bold">
+                                        <SelectValue placeholder="Select hole" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {availableHoles.map((hole) => (
+                                            <SelectItem key={hole} value={hole.toString()} className="font-bold">
+                                                Hole {hole} {selectedBetType === 'closest_pin' ? '(Par 3)' : selectedBetType === 'drive' ? '(Par 5)' : ''}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectContent>
+                                </Select>
+                            );
+                        })()}
                         {selectedHole === 0 && (
                             <Select
                                 value={selectedRoundTarget}
