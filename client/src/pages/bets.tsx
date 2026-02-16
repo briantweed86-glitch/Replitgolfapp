@@ -40,6 +40,7 @@ import {
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_COURSES } from '@/lib/mockData';
 import { cn } from '@/lib/utils';
+import { format, parseISO } from 'date-fns';
 
 export default function Bets() {
   const { currentUser } = useUser();
@@ -975,7 +976,14 @@ export default function Bets() {
                                                 <Flag className="h-4 w-4 text-green-700" />
                                             </div>
                                             <div>
-                                                <div className="font-bold text-sm">{courseName}</div>
+                                                <div className="font-bold text-sm">
+                                                    {courseName}
+                                                    {round?.date && (
+                                                        <span className="text-xs font-normal text-muted-foreground ml-2">
+                                                            {(() => { try { return format(parseISO(round.date), 'MMM d, yyyy'); } catch { return round.date; } })()}
+                                                        </span>
+                                                    )}
+                                                </div>
                                                 <div className="text-[10px] text-muted-foreground">
                                                     ${totalBet} total wagered · {entries.filter(e => e.bet.status !== 'rejected').length} bet{entries.filter(e => e.bet.status !== 'rejected').length !== 1 ? 's' : ''}
                                                 </div>

@@ -187,12 +187,25 @@ export default function TournamentRounds() {
         const newRoundConfigs: Record<number, string> = {};
         const newRoundCourses: Record<number, string> = {};
         const newMiniGameConfigs: Record<number, boolean> = {};
+        const newActiveMiniGames = { ...(prev.activeMiniGames || {}) };
+        const newMiniGameModes = { ...(prev.miniGameModes || {}) };
+        const newRoundMiniGamesExpanded: Record<number, boolean> = { ...(prev.roundMiniGamesExpanded || {}) };
         
         for (let i = 0; i < num; i++) {
             if (prev.roundConfigs[i]) newRoundConfigs[i] = prev.roundConfigs[i];
             if (prev.roundCourses[i]) newRoundCourses[i] = prev.roundCourses[i];
             if (prev.miniGameConfigs[i] !== undefined) newMiniGameConfigs[i] = prev.miniGameConfigs[i];
-            else newMiniGameConfigs[i] = false;
+            else {
+                newMiniGameConfigs[i] = true;
+                newRoundMiniGamesExpanded[i] = true;
+                MINI_GAMES.forEach(game => {
+                    const key = `${i}-${game.id}`;
+                    if (newActiveMiniGames[key] === undefined) {
+                        newActiveMiniGames[key] = true;
+                        newMiniGameModes[key] = 'all';
+                    }
+                });
+            }
         }
         
         return {
@@ -200,7 +213,10 @@ export default function TournamentRounds() {
             rounds: val,
             roundConfigs: newRoundConfigs,
             roundCourses: newRoundCourses,
-            miniGameConfigs: newMiniGameConfigs
+            miniGameConfigs: newMiniGameConfigs,
+            activeMiniGames: newActiveMiniGames,
+            miniGameModes: newMiniGameModes,
+            roundMiniGamesExpanded: newRoundMiniGamesExpanded
         };
       });
   };

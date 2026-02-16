@@ -133,7 +133,7 @@ export default function RoundSetup() {
   const [teeAmPm, setTeeAmPm] = useState("AM");
   
   // Local state for UI expansion
-  const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
+  const [miniGamesExpanded, setMiniGamesExpanded] = useState(true);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
   
   // Give Strokes state
@@ -201,7 +201,11 @@ export default function RoundSetup() {
       );
   };
 
-  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
+  const defaultMiniGameGames: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> = {};
+  MINI_GAMES.forEach(game => {
+    defaultMiniGameGames[game.id] = { enabled: true, startHole: 1, mode: 'all' };
+  });
+  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: true, games: defaultMiniGameGames };
 
   const toggleMasterMiniGame = (enabled: boolean) => {
       updateMiniGameSetting(activeRoundId, 'master', enabled);
@@ -401,6 +405,15 @@ export default function RoundSetup() {
     setActiveRoundId(newRound.id);
     setActiveCourseId(selectedCourseId);
     
+    // Persist mini game defaults if not already saved
+    if (!miniGameSettings[newRound.id]) {
+        updateMiniGameSetting(newRound.id, 'master', true);
+        MINI_GAMES.forEach(game => {
+            const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id);
+            updateMiniGameSetting(newRound.id, game.id, true, 1, defaultParticipants, undefined, 'all');
+        });
+    }
+
     // Apply score notification setting from setup
     if (localScoreNotifications) {
         setScoreNotificationsEnabled(newRound.id, true);
