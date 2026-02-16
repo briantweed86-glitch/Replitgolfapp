@@ -760,6 +760,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
             case 'playerRoundStatus':
               if (item.value) setPlayerRoundStatus(item.value);
               break;
+            case 'funds':
+              if (item.value) {
+                const s = JSON.stringify(item.value);
+                fundsFromDb.current = s;
+                setFunds(item.value);
+              }
+              break;
+            case 'lifetimeDeposits':
+              if (item.value) {
+                const s = JSON.stringify(item.value);
+                lifetimeDepositsFromDb.current = s;
+                setLifetimeDeposits(item.value);
+              }
+              break;
+            case 'deposits':
+              if (Array.isArray(item.value)) {
+                const s = JSON.stringify(item.value);
+                depositsFromDb.current = s;
+                setDeposits(item.value);
+              }
+              break;
           }
         });
       }
@@ -1053,6 +1074,42 @@ export function DataProvider({ children }: { children: ReactNode }) {
     totalScore: number;
     scores: Record<number, number>;
   }>>>({});
+
+  const fundsFromDb = React.useRef<string>('{}');
+  useEffect(() => {
+    const serialized = JSON.stringify(funds);
+    if (serialized === fundsFromDb.current) return;
+    fundsFromDb.current = serialized;
+    fetch('/api/app-state/funds', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: funds })
+    }).catch(err => console.error('Error saving funds:', err));
+  }, [funds]);
+
+  const lifetimeDepositsFromDb = React.useRef<string>('{}');
+  useEffect(() => {
+    const serialized = JSON.stringify(lifetimeDeposits);
+    if (serialized === lifetimeDepositsFromDb.current) return;
+    lifetimeDepositsFromDb.current = serialized;
+    fetch('/api/app-state/lifetimeDeposits', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: lifetimeDeposits })
+    }).catch(err => console.error('Error saving lifetime deposits:', err));
+  }, [lifetimeDeposits]);
+
+  const depositsFromDb = React.useRef<string>('[]');
+  useEffect(() => {
+    const serialized = JSON.stringify(deposits);
+    if (serialized === depositsFromDb.current) return;
+    depositsFromDb.current = serialized;
+    fetch('/api/app-state/deposits', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: deposits })
+    }).catch(err => console.error('Error saving deposits:', err));
+  }, [deposits]);
 
   const isInitialPlayerRoundStatus = React.useRef(true);
   useEffect(() => {
