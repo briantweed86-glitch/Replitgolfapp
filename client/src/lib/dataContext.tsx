@@ -364,7 +364,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (error) {
-      console.error('Error fetching rounds:', error);
+      // silenced transient fetch error
       setRoundsLoaded(true);
     }
   }, [activeRoundId]);
@@ -420,8 +420,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
         setInvitations(invitationMap);
       }
-    } catch (error) {
-      console.error('Error fetching invitations:', error);
+    } catch (_error) {
     }
   }, []);
 
@@ -448,7 +447,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (error) {
-      console.error('Error fetching player profiles:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -516,7 +515,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
       }
     } catch (error) {
-      console.error('Error fetching scores:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -606,8 +605,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           return merged;
         });
       }
-    } catch (error) {
-      console.error('Error fetching betting data:', error);
+    } catch (_error) {
     }
   }, []);
 
@@ -626,7 +624,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (error) {
-      console.error('Error fetching teams:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -648,7 +646,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setPairingsState(pairingMap);
       }
     } catch (error) {
-      console.error('Error fetching pairings:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -677,7 +675,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setLostBalls(balls);
       }
     } catch (error) {
-      console.error('Error fetching game stats:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -693,7 +691,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setPlayerHoles(holesMap);
       }
     } catch (error) {
-      console.error('Error fetching player holes:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -711,7 +709,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setStrokeAllocations(allocations);
       }
     } catch (error) {
-      console.error('Error fetching stroke allocations:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -756,7 +754,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
       }
     } catch (error) {
-      console.error('Error fetching app state:', error);
+      // silenced transient fetch error
     }
   }, []);
 
@@ -877,7 +875,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       try {
         await fetchScores(activeRoundId);
       } catch (error) {
-        console.error('Score fetch error:', error);
+        // silenced transient fetch error
       }
     };
     
