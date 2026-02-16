@@ -28,11 +28,13 @@ export default function PlayGolf() {
     deleteRound,
     activeRoundId,
     invitations,
+    invitationDetails,
     respondToInvitation,
     setActiveRoundId,
     roundHistory,
     rounds,
-    leaveRound
+    leaveRound,
+    getMergedPlayerData
   } = useData();
   const { currentUser } = useUser();
 
@@ -166,14 +168,50 @@ export default function PlayGolf() {
                     Pending Invites
                 </h2>
                 {pendingInvites.map(roundId => {
+                    const round = rounds.find(r => r.id === roundId);
+                    const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
+                    const details = currentUser ? invitationDetails[roundId]?.[currentUser.id] : null;
+                    const inviterData = details?.invitedBy ? getMergedPlayerData(details.invitedBy) : null;
+                    const inviterName = inviterData?.name || 'Someone';
+                    const invitedAt = details?.createdAt ? new Date(details.createdAt) : null;
+                    const numTournamentRounds = tournamentSetup.status === 'active' && tournamentSetup.rounds ? parseInt(tournamentSetup.rounds) : 0;
+                    const tournamentRoundIds = !isNaN(numTournamentRounds) ? Array.from({ length: numTournamentRounds }, (_, i) => `r${i + 1}`) : [];
+                    const isTournamentRound = tournamentRoundIds.includes(roundId);
+                    const tournamentName = tournamentSetup.eventName;
+
                     return (
                         <div key={roundId} className="bg-card border border-border p-4 rounded-xl shadow-sm animate-in slide-in-from-top-2">
-                            <div className="flex justify-between items-start mb-4">
+                            <div className="flex justify-between items-start mb-3">
                                 <div>
-                                    <h3 className="font-bold text-lg">Game Invitation</h3>
-                                    <p className="text-sm text-muted-foreground">You've been invited to play a round</p>
+                                    <h3 className="font-bold text-lg">
+                                        {isTournamentRound && tournamentName ? 'Tournament Invitation' : 'Round Invitation'}
+                                    </h3>
+                                    <p className="text-sm text-muted-foreground">
+                                        From <span className="font-semibold text-foreground">{inviterName}</span>
+                                    </p>
                                 </div>
                                 <div className="h-2 w-2 bg-blue-500 rounded-full animate-pulse" />
+                            </div>
+
+                            <div className="space-y-1 mb-4 text-sm">
+                                {isTournamentRound && tournamentName && (
+                                    <div className="flex items-center gap-2 text-muted-foreground">
+                                        <Trophy size={14} className="text-amber-500" />
+                                        <span className="font-medium text-foreground">{tournamentName}</span>
+                                    </div>
+                                )}
+                                {course && (
+                                    <div className="flex items-center gap-2 text-muted-foreground">
+                                        <Flag size={14} className="text-green-600" />
+                                        <span className="font-medium text-foreground">{course.name}</span>
+                                    </div>
+                                )}
+                                {invitedAt && (
+                                    <div className="flex items-center gap-2 text-muted-foreground">
+                                        <Clock size={14} />
+                                        <span>{format(invitedAt, 'MMM d, yyyy · h:mm a')}</span>
+                                    </div>
+                                )}
                             </div>
                             
                             <div className="flex gap-3">

@@ -124,6 +124,7 @@ interface DataContextType {
   
   // Invitations
   invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
+  invitationDetails: Record<string, Record<string, { invitedBy: string; createdAt: string }>>;
   invitePlayer: (roundId: string, playerId: string, invitedBy?: string) => void;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => void;
 
@@ -307,6 +308,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [pendingBetPayments, setPendingBetPayments] = useState<Record<string, number>>({});
   
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
+  const [invitationDetails, setInvitationDetails] = useState<Record<string, Record<string, { invitedBy: string; createdAt: string }>>>({});
   
   // Player profiles synced from database
   const [playerProfiles, setPlayerProfiles] = useState<Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>>({});
@@ -410,15 +412,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const response = await fetch('/api/invitations');
       if (response.ok) {
         const data = await response.json();
-        // Convert array to nested record structure
         const invitationMap: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>> = {};
-        data.forEach((inv: { roundId: string; playerId: string; status: string }) => {
+        const detailsMap: Record<string, Record<string, { invitedBy: string; createdAt: string }>> = {};
+        data.forEach((inv: { roundId: string; playerId: string; status: string; invitedBy?: string; createdAt?: string }) => {
           if (!invitationMap[inv.roundId]) {
             invitationMap[inv.roundId] = {};
           }
           invitationMap[inv.roundId][inv.playerId] = inv.status as 'pending' | 'accepted' | 'declined';
+          if (!detailsMap[inv.roundId]) {
+            detailsMap[inv.roundId] = {};
+          }
+          detailsMap[inv.roundId][inv.playerId] = {
+            invitedBy: inv.invitedBy || 'system',
+            createdAt: inv.createdAt || new Date().toISOString()
+          };
         });
         setInvitations(invitationMap);
+        setInvitationDetails(detailsMap);
       }
     } catch (_error) {
     }
@@ -2346,6 +2356,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       confirmBetPayment,
       // Invitations
       invitations,
+      invitationDetails,
       invitePlayer,
       respondToInvitation,
       // Player Profiles
