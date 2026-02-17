@@ -446,10 +446,12 @@ export default function RoundSetup() {
       <div className="p-6 pb-32">
         <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-4">
-                <Button variant="ghost" size="icon" onClick={() => setShowCancelConfirm(true)}>
+                <Button variant="ghost" size="icon" onClick={() => setLocation('/play/course-select')}>
                     <ArrowLeft size={24} />
                 </Button>
-                <h1 className="text-2xl font-bold">Round Setup</h1>
+                <button onClick={() => setLocation('/play/course-select')} className="hover:opacity-70 transition-opacity">
+                    <h1 className="text-2xl font-bold">Round Setup</h1>
+                </button>
             </div>
             {!isActive && !isCompleted && (
                 <Button 
@@ -475,6 +477,16 @@ export default function RoundSetup() {
                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
                         <div className="w-full space-y-3">
                             
+                            {/* Selected Course Display */}
+                            {selectedCourseId && (
+                              <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg" data-testid="display-selected-course">
+                                <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                                <span className="font-medium text-green-900 text-sm">
+                                  {getCourseById(selectedCourseId)?.name || selectedCourseId}
+                                </span>
+                              </div>
+                            )}
+
                             {/* Select Players Button (Always Visible) */}
                             <Dialog open={isPlayerDialogOpen} onOpenChange={setIsPlayerDialogOpen}>
                                 <DialogTrigger asChild>
@@ -584,20 +596,6 @@ export default function RoundSetup() {
                                     )}
                                 </div>
                             )}
-
-                            {/* Course Selection */}
-                            <Select value={selectedCourseId} onValueChange={handleCourseChange}>
-                                <SelectTrigger className="bg-background">
-                                    <SelectValue placeholder="Select Course" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {allCourses.map(course => (
-                                        <SelectItem key={course.id} value={course.id}>
-                                            {course.name}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
 
                             {/* Game Type Selection */}
                             <Select 
