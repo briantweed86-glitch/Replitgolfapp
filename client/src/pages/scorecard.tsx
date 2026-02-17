@@ -1307,9 +1307,10 @@ export default function Scorecard() {
                                         } else {
                                             await leaveRound(activeRoundId, currentUser.id);
                                             toast.success("You've left the round", {
-                                                description: "Your scores have been discarded."
+                                                description: "Your scores have been discarded. The round continues for other players."
                                             });
                                         }
+                                        setActiveRoundId('');
                                         setShowLeaveRoundDialog(false);
                                     }}
                                     data-testid="button-confirm-leave-round"
