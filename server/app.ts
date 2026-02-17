@@ -3,6 +3,7 @@ import { type Server } from "node:http";
 import express, { type Express, type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { ensureSchema } from "./db";
+import { seedBuiltinCourses } from "./seed-courses";
 
 export function log(message: string, source = "express") {
   const formattedTime = new Date().toLocaleTimeString("en-US", {
@@ -67,8 +68,8 @@ app.use((req, res, next) => {
 export default async function runApp(
   setup: (app: Express, server: Server) => Promise<void>,
 ) {
-  // Ensure database tables exist before starting
   await ensureSchema();
+  await seedBuiltinCourses();
   
   const server = await registerRoutes(app);
 

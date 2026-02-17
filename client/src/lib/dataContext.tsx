@@ -352,7 +352,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]);
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
 
-  const allCourses = useMemo(() => [...MOCK_COURSES, ...dbCourses], [dbCourses]);
+  const allCourses = useMemo(() => {
+    const dbIds = new Set(dbCourses.map(c => c.id));
+    const filteredMock = MOCK_COURSES.filter(c => !dbIds.has(c.id));
+    return [...filteredMock, ...dbCourses];
+  }, [dbCourses]);
   const allCoursesRef = useRef(allCourses);
   useEffect(() => { allCoursesRef.current = allCourses; }, [allCourses]);
 
