@@ -235,9 +235,15 @@ export const courses = pgTable("courses", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
   holes: jsonb("holes").notNull(),
-  tees: jsonb("tees").notNull(),
+  tees: jsonb("tees"),
+  source: text("source").default("manual"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
+
+export const insertCourseSchema = createInsertSchema(courses).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertCourse = z.infer<typeof insertCourseSchema>;
+export type DbCourse = typeof courses.$inferSelect;
 
 export const betSettlements = pgTable("bet_settlements", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

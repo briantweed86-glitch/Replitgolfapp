@@ -74,7 +74,8 @@ export default function Scorecard() {
     getAdjustedScore,
     leaveRound,
     deleteRound,
-    getMergedPlayerData
+    getMergedPlayerData,
+    getCourseById
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -156,7 +157,7 @@ export default function Scorecard() {
     date: new Date().toISOString().split('T')[0],
     gameType: 'Stroke Play' as const,
   };
-  const currentCourse = MOCK_COURSES.find(c => c.id === currentRound.courseId) || MOCK_COURSES.find(c => c.id === activeCourseId) || MOCK_COURSES[0];
+  const currentCourse = getCourseById(currentRound.courseId) || getCourseById(activeCourseId) || MOCK_COURSES[0];
 
   // Initialize hole index from user's saved progress or default to 0
   const [currentHoleIndex, setCurrentHoleIndex] = useState(() => {

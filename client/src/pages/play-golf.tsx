@@ -453,7 +453,7 @@ export default function PlayGolf() {
                 </Dialog>
             ) : (
                 <button 
-                    onClick={() => setLocation('/play/round-setup')}
+                    onClick={() => setLocation('/play/course-select')}
                     className="flex flex-col items-center justify-center p-8 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all gap-4 text-center group"
                 >
                     <div className="h-16 w-16 rounded-full bg-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform">

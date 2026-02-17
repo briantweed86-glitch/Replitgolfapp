@@ -2,7 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage, ConflictError } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema, insertBetNotificationSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema, insertBetNotificationSchema, insertCourseSchema } from "@shared/schema";
+import { openai } from "./replit_integrations/image/client";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -733,6 +734,182 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching bet notifications:", error?.message || error);
       res.status(500).json({ error: "Failed to fetch bet notifications" });
+    }
+  });
+
+  // ---- Courses CRUD ----
+  app.get("/api/courses", async (req, res) => {
+    try {
+      const allCourses = await storage.getAllCourses();
+      res.json(allCourses);
+    } catch (error: any) {
+      console.error("Error fetching courses:", error?.message || error);
+      res.status(500).json({ error: "Failed to fetch courses" });
+    }
+  });
+
+  app.get("/api/courses/:id", async (req, res) => {
+    try {
+      const course = await storage.getCourse(req.params.id);
+      if (!course) {
+        res.status(404).json({ error: "Course not found" });
+        return;
+      }
+      res.json(course);
+    } catch (error: any) {
+      console.error("Error fetching course:", error?.message || error);
+      res.status(500).json({ error: "Failed to fetch course" });
+    }
+  });
+
+  app.post("/api/courses", async (req, res) => {
+    try {
+      const parsed = insertCourseSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid course data", details: parsed.error });
+        return;
+      }
+      const course = await storage.createCourse(parsed.data);
+      res.json(course);
+    } catch (error: any) {
+      console.error("Error creating course:", error?.message || error);
+      res.status(500).json({ error: "Failed to create course" });
+    }
+  });
+
+  app.patch("/api/courses/:id", async (req, res) => {
+    try {
+      const { name, holes, tees, source } = req.body;
+      const updateData: Record<string, any> = {};
+      if (name !== undefined) {
+        if (typeof name !== 'string' || name.trim().length === 0) {
+          res.status(400).json({ error: "Course name must be a non-empty string" });
+          return;
+        }
+        updateData.name = name.trim();
+      }
+      if (holes !== undefined) {
+        if (!Array.isArray(holes) || holes.length < 1 || holes.length > 18) {
+          res.status(400).json({ error: "Holes must be an array of 1-18 items" });
+          return;
+        }
+        for (const h of holes) {
+          if (!h.number || !h.par || !h.yardage || typeof h.handicap !== 'number') {
+            res.status(400).json({ error: "Each hole must have number, par, yardage, and handicap" });
+            return;
+          }
+        }
+        updateData.holes = holes;
+      }
+      if (tees !== undefined) updateData.tees = tees;
+      if (source !== undefined) updateData.source = source;
+
+      const course = await storage.updateCourse(req.params.id, updateData);
+      if (!course) {
+        res.status(404).json({ error: "Course not found" });
+        return;
+      }
+      res.json(course);
+    } catch (error: any) {
+      console.error("Error updating course:", error?.message || error);
+      res.status(500).json({ error: "Failed to update course" });
+    }
+  });
+
+  app.delete("/api/courses/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteCourse(req.params.id);
+      res.json({ success: deleted });
+    } catch (error: any) {
+      console.error("Error deleting course:", error?.message || error);
+      res.status(500).json({ error: "Failed to delete course" });
+    }
+  });
+
+  // ---- AI Scorecard Scan ----
+  app.post("/api/courses/scan", async (req, res) => {
+    try {
+      const { image } = req.body;
+      if (!image || typeof image !== "string") {
+        res.status(400).json({ error: "Base64 image data required" });
+        return;
+      }
+
+      const prompt = `You are analyzing a photograph of a golf course scorecard. Extract the following information precisely:
+
+1. **Course Name** - The name of the golf course. If not visible, return null.
+2. **Holes** - An array of exactly 18 hole objects, each containing:
+   - number (1-18)
+   - par (integer, typically 3-5)
+   - yardage (integer, the yardage for the tee shown)
+   - handicap (integer 1-18, the hole handicap/difficulty ranking)
+
+Important rules:
+- Read the numbers carefully. Yardage is usually 100-600. Par is 3, 4, or 5. Handicap is 1-18.
+- If the scorecard only shows 9 holes (front or back), still return 18 holes. For the missing 9, estimate reasonable values.
+- If multiple tee colors are shown, extract the data for ALL visible tees and include in "tees" object.
+- The tee names should be the color shown on the scorecard (e.g., "Blue", "White", "Red", "Gold", "Green", "Black").
+
+Return ONLY valid JSON in this exact format:
+{
+  "courseName": "Name Here" or null,
+  "holes": [{"number": 1, "par": 4, "yardage": 380, "handicap": 7}, ...],
+  "tees": {
+    "Blue": [{"number": 1, "par": 4, "yardage": 380, "handicap": 7}, ...],
+    "White": [{"number": 1, "par": 4, "yardage": 350, "handicap": 7}, ...]
+  }
+}
+
+If only one tee is visible, put it in "tees" under its color name AND also as the main "holes" array.
+Do not include any text outside the JSON object.`;
+
+      const response = await openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "text", text: prompt },
+              {
+                type: "image_url",
+                image_url: {
+                  url: image.startsWith("data:") ? image : `data:image/jpeg;base64,${image}`,
+                },
+              },
+            ],
+          },
+        ],
+        max_tokens: 4096,
+      });
+
+      const content = response.choices[0]?.message?.content || "";
+      
+      // Parse the JSON from the response
+      let parsed;
+      try {
+        // Try to extract JSON from the response (handle markdown code blocks)
+        const jsonMatch = content.match(/```(?:json)?\s*([\s\S]*?)```/) || [null, content];
+        parsed = JSON.parse(jsonMatch[1]!.trim());
+      } catch (parseError) {
+        console.error("Failed to parse AI response:", content);
+        res.status(422).json({ error: "Could not parse scorecard data from image. Please try a clearer photo." });
+        return;
+      }
+
+      // Validate basic structure
+      if (!parsed.holes || !Array.isArray(parsed.holes) || parsed.holes.length < 9) {
+        res.status(422).json({ error: "Could not extract enough hole data. Please try a clearer photo." });
+        return;
+      }
+
+      res.json({
+        courseName: parsed.courseName || null,
+        holes: parsed.holes,
+        tees: parsed.tees || null,
+      });
+    } catch (error: any) {
+      console.error("Error scanning scorecard:", error?.message || error);
+      res.status(500).json({ error: "Failed to analyze scorecard image" });
     }
   });
 

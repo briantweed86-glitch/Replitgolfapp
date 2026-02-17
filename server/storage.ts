@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, scoreNotifications, betNotifications, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState, type DbScoreNotification, type InsertScoreNotification, type DbBetNotification, type InsertBetNotification } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, scoreNotifications, betNotifications, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState, type DbScoreNotification, type InsertScoreNotification, type DbBetNotification, type InsertBetNotification, courses, type DbCourse, type InsertCourse } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, gt } from "drizzle-orm";
 
@@ -72,6 +72,12 @@ export interface IStorage {
   getAppState(key: string): Promise<DbAppState | undefined>;
   getAllAppState(): Promise<DbAppState[]>;
   upsertAppState(key: string, value: any): Promise<DbAppState>;
+  // Courses
+  getAllCourses(): Promise<DbCourse[]>;
+  getCourse(id: string): Promise<DbCourse | undefined>;
+  createCourse(course: InsertCourse): Promise<DbCourse>;
+  updateCourse(id: string, data: Partial<InsertCourse>): Promise<DbCourse | undefined>;
+  deleteCourse(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -614,6 +620,35 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return result;
+  }
+
+  // Courses
+  async getAllCourses(): Promise<DbCourse[]> {
+    return db.select().from(courses);
+  }
+
+  async getCourse(id: string): Promise<DbCourse | undefined> {
+    const [result] = await db.select().from(courses).where(eq(courses.id, id));
+    return result;
+  }
+
+  async createCourse(course: InsertCourse): Promise<DbCourse> {
+    const [result] = await db.insert(courses).values(course).returning();
+    return result;
+  }
+
+  async updateCourse(id: string, data: Partial<InsertCourse>): Promise<DbCourse | undefined> {
+    const [result] = await db
+      .update(courses)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(courses.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteCourse(id: string): Promise<boolean> {
+    const result = await db.delete(courses).where(eq(courses.id, id)).returning();
+    return result.length > 0;
   }
 }
 

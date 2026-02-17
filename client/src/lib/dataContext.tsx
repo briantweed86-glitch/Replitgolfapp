@@ -1,6 +1,39 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode, useMemo } from 'react';
-import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match, Player } from './mockData';
+import { MOCK_ROUNDS, MOCK_TEAMS, MOCK_COURSES, MOCK_PLAYERS, Team, Round, Match, Player, Course, Hole, TeeColor } from './mockData';
 import { toast } from 'sonner';
+
+const generateTeesFromBase = (baseHoles: Hole[]): Record<TeeColor, Hole[]> => {
+  const modify = (holes: Hole[], yardageMod: number, handicapShift: number = 0): Hole[] => {
+    return holes.map(h => ({
+      ...h,
+      yardage: Math.max(50, h.yardage + yardageMod),
+      handicap: ((h.handicap + handicapShift - 1) % 18) + 1
+    }));
+  };
+  return {
+    'Platinum': modify(baseHoles, 30, 0),
+    'Black': baseHoles,
+    'Blue': modify(baseHoles, 15, 0),
+    'White': modify(baseHoles, -25, 2),
+    'Red': modify(baseHoles, -60, 3),
+    'Green': modify(baseHoles, -50, 4),
+    'Gold': modify(baseHoles, -80, 6)
+  };
+};
+
+function dbCourseToAppCourse(dbCourse: any): Course {
+  const holes = dbCourse.holes as Hole[];
+  let tees = dbCourse.tees as Record<TeeColor, Hole[]> | null;
+  if (!tees) {
+    tees = generateTeesFromBase(holes);
+  }
+  return {
+    id: dbCourse.id,
+    name: dbCourse.name,
+    holes,
+    tees: tees as Record<TeeColor, Hole[]>,
+  };
+}
 
 export type BetType = 'hole_score' | 'drive' | 'closest_pin' | 'random' | 'birdie' | 'par' | 'green';
 
@@ -145,6 +178,8 @@ interface DataContextType {
   getStrokesForHole: (roundId: string, playerId: string, holeNumber: number) => number;
   resetActiveGame: () => void;
   leaveRound: (roundId: string, playerId: string) => Promise<void>;
+  getCourseById: (courseId: string) => Course | undefined;
+  allCourses: Course[];
 }
 
 export interface TournamentSetup {
@@ -313,7 +348,32 @@ export function DataProvider({ children }: { children: ReactNode }) {
   // Player profiles synced from database
   const [playerProfiles, setPlayerProfiles] = useState<Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>>({});
   
-  const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]); // New
+  const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]);
+  const [dbCourses, setDbCourses] = useState<Course[]>([]);
+
+  const allCourses = useMemo(() => [...MOCK_COURSES, ...dbCourses], [dbCourses]);
+  const allCoursesRef = useRef(allCourses);
+  useEffect(() => { allCoursesRef.current = allCourses; }, [allCourses]);
+
+  const getCourseById = useCallback((courseId: string): Course | undefined => {
+    return allCoursesRef.current.find(c => c.id === courseId);
+  }, []);
+
+  useEffect(() => {
+    const fetchDbCourses = async () => {
+      try {
+        const res = await fetch('/api/courses');
+        if (!res.ok) return;
+        const data = await res.json();
+        setDbCourses(data.map(dbCourseToAppCourse));
+      } catch (e) {
+        console.error('Failed to fetch DB courses:', e);
+      }
+    };
+    fetchDbCourses();
+    const interval = setInterval(fetchDbCourses, 10000);
+    return () => clearInterval(interval);
+  }, []);
 
   const archiveTournament = (data: TournamentHistoryItem) => {
     setTournamentHistory(prev => {
@@ -892,7 +952,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           if (roundNotifSetting !== true) continue;
 
           const round = roundsRef.current.find(r => r.id === n.roundId);
-          const course = round ? MOCK_COURSES.find(c => c.id === round.courseId) : null;
+          const course = round ? allCoursesRef.current.find(c => c.id === round.courseId) : null;
           const courseName = course?.name || '';
 
           let displayName = '';
@@ -1388,7 +1448,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
       // 2. Add to history
       const round = rounds.find(r => r.id === roundId);
-      const course = MOCK_COURSES.find(c => c.id === round?.courseId);
+      const course = allCoursesRef.current.find(c => c.id === round?.courseId);
       
       // Calculate score
       let totalScore = 0;
@@ -1957,7 +2017,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
           const round = rounds.find(r => r.id === roundId);
           if (!round) continue;
-          const course = MOCK_COURSES.find(c => c.id === round.courseId);
+          const course = allCoursesRef.current.find(c => c.id === round.courseId);
           if (!course) continue;
 
           const isRoundCompleted = roundStatus[roundId] === 'completed';
@@ -2429,7 +2489,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (scoreNotificationsEnabled[roundId] !== true) return;
     const round = rounds.find(r => r.id === roundId);
     if (!round) return;
-    const course = MOCK_COURSES.find(c => c.id === round.courseId);
+    const course = allCoursesRef.current.find(c => c.id === round.courseId);
     if (!course) return;
     const hole = course.holes.find(h => h.number === holeNumber);
     if (!hole) return;
@@ -2690,7 +2750,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       getAdjustedScore,
       getStrokesForHole,
       resetActiveGame,
-      leaveRound
+      leaveRound,
+      getCourseById,
+      allCourses
     }}>
       {children}
     </DataContext.Provider>

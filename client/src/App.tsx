@@ -14,6 +14,7 @@ import Media from "@/pages/media";
 import MiniGames from "@/pages/minigames";
 import PlayGolf from "@/pages/play-golf";
 import RoundSetup from "@/pages/round-setup";
+import CourseSelect from "@/pages/course-select";
 import TournamentSetup from "@/pages/tournament-setup";
 import TournamentRounds from "@/pages/tournament-rounds";
 import Login from "@/pages/login";
@@ -70,6 +71,9 @@ function Router() {
       </Route>
       <Route path="/play">
         <ProtectedRoute component={PlayGolf} />
+      </Route>
+      <Route path="/play/course-select">
+        <ProtectedRoute component={CourseSelect} />
       </Route>
       <Route path="/play/round-setup">
         <ProtectedRoute component={RoundSetup} />

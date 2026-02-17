@@ -113,9 +113,21 @@ export default function RoundSetup() {
     strokeAllocations,
     resetActiveGame,
     createRound,
-    players
+    players,
+    getCourseById,
+    allCourses
   } = useData();
-  const [selectedCourseId, setSelectedCourseId] = useState<string>("");
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const courseIdFromUrl = urlParams.get('courseId') || '';
+  const [selectedCourseId, setSelectedCourseId] = useState<string>(courseIdFromUrl);
+
+  useEffect(() => {
+    if (courseIdFromUrl && !selectedCourseId) {
+      setSelectedCourseId(courseIdFromUrl);
+      setActiveCourseId(courseIdFromUrl);
+    }
+  }, [courseIdFromUrl]);
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>(() => 
     currentUser ? [currentUser.id] : []
@@ -143,10 +155,9 @@ export default function RoundSetup() {
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
 
   const checkRoundCompletion = (roundId: string) => {
-      // Find round and course
       const round = rounds.find(r => r.id === roundId);
       if (!round) return false;
-      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      const course = getCourseById(round.courseId);
       if (!course) return false;
       
       // Check every player, every hole
@@ -580,7 +591,7 @@ export default function RoundSetup() {
                                     <SelectValue placeholder="Select Course" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {MOCK_COURSES.map(course => (
+                                    {allCourses.map(course => (
                                         <SelectItem key={course.id} value={course.id}>
                                             {course.name}
                                         </SelectItem>
