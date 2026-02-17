@@ -790,11 +790,36 @@ export default function Scorecard() {
             </div>
             ) : (
             <div className="bg-primary text-primary-foreground rounded-b-[2rem] shadow-xl relative z-10 pb-6 transition-all duration-300">
-                 <div className="px-6 pt-6">
+                 <div className="px-6 pt-6 space-y-4">
                     <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 border border-white/20 shadow-inner flex flex-col items-center justify-center text-center">
                         <Trophy className="text-white/80 mb-3 h-10 w-10" />
                         <h2 className="text-xl font-bold mb-1">Setup a Round or Tournament</h2>
                         <p className="text-sm text-white/70">Go to the Starter to start your game</p>
+                    </div>
+                    {/* TEMPORARY PREVIEW - Bet Notification Demo */}
+                    <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/20">
+                        <p className="text-xs text-white/60 text-center mb-3 uppercase tracking-wider font-semibold">Bet Notification Preview (Temporary)</p>
+                        <div className="space-y-2">
+                            <Button size="sm" className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs" onClick={() => {
+                                toast('💵 New Bet!', {
+                                    description: 'Tyler Guenther sent you a $5 Hole Score bet on Hole 4',
+                                    duration: 8000,
+                                    action: { label: 'View Bets', onClick: () => window.location.hash = '/bets' },
+                                });
+                            }}>Preview: New Bet Received</Button>
+                            <Button size="sm" className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs" onClick={() => {
+                                toast('💵 Bet Accepted! ✅', {
+                                    description: 'Tyler Guenther accepted your $5 Hole Score bet on Hole 4',
+                                    duration: 8000,
+                                });
+                            }}>Preview: Bet Accepted</Button>
+                            <Button size="sm" className="w-full bg-red-500 hover:bg-red-600 text-white font-bold text-xs" onClick={() => {
+                                toast('💵 Bet Rejected ❌', {
+                                    description: 'Tyler Guenther rejected your $10 Longest Drive bet',
+                                    duration: 8000,
+                                });
+                            }}>Preview: Bet Rejected</Button>
+                        </div>
                     </div>
                  </div>
             </div>
