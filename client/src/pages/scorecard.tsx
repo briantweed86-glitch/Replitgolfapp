@@ -1082,7 +1082,6 @@ export default function Scorecard() {
 
                                     const roundBetsForHole = (bettingState[currentRound.id]?.bets || []).filter(b =>
                                         (b.status === 'accepted' || b.status === 'pending') &&
-                                        !b.result &&
                                         (b.initiatorId === player.id || b.targetId === player.id) &&
                                         (b.holeNumber === h.number || b.holeNumber === 0)
                                     );
@@ -1121,7 +1120,6 @@ export default function Scorecard() {
                         {(() => {
                             const currentHoleBets = (bettingState[currentRound.id]?.bets || []).filter(b =>
                                 (b.status === 'accepted' || b.status === 'pending') &&
-                                !b.result &&
                                 (b.initiatorId === player.id || b.targetId === player.id) &&
                                 (b.holeNumber === currentHole.number || b.holeNumber === 0)
                             );
