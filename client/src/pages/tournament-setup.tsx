@@ -1,17 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
-import { Player } from '@/lib/mockData';
+import { Player, type Hole, type TeeColor } from '@/lib/mockData';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle, Camera, RefreshCw, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import PlayerAvatar from '@/components/player-avatar';
 import { useUser } from '@/lib/userContext';
 import { useLocation } from 'wouter';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -967,6 +968,166 @@ export default function TournamentSetup() {
     );
   };
 
+  const BUILTIN_IDS = new Set(['norman', 'fazio', 'love', 'dye', 'bryce']);
+
+  const courseListForStep4 = allCourses.map(c => ({
+    id: c.id,
+    name: c.name,
+    source: (BUILTIN_IDS.has(c.id) ? 'builtin' : 'db') as 'db' | 'builtin',
+  }));
+
+  type Step4Flow = 'select' | 'pick-update-course' | 'scanning' | 'confirm-new' | 'confirm-update' | 'name-prompt';
+  const [step4Flow, setStep4Flow] = useState<Step4Flow>('select');
+  const [updateCourseId, setUpdateCourseId] = useState('');
+  const [isUpdateMode, setIsUpdateMode] = useState(false);
+  const [scanResult, setScanResult] = useState<{ courseName: string | null; holes: { number: number; par: number; yardage: number; handicap: number }[]; tees: Record<string, any> | null } | null>(null);
+  const [courseName, setCourseName] = useState('');
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const generateTees = (baseHoles: Hole[]): Record<TeeColor, Hole[]> => {
+    const modify = (holes: Hole[], yardageMod: number, handicapShift: number = 0): Hole[] => {
+      return holes.map(h => ({
+        ...h,
+        yardage: Math.max(50, h.yardage + yardageMod),
+        handicap: ((h.handicap + handicapShift - 1) % 18) + 1
+      }));
+    };
+    return {
+      'Platinum': modify(baseHoles, 30, 0),
+      'Black': baseHoles,
+      'Blue': modify(baseHoles, 15, 0),
+      'White': modify(baseHoles, -25, 2),
+      'Red': modify(baseHoles, -60, 3),
+      'Green': modify(baseHoles, -50, 4),
+      'Gold': modify(baseHoles, -80, 6)
+    };
+  };
+
+  const fileToBase64 = (file: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const handleCameraCapture = (isUpdate: boolean) => {
+    setIsUpdateMode(isUpdate);
+    if (isUpdate && !updateCourseId) {
+      toast.error("Please select a course to update first");
+      return;
+    }
+    setScanError(null);
+    setScanResult(null);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setStep4Flow('scanning');
+    setIsScanning(true);
+    setScanError(null);
+    try {
+      const base64 = await fileToBase64(file);
+      const res = await fetch('/api/courses/scan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ image: base64 }),
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.error || 'Failed to scan scorecard');
+      }
+      const result = await res.json();
+      setScanResult(result);
+      if (isUpdateMode) {
+        setStep4Flow('confirm-update');
+      } else if (!result.courseName) {
+        setCourseName('');
+        setStep4Flow('name-prompt');
+      } else {
+        setCourseName(result.courseName);
+        setStep4Flow('confirm-new');
+      }
+    } catch (err: any) {
+      setScanError(err.message || 'Something went wrong');
+      setStep4Flow('select');
+      toast.error(err.message || 'Failed to scan scorecard');
+    } finally {
+      setIsScanning(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSaveNewCourse = async () => {
+    if (!scanResult) return;
+    if (!courseName.trim()) {
+      toast.error("Please enter a course name");
+      return;
+    }
+    try {
+      let tees = scanResult.tees;
+      if (!tees) {
+        tees = Object.fromEntries(
+          Object.entries(generateTees(scanResult.holes as Hole[])).map(([k, v]) => [k, v])
+        );
+      }
+      const res = await fetch('/api/courses', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: courseName.trim(), holes: scanResult.holes, tees, source: 'scan' }),
+      });
+      if (!res.ok) throw new Error('Failed to save course');
+      const saved = await res.json();
+      toast.success("Course added successfully!", { icon: <CheckCircle className="h-5 w-5 text-green-500" /> });
+      setSelectedTournamentCourses(prev => prev.length < 4 ? [...prev, saved.id] : prev);
+      setStep4Flow('select');
+      setTimeout(() => window.location.reload(), 500);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to save course');
+    }
+  };
+
+  const handleUpdateCourse = async () => {
+    if (!scanResult || !updateCourseId) return;
+    try {
+      let tees = scanResult.tees;
+      if (!tees) {
+        tees = Object.fromEntries(
+          Object.entries(generateTees(scanResult.holes as Hole[])).map(([k, v]) => [k, v])
+        );
+      }
+      const courseInfo = courseListForStep4.find(c => c.id === updateCourseId);
+      const isBuiltin = courseInfo?.source === 'builtin';
+      if (isBuiltin) {
+        const res = await fetch('/api/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: scanResult.courseName || courseInfo?.name || 'Unknown Course', holes: scanResult.holes, tees, source: 'scan' }),
+        });
+        if (!res.ok) throw new Error('Failed to save updated course');
+      } else {
+        const updateData: any = { holes: scanResult.holes, tees, source: 'scan' };
+        if (scanResult.courseName) updateData.name = scanResult.courseName;
+        const res = await fetch(`/api/courses/${updateCourseId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updateData),
+        });
+        if (!res.ok) throw new Error('Failed to update course');
+      }
+      toast.success("Course updated successfully!", { icon: <CheckCircle className="h-5 w-5 text-green-500" /> });
+      setStep4Flow('select');
+      setTimeout(() => window.location.reload(), 500);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to update course');
+    }
+  };
+
   const toggleTournamentCourse = (courseId: string) => {
     setSelectedTournamentCourses(prev => {
       if (prev.includes(courseId)) {
@@ -980,82 +1141,360 @@ export default function TournamentSetup() {
     });
   };
 
+  const totalPar = scanResult ? scanResult.holes.reduce((sum, h) => sum + h.par, 0) : 0;
+  const totalYardage = scanResult ? scanResult.holes.reduce((sum, h) => sum + h.yardage, 0) : 0;
+  const frontNine = scanResult ? scanResult.holes.filter(h => h.number <= 9) : [];
+  const backNine = scanResult ? scanResult.holes.filter(h => h.number > 9) : [];
+
   const renderStep4 = () => (
-    <div className="flex flex-col gap-6 max-w-md mx-auto pb-32">
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => setStep(3)}>
-            <ArrowLeft size={24} />
-          </Button>
-          <h1 className="text-2xl font-bold">Course Selection</h1>
-        </div>
+    <div className="pb-32">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={handleFileSelected}
+        data-testid="input-tournament-camera-capture"
+      />
+
+      <div className="flex items-center gap-3 mb-6">
         <Button
           variant="ghost"
-          size="sm"
-          className="text-muted-foreground hover:text-destructive"
-          onClick={() => setShowCancelConfirm(true)}
-          data-testid="button-cancel-tournament-setup"
-        >
-          Cancel
-        </Button>
-      </div>
-
-      <p className="text-sm text-muted-foreground text-center">
-        Select up to 4 courses for your tournament rounds
-      </p>
-
-      <div className="space-y-3">
-        {allCourses.map(course => {
-          const isSelected = selectedTournamentCourses.includes(course.id);
-          return (
-            <button
-              key={course.id}
-              onClick={() => toggleTournamentCourse(course.id)}
-              className={cn(
-                "w-full flex items-center gap-4 p-4 rounded-xl border transition-all",
-                isSelected
-                  ? "border-green-500 bg-green-50 ring-2 ring-green-200"
-                  : "bg-card hover:bg-accent/50"
-              )}
-              data-testid={`button-tournament-course-${course.id}`}
-            >
-              <div className={cn(
-                "h-10 w-10 rounded-full flex items-center justify-center",
-                isSelected ? "bg-green-500 text-white" : "bg-muted text-muted-foreground"
-              )}>
-                <MapPin className="h-5 w-5" />
-              </div>
-              <span className="font-medium text-left flex-1">{course.name}</span>
-              {isSelected && (
-                <CheckCircle className="h-5 w-5 text-green-500" />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
-        <Button
-          size="lg"
-          className="w-full h-12 text-lg font-bold"
-          disabled={selectedTournamentCourses.length === 0}
+          size="icon"
           onClick={() => {
-            setTournamentSetup(prev => ({
-              ...prev,
-              tournamentCourses: selectedTournamentCourses,
-            }));
-            setLocation('/play/tournament-rounds');
+            if (step4Flow === 'select') {
+              setStep(3);
+            } else {
+              setStep4Flow('select');
+            }
           }}
-          data-testid="button-to-tournament-setup"
+          data-testid="button-back-step4"
         >
-          Tournament Setup <ArrowRight className="ml-2" size={16} />
+          <ArrowLeft className="h-5 w-5" />
         </Button>
-        {selectedTournamentCourses.length > 0 && (
-          <p className="text-center text-sm text-muted-foreground mt-2">
-            {selectedTournamentCourses.length} course{selectedTournamentCourses.length !== 1 ? 's' : ''} selected
-          </p>
-        )}
+        <h1 className="text-2xl font-bold">Select Course</h1>
       </div>
+
+      {step4Flow === 'scanning' && (
+        <div className="flex flex-col items-center justify-center py-20 gap-6">
+          <div className="relative">
+            <div className="h-24 w-24 rounded-full bg-green-100 flex items-center justify-center animate-pulse">
+              <Camera className="h-12 w-12 text-green-600" />
+            </div>
+            <div className="absolute -bottom-1 -right-1 h-8 w-8 rounded-full bg-white shadow flex items-center justify-center">
+              <Loader2 className="h-5 w-5 text-green-600 animate-spin" />
+            </div>
+          </div>
+          <div className="text-center">
+            <h2 className="text-lg font-bold mb-1">Analyzing Scorecard</h2>
+            <p className="text-sm text-muted-foreground">Reading course details from your photo...</p>
+          </div>
+        </div>
+      )}
+
+      {step4Flow === 'select' && (
+        <div className="space-y-6">
+          <p className="text-sm text-muted-foreground">
+            Select up to 4 courses for your tournament rounds
+          </p>
+
+          <div className="space-y-3">
+            {courseListForStep4.map(c => {
+              const isSelected = selectedTournamentCourses.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  onClick={() => toggleTournamentCourse(c.id)}
+                  className={cn(
+                    "w-full flex items-center gap-4 p-4 rounded-xl border transition-all",
+                    isSelected
+                      ? "border-green-500 bg-green-50 ring-2 ring-green-200"
+                      : "bg-card hover:bg-accent/50"
+                  )}
+                  data-testid={`button-tournament-course-${c.id}`}
+                >
+                  <div className={cn(
+                    "h-10 w-10 rounded-full flex items-center justify-center",
+                    isSelected ? "bg-green-500 text-white" : "bg-muted text-muted-foreground"
+                  )}>
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <span className="font-medium">{c.name}</span>
+                    {c.source === 'db' && (
+                      <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full ml-2">Scanned</span>
+                    )}
+                  </div>
+                  {isSelected && (
+                    <CheckCircle className="h-5 w-5 text-green-500" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative my-6">
+            <div className="absolute inset-0 flex items-center">
+              <span className="w-full border-t" />
+            </div>
+            <div className="relative flex justify-center text-xs uppercase">
+              <span className="bg-background px-2 text-muted-foreground">or scan a scorecard</span>
+            </div>
+          </div>
+
+          <button
+            onClick={() => handleCameraCapture(false)}
+            className="w-full flex items-center gap-4 p-5 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all group"
+            data-testid="button-tournament-add-new-course"
+          >
+            <div className="h-14 w-14 rounded-full bg-green-100 flex items-center justify-center text-green-600 group-hover:scale-110 transition-transform">
+              <Plus className="h-7 w-7" />
+            </div>
+            <div className="text-left">
+              <h3 className="font-bold text-base">Add New Course</h3>
+              <p className="text-sm text-muted-foreground">Take a photo of the scorecard</p>
+            </div>
+            <Camera className="h-5 w-5 text-muted-foreground ml-auto" />
+          </button>
+
+          <button
+            onClick={() => {
+              setUpdateCourseId('');
+              setStep4Flow('pick-update-course');
+            }}
+            className="w-full flex items-center gap-4 p-5 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all group"
+            data-testid="button-tournament-update-course"
+          >
+            <div className="h-14 w-14 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+              <RefreshCw className="h-7 w-7" />
+            </div>
+            <div className="text-left">
+              <h3 className="font-bold text-base">Update Existing Course</h3>
+              <p className="text-sm text-muted-foreground">Re-scan to update course data</p>
+            </div>
+            <ChevronRight className="h-5 w-5 text-muted-foreground ml-auto" />
+          </button>
+
+          <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
+            <Button
+              size="lg"
+              className="w-full h-14 text-lg font-bold bg-green-700 hover:bg-green-800"
+              disabled={selectedTournamentCourses.length === 0}
+              onClick={() => {
+                setTournamentSetup(prev => ({
+                  ...prev,
+                  tournamentCourses: selectedTournamentCourses,
+                }));
+                setLocation('/play/tournament-rounds');
+              }}
+              data-testid="button-to-tournament-rounds"
+            >
+              <CheckCircle className="h-5 w-5 mr-2" />
+              Continue to Round Setup
+            </Button>
+            {selectedTournamentCourses.length > 0 && (
+              <p className="text-center text-sm text-muted-foreground mt-2">
+                {selectedTournamentCourses.length} course{selectedTournamentCourses.length !== 1 ? 's' : ''} selected
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {step4Flow === 'pick-update-course' && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 mb-2">
+            <button
+              onClick={() => { setStep4Flow('select'); setUpdateCourseId(''); }}
+              className="h-10 w-10 rounded-full bg-muted flex items-center justify-center"
+              data-testid="button-back-from-tournament-update-pick"
+            >
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <div>
+              <h2 className="text-lg font-bold">Update a Course</h2>
+              <p className="text-sm text-muted-foreground">Select a course, then scan the new scorecard</p>
+            </div>
+          </div>
+
+          <div className="space-y-3">
+            {courseListForStep4.map(c => (
+              <button
+                key={c.id}
+                onClick={() => setUpdateCourseId(c.id)}
+                className={cn(
+                  "w-full flex items-center gap-4 p-4 rounded-xl border transition-all",
+                  updateCourseId === c.id
+                    ? "border-blue-500 bg-blue-50 ring-2 ring-blue-200"
+                    : "bg-card hover:bg-accent/50"
+                )}
+                data-testid={`button-tournament-pick-update-${c.id}`}
+              >
+                <div className={cn(
+                  "h-10 w-10 rounded-full flex items-center justify-center",
+                  updateCourseId === c.id ? "bg-blue-500 text-white" : "bg-muted text-muted-foreground"
+                )}>
+                  <MapPin className="h-5 w-5" />
+                </div>
+                <span className="font-medium text-left flex-1">{c.name}</span>
+                {updateCourseId === c.id && (
+                  <CheckCircle className="h-5 w-5 text-blue-500" />
+                )}
+              </button>
+            ))}
+          </div>
+
+          <Button
+            onClick={() => {
+              if (!updateCourseId) {
+                toast.error("Please select a course to update");
+                return;
+              }
+              handleCameraCapture(true);
+            }}
+            disabled={!updateCourseId}
+            className="w-full h-14 text-lg gap-3 bg-blue-600 hover:bg-blue-700"
+            data-testid="button-tournament-scan-for-update"
+          >
+            <Camera className="h-6 w-6" />
+            Scan Scorecard
+          </Button>
+        </div>
+      )}
+
+      {step4Flow === 'name-prompt' && (
+        <div className="space-y-6">
+          <div className="text-center py-4">
+            <div className="h-16 w-16 rounded-full bg-amber-100 flex items-center justify-center text-amber-600 mx-auto mb-4">
+              <AlertCircle className="h-8 w-8" />
+            </div>
+            <h2 className="text-lg font-bold mb-2">Course Name Needed</h2>
+            <p className="text-sm text-muted-foreground">
+              We couldn't find the course name on the scorecard. Please enter it below.
+            </p>
+          </div>
+
+          <Input
+            value={courseName}
+            onChange={(e) => setCourseName(e.target.value)}
+            placeholder="Enter course name..."
+            className="h-14 text-lg"
+            autoFocus
+            data-testid="input-tournament-course-name"
+          />
+
+          <div className="flex gap-3">
+            <Button variant="outline" className="flex-1" onClick={() => setStep4Flow('select')}>
+              Cancel
+            </Button>
+            <Button
+              className="flex-1 bg-green-700 hover:bg-green-800"
+              disabled={!courseName.trim()}
+              onClick={() => setStep4Flow('confirm-new')}
+              data-testid="button-tournament-confirm-name"
+            >
+              Continue
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {step4Flow === 'confirm-new' && scanResult && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+              <CheckCircle className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold">Scorecard Scanned</h2>
+              <p className="text-sm text-muted-foreground">Review the extracted data below</p>
+            </div>
+          </div>
+
+          <div className="bg-card border rounded-xl p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <label className="text-xs text-muted-foreground">Course Name</label>
+                <Input
+                  value={courseName}
+                  onChange={(e) => setCourseName(e.target.value)}
+                  className="mt-1 h-10 font-bold text-lg border-none p-0 shadow-none focus-visible:ring-0"
+                  data-testid="input-tournament-edit-course-name"
+                />
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">Par</p>
+                <p className="text-2xl font-bold text-green-700">{totalPar}</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span>{totalYardage.toLocaleString()} yards</span>
+              <span>•</span>
+              <span>18 holes</span>
+              {scanResult.tees && (
+                <>
+                  <span>•</span>
+                  <span>{Object.keys(scanResult.tees).length} tee{Object.keys(scanResult.tees).length !== 1 ? 's' : ''}</span>
+                </>
+              )}
+            </div>
+          </div>
+
+          <TournamentHoleDataTable frontNine={frontNine} backNine={backNine} />
+
+          <div className="flex gap-3 pt-2">
+            <Button variant="outline" className="flex-1" onClick={() => setStep4Flow('select')} data-testid="button-tournament-cancel-save">
+              Cancel
+            </Button>
+            <Button className="flex-1 bg-green-700 hover:bg-green-800" onClick={handleSaveNewCourse} data-testid="button-tournament-save-course">
+              <Plus className="h-4 w-4 mr-2" />
+              Save Course
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {step4Flow === 'confirm-update' && scanResult && (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 mb-2">
+            <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+              <RefreshCw className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="text-lg font-bold">Update Course Data</h2>
+              <p className="text-sm text-muted-foreground">
+                Updating: {courseListForStep4.find(c => c.id === updateCourseId)?.name || 'Unknown'}
+              </p>
+            </div>
+          </div>
+
+          <div className="bg-card border rounded-xl p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted-foreground">New Par</p>
+                <p className="text-2xl font-bold text-blue-700">{totalPar}</p>
+              </div>
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground">New Yardage</p>
+                <p className="text-2xl font-bold text-blue-700">{totalYardage.toLocaleString()}</p>
+              </div>
+            </div>
+          </div>
+
+          <TournamentHoleDataTable frontNine={frontNine} backNine={backNine} />
+
+          <div className="flex gap-3 pt-2">
+            <Button variant="outline" className="flex-1" onClick={() => setStep4Flow('select')} data-testid="button-tournament-cancel-update">
+              Cancel
+            </Button>
+            <Button className="flex-1 bg-blue-600 hover:bg-blue-700" onClick={handleUpdateCourse} data-testid="button-tournament-confirm-update">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Update Course
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 
@@ -1101,5 +1540,103 @@ export default function TournamentSetup() {
         </AlertDialogContent>
       </AlertDialog>
     </Layout>
+  );
+}
+
+function TournamentHoleDataTable({ frontNine, backNine }: { frontNine: { number: number; par: number; yardage: number; handicap: number }[]; backNine: { number: number; par: number; yardage: number; handicap: number }[] }) {
+  const frontPar = frontNine.reduce((s, h) => s + h.par, 0);
+  const backPar = backNine.reduce((s, h) => s + h.par, 0);
+  const frontYards = frontNine.reduce((s, h) => s + h.yardage, 0);
+  const backYards = backNine.reduce((s, h) => s + h.yardage, 0);
+
+  return (
+    <ScrollArea className="w-full">
+      <div className="min-w-[600px]">
+        <div className="mb-3">
+          <h4 className="text-xs font-bold text-muted-foreground uppercase mb-1">Front Nine</h4>
+          <div className="bg-card border rounded-lg overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-green-50">
+                  <th className="px-2 py-1.5 text-left text-xs font-bold">Hole</th>
+                  {frontNine.map(h => (
+                    <th key={h.number} className="px-2 py-1.5 text-center text-xs font-bold">{h.number}</th>
+                  ))}
+                  <th className="px-2 py-1.5 text-center text-xs font-bold bg-green-100">Out</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t">
+                  <td className="px-2 py-1 text-xs font-medium text-muted-foreground">Par</td>
+                  {frontNine.map(h => (
+                    <td key={h.number} className="px-2 py-1 text-center text-xs">{h.par}</td>
+                  ))}
+                  <td className="px-2 py-1 text-center text-xs font-bold bg-green-50">{frontPar}</td>
+                </tr>
+                <tr className="border-t">
+                  <td className="px-2 py-1 text-xs font-medium text-muted-foreground">Yards</td>
+                  {frontNine.map(h => (
+                    <td key={h.number} className="px-2 py-1 text-center text-xs">{h.yardage}</td>
+                  ))}
+                  <td className="px-2 py-1 text-center text-xs font-bold bg-green-50">{frontYards}</td>
+                </tr>
+                <tr className="border-t">
+                  <td className="px-2 py-1 text-xs font-medium text-muted-foreground">Hcp</td>
+                  {frontNine.map(h => (
+                    <td key={h.number} className="px-2 py-1 text-center text-xs">{h.handicap}</td>
+                  ))}
+                  <td className="px-2 py-1 text-center text-xs font-bold bg-green-50">-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div>
+          <h4 className="text-xs font-bold text-muted-foreground uppercase mb-1">Back Nine</h4>
+          <div className="bg-card border rounded-lg overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-green-50">
+                  <th className="px-2 py-1.5 text-left text-xs font-bold">Hole</th>
+                  {backNine.map(h => (
+                    <th key={h.number} className="px-2 py-1.5 text-center text-xs font-bold">{h.number}</th>
+                  ))}
+                  <th className="px-2 py-1.5 text-center text-xs font-bold bg-green-100">In</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr className="border-t">
+                  <td className="px-2 py-1 text-xs font-medium text-muted-foreground">Par</td>
+                  {backNine.map(h => (
+                    <td key={h.number} className="px-2 py-1 text-center text-xs">{h.par}</td>
+                  ))}
+                  <td className="px-2 py-1 text-center text-xs font-bold bg-green-50">{backPar}</td>
+                </tr>
+                <tr className="border-t">
+                  <td className="px-2 py-1 text-xs font-medium text-muted-foreground">Yards</td>
+                  {backNine.map(h => (
+                    <td key={h.number} className="px-2 py-1 text-center text-xs">{h.yardage}</td>
+                  ))}
+                  <td className="px-2 py-1 text-center text-xs font-bold bg-green-50">{backYards}</td>
+                </tr>
+                <tr className="border-t">
+                  <td className="px-2 py-1 text-xs font-medium text-muted-foreground">Hcp</td>
+                  {backNine.map(h => (
+                    <td key={h.number} className="px-2 py-1 text-center text-xs">{h.handicap}</td>
+                  ))}
+                  <td className="px-2 py-1 text-center text-xs font-bold bg-green-50">-</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="flex justify-end mt-2 gap-4 text-sm">
+          <span className="text-muted-foreground">Total Par: <span className="font-bold text-foreground">{frontPar + backPar}</span></span>
+          <span className="text-muted-foreground">Total Yards: <span className="font-bold text-foreground">{(frontYards + backYards).toLocaleString()}</span></span>
+        </div>
+      </div>
+    </ScrollArea>
   );
 }
