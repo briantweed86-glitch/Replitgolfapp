@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle, Camera, RefreshCw, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle, Check, ChevronDown, Camera, RefreshCw, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import PlayerAvatar from '@/components/player-avatar';
@@ -978,6 +978,7 @@ export default function TournamentSetup() {
 
   type Step4Flow = 'select' | 'pick-update-course' | 'scanning' | 'confirm-new' | 'confirm-update' | 'name-prompt';
   const [step4Flow, setStep4Flow] = useState<Step4Flow>('select');
+  const [courseDropdownOpen, setCourseDropdownOpen] = useState(false);
   const [updateCourseId, setUpdateCourseId] = useState('');
   const [isUpdateMode, setIsUpdateMode] = useState(false);
   const [scanResult, setScanResult] = useState<{ courseName: string | null; holes: { number: number; par: number; yardage: number; handicap: number }[]; tees: Record<string, any> | null } | null>(null);
@@ -1206,44 +1207,78 @@ export default function TournamentSetup() {
 
       {step4Flow === 'select' && (
         <div className="space-y-6">
-          <p className="text-sm text-muted-foreground">
-            Select up to 4 courses for your tournament rounds
-          </p>
-
-          <div className="space-y-3">
-            {courseListForStep4.map(c => {
-              const isSelected = selectedTournamentCourses.includes(c.id);
-              return (
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-muted-foreground">Choose Courses (up to 4)</label>
+            <Popover open={courseDropdownOpen} onOpenChange={setCourseDropdownOpen}>
+              <PopoverTrigger asChild>
                 <button
-                  key={c.id}
-                  onClick={() => toggleTournamentCourse(c.id)}
-                  className={cn(
-                    "w-full flex items-center gap-4 p-4 rounded-xl border transition-all",
-                    isSelected
-                      ? "border-green-500 bg-green-50 ring-2 ring-green-200"
-                      : "bg-card hover:bg-accent/50"
-                  )}
-                  data-testid={`button-tournament-course-${c.id}`}
+                  className="flex h-14 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                  data-testid="select-tournament-course-dropdown"
                 >
-                  <div className={cn(
-                    "h-10 w-10 rounded-full flex items-center justify-center",
-                    isSelected ? "bg-green-500 text-white" : "bg-muted text-muted-foreground"
+                  <span className={cn(
+                    selectedTournamentCourses.length === 0 && "text-muted-foreground"
                   )}>
-                    <MapPin className="h-5 w-5" />
-                  </div>
-                  <div className="text-left flex-1">
-                    <span className="font-medium">{c.name}</span>
-                    {c.source === 'db' && (
-                      <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full ml-2">Scanned</span>
-                    )}
-                  </div>
-                  {isSelected && (
-                    <CheckCircle className="h-5 w-5 text-green-500" />
-                  )}
+                    {selectedTournamentCourses.length === 0
+                      ? "Select courses..."
+                      : `${selectedTournamentCourses.length} course${selectedTournamentCourses.length !== 1 ? 's' : ''} selected`}
+                  </span>
+                  <ChevronDown className="h-4 w-4 opacity-50" />
                 </button>
-              );
-            })}
+              </PopoverTrigger>
+              <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <div className="max-h-[300px] overflow-y-auto">
+                  {courseListForStep4.map(c => {
+                    const isSelected = selectedTournamentCourses.includes(c.id);
+                    return (
+                      <button
+                        key={c.id}
+                        onClick={() => toggleTournamentCourse(c.id)}
+                        className={cn(
+                          "flex w-full items-center gap-2 px-3 py-3 text-sm hover:bg-accent transition-colors",
+                          isSelected && "bg-accent/50"
+                        )}
+                        data-testid={`select-tournament-course-${c.id}`}
+                      >
+                        <div className={cn(
+                          "h-4 w-4 rounded-sm border flex items-center justify-center flex-shrink-0",
+                          isSelected ? "bg-green-600 border-green-600 text-white" : "border-muted-foreground/30"
+                        )}>
+                          {isSelected && <Check className="h-3 w-3" />}
+                        </div>
+                        <MapPin className="h-4 w-4 text-green-600 flex-shrink-0" />
+                        <span className="flex-1 text-left">{c.name}</span>
+                        {c.source === 'db' && (
+                          <span className="text-xs bg-green-100 text-green-700 px-1.5 py-0.5 rounded-full ml-1">Scanned</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
+
+          {selectedTournamentCourses.length > 0 && (
+            <div className="space-y-2">
+              {selectedTournamentCourses.map(id => {
+                const course = courseListForStep4.find(c => c.id === id);
+                if (!course) return null;
+                return (
+                  <div key={id} className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg" data-testid={`display-selected-tournament-course-${id}`}>
+                    <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                    <span className="font-medium text-green-900 text-sm flex-1">{course.name}</span>
+                    <button
+                      onClick={() => toggleTournamentCourse(id)}
+                      className="text-muted-foreground hover:text-destructive"
+                      data-testid={`button-remove-tournament-course-${id}`}
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
 
           <div className="relative my-6">
             <div className="absolute inset-0 flex items-center">
