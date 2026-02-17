@@ -710,6 +710,7 @@ export default function Bets() {
         {/* Content Tabs */}
         <div className="flex-1 p-4">
             <Tabs defaultValue="pending" value={activeTab} onValueChange={setActiveTab} className="w-full">
+                <p className="text-xs text-muted-foreground text-center mb-2">Holes with bets will be <span className="font-bold text-emerald-600">Green</span> on the scorecard</p>
                 <TabsList className="grid w-full grid-cols-3 mb-4 bg-white p-1 border border-border rounded-xl">
                     <TabsTrigger value="pending" className="rounded-lg data-[state=active]:bg-slate-900 data-[state=active]:text-white font-bold text-xs">
                         Pending
