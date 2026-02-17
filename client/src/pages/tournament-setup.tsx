@@ -1158,22 +1158,33 @@ export default function TournamentSetup() {
         data-testid="input-tournament-camera-capture"
       />
 
-      <div className="flex items-center gap-3 mb-6">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => {
-            if (step4Flow === 'select') {
-              setStep(3);
-            } else {
-              setStep4Flow('select');
-            }
-          }}
-          data-testid="button-back-step4"
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => {
+              if (step4Flow === 'select') {
+                setStep(3);
+              } else {
+                setStep4Flow('select');
+              }
+            }}
+            data-testid="button-back-step4"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Button>
+          <h1 className="text-2xl font-bold">Select Course</h1>
+        </div>
+        <Button 
+          variant="ghost" 
+          size="sm" 
+          className="text-muted-foreground hover:text-destructive"
+          onClick={() => setShowCancelConfirm(true)}
+          data-testid="button-cancel-tournament-setup"
         >
-          <ArrowLeft className="h-5 w-5" />
+          Cancel
         </Button>
-        <h1 className="text-2xl font-bold">Select Course</h1>
       </div>
 
       {step4Flow === 'scanning' && (
