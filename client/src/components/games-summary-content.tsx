@@ -95,7 +95,7 @@ export const GamesSummaryContent = () => {
                    <span className="text-xs font-bold text-green-900">Betting</span>
                    <span className="text-sm font-bold text-green-600">Custom</span>
                 </div>
-                <span className="text-[10px] text-green-700/70 mt-0.5">Per match won/lost</span>
+                <span className="text-[10px] text-green-700/70 mt-0.5">Let's Gamble</span>
              </div>
           </div>
        </div>
