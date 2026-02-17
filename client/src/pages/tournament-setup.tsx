@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import PlayerAvatar from '@/components/player-avatar';
@@ -178,21 +178,26 @@ export default function TournamentSetup() {
     tournamentSetup,
     setTournamentSetup,
     resetActiveGame,
-    players
+    players,
+    allCourses
   } = useData();
   
   // Wizard Step State
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
-  const [step, setStep] = useState<1 | 2 | 3>(() => {
-    // Check URL search params for step
+  const [step, setStep] = useState<1 | 2 | 3 | 4>(() => {
     if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
         const stepParam = params.get('step');
         if (stepParam === '2') return 2;
         if (stepParam === '3') return 3;
+        if (stepParam === '4') return 4;
     }
     return 1;
   });
+
+  const [selectedTournamentCourses, setSelectedTournamentCourses] = useState<string[]>(
+    () => tournamentSetup.tournamentCourses || []
+  );
 
   // Search State for Step 2
   const [playerSearchQuery, setPlayerSearchQuery] = useState('');
@@ -952,15 +957,107 @@ export default function TournamentSetup() {
                     size="lg" 
                     className="w-full h-12 text-lg font-bold" 
                     disabled={!allAssigned}
-                    onClick={() => setLocation('/play/tournament-rounds')}
+                    onClick={() => setStep(4)}
                  >
-                    Next: Round Setup <ArrowRight className="ml-2" size={16} />
+                    Next: Course Selection <ArrowRight className="ml-2" size={16} />
                  </Button>
             </div>
           </div>
       </>
     );
   };
+
+  const toggleTournamentCourse = (courseId: string) => {
+    setSelectedTournamentCourses(prev => {
+      if (prev.includes(courseId)) {
+        return prev.filter(id => id !== courseId);
+      }
+      if (prev.length >= 4) {
+        toast.error("Maximum of 4 courses allowed");
+        return prev;
+      }
+      return [...prev, courseId];
+    });
+  };
+
+  const renderStep4 = () => (
+    <div className="flex flex-col gap-6 max-w-md mx-auto pb-32">
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center gap-4">
+          <Button variant="ghost" size="icon" onClick={() => setStep(3)}>
+            <ArrowLeft size={24} />
+          </Button>
+          <h1 className="text-2xl font-bold">Course Selection</h1>
+        </div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="text-muted-foreground hover:text-destructive"
+          onClick={() => setShowCancelConfirm(true)}
+          data-testid="button-cancel-tournament-setup"
+        >
+          Cancel
+        </Button>
+      </div>
+
+      <p className="text-sm text-muted-foreground text-center">
+        Select up to 4 courses for your tournament rounds
+      </p>
+
+      <div className="space-y-3">
+        {allCourses.map(course => {
+          const isSelected = selectedTournamentCourses.includes(course.id);
+          return (
+            <button
+              key={course.id}
+              onClick={() => toggleTournamentCourse(course.id)}
+              className={cn(
+                "w-full flex items-center gap-4 p-4 rounded-xl border transition-all",
+                isSelected
+                  ? "border-green-500 bg-green-50 ring-2 ring-green-200"
+                  : "bg-card hover:bg-accent/50"
+              )}
+              data-testid={`button-tournament-course-${course.id}`}
+            >
+              <div className={cn(
+                "h-10 w-10 rounded-full flex items-center justify-center",
+                isSelected ? "bg-green-500 text-white" : "bg-muted text-muted-foreground"
+              )}>
+                <MapPin className="h-5 w-5" />
+              </div>
+              <span className="font-medium text-left flex-1">{course.name}</span>
+              {isSelected && (
+                <CheckCircle className="h-5 w-5 text-green-500" />
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
+        <Button
+          size="lg"
+          className="w-full h-12 text-lg font-bold"
+          disabled={selectedTournamentCourses.length === 0}
+          onClick={() => {
+            setTournamentSetup(prev => ({
+              ...prev,
+              tournamentCourses: selectedTournamentCourses,
+            }));
+            setLocation('/play/tournament-rounds');
+          }}
+          data-testid="button-to-tournament-setup"
+        >
+          Tournament Setup <ArrowRight className="ml-2" size={16} />
+        </Button>
+        {selectedTournamentCourses.length > 0 && (
+          <p className="text-center text-sm text-muted-foreground mt-2">
+            {selectedTournamentCourses.length} course{selectedTournamentCourses.length !== 1 ? 's' : ''} selected
+          </p>
+        )}
+      </div>
+    </div>
+  );
 
   return (
     <Layout>
@@ -975,6 +1072,7 @@ export default function TournamentSetup() {
           {step === 1 && renderStep1()}
           {step === 2 && renderStep2()}
           {step === 3 && renderStep3()}
+          {step === 4 && renderStep4()}
         </div>
       </DndContext>
       

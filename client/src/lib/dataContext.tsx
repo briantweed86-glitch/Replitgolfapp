@@ -200,6 +200,7 @@ export interface TournamentSetup {
   roundDates: Record<number, Date>;
   roundTimes: Record<number, string>;
   createdBy?: string;
+  tournamentCourses?: string[];
 }
 
 export interface TournamentHistoryItem {

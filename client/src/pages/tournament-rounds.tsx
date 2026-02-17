@@ -15,7 +15,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import PlayerAvatar from '@/components/player-avatar';
 import { Slider } from "@/components/ui/slider";
 import { Label } from "@/components/ui/label";
-import { MOCK_COURSES } from '@/lib/mockData';
+
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogTrigger, DialogClose } from "@/components/ui/dialog";
 import { cn } from '@/lib/utils';
@@ -114,7 +114,8 @@ export default function TournamentRounds() {
     rounds: dbRounds,
     players,
     scoreNotificationsEnabled,
-    setScoreNotificationsEnabled
+    setScoreNotificationsEnabled,
+    allCourses
   } = useData();
   const { currentUser } = useUser();
   
@@ -631,7 +632,10 @@ export default function TournamentRounds() {
                                                     <SelectValue placeholder="Select Course" />
                                                 </SelectTrigger>
                                                 <SelectContent>
-                                                    {MOCK_COURSES.map(course => (
+                                                    {(tournamentSetup.tournamentCourses && tournamentSetup.tournamentCourses.length > 0
+                                                        ? allCourses.filter(c => tournamentSetup.tournamentCourses!.includes(c.id))
+                                                        : allCourses
+                                                    ).map(course => (
                                                         <SelectItem key={course.id} value={course.id}>
                                                             {course.name}
                                                         </SelectItem>
