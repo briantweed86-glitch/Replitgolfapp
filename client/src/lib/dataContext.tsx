@@ -781,6 +781,48 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 setDeposits(item.value);
               }
               break;
+            case 'settlements':
+              if (item.value) {
+                const s = JSON.stringify(item.value);
+                settlementsFromDb.current = s;
+                setSettlements(item.value);
+              }
+              break;
+            case 'manualDebts':
+              if (item.value) {
+                const s = JSON.stringify(item.value);
+                manualDebtsFromDb.current = s;
+                setManualDebts(item.value);
+              }
+              break;
+            case 'pendingDebtPayments':
+              if (item.value) {
+                const s = JSON.stringify(item.value);
+                pendingDebtPaymentsFromDb.current = s;
+                setPendingDebtPayments(item.value);
+              }
+              break;
+            case 'pendingBetPayments':
+              if (item.value) {
+                const s = JSON.stringify(item.value);
+                pendingBetPaymentsFromDb.current = s;
+                setPendingBetPayments(item.value);
+              }
+              break;
+            case 'tabTransactions':
+              if (Array.isArray(item.value)) {
+                const s = JSON.stringify(item.value);
+                tabTransactionsFromDb.current = s;
+                setTabTransactions(item.value);
+              }
+              break;
+            case 'paymentHistory':
+              if (Array.isArray(item.value)) {
+                const s = JSON.stringify(item.value);
+                paymentHistoryFromDb.current = s;
+                setPaymentHistory(item.value);
+              }
+              break;
           }
         });
       }
@@ -1180,6 +1222,78 @@ export function DataProvider({ children }: { children: ReactNode }) {
       body: JSON.stringify({ value: deposits })
     }).catch(err => console.error('Error saving deposits:', err));
   }, [deposits]);
+
+  const settlementsFromDb = React.useRef<string>('{}');
+  useEffect(() => {
+    const serialized = JSON.stringify(settlements);
+    if (serialized === settlementsFromDb.current) return;
+    settlementsFromDb.current = serialized;
+    fetch('/api/app-state/settlements', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: settlements })
+    }).catch(err => console.error('Error saving settlements:', err));
+  }, [settlements]);
+
+  const manualDebtsFromDb = React.useRef<string>('{}');
+  useEffect(() => {
+    const serialized = JSON.stringify(manualDebts);
+    if (serialized === manualDebtsFromDb.current) return;
+    manualDebtsFromDb.current = serialized;
+    fetch('/api/app-state/manualDebts', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: manualDebts })
+    }).catch(err => console.error('Error saving manual debts:', err));
+  }, [manualDebts]);
+
+  const pendingDebtPaymentsFromDb = React.useRef<string>('{}');
+  useEffect(() => {
+    const serialized = JSON.stringify(pendingDebtPayments);
+    if (serialized === pendingDebtPaymentsFromDb.current) return;
+    pendingDebtPaymentsFromDb.current = serialized;
+    fetch('/api/app-state/pendingDebtPayments', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: pendingDebtPayments })
+    }).catch(err => console.error('Error saving pending debt payments:', err));
+  }, [pendingDebtPayments]);
+
+  const pendingBetPaymentsFromDb = React.useRef<string>('{}');
+  useEffect(() => {
+    const serialized = JSON.stringify(pendingBetPayments);
+    if (serialized === pendingBetPaymentsFromDb.current) return;
+    pendingBetPaymentsFromDb.current = serialized;
+    fetch('/api/app-state/pendingBetPayments', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: pendingBetPayments })
+    }).catch(err => console.error('Error saving pending bet payments:', err));
+  }, [pendingBetPayments]);
+
+  const tabTransactionsFromDb = React.useRef<string>('[]');
+  useEffect(() => {
+    const serialized = JSON.stringify(tabTransactions);
+    if (serialized === tabTransactionsFromDb.current) return;
+    tabTransactionsFromDb.current = serialized;
+    fetch('/api/app-state/tabTransactions', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: tabTransactions })
+    }).catch(err => console.error('Error saving tab transactions:', err));
+  }, [tabTransactions]);
+
+  const paymentHistoryFromDb = React.useRef<string>('[]');
+  useEffect(() => {
+    const serialized = JSON.stringify(paymentHistory);
+    if (serialized === paymentHistoryFromDb.current) return;
+    paymentHistoryFromDb.current = serialized;
+    fetch('/api/app-state/paymentHistory', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: paymentHistory })
+    }).catch(err => console.error('Error saving payment history:', err));
+  }, [paymentHistory]);
 
   const isInitialPlayerRoundStatus = React.useRef(true);
   useEffect(() => {

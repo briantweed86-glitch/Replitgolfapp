@@ -61,7 +61,7 @@ Preferred communication style: Simple, everyday language.
 - `game_stats` - Mini-game statistics (id, roundId, playerId, holeNumber, statType, value) - covers drive_distance, closest_pin, gir, lost_balls
 - `player_holes` - Current hole tracking per player (id, roundId, playerId, holeIndex)
 - `stroke_allocations` - Handicap stroke allocations (id, roundId, playerId, holeNumber, strokes)
-- `app_state` - Key-value JSONB storage for complex configs (key, value, updatedAt) - stores miniGameSettings, tournamentSetup, tournamentHistory, roundHistory, playerRoundStatus, funds, lifetimeDeposits, deposits
+- `app_state` - Key-value JSONB storage for complex configs (key, value, updatedAt) - stores miniGameSettings, tournamentSetup, tournamentHistory, roundHistory, playerRoundStatus, funds, lifetimeDeposits, deposits, settlements, manualDebts, pendingDebtPayments, pendingBetPayments, tabTransactions, paymentHistory
 - `score_notifications` - Birdie/eagle/albatross/hole-in-one notifications (roundId, playerId, holeNumber, strokes, par, type, createdAt) - unique on (round_id, player_id, hole_number, type)
 - `bet_notifications` - Bet action notifications (betId, roundId, fromPlayerId, toPlayerId, type, betType, amount, holeNumber, createdAt) - types: new_bet, bet_accepted, bet_rejected
 
