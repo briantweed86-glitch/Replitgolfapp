@@ -205,22 +205,13 @@ export default function TournamentSetup() {
 
   // We need a map of items for dnd-kit
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
-    // START EMPTY (Only Current User)
     const assignedIds = teams.flatMap(t => t.playerIds);
     
-    // Ensure current user is selected initially if not already
-    const userId = currentUser?.id;
-    const initialPool = userId 
-      ? (assignedIds.includes(userId) ? [] : [userId])
-      : [];
-    
-    // Check if we are freshly initialized or coming back
-    // If teams are default/empty, start fresh with no teams
-    // But preserve pool (selected players)
+    const allPlayerIds = players.map(p => p.id);
+    const initialPool = allPlayerIds.filter(id => !assignedIds.includes(id));
     
     return {
       pool: initialPool,
-      // If teams exist, keep them, otherwise empty
       ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
     };
   });
