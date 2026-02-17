@@ -191,6 +191,23 @@ export const insertScoreNotificationSchema = createInsertSchema(scoreNotificatio
 export type InsertScoreNotification = z.infer<typeof insertScoreNotificationSchema>;
 export type DbScoreNotification = typeof scoreNotifications.$inferSelect;
 
+export const betNotifications = pgTable("bet_notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  betId: varchar("bet_id").notNull(),
+  roundId: varchar("round_id").notNull(),
+  fromPlayerId: varchar("from_player_id").notNull(),
+  toPlayerId: varchar("to_player_id").notNull(),
+  type: varchar("type").notNull(),
+  betType: varchar("bet_type").notNull(),
+  amount: integer("amount").notNull(),
+  holeNumber: integer("hole_number"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBetNotificationSchema = createInsertSchema(betNotifications).omit({ id: true, createdAt: true });
+export type InsertBetNotification = z.infer<typeof insertBetNotificationSchema>;
+export type DbBetNotification = typeof betNotifications.$inferSelect;
+
 export const appState = pgTable("app_state", {
   key: varchar("key").primaryKey(),
   value: jsonb("value").notNull(),

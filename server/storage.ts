@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, scoreNotifications, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState, type DbScoreNotification, type InsertScoreNotification } from "@shared/schema";
+import { type User, type InsertUser, type PlayerProfile, type InsertPlayerProfile, playerProfiles, type RoundInvitation, type InsertRoundInvitation, roundInvitations, type DbRound, type InsertRound, rounds, type DbScore, type InsertScore, scores, type DbBet, type InsertBet, bets, type DbBettingParticipant, type InsertBettingParticipant, bettingParticipants, teams, matchPairings, gameStats, playerHoles, strokeAllocations, appState, scoreNotifications, betNotifications, type DbTeam, type InsertTeam, type DbMatchPairing, type InsertMatchPairing, type DbGameStat, type InsertGameStat, type DbPlayerHole, type InsertPlayerHole, type DbStrokeAllocation, type InsertStrokeAllocation, type DbAppState, type InsertAppState, type DbScoreNotification, type InsertScoreNotification, type DbBetNotification, type InsertBetNotification } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, sql, gt } from "drizzle-orm";
 
@@ -65,6 +65,9 @@ export interface IStorage {
   // Score Notifications
   createScoreNotification(notification: InsertScoreNotification): Promise<DbScoreNotification>;
   getRecentScoreNotifications(since: Date): Promise<DbScoreNotification[]>;
+  // Bet Notifications
+  createBetNotification(notification: InsertBetNotification): Promise<DbBetNotification>;
+  getRecentBetNotifications(since: Date): Promise<DbBetNotification[]>;
   // App State
   getAppState(key: string): Promise<DbAppState | undefined>;
   getAllAppState(): Promise<DbAppState[]>;
@@ -569,6 +572,20 @@ export class DatabaseStorage implements IStorage {
       .from(scoreNotifications)
       .where(gt(scoreNotifications.createdAt, since))
       .orderBy(scoreNotifications.createdAt);
+  }
+
+  // Bet Notifications
+  async createBetNotification(notification: InsertBetNotification): Promise<DbBetNotification> {
+    const [result] = await db.insert(betNotifications).values(notification).returning();
+    return result;
+  }
+
+  async getRecentBetNotifications(since: Date): Promise<DbBetNotification[]> {
+    return db
+      .select()
+      .from(betNotifications)
+      .where(gt(betNotifications.createdAt, since))
+      .orderBy(betNotifications.createdAt);
   }
 
   // App State

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage, ConflictError } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema, insertBetNotificationSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Health check endpoint for debugging database issues
@@ -404,6 +404,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return;
       }
       const bet = await storage.createBet(parsed.data);
+      try {
+        await storage.createBetNotification({
+          betId: bet.id,
+          roundId: bet.roundId,
+          fromPlayerId: bet.initiatorId,
+          toPlayerId: bet.targetId,
+          type: 'new_bet',
+          betType: bet.type,
+          amount: bet.amount,
+          holeNumber: bet.holeNumber,
+        });
+      } catch (notifError) {
+        console.error("Error creating bet notification:", notifError);
+      }
       res.json(bet);
     } catch (error: any) {
       if (error instanceof ConflictError) {
@@ -426,6 +440,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!bet) {
         res.status(404).json({ error: "Bet not found" });
         return;
+      }
+      if (status === 'accepted' || status === 'rejected') {
+        try {
+          await storage.createBetNotification({
+            betId: bet.id,
+            roundId: bet.roundId,
+            fromPlayerId: bet.targetId,
+            toPlayerId: bet.initiatorId,
+            type: status === 'accepted' ? 'bet_accepted' : 'bet_rejected',
+            betType: bet.type,
+            amount: bet.amount,
+            holeNumber: bet.holeNumber,
+          });
+        } catch (notifError) {
+          console.error("Error creating bet response notification:", notifError);
+        }
       }
       res.json(bet);
     } catch (error) {
@@ -691,6 +721,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error fetching score notifications:", error?.message || error);
       res.status(500).json({ error: "Failed to fetch score notifications" });
+    }
+  });
+
+  // Bet Notifications
+  app.get("/api/bet-notifications", async (req, res) => {
+    try {
+      const since = req.query.since ? new Date(req.query.since as string) : new Date(Date.now() - 60000);
+      const notifications = await storage.getRecentBetNotifications(since);
+      res.json(notifications);
+    } catch (error: any) {
+      console.error("Error fetching bet notifications:", error?.message || error);
+      res.status(500).json({ error: "Failed to fetch bet notifications" });
     }
   });
 

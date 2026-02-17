@@ -894,6 +894,76 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, []);
 
+  // Poll for bet notifications (new bet, accepted, rejected) and show toasts
+  const seenBetNotifications = useRef<Set<string>>(new Set());
+  const betNotificationPollSince = useRef<Date>(new Date(Date.now() - 60000));
+
+  useEffect(() => {
+    const fetchBetNotifications = async () => {
+      try {
+        const savedUser = localStorage.getItem('golf_app_auth_user');
+        if (!savedUser) return;
+        const authUser = JSON.parse(savedUser);
+        const myPlayerId = authUser?.id;
+        if (!myPlayerId) return;
+
+        const res = await fetch(`/api/bet-notifications?since=${betNotificationPollSince.current.toISOString()}`);
+        if (!res.ok) return;
+        const notifications = await res.json();
+        for (const n of notifications) {
+          if (seenBetNotifications.current.has(n.id)) continue;
+          seenBetNotifications.current.add(n.id);
+
+          if (n.toPlayerId !== myPlayerId) continue;
+
+          const fromPlayer = playersRef.current.find(p => p.id === n.fromPlayerId);
+          const fromName = fromPlayer?.name || 'Someone';
+          const betTypeLabel = n.betType === 'hole_score' ? 'Hole Score' :
+            n.betType === 'drive' ? 'Longest Drive' :
+            n.betType === 'closest_pin' ? 'Closest to Pin' :
+            n.betType === 'birdie' ? 'Birdie' :
+            n.betType === 'par' ? 'Par' :
+            n.betType === 'green' ? 'GIR' :
+            n.betType === 'random' ? 'Random' : n.betType;
+
+          if (n.type === 'new_bet') {
+            toast('💵 New Bet!', {
+              description: `${fromName} sent you a $${n.amount} ${betTypeLabel} bet${n.holeNumber ? ` on Hole ${n.holeNumber}` : ''}`,
+              duration: 8000,
+              action: { label: 'View Bets', onClick: () => { window.location.href = '/bets'; } },
+            });
+          } else if (n.type === 'bet_accepted') {
+            toast('💵 Bet Accepted! ✅', {
+              description: `${fromName} accepted your $${n.amount} ${betTypeLabel} bet${n.holeNumber ? ` on Hole ${n.holeNumber}` : ''}`,
+              duration: 8000,
+            });
+          } else if (n.type === 'bet_rejected') {
+            toast('💵 Bet Rejected ❌', {
+              description: `${fromName} rejected your $${n.amount} ${betTypeLabel} bet${n.holeNumber ? ` on Hole ${n.holeNumber}` : ''}`,
+              duration: 8000,
+            });
+          }
+        }
+        if (notifications.length > 0) {
+          const latest = notifications[notifications.length - 1];
+          if (latest.createdAt) {
+            betNotificationPollSince.current = new Date(latest.createdAt);
+          }
+          if (seenBetNotifications.current.size > 200) {
+            const entries = Array.from(seenBetNotifications.current);
+            seenBetNotifications.current = new Set(entries.slice(-100));
+          }
+        }
+      } catch (error) {
+        // Silent fail for bet notification polling
+      }
+    };
+
+    fetchBetNotifications();
+    const interval = setInterval(fetchBetNotifications, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
   // Poll for scores when there's an active round - enables cross-device sync
   useEffect(() => {
     if (!activeRoundId) return;
