@@ -1,7 +1,7 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Camera, Plus, RefreshCw, CheckCircle, X, Loader2, AlertCircle, MapPin } from 'lucide-react';
+import { ArrowLeft, Camera, Plus, RefreshCw, CheckCircle, X, Loader2, AlertCircle, MapPin, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Course, type Hole, type TeeColor } from '@/lib/mockData';
@@ -36,7 +36,7 @@ interface ScanResult {
   tees: Record<string, ScannedHole[]> | null;
 }
 
-type FlowMode = 'select' | 'camera' | 'scanning' | 'confirm-new' | 'confirm-update' | 'name-prompt';
+type FlowMode = 'select' | 'pick-update-course' | 'camera' | 'scanning' | 'confirm-new' | 'confirm-update' | 'name-prompt';
 
 const generateTees = (baseHoles: Hole[]): Record<TeeColor, Hole[]> => {
   const modify = (holes: Hole[], yardageMod: number, handicapShift: number = 0): Hole[] => {
@@ -353,45 +353,87 @@ export default function CourseSelect() {
             </button>
 
             {/* Update Existing Course */}
-            <div className="space-y-3">
-              <button
-                onClick={() => {
-                  if (scannedCourses.length === 0) {
-                    toast.info("No scanned courses to update. Add a new course first.");
-                    return;
-                  }
-                  handleCameraCapture(true);
-                }}
-                className="w-full flex items-center gap-4 p-5 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all group"
-                data-testid="button-update-course"
-              >
-                <div className="h-14 w-14 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
-                  <RefreshCw className="h-7 w-7" />
-                </div>
-                <div className="text-left">
-                  <h3 className="font-bold text-base">Update Existing Course</h3>
-                  <p className="text-sm text-muted-foreground">Re-scan to update course data</p>
-                </div>
-                <Camera className="h-5 w-5 text-muted-foreground ml-auto" />
-              </button>
+            <button
+              onClick={() => {
+                if (scannedCourses.length === 0) {
+                  toast.info("No scanned courses to update. Add a new course first.");
+                  return;
+                }
+                setUpdateCourseId('');
+                setFlowMode('pick-update-course');
+              }}
+              className="w-full flex items-center gap-4 p-5 bg-card rounded-2xl border shadow-sm hover:shadow-md hover:bg-accent/50 transition-all group"
+              data-testid="button-update-course"
+            >
+              <div className="h-14 w-14 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 group-hover:scale-110 transition-transform">
+                <RefreshCw className="h-7 w-7" />
+              </div>
+              <div className="text-left">
+                <h3 className="font-bold text-base">Update Existing Course</h3>
+                <p className="text-sm text-muted-foreground">Re-scan to update course data</p>
+              </div>
+              <ChevronRight className="h-5 w-5 text-muted-foreground ml-auto" />
+            </button>
+          </div>
+        )}
 
-              {scannedCourses.length > 0 && (
-                <div className="pl-4">
-                  <Select value={updateCourseId} onValueChange={setUpdateCourseId}>
-                    <SelectTrigger className="h-12" data-testid="select-update-course">
-                      <SelectValue placeholder="Select course to update..." />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {scannedCourses.map(c => (
-                        <SelectItem key={c.id} value={c.id}>
-                          {c.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+        {/* Pick Course to Update */}
+        {flowMode === 'pick-update-course' && (
+          <div className="space-y-6">
+            <div className="flex items-center gap-3 mb-2">
+              <button
+                onClick={() => { setFlowMode('select'); setUpdateCourseId(''); }}
+                className="h-10 w-10 rounded-full bg-muted flex items-center justify-center"
+                data-testid="button-back-from-update-pick"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </button>
+              <div>
+                <h2 className="text-lg font-bold">Update a Course</h2>
+                <p className="text-sm text-muted-foreground">Select a course, then scan the new scorecard</p>
+              </div>
             </div>
+
+            <div className="space-y-3">
+              {scannedCourses.map(c => (
+                <button
+                  key={c.id}
+                  onClick={() => setUpdateCourseId(c.id)}
+                  className={`w-full flex items-center gap-4 p-4 rounded-xl border transition-all ${
+                    updateCourseId === c.id
+                      ? 'border-blue-500 bg-blue-50 ring-2 ring-blue-200'
+                      : 'bg-card hover:bg-accent/50'
+                  }`}
+                  data-testid={`button-pick-update-${c.id}`}
+                >
+                  <div className={`h-10 w-10 rounded-full flex items-center justify-center ${
+                    updateCourseId === c.id ? 'bg-blue-500 text-white' : 'bg-muted text-muted-foreground'
+                  }`}>
+                    <MapPin className="h-5 w-5" />
+                  </div>
+                  <span className="font-medium text-left flex-1">{c.name}</span>
+                  {updateCourseId === c.id && (
+                    <CheckCircle className="h-5 w-5 text-blue-500" />
+                  )}
+                </button>
+              ))}
+            </div>
+
+            <Button
+              onClick={() => {
+                if (!updateCourseId) {
+                  toast.error("Please select a course to update");
+                  return;
+                }
+                handleCameraCapture(true);
+              }}
+              disabled={!updateCourseId}
+              className="w-full h-14 text-lg gap-3 bg-blue-600 hover:bg-blue-700"
+              data-testid="button-scan-for-update"
+            >
+              <Camera className="h-6 w-6" />
+              Scan Scorecard
+            </Button>
           </div>
         )}
 
