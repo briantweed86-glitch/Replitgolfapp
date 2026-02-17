@@ -133,7 +133,7 @@ export default function RoundSetup() {
   const [teeAmPm, setTeeAmPm] = useState("AM");
   
   // Local state for UI expansion
-  const [miniGamesExpanded, setMiniGamesExpanded] = useState(true);
+  const [miniGamesExpanded, setMiniGamesExpanded] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState<Record<string, boolean>>({});
   
   // Give Strokes state
@@ -209,9 +209,6 @@ export default function RoundSetup() {
 
   const toggleMasterMiniGame = (enabled: boolean) => {
       updateMiniGameSetting(activeRoundId, 'master', enabled);
-      if (enabled) {
-          setMiniGamesExpanded(true);
-      }
   };
 
     const [holeSelectorOpen, setHoleSelectorOpen] = useState<string | null>(null);

@@ -197,7 +197,7 @@ export default function TournamentRounds() {
             if (prev.miniGameConfigs[i] !== undefined) newMiniGameConfigs[i] = prev.miniGameConfigs[i];
             else {
                 newMiniGameConfigs[i] = true;
-                newRoundMiniGamesExpanded[i] = true;
+                newRoundMiniGamesExpanded[i] = false;
                 MINI_GAMES.forEach(game => {
                     const key = `${i}-${game.id}`;
                     if (newActiveMiniGames[key] === undefined) {
@@ -236,10 +236,6 @@ export default function TournamentRounds() {
   const updateMiniGame = (index: number, enabled: boolean) => {
       const newMiniGameConfigs = { ...miniGameConfigs, [index]: enabled };
       const newRoundMiniGamesExpanded = { ...roundMiniGamesExpanded };
-      
-      if (enabled) {
-          newRoundMiniGamesExpanded[index] = true;
-      }
       
       updateSetup({
           miniGameConfigs: newMiniGameConfigs,
