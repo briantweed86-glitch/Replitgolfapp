@@ -109,7 +109,7 @@ interface DataContextType {
   settlements: Record<string, number>; // "fromId-toId" -> total amount settled
   manualDebts: Record<string, number>; // "fromId-toId" -> current debt amount
   toggleBettingParticipant: (roundId: string, playerId: string, isParticipating: boolean, startHole: number) => void;
-  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => void;
+  placeBet: (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => Promise<{ error: string } | void>;
   respondToBet: (betId: string, response: 'accepted' | 'rejected') => void;
   settleBet: (betId: string, winnerId: string) => void;
   payDebt: (fromId: string, toId: string, amount: number) => void;
@@ -1586,6 +1586,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const placeBet = async (roundId: string, holeNumber: number, initiatorId: string, targetId: string, amount: number, type: BetType) => {
+      const existingBets = bettingState[roundId]?.bets || [];
+      const isDuplicate = existingBets.some(b =>
+        b.type === type &&
+        b.holeNumber === holeNumber &&
+        b.status !== 'rejected' &&
+        b.status !== 'void' &&
+        ((b.initiatorId === initiatorId && b.targetId === targetId) ||
+         (b.initiatorId === targetId && b.targetId === initiatorId))
+      );
+      if (isDuplicate) {
+        return { error: 'duplicate' };
+      }
+
       const betId = `bet-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`;
       
       setFunds(prev => ({

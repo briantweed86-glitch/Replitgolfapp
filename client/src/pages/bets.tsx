@@ -302,7 +302,7 @@ export default function Bets() {
   const historyBets = myBets.filter(b => ['completed', 'rejected', 'void'].includes(b.status) || (b.status === 'accepted' && b.result));
   const pendingSentBets = myBets.filter(b => b.status === 'pending' && b.initiatorId === currentUser.id);
 
-  const handlePlaceBet = () => {
+  const handlePlaceBet = async () => {
     if (selectedTargets.length === 0) {
       toast.error("Select at least one opponent");
       return;
@@ -323,13 +323,26 @@ export default function Bets() {
 
     const targetRoundId = selectedHole === 0 ? selectedRoundTarget : activeRoundId;
 
-    selectedTargets.forEach(targetId => {
-      placeBet(targetRoundId, selectedHole, currentUser.id, targetId, amount, selectedBetType);
-    });
+    let duplicateCount = 0;
+    let successCount = 0;
+    for (const targetId of selectedTargets) {
+      const result = await placeBet(targetRoundId, selectedHole, currentUser.id, targetId, amount, selectedBetType);
+      if (result && result.error === 'duplicate') {
+        duplicateCount++;
+      } else {
+        successCount++;
+      }
+    }
     
     setIsPlaceBetOpen(false);
     setSelectedTargets([]);
-    toast.success("Bets placed successfully!");
+    if (duplicateCount > 0 && successCount === 0) {
+      toast.error("You already have this bet type with that player on this hole");
+    } else if (duplicateCount > 0) {
+      toast.warning(`${successCount} bet(s) placed. ${duplicateCount} skipped (already exists)`);
+    } else {
+      toast.success("Bets placed successfully!");
+    }
   };
 
   const handleRespondToBet = (betId: string, response: 'accepted' | 'rejected', amount: number) => {
