@@ -204,28 +204,47 @@ export default function CourseSelect() {
         );
       }
 
-      const updateData: any = {
-        holes: scanResult.holes,
-        tees: tees,
-        source: 'scan',
-      };
-      if (scanResult.courseName) {
-        updateData.name = scanResult.courseName;
+      const courseInfo = allCourses.find(c => c.id === updateCourseId);
+      const isBuiltin = courseInfo?.source === 'builtin';
+
+      if (isBuiltin) {
+        const createData = {
+          name: scanResult.courseName || courseInfo?.name || 'Unknown Course',
+          holes: scanResult.holes,
+          tees: tees,
+          source: 'scan',
+        };
+        const res = await fetch('/api/courses', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(createData),
+        });
+        if (!res.ok) throw new Error('Failed to save updated course');
+        const saved = await res.json();
+        setSelectedCourseId(saved.id);
+      } else {
+        const updateData: any = {
+          holes: scanResult.holes,
+          tees: tees,
+          source: 'scan',
+        };
+        if (scanResult.courseName) {
+          updateData.name = scanResult.courseName;
+        }
+
+        const res = await fetch(`/api/courses/${updateCourseId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updateData),
+        });
+        if (!res.ok) throw new Error('Failed to update course');
+        setSelectedCourseId(updateCourseId);
       }
-
-      const res = await fetch(`/api/courses/${updateCourseId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updateData),
-      });
-
-      if (!res.ok) throw new Error('Failed to update course');
 
       toast.success("Course updated successfully!", {
         icon: <CheckCircle className="h-5 w-5 text-green-500" />
       });
 
-      setSelectedCourseId(updateCourseId);
       setFlowMode('select');
       setTimeout(() => window.location.reload(), 500);
     } catch (err: any) {
@@ -355,10 +374,6 @@ export default function CourseSelect() {
             {/* Update Existing Course */}
             <button
               onClick={() => {
-                if (scannedCourses.length === 0) {
-                  toast.info("No scanned courses to update. Add a new course first.");
-                  return;
-                }
                 setUpdateCourseId('');
                 setFlowMode('pick-update-course');
               }}
@@ -395,7 +410,7 @@ export default function CourseSelect() {
             </div>
 
             <div className="space-y-3">
-              {scannedCourses.map(c => (
+              {allCourses.map(c => (
                 <button
                   key={c.id}
                   onClick={() => setUpdateCourseId(c.id)}
@@ -557,7 +572,7 @@ export default function CourseSelect() {
               <div>
                 <h2 className="text-lg font-bold">Update Course Data</h2>
                 <p className="text-sm text-muted-foreground">
-                  Updating: {scannedCourses.find(c => c.id === updateCourseId)?.name || 'Unknown'}
+                  Updating: {allCourses.find(c => c.id === updateCourseId)?.name || 'Unknown'}
                 </p>
               </div>
             </div>
