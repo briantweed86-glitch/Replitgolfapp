@@ -1079,6 +1079,14 @@ export default function Scorecard() {
                                     }
 
                                     const adjustedScore = hScore && strokesGiven > 0 ? getAdjustedScore(currentRound.id, player.id, h.number, hScore) : null;
+
+                                    const roundBetsForHole = (bettingState[currentRound.id]?.bets || []).filter(b =>
+                                        (b.status === 'accepted' || b.status === 'pending') &&
+                                        !b.result &&
+                                        (b.initiatorId === player.id || b.targetId === player.id) &&
+                                        (b.holeNumber === h.number || b.holeNumber === 0)
+                                    );
+                                    const hasActiveBet = roundBetsForHole.length > 0;
                                     
                                     return (
                                         <div 
@@ -1087,8 +1095,8 @@ export default function Scorecard() {
                                             className={cn(
                                                 "flex flex-col items-center justify-center w-8 rounded text-xs cursor-pointer transition-all",
                                                 strokesGiven > 0 ? "h-12" : "h-10",
-                                                bgClass,
-                                                borderClass,
+                                                hasActiveBet ? "bg-emerald-100 border-emerald-500 border-2" : bgClass,
+                                                hasActiveBet ? "" : borderClass,
                                                 isCurrent ? "ring-2 ring-primary ring-offset-1 shadow-sm scale-105 z-10" : "hover:bg-white/80 opacity-90 hover:opacity-100"
                                             )}
                                         >
@@ -1101,7 +1109,7 @@ export default function Scorecard() {
                                             ) : hScore ? (
                                                 <ScoreSymbol score={hScore} par={h.par} textClassName={textClass} />
                                             ) : (
-                                                <span className={textClass}>-</span>
+                                                <span className={hasActiveBet ? "text-emerald-700 font-bold" : textClass}>-</span>
                                             )}
                                         </div>
                                     );
@@ -1109,6 +1117,34 @@ export default function Scorecard() {
                                </div>
                            </div>
                         </div>
+                        {/* Active Bet Indicator for Current Hole */}
+                        {(() => {
+                            const currentHoleBets = (bettingState[currentRound.id]?.bets || []).filter(b =>
+                                (b.status === 'accepted' || b.status === 'pending') &&
+                                !b.result &&
+                                (b.initiatorId === player.id || b.targetId === player.id) &&
+                                (b.holeNumber === currentHole.number || b.holeNumber === 0)
+                            );
+                            if (currentHoleBets.length === 0) return null;
+                            return (
+                                <div className="mx-3 mb-1 px-3 py-1.5 bg-emerald-50 border border-emerald-200 rounded-lg">
+                                    {currentHoleBets.map(bet => {
+                                        const opponentId = bet.initiatorId === player.id ? bet.targetId : bet.initiatorId;
+                                        const opponent = getMergedPlayerData(opponentId);
+                                        const betLabel = bet.type === 'hole_score' ? 'Hole Score' : bet.type === 'drive' ? 'Longest Drive' : bet.type === 'closest_pin' ? 'Closest Pin' : bet.type === 'green' ? 'Green in Reg' : bet.type === 'birdie' ? 'Birdie' : bet.type === 'par' ? 'Par' : bet.type.replace('_', ' ');
+                                        const holeLabel = bet.holeNumber === 0 ? 'Full Round' : `Hole ${bet.holeNumber}`;
+                                        return (
+                                            <div key={bet.id} className="flex items-center gap-2 text-xs text-emerald-800">
+                                                <span className="font-bold text-emerald-600">$</span>
+                                                <span className="font-semibold">${bet.amount} {betLabel}</span>
+                                                <span className="text-emerald-600">vs {opponent?.name?.split(' ')[0] || 'Unknown'}</span>
+                                                <span className="text-emerald-500 text-[10px]">({holeLabel})</span>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            );
+                        })()}
                         {/* Expanded Drive/Pin Distance Input */}
                         {(isRoundStarted || isTournamentActive) && (
                         <div className="bg-white p-3 space-y-3">
