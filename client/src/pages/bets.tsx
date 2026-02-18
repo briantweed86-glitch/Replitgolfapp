@@ -258,9 +258,7 @@ export default function Bets() {
         return 50;
       }
 
-      const hcpDiff = (opponent.handicap || 0) - (currentUser.handicap || 0);
-      let prob = 50 + (hcpDiff * 2);
-      return Math.min(Math.max(Math.round(prob), 5), 95);
+      return 50;
     }
 
     let holesRemaining = 0;
@@ -285,10 +283,10 @@ export default function Bets() {
       return 50;
     }
 
+    if (currentLead === 0) return 50;
+
     let prob = 50;
     prob -= (currentLead * 10);
-    const hcpDiff = (opponent.handicap || 0) - (currentUser.handicap || 0);
-    prob += (hcpDiff * 2);
 
     return Math.min(Math.max(Math.round(prob), 5), 95);
   };
