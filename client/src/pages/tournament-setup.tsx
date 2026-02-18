@@ -1443,7 +1443,7 @@ export default function TournamentSetup() {
                 setDeleteCourseId(updateCourseId);
                 setShowCourseDeleteConfirm(true);
               }}
-              className="w-full h-12 text-destructive border-destructive/30 hover:bg-destructive/10"
+              className="w-full h-12 bg-red-600 hover:bg-red-700 text-white border-none"
               data-testid="button-tournament-remove-course"
             >
               <Trash2 className="h-5 w-5 mr-2" />
