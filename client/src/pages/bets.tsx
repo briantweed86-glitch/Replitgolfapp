@@ -62,7 +62,9 @@ export default function Bets() {
     getMergedPlayerData,
     driveDistances,
     closestPinDistances,
-    playerHoles
+    playerHoles,
+    getStrokesForHole,
+    strokeAllocations
   } = useData();
 
   const isTournamentMode = tournamentSetup.status === 'active';
@@ -219,11 +221,18 @@ export default function Bets() {
 
     if (bet.type === 'drive' || bet.type === 'closest_pin') return 50;
 
+    const hasStrokes = !!strokeAllocations[roundId];
+    const getNetScore = (playerId: string, holeNum: number, rawScore: number) => {
+      if (!hasStrokes) return rawScore;
+      const strokes = getStrokesForHole(roundId, playerId, holeNum);
+      return rawScore - strokes;
+    };
+
     if (bet.holeNumber > 0) {
       const myKey = `${roundId}-${currentUser.id}-${bet.holeNumber}`;
       const oppKey = `${roundId}-${opponent.id}-${bet.holeNumber}`;
-      const myS = scores[myKey];
-      const oppS = scores[oppKey];
+      const myRaw = scores[myKey];
+      const oppRaw = scores[oppKey];
 
       if (bet.type === 'green') {
         const myGir = greenInRegulation[myKey];
@@ -237,7 +246,9 @@ export default function Bets() {
         return 50;
       }
 
-      if (myS !== undefined && oppS !== undefined) {
+      if (myRaw !== undefined && oppRaw !== undefined) {
+        const myS = getNetScore(currentUser.id, bet.holeNumber, myRaw);
+        const oppS = getNetScore(opponent.id, bet.holeNumber, oppRaw);
         if (bet.type === 'hole_score') {
           if (myS < oppS) return 100;
           if (myS > oppS) return 0;
@@ -267,11 +278,13 @@ export default function Bets() {
     for (let i = 1; i <= 18; i++) {
       const myKey = `${roundId}-${currentUser.id}-${i}`;
       const oppKey = `${roundId}-${opponent.id}-${i}`;
-      const myS = scores[myKey];
-      const oppS = scores[oppKey];
+      const myRaw = scores[myKey];
+      const oppRaw = scores[oppKey];
 
-      if (myS !== undefined && oppS !== undefined) {
-        currentLead += (myS - oppS);
+      if (myRaw !== undefined && oppRaw !== undefined) {
+        const myNet = getNetScore(currentUser.id, i, myRaw);
+        const oppNet = getNetScore(opponent.id, i, oppRaw);
+        currentLead += (myNet - oppNet);
       } else {
         holesRemaining++;
       }
