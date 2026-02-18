@@ -1436,7 +1436,7 @@ export default function TournamentSetup() {
             Scan Scorecard
           </Button>
 
-          {updateCourseId && courseListForStep4.find(c => c.id === updateCourseId)?.source === 'db' && (
+          {updateCourseId && (
             <Button
               variant="outline"
               onClick={() => {

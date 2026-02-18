@@ -486,7 +486,7 @@ export default function CourseSelect() {
               Scan Scorecard
             </Button>
 
-            {updateCourseId && allCourses.find(c => c.id === updateCourseId)?.source === 'db' && (
+            {updateCourseId && (
               <Button
                 variant="outline"
                 onClick={() => {
