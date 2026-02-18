@@ -556,11 +556,16 @@ export default function Bets() {
                         </div>
                         {selectedHole > 0 && (() => {
                             const course = getCourseData();
-                            const availableHoles = selectedBetType === 'closest_pin'
+                            const roundId = activeRoundId;
+                            const allHoles = selectedBetType === 'closest_pin'
                                 ? course.holes.filter(h => h.par === 3).map(h => h.number)
                                 : selectedBetType === 'drive'
                                 ? course.holes.filter(h => h.par === 5).map(h => h.number)
                                 : Array.from({ length: 18 }, (_, i) => i + 1);
+                            const availableHoles = allHoles.filter(h => {
+                                const scoreKey = `${roundId}-${currentUser.id}-${h}`;
+                                return !scores[scoreKey];
+                            });
                             if (availableHoles.length > 0 && !availableHoles.includes(selectedHole)) {
                                 setTimeout(() => setSelectedHole(availableHoles[0]), 0);
                             }
