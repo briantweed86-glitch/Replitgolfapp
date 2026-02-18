@@ -35,7 +35,9 @@ import {
   MapPin,
   PlayCircle,
   ChevronDown,
-  ChevronUp
+  ChevronUp,
+  Star,
+  CircleDot
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_COURSES } from '@/lib/mockData';
@@ -1084,6 +1086,45 @@ export default function Bets() {
                                                             )}>
                                                                 {net > 0 ? `+$${net}` : net < 0 ? `-$${Math.abs(net)}` : 'Even'}
                                                             </Badge>
+                                                        </div>
+                                                        <div className="mt-2 space-y-1 pl-11">
+                                                            {data.bets.map((entry, idx) => {
+                                                                const b = entry.bet;
+                                                                const iWon = b.winnerId === currentUser.id;
+                                                                const iLost = b.winnerId && b.winnerId !== currentUser.id;
+                                                                const isPush = b.status === 'completed' && !b.winnerId;
+                                                                const betTypeLabel = b.type === 'hole_score' ? 'Hole Score' 
+                                                                    : b.type === 'closest_pin' ? 'Closest to Pin'
+                                                                    : b.type === 'drive' ? 'Long Drive'
+                                                                    : b.type === 'birdie' ? 'Birdie'
+                                                                    : b.type === 'par' ? 'Par'
+                                                                    : b.type === 'green' ? 'GIR'
+                                                                    : b.type?.replace('_', ' ') || 'Bet';
+                                                                return (
+                                                                    <div key={idx} className={cn("flex items-center justify-between text-xs py-1 px-2 rounded",
+                                                                        iWon ? 'bg-emerald-50' : iLost ? 'bg-red-50' : isPush ? 'bg-slate-50' : 'bg-slate-50'
+                                                                    )} data-testid={`history-bet-${b.id}`}>
+                                                                        <div className="flex items-center gap-2">
+                                                                            {b.type === 'hole_score' && <Flag size={12} className="text-primary" />}
+                                                                            {b.type === 'drive' && <Trophy size={12} className="text-amber-500" />}
+                                                                            {b.type === 'closest_pin' && <Target size={12} className="text-red-500" />}
+                                                                            {b.type === 'birdie' && <Star size={12} className="text-yellow-500" />}
+                                                                            {b.type === 'par' && <Flag size={12} className="text-blue-500" />}
+                                                                            {b.type === 'green' && <CircleDot size={12} className="text-green-500" />}
+                                                                            <span className="font-medium">{betTypeLabel}</span>
+                                                                            <span className="text-muted-foreground">· Hole {b.holeNumber}</span>
+                                                                        </div>
+                                                                        <div className="flex items-center gap-2">
+                                                                            <span className="font-bold">${b.amount}</span>
+                                                                            <span className={cn("font-bold text-[10px]",
+                                                                                iWon ? 'text-emerald-600' : iLost ? 'text-red-500' : 'text-slate-500'
+                                                                            )}>
+                                                                                {iWon ? 'WON' : iLost ? 'LOST' : isPush ? 'PUSH' : 'VOID'}
+                                                                            </span>
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })}
                                                         </div>
                                                     </div>
                                                 );
