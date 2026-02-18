@@ -119,6 +119,8 @@ interface DataContextType {
   scoreNotificationsEnabled: Record<string, boolean>;
   setScoreNotificationsEnabled: (roundId: string, enabled: boolean) => void;
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
+  roundHoleModes: Record<string, '18' | 'front9' | 'back9'>;
+  setRoundHoleMode: (roundId: string, mode: '18' | 'front9' | 'back9') => void;
   playerRoundStatus: Record<string, Record<string, 'active' | 'completed' | 'archived'>>;
   roundHistory: Record<string, Array<{
     roundId: string;
@@ -822,6 +824,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
             case 'roundHistory':
               if (item.value) setRoundHistory(item.value);
               break;
+            case 'roundHoleModes':
+              if (item.value) setRoundHoleModes(item.value);
+              break;
             case 'playerRoundStatus':
               if (item.value) setPlayerRoundStatus(item.value);
               break;
@@ -1207,6 +1212,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     'r3': 'pending',
     'r4': 'pending'
   });
+
+  // Round Hole Modes (18, front9, back9)
+  const [roundHoleModes, setRoundHoleModes] = useState<Record<string, '18' | 'front9' | 'back9'>>({});
+
+  const setRoundHoleMode = useCallback((roundId: string, mode: '18' | 'front9' | 'back9') => {
+    setRoundHoleModes(prev => {
+      const next = { ...prev, [roundId]: mode };
+      fetch('/api/app-state/roundHoleModes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: next })
+      });
+      return next;
+    });
+  }, []);
 
   // Ensure tournament rounds exist in the rounds array when tournament is active
   useEffect(() => {
@@ -2712,6 +2732,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       scoreNotificationsEnabled,
       setScoreNotificationsEnabled,
       roundStatus,
+      roundHoleModes,
+      setRoundHoleMode,
       startRound,
       finishRound,
       restartRound,

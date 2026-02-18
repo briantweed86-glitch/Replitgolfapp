@@ -115,7 +115,9 @@ export default function RoundSetup() {
     createRound,
     players,
     getCourseById,
-    allCourses
+    allCourses,
+    roundHoleModes,
+    setRoundHoleMode
   } = useData();
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -485,6 +487,29 @@ export default function RoundSetup() {
                                   {getCourseById(selectedCourseId)?.name || selectedCourseId}
                                 </span>
                               </div>
+                            )}
+
+                            {/* Hole Mode Selection */}
+                            {selectedCourseId && (
+                              <RadioGroup
+                                value={roundHoleModes[activeRoundId] || '18'}
+                                onValueChange={(value) => setRoundHoleMode(activeRoundId, value as '18' | 'front9' | 'back9')}
+                                className="flex items-center gap-4 px-1"
+                                data-testid="radio-hole-mode"
+                              >
+                                <div className="flex items-center gap-1.5">
+                                  <RadioGroupItem value="18" id="hole-mode-18" />
+                                  <Label htmlFor="hole-mode-18" className="text-sm font-medium cursor-pointer">18</Label>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <RadioGroupItem value="front9" id="hole-mode-front9" />
+                                  <Label htmlFor="hole-mode-front9" className="text-sm font-medium cursor-pointer">Front 9</Label>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                  <RadioGroupItem value="back9" id="hole-mode-back9" />
+                                  <Label htmlFor="hole-mode-back9" className="text-sm font-medium cursor-pointer">Back 9</Label>
+                                </div>
+                              </RadioGroup>
                             )}
 
                             {/* Select Players Button (Always Visible) */}

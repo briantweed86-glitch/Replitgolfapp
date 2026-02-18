@@ -271,7 +271,8 @@ export default function Leaderboard() {
     getAdjustedScore,
     getStrokesForHole,
     getMergedPlayerData,
-    players
+    players,
+    roundHoleModes
   } = useData();
   
   // Helper to get player with synced profile data
@@ -686,7 +687,13 @@ export default function Leaderboard() {
             const course = MOCK_COURSES.find(c => c.id === round.courseId);
             if (!course) return;
 
-            course.holes.forEach(h => {
+            const mode = roundHoleModes[round.id] || '18';
+            const filteredHoles = mode === 'front9' 
+              ? course.holes.filter(h => h.number <= 9)
+              : mode === 'back9'
+              ? course.holes.filter(h => h.number > 9)
+              : course.holes;
+            filteredHoles.forEach(h => {
                 const score = scores[`${round.id}-${player.id}-${h.number}`];
                 if (score) {
                     totalStrokes += score;
@@ -1011,8 +1018,12 @@ export default function Leaderboard() {
                                     let holesPlayedInRound = 0;
                                     let hasStrokes = false;
                                     
+                                    const rMode = roundHoleModes[round.id] || '18';
+                                    const roundFilteredHoles = course 
+                                      ? (rMode === 'front9' ? course.holes.filter(h => h.number <= 9) : rMode === 'back9' ? course.holes.filter(h => h.number > 9) : course.holes)
+                                      : [];
                                     if (course) {
-                                        course.holes.forEach(h => {
+                                        roundFilteredHoles.forEach(h => {
                                             const score = scores[`${round.id}-${player.id}-${h.number}`];
                                             const strokesGiven = getStrokesForHole(round.id, player.id, h.number);
                                             if (strokesGiven > 0) hasStrokes = true;
@@ -1025,7 +1036,7 @@ export default function Leaderboard() {
                                         });
                                     }
 
-                                    const coursePar = course ? course.holes.reduce((sum, h) => sum + h.par, 0) : 72;
+                                    const coursePar = roundFilteredHoles.reduce((sum, h) => sum + h.par, 0) || 72;
                                     const scoreToParDisplay = holesPlayedInRound === 0 ? 'E' : (roundScoreToPar === 0 ? 'E' : (roundScoreToPar > 0 ? `+${roundScoreToPar}` : roundScoreToPar));
 
                                     return (
@@ -1066,7 +1077,7 @@ export default function Leaderboard() {
                                                     {/* Scrollable Holes */}
                                                     <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1">
                                                         <div className="flex gap-2 pr-2 py-1">
-                                                        {course.holes.map((h) => {
+                                                        {roundFilteredHoles.map((h) => {
                                                             const scoreKey = `${round.id}-${player.id}-${h.number}`;
                                                             const score = scores[scoreKey];
                                                             const strokesGiven = getStrokesForHole(round.id, player.id, h.number);

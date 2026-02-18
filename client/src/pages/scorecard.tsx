@@ -75,7 +75,8 @@ export default function Scorecard() {
     leaveRound,
     deleteRound,
     getMergedPlayerData,
-    getCourseById
+    getCourseById,
+    roundHoleModes
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -183,9 +184,21 @@ export default function Scorecard() {
   }, [currentCourse.id]);
   const scrollRef = useRef<HTMLDivElement>(null);
   
-  // Get holes for the selected tee
-  const currentHoles = currentCourse.tees[currentTee];
-  const currentHole = currentHoles[currentHoleIndex];
+  // Get holes for the selected tee, filtered by hole mode
+  const allHolesForTee = currentCourse.tees[currentTee];
+  const holeMode = roundHoleModes[currentRound.id] || '18';
+  const currentHoles = holeMode === 'front9' 
+    ? allHolesForTee.filter(h => h.number <= 9)
+    : holeMode === 'back9'
+    ? allHolesForTee.filter(h => h.number > 9)
+    : allHolesForTee;
+  useEffect(() => {
+    if (currentHoleIndex >= currentHoles.length) {
+      setCurrentHoleIndex(0);
+    }
+  }, [holeMode, currentHoles.length]);
+  const safeHoleIndex = Math.min(currentHoleIndex, currentHoles.length - 1);
+  const currentHole = currentHoles[safeHoleIndex];
   const totalYardage = currentHoles.reduce((acc, h) => acc + h.yardage, 0);
 
   // Calculate Current User Round Score
@@ -242,7 +255,7 @@ export default function Scorecard() {
   }
 
   const handleNextHole = () => {
-    if (currentHoleIndex < 17) {
+    if (currentHoleIndex < currentHoles.length - 1) {
         setCurrentHoleIndex(prev => prev + 1);
     } else {
         // Last hole check
@@ -608,11 +621,11 @@ export default function Scorecard() {
                          <Button 
                             variant="ghost" 
                             onClick={handleNextHole}
-                            disabled={currentHoleIndex === 17}
+                            disabled={currentHoleIndex === currentHoles.length - 1}
                             className="text-white/70 hover:text-white hover:bg-white/10 h-14 px-4 flex flex-col gap-1 rounded-xl justify-self-end"
                          >
                             <ChevronRight size={32} />
-                            {currentHoleIndex < 17 && (
+                            {currentHoleIndex < currentHoles.length - 1 && (
                                 <span className="text-xs uppercase tracking-wider font-extrabold">Next</span>
                             )}
                          </Button>
