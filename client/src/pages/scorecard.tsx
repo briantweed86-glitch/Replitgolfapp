@@ -76,7 +76,8 @@ export default function Scorecard() {
     deleteRound,
     getMergedPlayerData,
     getCourseById,
-    roundHoleModes
+    roundHoleModes,
+    respondToBet
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -1156,11 +1157,34 @@ export default function Scorecard() {
                                         const betLabel = bet.type === 'hole_score' ? 'Hole Score' : bet.type === 'drive' ? 'Longest Drive' : bet.type === 'closest_pin' ? 'Closest Pin' : bet.type === 'green' ? 'Green in Reg' : bet.type === 'birdie' ? 'Birdie' : bet.type === 'par' ? 'Par' : bet.type.replace('_', ' ');
                                         const holeLabel = bet.holeNumber === 0 ? 'Full Round' : `Hole ${bet.holeNumber}`;
                                         return (
-                                            <div key={bet.id} className="flex items-center gap-2 text-xs text-emerald-800">
-                                                <span className="font-bold text-emerald-600">$</span>
-                                                <span className="font-semibold">${bet.amount} {betLabel}</span>
-                                                <span className="text-emerald-600">vs {opponent?.name?.split(' ')[0] || 'Unknown'}</span>
-                                                <span className="text-emerald-500 text-[10px]">({holeLabel})</span>
+                                            <div key={bet.id} className="flex items-center justify-between gap-2 text-xs text-emerald-800">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="font-bold text-emerald-600">$</span>
+                                                    <span className="font-semibold">${bet.amount} {betLabel}</span>
+                                                    <span className="text-emerald-600">vs {opponent?.name?.split(' ')[0] || 'Unknown'}</span>
+                                                    <span className="text-emerald-500 text-[10px]">({holeLabel})</span>
+                                                </div>
+                                                {bet.status === 'pending' && bet.targetId === currentUser?.id && (
+                                                    <div className="flex items-center gap-1">
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); respondToBet(bet.id, 'accepted'); }}
+                                                            className="px-2 py-0.5 rounded text-[10px] font-bold text-white bg-green-700 hover:bg-green-800 transition-colors"
+                                                            data-testid={`scorecard-accept-bet-${bet.id}`}
+                                                        >
+                                                            Accept
+                                                        </button>
+                                                        <button
+                                                            onClick={(e) => { e.stopPropagation(); respondToBet(bet.id, 'rejected'); }}
+                                                            className="px-2 py-0.5 rounded text-[10px] font-bold text-white bg-red-600 hover:bg-red-700 transition-colors"
+                                                            data-testid={`scorecard-decline-bet-${bet.id}`}
+                                                        >
+                                                            Decline
+                                                        </button>
+                                                    </div>
+                                                )}
+                                                {bet.status === 'pending' && bet.initiatorId === currentUser?.id && (
+                                                    <span className="text-[10px] font-bold text-amber-600">Pending</span>
+                                                )}
                                             </div>
                                         );
                                     })}
