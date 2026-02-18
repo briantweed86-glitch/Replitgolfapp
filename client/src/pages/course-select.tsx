@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Camera, Plus, RefreshCw, CheckCircle, X, Loader2, AlertCircle, MapPin, ChevronRight, Trash2 } from 'lucide-react';
+import { ArrowLeft, Camera, Plus, RefreshCw, CheckCircle, X, Loader2, AlertCircle, MapPin, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Course, type Hole, type TeeColor } from '@/lib/mockData';
@@ -21,16 +21,6 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 interface ScannedHole {
@@ -81,8 +71,6 @@ export default function CourseSelect() {
   const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
-  const [deleteCourseId, setDeleteCourseId] = useState<string>('');
 
   const allCourses = contextCourses.map(c => ({
     id: c.id,
@@ -164,31 +152,10 @@ export default function CourseSelect() {
     });
   };
 
-  const handleDeleteCourse = async (courseId: string) => {
-    try {
-      const res = await fetch(`/api/courses/${courseId}`, { method: 'DELETE' });
-      if (!res.ok) throw new Error('Failed to delete course');
-      toast.success("Course removed successfully");
-      if (selectedCourseId === courseId) setSelectedCourseId('');
-      if (updateCourseId === courseId) setUpdateCourseId('');
-      setShowDeleteConfirm(false);
-      setDeleteCourseId('');
-      setTimeout(() => window.location.reload(), 500);
-    } catch (err: any) {
-      toast.error(err.message || 'Failed to remove course');
-    }
-  };
-
   const handleSaveNewCourse = async () => {
     if (!scanResult) return;
     if (!courseName.trim()) {
       toast.error("Please enter a course name");
-      return;
-    }
-
-    const duplicate = allCourses.find(c => c.name.toLowerCase() === courseName.trim().toLowerCase());
-    if (duplicate) {
-      toast.error(`A course named "${duplicate.name}" already exists`);
       return;
     }
 
@@ -482,21 +449,6 @@ export default function CourseSelect() {
               <Camera className="h-6 w-6" />
               Scan Scorecard
             </Button>
-
-            {updateCourseId && allCourses.find(c => c.id === updateCourseId)?.source === 'db' && (
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setDeleteCourseId(updateCourseId);
-                  setShowDeleteConfirm(true);
-                }}
-                className="w-full h-14 text-lg gap-3 border-red-300 text-red-600 hover:bg-red-50 hover:text-red-700"
-                data-testid="button-remove-course"
-              >
-                <Trash2 className="h-6 w-6" />
-                Remove Course
-              </Button>
-            )}
           </div>
         )}
 
@@ -664,27 +616,6 @@ export default function CourseSelect() {
           </div>
         )}
       </div>
-
-      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove Course?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Are you sure you want to remove "{allCourses.find(c => c.id === deleteCourseId)?.name}"? This action cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => handleDeleteCourse(deleteCourseId)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              data-testid="button-confirm-delete"
-            >
-              Remove
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </Layout>
   );
 }
