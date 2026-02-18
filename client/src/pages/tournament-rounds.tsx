@@ -115,7 +115,9 @@ export default function TournamentRounds() {
     players,
     scoreNotificationsEnabled,
     setScoreNotificationsEnabled,
-    allCourses
+    allCourses,
+    roundHoleModes,
+    setRoundHoleMode
   } = useData();
   const { currentUser } = useUser();
   
@@ -642,6 +644,29 @@ export default function TournamentRounds() {
                                                     ))}
                                                 </SelectContent>
                                             </Select>
+
+                                            {/* Hole Mode Selection */}
+                                            {roundCourses[idx] && (
+                                              <RadioGroup
+                                                value={roundHoleModes[`r${idx + 1}`] || '18'}
+                                                onValueChange={(value) => setRoundHoleMode(`r${idx + 1}`, value as '18' | 'front9' | 'back9')}
+                                                className="flex items-center gap-4 px-1"
+                                                data-testid={`radio-hole-mode-r${idx + 1}`}
+                                              >
+                                                <div className="flex items-center gap-1.5">
+                                                  <RadioGroupItem value="18" id={`hole-mode-18-r${idx + 1}`} />
+                                                  <Label htmlFor={`hole-mode-18-r${idx + 1}`} className="text-sm font-medium cursor-pointer">18</Label>
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                  <RadioGroupItem value="front9" id={`hole-mode-front9-r${idx + 1}`} />
+                                                  <Label htmlFor={`hole-mode-front9-r${idx + 1}`} className="text-sm font-medium cursor-pointer">Front 9</Label>
+                                                </div>
+                                                <div className="flex items-center gap-1.5">
+                                                  <RadioGroupItem value="back9" id={`hole-mode-back9-r${idx + 1}`} />
+                                                  <Label htmlFor={`hole-mode-back9-r${idx + 1}`} className="text-sm font-medium cursor-pointer">Back 9</Label>
+                                                </div>
+                                              </RadioGroup>
+                                            )}
 
                                             {/* Game Type Selection */}
                                             <Select 
