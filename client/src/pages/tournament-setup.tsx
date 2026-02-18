@@ -11,7 +11,7 @@ import { useData } from '@/lib/dataContext';
 import PlayerAvatar from '@/components/player-avatar';
 import { useUser } from '@/lib/userContext';
 import { useLocation } from 'wouter';
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -976,6 +976,9 @@ export default function TournamentSetup() {
   const [courseName, setCourseName] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [showCourseDeleteConfirm, setShowCourseDeleteConfirm] = useState(false);
+  const [deleteCourseId, setDeleteCourseId] = useState('');
+  const [updateCourseName, setUpdateCourseName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const generateTees = (baseHoles: Hole[]): Record<TeeColor, Hole[]> => {
@@ -1037,6 +1040,8 @@ export default function TournamentSetup() {
       const result = await res.json();
       setScanResult(result);
       if (isUpdateMode) {
+        const existingName = courseListForStep4.find(c => c.id === updateCourseId)?.name || '';
+        setUpdateCourseName(result.courseName || existingName);
         setStep4Flow('confirm-update');
       } else if (!result.courseName) {
         setCourseName('');
@@ -1055,10 +1060,33 @@ export default function TournamentSetup() {
     }
   };
 
+  const handleDeleteCourse = async (courseId: string) => {
+    try {
+      const res = await fetch(`/api/courses/${courseId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete course');
+      toast.success("Course removed successfully");
+      setSelectedTournamentCourses(prev => prev.filter(id => id !== courseId));
+      if (updateCourseId === courseId) setUpdateCourseId('');
+      setShowCourseDeleteConfirm(false);
+      setDeleteCourseId('');
+      setTimeout(() => window.location.reload(), 500);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to delete course');
+    }
+  };
+
+  const isDuplicateCourseName = (name: string, excludeId?: string) => {
+    return courseListForStep4.some(c => c.name.toLowerCase().trim() === name.toLowerCase().trim() && c.id !== excludeId);
+  };
+
   const handleSaveNewCourse = async () => {
     if (!scanResult) return;
     if (!courseName.trim()) {
       toast.error("Please enter a course name");
+      return;
+    }
+    if (isDuplicateCourseName(courseName.trim())) {
+      toast.error("A course with this name already exists");
       return;
     }
     try {
@@ -1086,6 +1114,17 @@ export default function TournamentSetup() {
 
   const handleUpdateCourse = async () => {
     if (!scanResult || !updateCourseId) return;
+
+    const finalName = updateCourseName.trim();
+    if (!finalName) {
+      toast.error("Please enter a course name");
+      return;
+    }
+    if (isDuplicateCourseName(finalName, updateCourseId)) {
+      toast.error("A course with this name already exists");
+      return;
+    }
+
     try {
       let tees = scanResult.tees;
       if (!tees) {
@@ -1099,12 +1138,11 @@ export default function TournamentSetup() {
         const res = await fetch('/api/courses', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: scanResult.courseName || courseInfo?.name || 'Unknown Course', holes: scanResult.holes, tees, source: 'scan' }),
+          body: JSON.stringify({ name: finalName, holes: scanResult.holes, tees, source: 'scan' }),
         });
         if (!res.ok) throw new Error('Failed to save updated course');
       } else {
-        const updateData: any = { holes: scanResult.holes, tees, source: 'scan' };
-        if (scanResult.courseName) updateData.name = scanResult.courseName;
+        const updateData: any = { holes: scanResult.holes, tees, source: 'scan', name: finalName };
         const res = await fetch(`/api/courses/${updateCourseId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
@@ -1397,6 +1435,21 @@ export default function TournamentSetup() {
             <Camera className="h-6 w-6" />
             Scan Scorecard
           </Button>
+
+          {updateCourseId && courseListForStep4.find(c => c.id === updateCourseId)?.source === 'db' && (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDeleteCourseId(updateCourseId);
+                setShowCourseDeleteConfirm(true);
+              }}
+              className="w-full h-12 text-destructive border-destructive/30 hover:bg-destructive/10"
+              data-testid="button-tournament-remove-course"
+            >
+              <Trash2 className="h-5 w-5 mr-2" />
+              Remove Course
+            </Button>
+          )}
         </div>
       )}
 
@@ -1500,22 +1553,30 @@ export default function TournamentSetup() {
             </div>
             <div>
               <h2 className="text-lg font-bold">Update Course Data</h2>
-              <p className="text-sm text-muted-foreground">
-                Updating: {courseListForStep4.find(c => c.id === updateCourseId)?.name || 'Unknown'}
-              </p>
+              <p className="text-sm text-muted-foreground">Review and confirm changes</p>
             </div>
           </div>
 
           <div className="bg-card border rounded-xl p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground">New Par</p>
-                <p className="text-2xl font-bold text-blue-700">{totalPar}</p>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex-1">
+                <label className="text-xs text-muted-foreground">Course Name</label>
+                <Input
+                  value={updateCourseName}
+                  onChange={(e) => setUpdateCourseName(e.target.value)}
+                  className="mt-1 h-10 font-bold text-lg border-none p-0 shadow-none focus-visible:ring-0"
+                  data-testid="input-tournament-update-course-name"
+                />
               </div>
               <div className="text-right">
-                <p className="text-xs text-muted-foreground">New Yardage</p>
-                <p className="text-2xl font-bold text-blue-700">{totalYardage.toLocaleString()}</p>
+                <p className="text-xs text-muted-foreground">Par</p>
+                <p className="text-2xl font-bold text-blue-700">{totalPar}</p>
               </div>
+            </div>
+            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+              <span>{totalYardage.toLocaleString()} yards</span>
+              <span>•</span>
+              <span>18 holes</span>
             </div>
           </div>
 
@@ -1576,6 +1637,30 @@ export default function TournamentSetup() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      <Dialog open={showCourseDeleteConfirm} onOpenChange={setShowCourseDeleteConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove Course?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Are you sure you want to remove "{courseListForStep4.find(c => c.id === deleteCourseId)?.name}"? This cannot be undone.
+          </p>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowCourseDeleteConfirm(false)} data-testid="button-tournament-cancel-delete">
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => handleDeleteCourse(deleteCourseId)}
+              data-testid="button-tournament-confirm-delete"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Remove
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }

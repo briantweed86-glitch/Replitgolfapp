@@ -1,7 +1,7 @@
 import React, { useState, useRef } from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Camera, Plus, RefreshCw, CheckCircle, X, Loader2, AlertCircle, MapPin, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Camera, Plus, RefreshCw, CheckCircle, X, Loader2, AlertCircle, MapPin, ChevronRight, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { type Course, type Hole, type TeeColor } from '@/lib/mockData';
@@ -70,6 +70,9 @@ export default function CourseSelect() {
   const [courseName, setCourseName] = useState('');
   const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteCourseId, setDeleteCourseId] = useState<string>('');
+  const [updateCourseName, setUpdateCourseName] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const allCourses = contextCourses.map(c => ({
@@ -125,6 +128,8 @@ export default function CourseSelect() {
       setScanResult(result);
 
       if (isUpdateMode) {
+        const existingName = allCourses.find(c => c.id === updateCourseId)?.name || '';
+        setUpdateCourseName(result.courseName || existingName);
         setFlowMode('confirm-update');
       } else if (!result.courseName) {
         setCourseName('');
@@ -152,10 +157,33 @@ export default function CourseSelect() {
     });
   };
 
+  const handleDeleteCourse = async (courseId: string) => {
+    try {
+      const res = await fetch(`/api/courses/${courseId}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('Failed to delete course');
+      toast.success("Course removed successfully");
+      if (selectedCourseId === courseId) setSelectedCourseId('');
+      if (updateCourseId === courseId) setUpdateCourseId('');
+      setShowDeleteConfirm(false);
+      setDeleteCourseId('');
+      setTimeout(() => window.location.reload(), 500);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to delete course');
+    }
+  };
+
+  const isDuplicateCourseName = (name: string, excludeId?: string) => {
+    return allCourses.some(c => c.name.toLowerCase().trim() === name.toLowerCase().trim() && c.id !== excludeId);
+  };
+
   const handleSaveNewCourse = async () => {
     if (!scanResult) return;
     if (!courseName.trim()) {
       toast.error("Please enter a course name");
+      return;
+    }
+    if (isDuplicateCourseName(courseName.trim())) {
+      toast.error("A course with this name already exists");
       return;
     }
 
@@ -196,6 +224,16 @@ export default function CourseSelect() {
   const handleUpdateCourse = async () => {
     if (!scanResult || !updateCourseId) return;
 
+    const finalName = updateCourseName.trim();
+    if (!finalName) {
+      toast.error("Please enter a course name");
+      return;
+    }
+    if (isDuplicateCourseName(finalName, updateCourseId)) {
+      toast.error("A course with this name already exists");
+      return;
+    }
+
     try {
       let tees = scanResult.tees;
       if (!tees) {
@@ -209,7 +247,7 @@ export default function CourseSelect() {
 
       if (isBuiltin) {
         const createData = {
-          name: scanResult.courseName || courseInfo?.name || 'Unknown Course',
+          name: finalName,
           holes: scanResult.holes,
           tees: tees,
           source: 'scan',
@@ -227,10 +265,8 @@ export default function CourseSelect() {
           holes: scanResult.holes,
           tees: tees,
           source: 'scan',
+          name: finalName,
         };
-        if (scanResult.courseName) {
-          updateData.name = scanResult.courseName;
-        }
 
         const res = await fetch(`/api/courses/${updateCourseId}`, {
           method: 'PATCH',
@@ -449,6 +485,21 @@ export default function CourseSelect() {
               <Camera className="h-6 w-6" />
               Scan Scorecard
             </Button>
+
+            {updateCourseId && allCourses.find(c => c.id === updateCourseId)?.source === 'db' && (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDeleteCourseId(updateCourseId);
+                  setShowDeleteConfirm(true);
+                }}
+                className="w-full h-12 text-destructive border-destructive/30 hover:bg-destructive/10"
+                data-testid="button-remove-course"
+              >
+                <Trash2 className="h-5 w-5 mr-2" />
+                Remove Course
+              </Button>
+            )}
           </div>
         )}
 
@@ -571,23 +622,30 @@ export default function CourseSelect() {
               </div>
               <div>
                 <h2 className="text-lg font-bold">Update Course Data</h2>
-                <p className="text-sm text-muted-foreground">
-                  Updating: {allCourses.find(c => c.id === updateCourseId)?.name || 'Unknown'}
-                </p>
+                <p className="text-sm text-muted-foreground">Review and confirm changes</p>
               </div>
             </div>
 
-            {/* Summary */}
             <div className="bg-card border rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted-foreground">New Par</p>
-                  <p className="text-2xl font-bold text-blue-700">{totalPar}</p>
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex-1">
+                  <label className="text-xs text-muted-foreground">Course Name</label>
+                  <Input
+                    value={updateCourseName}
+                    onChange={(e) => setUpdateCourseName(e.target.value)}
+                    className="mt-1 h-10 font-bold text-lg border-none p-0 shadow-none focus-visible:ring-0"
+                    data-testid="input-update-course-name"
+                  />
                 </div>
                 <div className="text-right">
-                  <p className="text-xs text-muted-foreground">New Yardage</p>
-                  <p className="text-2xl font-bold text-blue-700">{totalYardage.toLocaleString()}</p>
+                  <p className="text-xs text-muted-foreground">Par</p>
+                  <p className="text-2xl font-bold text-blue-700">{totalPar}</p>
                 </div>
+              </div>
+              <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                <span>{totalYardage.toLocaleString()} yards</span>
+                <span>•</span>
+                <span>18 holes</span>
               </div>
             </div>
 
@@ -616,6 +674,30 @@ export default function CourseSelect() {
           </div>
         )}
       </div>
+
+      <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Remove Course?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Are you sure you want to remove "{allCourses.find(c => c.id === deleteCourseId)?.name}"? This cannot be undone.
+          </p>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setShowDeleteConfirm(false)} data-testid="button-cancel-delete">
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => handleDeleteCourse(deleteCourseId)}
+              data-testid="button-confirm-delete"
+            >
+              <Trash2 className="h-4 w-4 mr-2" />
+              Remove
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Layout>
   );
 }
