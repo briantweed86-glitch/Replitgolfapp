@@ -138,6 +138,16 @@ export default function Scorecard() {
 
   const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
   
+  const hasAcceptedBetForHole = (playerId: string, holeNumber: number, betType: string) => {
+      const roundBets = bettingState[currentRound?.id]?.bets || [];
+      return roundBets.some(b => 
+          b.type === betType && 
+          b.holeNumber === holeNumber &&
+          b.status === 'accepted' &&
+          (b.initiatorId === playerId || b.targetId === playerId)
+      );
+  };
+
   // Helper to check if a specific game is enabled for the current hole
   const isGameEnabledForHole = (gameId: string) => {
       if (!isMiniGamesMasterEnabled) return false;
@@ -1160,8 +1170,8 @@ export default function Scorecard() {
                         {/* Expanded Drive/Pin Distance Input */}
                         {(isRoundStarted || isTournamentActive) && (
                         <div className="bg-white p-3 space-y-3">
-                             {/* Longest Drive Input for Par 5s */}
-                             {currentHole.par === 5 && isGameEnabledForHole('longest-drive') && (
+                             {/* Longest Drive Input for Par 5s - show if mini game enabled OR accepted bet */}
+                             {currentHole.par === 5 && (isGameEnabledForHole('longest-drive') || hasAcceptedBetForHole(player.id, currentHole.number, 'drive')) && (
                                 <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                                     <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                         <Trophy size={12} className="text-green-600" /> Drive Distance
@@ -1180,8 +1190,8 @@ export default function Scorecard() {
                                 </div>
                              )}
 
-                             {/* Closest to Pin Input for Par 3s */}
-                             {currentHole.par === 3 && isGameEnabledForHole('closest-pin') && (
+                             {/* Closest to Pin Input for Par 3s - show if mini game enabled OR accepted bet */}
+                             {currentHole.par === 3 && (isGameEnabledForHole('closest-pin') || hasAcceptedBetForHole(player.id, currentHole.number, 'closest_pin')) && (
                                 <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
                                     <span className="text-xs font-bold text-muted-foreground uppercase whitespace-nowrap flex items-center gap-1">
                                         <Target size={12} className="text-red-600" /> Pin Distance

@@ -199,12 +199,12 @@ export default function TournamentRounds() {
             if (prev.roundCourses[i]) newRoundCourses[i] = prev.roundCourses[i];
             if (prev.miniGameConfigs[i] !== undefined) newMiniGameConfigs[i] = prev.miniGameConfigs[i];
             else {
-                newMiniGameConfigs[i] = true;
+                newMiniGameConfigs[i] = false;
                 newRoundMiniGamesExpanded[i] = false;
                 MINI_GAMES.forEach(game => {
                     const key = `${i}-${game.id}`;
                     if (newActiveMiniGames[key] === undefined) {
-                        newActiveMiniGames[key] = true;
+                        newActiveMiniGames[key] = false;
                         newMiniGameModes[key] = 'all';
                     }
                 });

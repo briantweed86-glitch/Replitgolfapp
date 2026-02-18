@@ -216,9 +216,9 @@ export default function RoundSetup() {
 
   const defaultMiniGameGames: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> = {};
   MINI_GAMES.forEach(game => {
-    defaultMiniGameGames[game.id] = { enabled: true, startHole: 1, mode: 'all' };
+    defaultMiniGameGames[game.id] = { enabled: false, startHole: 1, mode: 'all' };
   });
-  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: true, games: defaultMiniGameGames };
+  const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: defaultMiniGameGames };
 
   const toggleMasterMiniGame = (enabled: boolean) => {
       updateMiniGameSetting(activeRoundId, 'master', enabled);
@@ -417,10 +417,10 @@ export default function RoundSetup() {
     
     // Persist mini game defaults if not already saved
     if (!miniGameSettings[newRound.id]) {
-        updateMiniGameSetting(newRound.id, 'master', true);
+        updateMiniGameSetting(newRound.id, 'master', false);
         MINI_GAMES.forEach(game => {
             const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id);
-            updateMiniGameSetting(newRound.id, game.id, true, 1, defaultParticipants, undefined, 'all');
+            updateMiniGameSetting(newRound.id, game.id, false, 1, defaultParticipants, undefined, 'all');
         });
     }
 
