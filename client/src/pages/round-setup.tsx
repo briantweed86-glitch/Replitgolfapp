@@ -411,6 +411,10 @@ export default function RoundSetup() {
         return;
     }
 
+    // Transfer hole mode from setup round ID to new round ID
+    const setupHoleMode = roundHoleModes[activeRoundId] || '18';
+    setRoundHoleMode(newRound.id, setupHoleMode);
+
     // Set the new round as active
     setActiveRoundId(newRound.id);
     setActiveCourseId(selectedCourseId);
