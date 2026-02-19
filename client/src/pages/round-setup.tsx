@@ -222,6 +222,15 @@ export default function RoundSetup() {
 
   const toggleMasterMiniGame = (enabled: boolean) => {
       updateMiniGameSetting(activeRoundId, 'master', enabled);
+      if (enabled) {
+        const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id);
+        MINI_GAMES.forEach(game => {
+          const currentSetting = currentMiniGameSettings.games[game.id];
+          const mode = currentSetting?.mode || 'all';
+          const selectedHoles = currentSetting?.selectedHoles || [];
+          updateMiniGameSetting(activeRoundId, game.id, true, 1, defaultParticipants, selectedHoles, mode);
+        });
+      }
   };
 
     const [holeSelectorOpen, setHoleSelectorOpen] = useState<string | null>(null);
