@@ -901,41 +901,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  // Load rounds, invitations, profiles, and bets on mount
+  const fetchBulkData = useCallback(async () => {
+    await Promise.all([
+      fetchPlayerProfiles(),
+      fetchTeams(),
+      fetchPairings(),
+      fetchGameStats(),
+      fetchPlayerHolesData(),
+      fetchStrokeAllocations(),
+      fetchAppState(),
+    ]);
+  }, [fetchPlayerProfiles, fetchTeams, fetchPairings, fetchGameStats, fetchPlayerHolesData, fetchStrokeAllocations, fetchAppState]);
+
   useEffect(() => {
     fetchRounds();
     fetchInvitations();
-    fetchPlayerProfiles();
     fetchBettingData();
-    fetchTeams();
-    fetchPairings();
-    fetchGameStats();
-    fetchPlayerHolesData();
-    fetchStrokeAllocations();
-    fetchAppState();
-    const roundsInterval = setInterval(fetchRounds, 2000);
-    const invitationInterval = setInterval(fetchInvitations, 1000);
-    const bettingInterval = setInterval(fetchBettingData, 1000);
-    const profileInterval = setInterval(fetchPlayerProfiles, 5000);
-    const teamsInterval = setInterval(fetchTeams, 5000);
-    const pairingsInterval = setInterval(fetchPairings, 5000);
-    const gameStatsInterval = setInterval(fetchGameStats, 5000);
-    const playerHolesInterval = setInterval(fetchPlayerHolesData, 5000);
-    const strokeAllocationsInterval = setInterval(fetchStrokeAllocations, 5000);
-    const appStateInterval = setInterval(fetchAppState, 5000);
+    fetchBulkData();
+    const roundsInterval = setInterval(fetchRounds, 8000);
+    const invitationInterval = setInterval(fetchInvitations, 5000);
+    const bettingInterval = setInterval(fetchBettingData, 5000);
+    const bulkInterval = setInterval(fetchBulkData, 10000);
     return () => {
       clearInterval(roundsInterval);
       clearInterval(invitationInterval);
       clearInterval(bettingInterval);
-      clearInterval(profileInterval);
-      clearInterval(teamsInterval);
-      clearInterval(pairingsInterval);
-      clearInterval(gameStatsInterval);
-      clearInterval(playerHolesInterval);
-      clearInterval(strokeAllocationsInterval);
-      clearInterval(appStateInterval);
+      clearInterval(bulkInterval);
     };
-  }, [fetchRounds, fetchInvitations, fetchPlayerProfiles, fetchBettingData, fetchTeams, fetchPairings, fetchGameStats, fetchPlayerHolesData, fetchStrokeAllocations, fetchAppState]);
+  }, [fetchRounds, fetchInvitations, fetchBettingData, fetchBulkData]);
 
   // Poll for score notifications (birdie, eagle, etc.) and show toasts
   const seenNotifications = useRef<Set<string>>(new Set());
@@ -1002,7 +995,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
 
     fetchScoreNotifications();
-    const interval = setInterval(fetchScoreNotifications, 3000);
+    const interval = setInterval(fetchScoreNotifications, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -1072,7 +1065,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
 
     fetchBetNotifications();
-    const interval = setInterval(fetchBetNotifications, 3000);
+    const interval = setInterval(fetchBetNotifications, 10000);
     return () => clearInterval(interval);
   }, []);
 
@@ -1095,8 +1088,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Initial fetch
     safeFetchScores();
     
-    // Poll every 2 seconds for score updates from other players
-    const interval = setInterval(safeFetchScores, 2000);
+    const interval = setInterval(safeFetchScores, 5000);
     
     return () => {
       isMounted = false;
