@@ -173,17 +173,16 @@ export default function Dashboard() {
   }
 
   const handleStartNextRound = (nextRoundIdx: number) => {
-      // 1. Finish current round
-      // Assuming previous round is nextRoundIdx - 1 (0-based) -> so roundId r{nextRoundIdx}
-      const currentRoundId = `r${nextRoundIdx}`;
-      finishRound(currentRoundId);
+      const currentRound = rounds[nextRoundIdx - 1];
+      if (currentRound) {
+          finishRound(currentRound.id);
+      }
       
-      // 2. Start next round
-      const nextRoundId = `r${nextRoundIdx + 1}`;
-      startRound(nextRoundId);
-      setActiveRoundId(nextRoundId);
-      
-      // Force refresh/update if needed
+      const nextRound = rounds[nextRoundIdx];
+      if (nextRound) {
+          startRound(nextRound.id);
+          setActiveRoundId(nextRound.id);
+      }
   };
   
   // Calculate active game scores
@@ -1095,13 +1094,12 @@ export default function Dashboard() {
                        {/* Finalize Tournament Overlay */}
                        {(() => {
                            const totalRounds = parseInt(tournamentSetup.rounds || '0');
-                           // Check if all rounds are completed
-                           // A round is complete if status is 'completed' OR if it has scores for hole 18 for all participating players
                            const allRoundsComplete = Array.from({ length: totalRounds }).every((_, idx) => {
-                               const rId = `r${idx + 1}`;
-                               if (roundStatus[rId] === 'completed') return true;
+                               const round = rounds[idx];
+                               if (!round) return false;
+                               const rId = round.id;
+                               if (roundStatus[rId] === 'completed' || round.status === 'completed') return true;
                                
-                               // Check scores for hole 18
                                const participatingPlayerIds = teams.flatMap(t => t.playerIds);
                                const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : players.map(p => p.id);
                                return playersToCheck.every(pid => scores[`${rId}-${pid}-18`] !== undefined);
@@ -1128,8 +1126,9 @@ export default function Dashboard() {
                            {/* Loop through rounds */}
                            {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
                                const roundNum = idx + 1;
-                               const rId = `r${roundNum}`; 
-                               const status = roundStatus[rId];
+                               const round = rounds[idx];
+                               const rId = round?.id || `r${roundNum}`;
+                               const status = roundStatus[rId] || round?.status;
                                const isActive = status === 'active';
                                const isCompleted = status === 'completed';
 
@@ -1199,7 +1198,9 @@ export default function Dashboard() {
                                                        {/* We need to determine if this is the "next up" round */}
                                                        {/* Check if previous round is completed or if it's the first round */}
                                                        {(() => {
-                                                            const isNextUp = idx === 0 || roundStatus[`r${idx}`] === 'completed';
+                                                            const prevRound = idx > 0 ? rounds[idx - 1] : null;
+                                                            const prevRoundStatus = prevRound ? (roundStatus[prevRound.id] || prevRound.status) : null;
+                                                            const isNextUp = idx === 0 || prevRoundStatus === 'completed';
                                                             
                                                             // Also ensure this round isn't already started (handled by outer condition !isActive)
                                                             // And make sure previous round is indeed done.
