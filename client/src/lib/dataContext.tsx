@@ -410,7 +410,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
           createdBy: r.createdBy,
           playerIds: r.playerIds || [],
         }));
-        setRounds(loadedRounds);
+        setRounds(prev => {
+          const prevJson = JSON.stringify(prev);
+          const newJson = JSON.stringify(loadedRounds);
+          return prevJson === newJson ? prev : loadedRounds;
+        });
         setRoundsLoaded(true);
         
         // Rehydrate roundStatus from database
@@ -420,7 +424,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             statusMap[r.id] = r.status;
           }
         });
-        setRoundStatus(prev => ({ ...prev, ...statusMap }));
+        setRoundStatus(prev => {
+          const merged = { ...prev, ...statusMap };
+          return JSON.stringify(prev) === JSON.stringify(merged) ? prev : merged;
+        });
         
         // Set active round to first active/pending round if not set
         if (!activeRoundId) {
@@ -697,7 +704,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             name: t.name,
             playerIds: t.playerIds || [],
           }));
-          setTeams(dbTeams);
+          setTeams(prev => {
+            const newJson = JSON.stringify(dbTeams);
+            return JSON.stringify(prev) === newJson ? prev : dbTeams;
+          });
         }
       }
     } catch (error) {
@@ -720,7 +730,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             team2PlayerIds: p.team2PlayerIds || [],
           });
         });
-        setPairingsState(pairingMap);
+        setPairingsState(prev => {
+          const newJson = JSON.stringify(pairingMap);
+          return JSON.stringify(prev) === newJson ? prev : pairingMap;
+        });
       }
     } catch (error) {
       // silenced transient fetch error
@@ -815,11 +828,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
                   }
                   setup.roundDates = dates;
                 }
-                setTournamentSetup(setup);
+                setTournamentSetup((prev: any) => {
+                  const prevKey = JSON.stringify({ ...prev, startDate: prev.startDate?.toISOString?.() || prev.startDate, endDate: prev.endDate?.toISOString?.() || prev.endDate, roundDates: prev.roundDates ? Object.fromEntries(Object.entries(prev.roundDates).map(([k, v]: any) => [k, v?.toISOString?.() || v])) : undefined });
+                  const newKey = JSON.stringify({ ...setup, startDate: setup.startDate?.toISOString?.() || setup.startDate, endDate: setup.endDate?.toISOString?.() || setup.endDate, roundDates: setup.roundDates ? Object.fromEntries(Object.entries(setup.roundDates).map(([k, v]: any) => [k, v?.toISOString?.() || v])) : undefined });
+                  return prevKey === newKey ? prev : setup;
+                });
               }
               break;
             case 'tournamentHistory':
-              if (Array.isArray(item.value)) setTournamentHistory(item.value);
+              if (Array.isArray(item.value)) setTournamentHistory(prev => {
+                const newJson = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newJson ? prev : item.value;
+              });
               break;
             case 'roundHistory':
               if (item.value) setRoundHistory(prev => {
