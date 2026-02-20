@@ -1185,7 +1185,7 @@ export default function Leaderboard() {
                             <div className="flex items-center gap-1 text-sm">
                               <span className="font-bold text-foreground">{team.score}</span>
                               <span className="text-muted-foreground text-xs w-8 text-right">
-                                 {index === 0 ? 'pts' : `(-${pointsBehind})`}
+                                 pts
                               </span>
                             </div>
                           </div>
