@@ -822,13 +822,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
               if (Array.isArray(item.value)) setTournamentHistory(item.value);
               break;
             case 'roundHistory':
-              if (item.value) setRoundHistory(item.value);
+              if (item.value) setRoundHistory(prev => {
+                const newVal = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newVal ? prev : item.value;
+              });
               break;
             case 'roundHoleModes':
               if (item.value) setRoundHoleModes(item.value);
               break;
             case 'playerRoundStatus':
-              if (item.value) setPlayerRoundStatus(item.value);
+              if (item.value) setPlayerRoundStatus(prev => {
+                const newVal = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newVal ? prev : item.value;
+              });
               break;
             case 'funds':
               if (item.value) {

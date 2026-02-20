@@ -352,13 +352,11 @@ export default function Leaderboard() {
     }
   }, [activeRoundId, rounds, matchupsRoundId]);
 
-  // Auto-select first match when round changes or pairings load
+  // Reset match selection when round changes (null = show overall match prediction)
   useEffect(() => {
     const roundPairings = pairings[matchupsRoundId];
-    if (roundPairings && roundPairings.length > 0) {
-      if (!selectedTournamentMatchId || !roundPairings.find(m => m.id === selectedTournamentMatchId)) {
-        setSelectedTournamentMatchId(roundPairings[0].id);
-      }
+    if (selectedTournamentMatchId && roundPairings && !roundPairings.find(m => m.id === selectedTournamentMatchId)) {
+      setSelectedTournamentMatchId(null);
     }
   }, [matchupsRoundId, pairings, selectedTournamentMatchId]);
 
@@ -583,13 +581,14 @@ export default function Leaderboard() {
   const [winProbData, setWinProbData] = useState<any[]>([]);
 
   // Use selected tournament match for the prediction chart, falling back to round mode match
+  // null chartMatchId in tournament mode = show overall match across all matchups
   const chartRoundId = isTournamentMode ? matchupsRoundId : activeRoundId;
   const chartMatchId = isTournamentMode ? selectedTournamentMatchId : (activeRoundMatches[0]?.id || null);
   const chartMatches = isTournamentMode ? (pairings[matchupsRoundId] || []) : activeRoundMatches;
+  const isOverallMode = isTournamentMode && chartMatchId === null && chartMatches.length > 0;
 
   useEffect(() => {
-      const selectedMatch = chartMatches.find(m => m.id === chartMatchId) || chartMatches[0];
-      if (!selectedMatch) {
+      if (chartMatches.length === 0) {
           setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
           return;
       }
@@ -600,38 +599,58 @@ export default function Leaderboard() {
            return;
       }
 
+      // In overall mode, aggregate across all matchups
+      const matchesToChart = isOverallMode ? chartMatches : [chartMatches.find(m => m.id === chartMatchId) || chartMatches[0]].filter(Boolean);
+      
+      if (matchesToChart.length === 0) {
+          setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
+          return;
+      }
+
       const dataPoints = [{ hole: 1, t1: 50, t2: 50, label: 'Start' }];
       let currentT1Prob = 50;
       let holesPlayed = 0;
 
       for (let i = 1; i <= 18; i++) {
-          const allPlayers = [...selectedMatch.team1PlayerIds, ...selectedMatch.team2PlayerIds];
-          const allHaveScores = allPlayers.every(pid => scores[`${chartRoundId}-${pid}-${i}`] !== undefined);
+          let anyMatchHasData = false;
+          let holeT1Wins = 0;
+          let holeT2Wins = 0;
+          let holeTies = 0;
 
-          if (!allHaveScores) break;
+          for (const match of matchesToChart) {
+              const allPlayers = [...match.team1PlayerIds, ...match.team2PlayerIds];
+              const allHaveScores = allPlayers.every((pid: string) => scores[`${chartRoundId}-${pid}-${i}`] !== undefined);
+              if (!allHaveScores) continue;
 
-          const t1Scores = selectedMatch.team1PlayerIds.map(pid => scores[`${chartRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
-          const t2Scores = selectedMatch.team2PlayerIds.map(pid => scores[`${chartRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
-          const t1Score = t1Scores.length > 0 ? Math.min(...t1Scores) : null;
-          const t2Score = t2Scores.length > 0 ? Math.min(...t2Scores) : null;
+              const t1Scores = match.team1PlayerIds.map((pid: string) => scores[`${chartRoundId}-${pid}-${i}`]).filter((s: any) => s !== undefined);
+              const t2Scores = match.team2PlayerIds.map((pid: string) => scores[`${chartRoundId}-${pid}-${i}`]).filter((s: any) => s !== undefined);
+              const t1Score = t1Scores.length > 0 ? Math.min(...t1Scores) : null;
+              const t2Score = t2Scores.length > 0 ? Math.min(...t2Scores) : null;
 
-          if (t1Score !== null && t2Score !== null) {
-              holesPlayed++;
-              if (t1Score < t2Score) {
-                  currentT1Prob = Math.min(95, currentT1Prob + 5);
-              } else if (t2Score < t1Score) {
-                  currentT1Prob = Math.max(5, currentT1Prob - 5);
+              if (t1Score !== null && t2Score !== null) {
+                  anyMatchHasData = true;
+                  if (t1Score < t2Score) holeT1Wins++;
+                  else if (t2Score < t1Score) holeT2Wins++;
+                  else holeTies++;
               }
-
-              dataPoints.push({
-                  hole: i + 1,
-                  t1: currentT1Prob,
-                  t2: 100 - currentT1Prob,
-                  label: `Hole ${i}`
-              });
-          } else {
-              break;
           }
+
+          if (!anyMatchHasData) break;
+          holesPlayed++;
+
+          const shift = isOverallMode ? 3 : 5;
+          if (holeT1Wins > holeT2Wins) {
+              currentT1Prob = Math.min(95, currentT1Prob + shift * (holeT1Wins - holeT2Wins));
+          } else if (holeT2Wins > holeT1Wins) {
+              currentT1Prob = Math.max(5, currentT1Prob - shift * (holeT2Wins - holeT1Wins));
+          }
+
+          dataPoints.push({
+              hole: i + 1,
+              t1: currentT1Prob,
+              t2: 100 - currentT1Prob,
+              label: `Hole ${i}`
+          });
       }
       
       if (holesPlayed === 0) {
@@ -640,7 +659,7 @@ export default function Leaderboard() {
           setWinProbData(dataPoints);
       }
 
-  }, [chartMatches, chartMatchId, chartRoundId, scores, rounds]);
+  }, [chartMatches, chartMatchId, chartRoundId, scores, rounds, isOverallMode]);
 
   // If neither is active, show empty state
   if (!isTournamentMode && !isRoundActive) {
@@ -1360,7 +1379,7 @@ export default function Leaderboard() {
                                                 <div 
                                                     key={match.id} 
                                                     className={`flex flex-col bg-card cursor-pointer transition-colors ${isSelected ? 'ring-2 ring-emerald-500 ring-inset' : 'hover:bg-secondary/20'}`}
-                                                    onClick={() => setSelectedTournamentMatchId(match.id)}
+                                                    onClick={() => setSelectedTournamentMatchId(prev => prev === match.id ? null : match.id)}
                                                     data-testid={`matchup-${match.id}`}
                                                 >
                                                      <div className="flex items-stretch min-h-[60px]">
@@ -1412,17 +1431,26 @@ export default function Leaderboard() {
 
                 {/* Match Prediction Chart */}
                 {(() => {
-                    const selectedMatch = chartMatches.find(m => m.id === chartMatchId) || chartMatches[0];
-                    const t1Names = selectedMatch?.team1PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 1';
-                    const t2Names = selectedMatch?.team2PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 2';
-                    const t1Initials = selectedMatch?.team1PlayerIds?.map((pid: string) => {
-                        const name = getPlayer(pid)?.name || '?';
-                        return name.split(' ').map(w => w[0]).join('');
-                    }).join('/') || 'T1';
-                    const t2Initials = selectedMatch?.team2PlayerIds?.map((pid: string) => {
-                        const name = getPlayer(pid)?.name || '?';
-                        return name.split(' ').map(w => w[0]).join('');
-                    }).join('/') || 'T2';
+                    const selectedMatch = chartMatchId ? chartMatches.find(m => m.id === chartMatchId) : null;
+                    let t1Names: string, t2Names: string, t1Initials: string, t2Initials: string;
+                    
+                    if (isOverallMode || !selectedMatch) {
+                        t1Names = teams[0]?.name || 'Team 1';
+                        t2Names = teams[1]?.name || 'Team 2';
+                        t1Initials = 'T1';
+                        t2Initials = 'T2';
+                    } else {
+                        t1Names = selectedMatch.team1PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 1';
+                        t2Names = selectedMatch.team2PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 2';
+                        t1Initials = selectedMatch.team1PlayerIds?.map((pid: string) => {
+                            const name = getPlayer(pid)?.name || '?';
+                            return name.split(' ').map(w => w[0]).join('');
+                        }).join('/') || 'T1';
+                        t2Initials = selectedMatch.team2PlayerIds?.map((pid: string) => {
+                            const name = getPlayer(pid)?.name || '?';
+                            return name.split(' ').map(w => w[0]).join('');
+                        }).join('/') || 'T2';
+                    }
 
                     return (
                 <div className="space-y-2">
@@ -1431,10 +1459,15 @@ export default function Leaderboard() {
                             <TrendingUp size={18} className="text-accent-foreground" />
                             <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
                         </div>
+                        {isOverallMode && (
+                            <Badge variant="secondary" className="text-[10px]">Overall</Badge>
+                        )}
                     </div>
                     <Card className="border-border shadow-sm overflow-hidden bg-white">
                         <div className="bg-emerald-700 p-3 text-center">
-                            <span className="font-serif font-bold tracking-widest text-sm uppercase text-white">Match Forecast</span>
+                            <span className="font-serif font-bold tracking-widest text-sm uppercase text-white">
+                                {isOverallMode ? 'Overall Match Forecast' : 'Match Forecast'}
+                            </span>
                         </div>
                         <CardContent className="p-4">
                             <div className="flex justify-between items-center mb-6">
