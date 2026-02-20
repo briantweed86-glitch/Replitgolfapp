@@ -1096,16 +1096,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Poll for scores when there's an active round - enables cross-device sync
+  // Also fetch scores for all tournament rounds so completed round data is available
   useEffect(() => {
-    if (!activeRoundId) return;
+    if (!activeRoundId && rounds.length === 0) return;
     
     let isMounted = true;
     
-    // Safely fetch scores with mount check
     const safeFetchScores = async () => {
       if (!isMounted) return;
       try {
-        await fetchScores(activeRoundId);
+        if (activeRoundId) {
+          await fetchScores(activeRoundId);
+        }
+        for (const round of rounds) {
+          if (!isMounted) return;
+          if (round.id !== activeRoundId) {
+            await fetchScores(round.id);
+          }
+        }
       } catch (error) {
         // silenced transient fetch error
       }
@@ -1114,13 +1122,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Initial fetch
     safeFetchScores();
     
-    const interval = setInterval(safeFetchScores, 5000);
+    const activeInterval = setInterval(safeFetchScores, 5000);
     
     return () => {
       isMounted = false;
-      clearInterval(interval);
+      clearInterval(activeInterval);
     };
-  }, [activeRoundId, fetchScores]);
+  }, [activeRoundId, rounds, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
     const prevStatus = invitations[roundId]?.[playerId];
