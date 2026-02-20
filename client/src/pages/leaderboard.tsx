@@ -661,22 +661,6 @@ export default function Leaderboard() {
 
   }, [chartMatches, chartMatchId, chartRoundId, scores, rounds, isOverallMode]);
 
-  // If neither is active, show empty state
-  if (!isTournamentMode && !isRoundActive) {
-      return (
-        <Layout>
-          <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
-             <Trophy size={48} className="text-muted-foreground/30 mb-4" />
-             <h2 className="text-xl font-bold mb-2">No Active Leaderboard</h2>
-             <p className="text-muted-foreground mb-6 max-w-md">Start a round or create a tournament to see the leaderboard.</p>
-             <Link href="/">
-                <Button>Go to Home</Button>
-             </Link>
-          </div>
-        </Layout>
-      );
-  }
-
   // Calculate sorted rankings with stats
   const sortedPlayers = useMemo(() => {
     return activePlayers.map(player => {
@@ -797,6 +781,21 @@ export default function Leaderboard() {
       
       return teamScores.sort((a, b) => b.score - a.score);
   }, [teams, activeRoundId, pairings, scores, isTournamentMode, rounds]);
+
+  if (!isTournamentMode && !isRoundActive) {
+      return (
+        <Layout>
+          <div className="flex flex-col items-center justify-center min-h-[60vh] p-6 text-center">
+             <Trophy size={48} className="text-muted-foreground/30 mb-4" />
+             <h2 className="text-xl font-bold mb-2">No Active Leaderboard</h2>
+             <p className="text-muted-foreground mb-6 max-w-md">Start a round or create a tournament to see the leaderboard.</p>
+             <Link href="/">
+                <Button>Go to Home</Button>
+             </Link>
+          </div>
+        </Layout>
+      );
+  }
 
   return (
     <Layout>
@@ -1216,7 +1215,7 @@ export default function Leaderboard() {
                                     })()}
                                 </Badge>
                              )}
-                             <Select value={matchupsRoundId} onValueChange={(val) => { setMatchupsRoundId(val); setSelectedTournamentMatchId(null); }}>
+                             <Select value={matchupsRoundId || undefined} onValueChange={(val) => { setMatchupsRoundId(val); setSelectedTournamentMatchId(null); }}>
                                 <SelectTrigger className="w-[120px] h-8 text-xs bg-card">
                                     <SelectValue placeholder="Select Round" />
                                 </SelectTrigger>
