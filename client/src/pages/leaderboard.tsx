@@ -341,6 +341,7 @@ export default function Leaderboard() {
 
   // Matchups Tab State
   const [matchupsRoundId, setMatchupsRoundId] = useState<string>('');
+  const [selectedTournamentMatchId, setSelectedTournamentMatchId] = useState<string | null>(null);
 
   // Initialize matchups round selection
   useEffect(() => {
@@ -350,6 +351,16 @@ export default function Leaderboard() {
         setMatchupsRoundId(rounds[0].id);
     }
   }, [activeRoundId, rounds, matchupsRoundId]);
+
+  // Auto-select first match when round changes or pairings load
+  useEffect(() => {
+    const roundPairings = pairings[matchupsRoundId];
+    if (roundPairings && roundPairings.length > 0) {
+      if (!selectedTournamentMatchId || !roundPairings.find(m => m.id === selectedTournamentMatchId)) {
+        setSelectedTournamentMatchId(roundPairings[0].id);
+      }
+    }
+  }, [matchupsRoundId, pairings, selectedTournamentMatchId]);
 
   const togglePlayer = (id: string, e?: React.MouseEvent) => {
       e?.stopPropagation();
@@ -571,86 +582,65 @@ export default function Leaderboard() {
   // Dynamic Match Prediction Data based on active scores
   const [winProbData, setWinProbData] = useState<any[]>([]);
 
+  // Use selected tournament match for the prediction chart, falling back to round mode match
+  const chartRoundId = isTournamentMode ? matchupsRoundId : activeRoundId;
+  const chartMatchId = isTournamentMode ? selectedTournamentMatchId : (activeRoundMatches[0]?.id || null);
+  const chartMatches = isTournamentMode ? (pairings[matchupsRoundId] || []) : activeRoundMatches;
+
   useEffect(() => {
-      // Logic to generate graph data based on actual scores
-      // 1. Check if any scores exist for the active match
-      // If no scores, return flat line at start
-      
-      const activeMatch = activeRoundMatches[0]; // Assuming one match for now or just taking first
-      if (!activeMatch) {
-          // No match, default placeholder
+      const selectedMatch = chartMatches.find(m => m.id === chartMatchId) || chartMatches[0];
+      if (!selectedMatch) {
           setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
           return;
       }
 
-      // Check for scores
-      const activeRound = rounds.find(r => r.id === activeRoundId);
-      const course = MOCK_COURSES.find(c => c.id === activeRound?.courseId);
-      
-      if (!activeRound || !course) {
+      const roundForChart = rounds.find(r => r.id === chartRoundId);
+      if (!roundForChart) {
            setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
            return;
       }
 
-      const allPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
-      
-      // Calculate status hole by hole
       const dataPoints = [{ hole: 1, t1: 50, t2: 50, label: 'Start' }];
       let currentT1Prob = 50;
       let holesPlayed = 0;
 
-      // Iterate 1-18
       for (let i = 1; i <= 18; i++) {
-          // Check if hole is "completed" - Require ALL players to have a score
-          // Consistent with PairingsBox logic
-          const allPlayers = [...activeMatch.team1PlayerIds, ...activeMatch.team2PlayerIds];
-          const allHaveScores = allPlayers.every(pid => scores[`${activeRoundId}-${pid}-${i}`] !== undefined);
+          const allPlayers = [...selectedMatch.team1PlayerIds, ...selectedMatch.team2PlayerIds];
+          const allHaveScores = allPlayers.every(pid => scores[`${chartRoundId}-${pid}-${i}`] !== undefined);
 
-          if (!allHaveScores) break; // Stop processing if not everyone has finished this hole
+          if (!allHaveScores) break;
 
-          let t1Score: number | null = null;
-          let t2Score: number | null = null;
-          
-          // Get best score for T1
-          const t1Scores = activeMatch.team1PlayerIds.map(pid => scores[`${activeRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
-          if (t1Scores.length > 0) t1Score = Math.min(...t1Scores);
-
-          // Get best score for T2
-          const t2Scores = activeMatch.team2PlayerIds.map(pid => scores[`${activeRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
-          if (t2Scores.length > 0) t2Score = Math.min(...t2Scores);
+          const t1Scores = selectedMatch.team1PlayerIds.map(pid => scores[`${chartRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
+          const t2Scores = selectedMatch.team2PlayerIds.map(pid => scores[`${chartRoundId}-${pid}-${i}`]).filter(s => s !== undefined);
+          const t1Score = t1Scores.length > 0 ? Math.min(...t1Scores) : null;
+          const t2Score = t2Scores.length > 0 ? Math.min(...t2Scores) : null;
 
           if (t1Score !== null && t2Score !== null) {
               holesPlayed++;
-              // Hole finished
               if (t1Score < t2Score) {
-                  // T1 Win
                   currentT1Prob = Math.min(95, currentT1Prob + 5);
               } else if (t2Score < t1Score) {
-                  // T2 Win
                   currentT1Prob = Math.max(5, currentT1Prob - 5);
               }
-              // Tie = no change (or maintain momentum?) - let's keep it flat on ties
 
               dataPoints.push({
-                  hole: i + 1, // Point is for the NEXT hole start or end of this one
+                  hole: i + 1,
                   t1: currentT1Prob,
                   t2: 100 - currentT1Prob,
                   label: `Hole ${i}`
               });
           } else {
-              // Hole not played yet
               break;
           }
       }
       
       if (holesPlayed === 0) {
-          // If no holes played, just show flat line at 50% for hole 1
           setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
       } else {
           setWinProbData(dataPoints);
       }
 
-  }, [activeRoundMatches, scores, activeRoundId, rounds]);
+  }, [chartMatches, chartMatchId, chartRoundId, scores, rounds]);
 
   // If neither is active, show empty state
   if (!isTournamentMode && !isRoundActive) {
@@ -1207,7 +1197,7 @@ export default function Leaderboard() {
                                     })()}
                                 </Badge>
                              )}
-                             <Select value={matchupsRoundId} onValueChange={setMatchupsRoundId}>
+                             <Select value={matchupsRoundId} onValueChange={(val) => { setMatchupsRoundId(val); setSelectedTournamentMatchId(null); }}>
                                 <SelectTrigger className="w-[120px] h-8 text-xs bg-card">
                                     <SelectValue placeholder="Select Round" />
                                 </SelectTrigger>
@@ -1334,68 +1324,46 @@ export default function Leaderboard() {
                         return null;
                     })()}
                     
-                    {matchupsRoundId && pairings[matchupsRoundId]?.length > 0 && (() => {
+                    {(() => {
+                        if (!matchupsRoundId) return null;
                         const selectedRound = rounds.find(r => r.id === matchupsRoundId);
                         const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
                         const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
-                        return gameType !== 'Captains Choice';
-                    })() ? (
-                        <div className="rounded-xl overflow-hidden shadow-sm border border-border bg-card">
-                             <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
-                                <span className="font-bold flex items-center gap-2 text-sm">
-                                    <FileSpreadsheet size={16} />
-                                    {rounds.find(r => r.id === matchupsRoundId)?.name} Matches
-                                </span>
-                                <span className="text-xs opacity-80 font-mono uppercase">
-                                    {(() => {
-                                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
-                                        return tournamentSetup.roundConfigs[rIdx] || rounds.find(r => r.id === matchupsRoundId)?.gameType;
-                                    })()}
-                                </span>
-                            </div>
-                             
-                            {/* We reuse the internal logic of PairingsBox but render custom to fit style request if needed, 
-                                but user said "Give it the same style as the active match box below".
-                                Wait, "active match box below" refers to "Match Prediction" box styling?
-                                Or the previous "Active Match" card? 
-                                User said: "Give it the same style as the active match box below".
-                                The "Active Match" box below (lines 933-1007 in old code) is what I am replacing/modifying here essentially.
-                                
-                                Let's render the PairingsBox contents here manually to ensure it matches the style requested.
-                                Actually, the user asked for a "Matchups" header and a dropdown. 
-                                AND "Give it the same style as the active match box below". 
-                                The active match box below (lines 1019 in old code was "Match Prediction"). 
-                                BUT lines 933 was "Active Match".
-                                
-                                I think the user means the box that shows the matches (PairingsBox). 
-                                I will use the PairingsBox component which has the card style.
-                            */}
-                            
-                            <div className=""> 
-                                {/* PairingsBox adds its own margin-top, so we negate it or adjust component. 
-                                    Better to inline the pairing list logic here to control header/style completely.
-                                */}
+                        if (gameType === 'Captains Choice') return null;
+                        const roundPairings = pairings[matchupsRoundId];
+                        if (!roundPairings || roundPairings.length === 0) {
+                            return (
+                                <div className="text-center py-8 border-2 border-dashed border-border rounded-xl text-muted-foreground text-sm">
+                                    No matchups found for this round.
+                                </div>
+                            );
+                        }
+                        const roundName = selectedRound?.name || `Round`;
+                        return (
+                            <div className="rounded-xl overflow-hidden shadow-sm border border-border bg-card">
+                                 <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
+                                    <span className="font-bold flex items-center gap-2 text-sm">
+                                        <FileSpreadsheet size={16} />
+                                        {roundName} Matches
+                                    </span>
+                                    <span className="text-xs opacity-80 font-mono uppercase">
+                                        {gameType}
+                                    </span>
+                                </div>
                                 <div className="p-0">
-                                    {/* Using PairingsBox logic directly inside for full control */}
                                     <div className="space-y-0 divide-y divide-border">
-                                        {pairings[matchupsRoundId].map(match => {
-                                             const round = rounds.find(r => r.id === matchupsRoundId);
-                                             const statusData = calculateMatchStatus(match, round, scores, getAdjustedScore);
-                                             
-                                             // Determine status text
-                                             let statusText = statusData.text;
-                                             if (statusData.status === 't1') {
-                                                 const diff = statusData.diff;
-                                                 statusText = `T1 UP ${diff}`;
-                                             } else if (statusData.status === 't2') {
-                                                 const diff = statusData.diff;
-                                                 statusText = `T2 UP ${diff}`;
-                                             }
+                                        {roundPairings.map(match => {
+                                             const statusData = calculateMatchStatus(match, selectedRound, scores, getAdjustedScore);
+                                             const isSelected = selectedTournamentMatchId === match.id;
 
                                              return (
-                                                <div key={match.id} className="flex flex-col bg-card">
+                                                <div 
+                                                    key={match.id} 
+                                                    className={`flex flex-col bg-card cursor-pointer transition-colors ${isSelected ? 'ring-2 ring-emerald-500 ring-inset' : 'hover:bg-secondary/20'}`}
+                                                    onClick={() => setSelectedTournamentMatchId(match.id)}
+                                                    data-testid={`matchup-${match.id}`}
+                                                >
                                                      <div className="flex items-stretch min-h-[60px]">
-                                                         {/* Team 1 Side */}
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${statusData.status === 't1' ? 'bg-blue-50/50' : ''}`}>
                                                               {match.team1PlayerIds.map((pid: string) => {
                                                                   const p = getPlayer(pid);
@@ -1409,20 +1377,16 @@ export default function Leaderboard() {
                                                               })}
                                                          </div>
                                                          
-                                                         {/* Status Center */}
                                                          <div className="w-[80px] flex items-center justify-center bg-secondary/10 shrink-0">
                                                              <div className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap border ${
                                                                  statusData.status === 't1' ? 'bg-blue-100 text-blue-700 border-blue-200' : 
                                                                  statusData.status === 't2' ? 'bg-red-100 text-red-700 border-red-200' : 
                                                                  'bg-secondary text-muted-foreground border-border'
                                                              }`}>
-                                                                 {statusData.status === 'tied' ? 'TIED' : 
-                                                                  statusData.status === 't1' ? `${statusData.diff} UP` : 
-                                                                  `${statusData.diff} UP`}
+                                                                 {statusData.status === 'tied' ? 'TIED' : `${statusData.diff} UP`}
                                                              </div>
                                                          </div>
 
-                                                         {/* Team 2 Side */}
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${statusData.status === 't2' ? 'bg-red-50/50' : ''}`}>
                                                               {match.team2PlayerIds.map((pid: string) => {
                                                                   const p = getPlayer(pid);
@@ -1442,26 +1406,30 @@ export default function Leaderboard() {
                                     </div>
                                 </div>
                             </div>
-                        </div>
-                    ) : (() => {
-                        const selectedRound = rounds.find(r => r.id === matchupsRoundId);
-                        const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
-                        const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
-                        if (gameType === 'Captains Choice') return null;
-                        return (
-                            <div className="text-center py-8 border-2 border-dashed border-border rounded-xl text-muted-foreground text-sm">
-                                No matchups found for this round.
-                            </div>
                         );
                     })()}
                 </div>
 
                 {/* Match Prediction Chart */}
+                {(() => {
+                    const selectedMatch = chartMatches.find(m => m.id === chartMatchId) || chartMatches[0];
+                    const t1Names = selectedMatch?.team1PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 1';
+                    const t2Names = selectedMatch?.team2PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 2';
+                    const t1Initials = selectedMatch?.team1PlayerIds?.map((pid: string) => {
+                        const name = getPlayer(pid)?.name || '?';
+                        return name.split(' ').map(w => w[0]).join('');
+                    }).join('/') || 'T1';
+                    const t2Initials = selectedMatch?.team2PlayerIds?.map((pid: string) => {
+                        const name = getPlayer(pid)?.name || '?';
+                        return name.split(' ').map(w => w[0]).join('');
+                    }).join('/') || 'T2';
+
+                    return (
                 <div className="space-y-2">
                     <div className="flex justify-between items-center px-1">
                         <div className="flex items-center gap-2">
                             <TrendingUp size={18} className="text-accent-foreground" />
-                            <h2 className="text-lg font-serif font-semibold">Current Match Prediction</h2>
+                            <h2 className="text-lg font-serif font-semibold">Match Prediction</h2>
                         </div>
                     </div>
                     <Card className="border-border shadow-sm overflow-hidden bg-white">
@@ -1472,20 +1440,20 @@ export default function Leaderboard() {
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center gap-3">
                                    <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
-                                        <span className="font-bold text-blue-600 text-xs">T1</span>
+                                        <span className="font-bold text-blue-600 text-[10px]">{t1Initials}</span>
                                    </div>
                                    <div>
-                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5">Team 1</p>
+                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[100px] truncate">{t1Names}</p>
                                         <h3 className="text-2xl font-bold text-foreground">{currentT1Prob.toFixed(0)}%</h3>
                                    </div>
                                 </div>
                                 <div className="flex items-center gap-3 text-right">
                                     <div>
-                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5">Team 2</p>
+                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[100px] truncate text-right">{t2Names}</p>
                                         <h3 className="text-2xl font-bold text-foreground">{currentT2Prob.toFixed(0)}%</h3>
                                     </div>
                                     <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
-                                        <span className="font-bold text-red-600 text-xs">T2</span>
+                                        <span className="font-bold text-red-600 text-[10px]">{t2Initials}</span>
                                     </div>
                                 </div>
                             </div>
@@ -1545,14 +1513,14 @@ export default function Leaderboard() {
                                                                 <div className="flex justify-between items-center">
                                                                     <div className="flex items-center gap-1.5">
                                                                         <div className="w-2 h-2 rounded-full bg-[#007AFF]"></div>
-                                                                        <span className="text-slate-300">Team 1</span>
+                                                                        <span className="text-slate-300 truncate max-w-[80px]">{t1Names}</span>
                                                                     </div>
                                                                     <span className="font-mono font-bold text-white">{payload[0].value}%</span>
                                                                 </div>
                                                                 <div className="flex justify-between items-center">
                                                                     <div className="flex items-center gap-1.5">
                                                                         <div className="w-2 h-2 rounded-full bg-[#FF3B30]"></div>
-                                                                        <span className="text-slate-300">Team 2</span>
+                                                                        <span className="text-slate-300 truncate max-w-[80px]">{t2Names}</span>
                                                                     </div>
                                                                     <span className="font-mono font-bold text-white">{payload[1].value}%</span>
                                                                 </div>
@@ -1590,7 +1558,9 @@ export default function Leaderboard() {
                         </CardContent>
                     </Card>
                 </div>
-          </TabsContent>
+                    );
+                  })()}
+              </TabsContent>
         </Tabs>
       </div>
     </Layout>
