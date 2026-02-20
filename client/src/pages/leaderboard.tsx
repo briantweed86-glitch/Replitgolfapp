@@ -1378,7 +1378,7 @@ export default function Leaderboard() {
                                              return (
                                                 <div 
                                                     key={match.id} 
-                                                    className={`flex flex-col bg-card cursor-pointer transition-colors ${isSelected ? 'ring-2 ring-emerald-500 ring-inset' : 'hover:bg-secondary/20'}`}
+                                                    className={`flex flex-col cursor-pointer transition-colors ${isSelected ? 'bg-emerald-50 border-l-2 border-l-emerald-500' : 'bg-card hover:bg-secondary/20'}`}
                                                     onClick={() => setSelectedTournamentMatchId(prev => prev === match.id ? null : match.id)}
                                                     data-testid={`matchup-${match.id}`}
                                                 >
