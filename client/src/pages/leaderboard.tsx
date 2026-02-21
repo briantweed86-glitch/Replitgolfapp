@@ -1374,6 +1374,19 @@ export default function Leaderboard() {
                                              const statusData = calculateMatchStatus(match, selectedRound, scores, getAdjustedScore);
                                              const isSelected = selectedTournamentMatchId === match.id;
 
+                                             const t1Team = teams.find(t => match.team1PlayerIds.some((id: string) => t.playerIds.includes(id)));
+                                             const t2Team = teams.find(t => match.team2PlayerIds.some((id: string) => t.playerIds.includes(id)));
+                                             const isSwapped = teams.length >= 2 && t1Team && teams[0] && t1Team.id !== teams[0].id;
+
+                                             const leftPlayerIds = isSwapped ? match.team2PlayerIds : match.team1PlayerIds;
+                                             const rightPlayerIds = isSwapped ? match.team1PlayerIds : match.team2PlayerIds;
+                                             const leftTeamName = isSwapped ? (t2Team?.name || '') : (t1Team?.name || '');
+                                             const rightTeamName = isSwapped ? (t1Team?.name || '') : (t2Team?.name || '');
+                                             const leftStatus = isSwapped ? 't2' : 't1';
+                                             const rightStatus = isSwapped ? 't1' : 't2';
+                                             const leftWinning = statusData.status === leftStatus;
+                                             const rightWinning = statusData.status === rightStatus;
+
                                              return (
                                                 <div 
                                                     key={match.id} 
@@ -1382,16 +1395,16 @@ export default function Leaderboard() {
                                                     data-testid={`matchup-${match.id}`}
                                                 >
                                                      <div className="flex items-stretch min-h-[60px]">
-                                                         <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${statusData.status === 't1' ? 'bg-blue-50/50' : ''}`}>
-                                                              <div className="text-[9px] font-semibold text-muted-foreground/70 uppercase tracking-wider text-right mb-1">
-                                                                  {teams.find(t => match.team1PlayerIds.some((id: string) => t.playerIds.includes(id)))?.name || ''}
+                                                         <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${leftWinning ? 'bg-blue-50/50' : ''}`}>
+                                                              <div className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-wider text-right mb-1">
+                                                                  {leftTeamName}
                                                               </div>
-                                                              {match.team1PlayerIds.map((pid: string) => {
+                                                              {leftPlayerIds.map((pid: string) => {
                                                                   const p = getPlayer(pid);
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-end gap-2 mb-1 last:mb-0">
-                                                                          <span className={`text-xs font-bold ${statusData.status === 't1' ? 'text-blue-700' : 'text-foreground'}`}>{p.name}</span>
+                                                                          <span className={`text-xs font-bold ${leftWinning ? 'text-blue-700' : 'text-foreground'}`}>{p.name}</span>
                                                                           <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="sm" className="border border-border" />
                                                                       </div>
                                                                   );
@@ -1400,25 +1413,25 @@ export default function Leaderboard() {
                                                          
                                                          <div className="w-[80px] flex items-center justify-center bg-secondary/10 shrink-0">
                                                              <div className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap border ${
-                                                                 statusData.status === 't1' ? 'bg-blue-100 text-blue-700 border-blue-200' : 
-                                                                 statusData.status === 't2' ? 'bg-red-100 text-red-700 border-red-200' : 
+                                                                 leftWinning ? 'bg-blue-100 text-blue-700 border-blue-200' : 
+                                                                 rightWinning ? 'bg-red-100 text-red-700 border-red-200' : 
                                                                  'bg-secondary text-muted-foreground border-border'
                                                              }`}>
                                                                  {statusData.status === 'tied' ? 'TIED' : `${statusData.diff} UP`}
                                                              </div>
                                                          </div>
 
-                                                         <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${statusData.status === 't2' ? 'bg-red-50/50' : ''}`}>
-                                                              <div className="text-[9px] font-semibold text-muted-foreground/70 uppercase tracking-wider text-left mb-1">
-                                                                  {teams.find(t => match.team2PlayerIds.some((id: string) => t.playerIds.includes(id)))?.name || ''}
+                                                         <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${rightWinning ? 'bg-red-50/50' : ''}`}>
+                                                              <div className="text-[9px] font-bold text-muted-foreground/70 uppercase tracking-wider text-left mb-1">
+                                                                  {rightTeamName}
                                                               </div>
-                                                              {match.team2PlayerIds.map((pid: string) => {
+                                                              {rightPlayerIds.map((pid: string) => {
                                                                   const p = getPlayer(pid);
                                                                   if (!p) return null;
                                                                   return (
                                                                       <div key={pid} className="flex items-center justify-start gap-2 mb-1 last:mb-0">
                                                                           <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="sm" className="border border-border" />
-                                                                          <span className={`text-xs font-bold ${statusData.status === 't2' ? 'text-red-700' : 'text-foreground'}`}>{p.name}</span>
+                                                                          <span className={`text-xs font-bold ${rightWinning ? 'text-red-700' : 'text-foreground'}`}>{p.name}</span>
                                                                       </div>
                                                                   );
                                                               })}
