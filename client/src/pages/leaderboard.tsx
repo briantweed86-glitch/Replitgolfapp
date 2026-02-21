@@ -1383,6 +1383,9 @@ export default function Leaderboard() {
                                                 >
                                                      <div className="flex items-stretch min-h-[60px]">
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-r border-border ${statusData.status === 't1' ? 'bg-blue-50/50' : ''}`}>
+                                                              <div className="text-[9px] font-semibold text-muted-foreground/70 uppercase tracking-wider text-right mb-1">
+                                                                  {teams.find(t => match.team1PlayerIds.some((id: string) => t.playerIds.includes(id)))?.name || ''}
+                                                              </div>
                                                               {match.team1PlayerIds.map((pid: string) => {
                                                                   const p = getPlayer(pid);
                                                                   if (!p) return null;
@@ -1406,6 +1409,9 @@ export default function Leaderboard() {
                                                          </div>
 
                                                          <div className={`flex-1 p-3 flex flex-col justify-center border-l border-border ${statusData.status === 't2' ? 'bg-red-50/50' : ''}`}>
+                                                              <div className="text-[9px] font-semibold text-muted-foreground/70 uppercase tracking-wider text-left mb-1">
+                                                                  {teams.find(t => match.team2PlayerIds.some((id: string) => t.playerIds.includes(id)))?.name || ''}
+                                                              </div>
                                                               {match.team2PlayerIds.map((pid: string) => {
                                                                   const p = getPlayer(pid);
                                                                   if (!p) return null;
