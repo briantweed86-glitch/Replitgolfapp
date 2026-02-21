@@ -1453,14 +1453,22 @@ export default function Leaderboard() {
                     const selectedMatch = chartMatchId ? chartMatches.find(m => m.id === chartMatchId) : null;
                     let t1Names: string, t2Names: string, t1Initials: string, t2Initials: string;
                     
+                    const chartHolesPlayed = winProbData.length > 1 ? winProbData.length - 1 : 0;
+
                     if (isOverallMode || !selectedMatch) {
                         t1Names = teams[0]?.name || 'Team 1';
                         t2Names = teams[1]?.name || 'Team 2';
                         t1Initials = 'T1';
                         t2Initials = 'T2';
                     } else {
-                        t1Names = selectedMatch.team1PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 1';
-                        t2Names = selectedMatch.team2PlayerIds?.map((pid: string) => getPlayer(pid)?.name || 'Unknown').join(' & ') || 'Team 2';
+                        t1Names = selectedMatch.team1PlayerIds?.map((pid: string) => {
+                            const name = getPlayer(pid)?.name || 'Unknown';
+                            return name.split(' ')[0];
+                        }).join(' & ') || 'Team 1';
+                        t2Names = selectedMatch.team2PlayerIds?.map((pid: string) => {
+                            const name = getPlayer(pid)?.name || 'Unknown';
+                            return name.split(' ')[0];
+                        }).join(' & ') || 'Team 2';
                         t1Initials = selectedMatch.team1PlayerIds?.map((pid: string) => {
                             const name = getPlayer(pid)?.name || '?';
                             return name.split(' ').map(w => w[0]).join('');
@@ -1489,19 +1497,24 @@ export default function Leaderboard() {
                             </span>
                         </div>
                         <CardContent className="p-4">
+                            {chartHolesPlayed > 0 && (
+                                <div className="text-center mb-3">
+                                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">THRU {chartHolesPlayed}</span>
+                                </div>
+                            )}
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center gap-3">
                                    <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
                                         <span className="font-bold text-blue-600 text-[10px]">{t1Initials}</span>
                                    </div>
                                    <div>
-                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[100px] truncate">{t1Names}</p>
+                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[120px] truncate">{t1Names}</p>
                                         <h3 className="text-2xl font-bold text-foreground">{currentT1Prob.toFixed(0)}%</h3>
                                    </div>
                                 </div>
                                 <div className="flex items-center gap-3 text-right">
                                     <div>
-                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[100px] truncate text-right">{t2Names}</p>
+                                        <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[120px] truncate text-right">{t2Names}</p>
                                         <h3 className="text-2xl font-bold text-foreground">{currentT2Prob.toFixed(0)}%</h3>
                                     </div>
                                     <div className="w-10 h-10 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20">
