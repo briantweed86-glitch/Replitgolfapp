@@ -1497,11 +1497,6 @@ export default function Leaderboard() {
                             </span>
                         </div>
                         <CardContent className="p-4">
-                            {chartHolesPlayed > 0 && (
-                                <div className="text-center mb-3">
-                                    <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">THRU {chartHolesPlayed}</span>
-                                </div>
-                            )}
                             <div className="flex justify-between items-center mb-6">
                                 <div className="flex items-center gap-3">
                                    <div className="w-10 h-10 rounded-full bg-blue-500/10 flex items-center justify-center border border-blue-500/20">
@@ -1512,6 +1507,11 @@ export default function Leaderboard() {
                                         <h3 className="text-2xl font-bold text-foreground">{currentT1Prob.toFixed(0)}%</h3>
                                    </div>
                                 </div>
+                                {chartHolesPlayed > 0 && (
+                                    <div className="flex flex-col items-center justify-center">
+                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">THRU {chartHolesPlayed}</span>
+                                    </div>
+                                )}
                                 <div className="flex items-center gap-3 text-right">
                                     <div>
                                         <p className="text-[10px] text-muted-foreground font-medium uppercase tracking-widest mb-0.5 max-w-[120px] truncate text-right">{t2Names}</p>
