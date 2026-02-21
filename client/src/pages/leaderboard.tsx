@@ -1554,10 +1554,10 @@ export default function Leaderboard() {
                                             tick={{ fill: '#94a3b8', fontSize: 10 }}
                                             domain={[1, 18]}
                                             type="number"
-                                            ticks={[1, 9, 18]}
+                                            ticks={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
                                             interval={0}
                                             dy={10}
-                                            tickFormatter={(value) => value === 1 ? `Hole ${value}` : value}
+                                            tickFormatter={(value) => value % 2 === 1 ? `${value}` : '–'}
                                         />
                                         <YAxis 
                                             orientation="right"
