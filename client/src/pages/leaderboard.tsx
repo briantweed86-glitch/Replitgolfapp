@@ -1412,7 +1412,10 @@ export default function Leaderboard() {
                                                               })}
                                                          </div>
                                                          
-                                                         <div className="w-[80px] flex items-center justify-center bg-secondary/10 shrink-0">
+                                                         <div className="w-[80px] flex flex-col items-center justify-center bg-secondary/10 shrink-0 gap-1">
+                                                             {statusData.holesPlayed > 0 && (
+                                                                 <span className="text-[8px] font-bold text-muted-foreground/70 uppercase tracking-wider">THRU {statusData.holesPlayed}</span>
+                                                             )}
                                                              <div className={`text-[10px] font-bold px-2 py-1 rounded-full whitespace-nowrap border ${
                                                                  leftWinning ? 'bg-blue-100 text-blue-700 border-blue-200' : 
                                                                  rightWinning ? 'bg-red-100 text-red-700 border-red-200' : 
