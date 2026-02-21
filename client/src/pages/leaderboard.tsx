@@ -1376,7 +1376,8 @@ export default function Leaderboard() {
 
                                              const t1Team = teams.find(t => match.team1PlayerIds.some((id: string) => t.playerIds.includes(id)));
                                              const t2Team = teams.find(t => match.team2PlayerIds.some((id: string) => t.playerIds.includes(id)));
-                                             const isSwapped = teams.length >= 2 && t1Team && teams[0] && t1Team.id !== teams[0].id;
+                                             const team1Ref = teams.find(t => t.name === 'Team 1') || teams.find(t => t.id === 't1') || teams[0];
+                                             const isSwapped = teams.length >= 2 && t1Team && team1Ref && t1Team.id !== team1Ref.id;
 
                                              const leftPlayerIds = isSwapped ? match.team2PlayerIds : match.team1PlayerIds;
                                              const rightPlayerIds = isSwapped ? match.team1PlayerIds : match.team2PlayerIds;
