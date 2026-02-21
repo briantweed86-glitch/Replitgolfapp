@@ -634,7 +634,7 @@ export default function Dashboard() {
       // Stroke Play: Do not update team points
   });
 
-  const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points);
+  const sortedTeams = [...teamPoints].sort((a, b) => b.points - a.points || (a.name || '').localeCompare(b.name || ''));
   const leaderPoints = sortedTeams[0]?.points || 0;
 
   // 3. Mini Games Leaderboard
