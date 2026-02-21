@@ -1557,7 +1557,7 @@ export default function Leaderboard() {
                                             ticks={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
                                             interval={0}
                                             dy={10}
-                                            tickFormatter={(value) => value === 1 ? `Hole 1` : value % 2 === 1 ? `${value}` : '|'}
+                                            tickFormatter={(value) => value === 1 ? `H1` : `${value}`}
                                         />
                                         <YAxis 
                                             orientation="right"
