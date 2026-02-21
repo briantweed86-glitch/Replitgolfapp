@@ -1536,7 +1536,7 @@ export default function Leaderboard() {
                                 </div>
 
                                 <ResponsiveContainer width="100%" height="100%">
-                                    <AreaChart data={winProbData} margin={{ top: 5, right: 10, left: 10, bottom: 15 }}>
+                                    <AreaChart data={winProbData} margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
                                         <defs>
                                             <linearGradient id="colorT1" x1="0" y1="0" x2="0" y2="1">
                                                 <stop offset="5%" stopColor="#007AFF" stopOpacity={0.2}/>
@@ -1557,9 +1557,8 @@ export default function Leaderboard() {
                                             ticks={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
                                             interval={0}
                                             dy={5}
-                                            tickFormatter={(value) => `${value}`}
-                                            padding={{ left: 20, right: 5 }}
-                                            label={{ value: 'Hole', position: 'insideBottomLeft', offset: -5, fill: '#94a3b8', fontSize: 10, fontWeight: 'bold' }}
+                                            tickFormatter={(value) => value === 1 ? `Hole  ${value}` : `${value}`}
+                                            padding={{ left: 30, right: 5 }}
                                         />
                                         <YAxis 
                                             orientation="right"
