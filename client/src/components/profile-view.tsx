@@ -1185,7 +1185,7 @@ export function ProfileView() {
                               {scoreToParDisplay}
                             </span>
                           </div>
-                          <div className="flex items-center bg-green-50 border border-green-200 p-2 overflow-hidden rounded-lg">
+                          <div className="flex items-center bg-green-50 border border-green-200 p-2 rounded-lg">
                             <div className="flex flex-col justify-center items-center px-3 border-r border-green-200 shrink-0 min-w-[60px]">
                               <span className="text-[10px] text-green-800 font-semibold uppercase tracking-wider">Score</span>
                               <span className="text-lg font-bold text-foreground">
