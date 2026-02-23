@@ -88,14 +88,11 @@ export default function Scorecard() {
   // Sync Course and Game Type when Round Changes (Tournament Mode)
   useEffect(() => {
     if (isTournamentActive && activeRoundId) {
-      // Extract numeric index from round ID (r1 -> 0, r2 -> 1, etc.)
-      const roundIndex = parseInt(activeRoundId.replace('r', '')) - 1;
+      const roundIndex = parseInt(activeRoundId.replace(/[^0-9]/g, '')) - 1;
       
-      // Get the course configured for this round
-      const tournamentCourseId = tournamentSetup.roundCourses[roundIndex];
+      const tournamentCourseId = tournamentSetup.roundCourses?.[roundIndex];
       
-      // Get the game type configured for this round
-      const tournamentGameType = tournamentSetup.roundConfigs[roundIndex];
+      const tournamentGameType = tournamentSetup.roundConfigs?.[roundIndex];
 
       // Update active course if it doesn't match
       if (tournamentCourseId && tournamentCourseId !== activeCourseId) {
