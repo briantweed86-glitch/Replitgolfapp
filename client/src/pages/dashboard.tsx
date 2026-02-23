@@ -19,6 +19,7 @@ import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
 import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
 import { ProfileView } from '@/components/profile-view';
 import { ScoreSymbol } from '@/components/score-symbol';
+import { TouchScroll } from '@/components/touch-scroll';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PlayerAvatar from '@/components/player-avatar';
 
@@ -1760,7 +1761,7 @@ export default function Dashboard() {
                                   </span>
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <div className="overflow-x-scroll no-scrollbar pl-3 py-1" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
+                                  <TouchScroll className="no-scrollbar pl-3 py-1">
                                     <div className="flex gap-1.5 pr-2 py-1 w-max">
                                   {course.holes.map((h) => {
                                     const score = scores[`${selectedHistoryRound.id}-${player.id}-${h.number}`];
@@ -1790,7 +1791,7 @@ export default function Dashboard() {
                                     );
                                   })}
                                     </div>
-                                  </div>
+                                  </TouchScroll>
                                 </div>
                               </div>
                             </div>

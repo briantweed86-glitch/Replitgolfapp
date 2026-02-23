@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { ScoreSymbol } from '@/components/score-symbol';
+import { TouchScroll } from '@/components/touch-scroll';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1194,7 +1195,7 @@ export function ProfileView() {
                                 </span>
                               </div>
                               <div className="min-w-0 flex-1">
-                                <div className="overflow-x-scroll no-scrollbar pl-3 py-1" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
+                                <TouchScroll className="no-scrollbar pl-3 py-1">
                                   <div className="flex gap-1.5 pr-2 py-1 w-max">
                                     {course.holes.map((h) => {
                                       const score = scores[`${selectedProfileRound.id}-${player.id}-${h.number}`];
@@ -1224,7 +1225,7 @@ export function ProfileView() {
                                       );
                                     })}
                                   </div>
-                                </div>
+                                </TouchScroll>
                               </div>
                             </div>
                           </div>
