@@ -1751,14 +1751,14 @@ export default function Dashboard() {
                                 {scoreToParDisplay}
                               </span>
                             </div>
-                            <div className="flex items-center bg-green-50 border border-green-200 p-2 rounded-lg">
+                            <div className="flex items-center bg-green-50 border border-green-200 p-2 rounded-lg overflow-hidden">
                               <div className="flex flex-col justify-center items-center px-3 border-r border-green-200 shrink-0 min-w-[60px]">
                                 <span className="text-[10px] text-green-800 font-semibold uppercase tracking-wider">Score</span>
                                 <span className="text-lg font-bold text-foreground">
                                   {roundTotal > 0 ? roundTotal : '-'}
                                 </span>
                               </div>
-                              <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1" style={{ touchAction: 'pan-x' }}>
+                              <div className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1" style={{ touchAction: 'pan-x' }}>
                                 <div className="flex gap-1.5 pr-2 py-1">
                                   {course.holes.map((h) => {
                                     const score = scores[`${selectedHistoryRound.id}-${player.id}-${h.number}`];
