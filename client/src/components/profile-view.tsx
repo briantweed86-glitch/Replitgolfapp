@@ -1156,7 +1156,7 @@ export function ProfileView() {
                       <span>Par {totalPar}</span>
                     </DialogDescription>
                   </div>
-                  <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                  <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 space-y-3">
                     {roundPlayers.map(player => {
                       let roundTotal = 0;
                       let roundScoreToPar = 0;
