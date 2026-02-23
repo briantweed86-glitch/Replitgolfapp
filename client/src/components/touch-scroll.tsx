@@ -1,4 +1,4 @@
-import React, { useRef, useCallback } from 'react';
+import React, { useRef, useEffect } from 'react';
 
 interface TouchScrollProps {
   children: React.ReactNode;
@@ -7,47 +7,83 @@ interface TouchScrollProps {
 
 export function TouchScroll({ children, className = '' }: TouchScrollProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  const startXRef = useRef(0);
-  const scrollLeftRef = useRef(0);
-  const isDraggingRef = useRef(false);
 
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
+  useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    isDraggingRef.current = true;
-    startXRef.current = e.clientX;
-    scrollLeftRef.current = el.scrollLeft;
-    el.setPointerCapture(e.pointerId);
-    e.stopPropagation();
-  }, []);
 
-  const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!isDraggingRef.current) return;
-    const el = scrollRef.current;
-    if (!el) return;
-    e.preventDefault();
-    e.stopPropagation();
-    const dx = e.clientX - startXRef.current;
-    el.scrollLeft = scrollLeftRef.current - dx;
-  }, []);
+    let startX = 0;
+    let scrollLeft = 0;
+    let isDragging = false;
 
-  const handlePointerUp = useCallback((e: React.PointerEvent) => {
-    isDraggingRef.current = false;
-    const el = scrollRef.current;
-    if (el) {
-      el.releasePointerCapture(e.pointerId);
-    }
+    const onTouchStart = (e: TouchEvent) => {
+      isDragging = true;
+      startX = e.touches[0].clientX;
+      scrollLeft = el.scrollLeft;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const dx = e.touches[0].clientX - startX;
+      el.scrollLeft = scrollLeft - dx;
+    };
+
+    const onTouchEnd = () => {
+      isDragging = false;
+    };
+
+    const onMouseDown = (e: MouseEvent) => {
+      isDragging = true;
+      startX = e.clientX;
+      scrollLeft = el.scrollLeft;
+      el.style.cursor = 'grabbing';
+    };
+
+    const onMouseMove = (e: MouseEvent) => {
+      if (!isDragging) return;
+      e.preventDefault();
+      const dx = e.clientX - startX;
+      el.scrollLeft = scrollLeft - dx;
+    };
+
+    const onMouseUp = () => {
+      isDragging = false;
+      el.style.cursor = 'grab';
+    };
+
+    el.addEventListener('touchstart', onTouchStart, { passive: false });
+    el.addEventListener('touchmove', onTouchMove, { passive: false });
+    el.addEventListener('touchend', onTouchEnd);
+    el.addEventListener('mousedown', onMouseDown);
+    el.addEventListener('mousemove', onMouseMove);
+    el.addEventListener('mouseup', onMouseUp);
+    el.addEventListener('mouseleave', onMouseUp);
+
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('touchmove', onTouchMove);
+      el.removeEventListener('touchend', onTouchEnd);
+      el.removeEventListener('mousedown', onMouseDown);
+      el.removeEventListener('mousemove', onMouseMove);
+      el.removeEventListener('mouseup', onMouseUp);
+      el.removeEventListener('mouseleave', onMouseUp);
+    };
   }, []);
 
   return (
     <div
       ref={scrollRef}
       className={className}
-      style={{ overflowX: 'auto', overflowY: 'hidden', touchAction: 'none', cursor: 'grab', WebkitOverflowScrolling: 'touch' }}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
+      style={{
+        overflowX: 'auto',
+        overflowY: 'hidden',
+        touchAction: 'none',
+        cursor: 'grab',
+        userSelect: 'none',
+        WebkitUserSelect: 'none',
+      }}
     >
       {children}
     </div>
