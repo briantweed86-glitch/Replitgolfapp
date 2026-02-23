@@ -34,7 +34,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Link } from 'wouter';
 import { useUser } from '@/lib/userContext';
 import { useData } from '@/lib/dataContext';
 
@@ -68,8 +67,9 @@ function ProfileAvatar({ imgSrc, name, avatar }: { imgSrc?: string; name: string
 
 export function ProfileView() {
   const { currentUser, authenticatedUser, setCurrentUser, isAdmin, logout } = useUser();
-  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players } = useData();
+  const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players, roundStatus } = useData();
   const [isEditing, setIsEditing] = useState(false);
+  const [selectedProfileRound, setSelectedProfileRound] = useState<typeof rounds[0] | null>(null);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const saveStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -907,14 +907,60 @@ export function ProfileView() {
           </CardContent>
         </Card>
 
-        {/* Navigation Buttons */}
-        <div className="grid grid-cols-1 gap-4 mb-8">
-             <Link href="/round-history">
-                 <Button variant="outline" className="w-full border-emerald-600/30 text-emerald-700 hover:bg-emerald-50 font-bold h-12 bg-white">
-                    Round History
-                 </Button>
-             </Link>
-        </div>
+        {/* Round History Section */}
+        {(() => {
+          const completedRoundsForProfile = rounds.filter(r => roundStatus[r.id] === 'completed');
+          const getPlayerTotal = (roundId: string, playerId: string) => {
+            let total = 0;
+            let hasAny = false;
+            for (let h = 1; h <= 18; h++) {
+              const s = scores[`${roundId}-${playerId}-${h}`];
+              if (s !== undefined) { total += s; hasAny = true; }
+            }
+            return hasAny ? total : 0;
+          };
+          const getCoursePar = (courseId: string) => {
+            const course = MOCK_COURSES.find(c => c.id === courseId);
+            if (!course) return 72;
+            return course.holes.reduce((sum, h) => sum + h.par, 0);
+          };
+          return completedRoundsForProfile.length > 0 ? (
+            <Card className="overflow-hidden border-border shadow-sm mb-8">
+              <CardContent className="p-0">
+                <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
+                  <div className="font-bold text-sm">Round History</div>
+                  <Calendar size={18} className="opacity-80" />
+                </div>
+                <div className="divide-y divide-border bg-card">
+                  {completedRoundsForProfile.map(round => {
+                    const courseName = MOCK_COURSES.find(c => c.id === round.courseId)?.name || round.courseId;
+                    const myTotal = currentUser ? getPlayerTotal(round.id, currentUser.id) : 0;
+                    const par = getCoursePar(round.courseId);
+                    const diff = myTotal - par;
+                    const diffStr = diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `${diff}`;
+                    return (
+                      <div key={round.id} className="p-3 flex justify-between items-center hover:bg-muted/20 transition-colors cursor-pointer" onClick={() => setSelectedProfileRound(round)} data-testid={`profile-history-${round.id}`}>
+                        <div>
+                          <div className="font-bold text-sm">{courseName}</div>
+                          <div className="text-xs text-muted-foreground">{round.gameType}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {myTotal > 0 && (
+                            <div className="text-right">
+                              <div className="font-bold text-sm">{myTotal}</div>
+                              <div className={`text-xs font-medium ${diff < 0 ? "text-red-500" : diff > 0 ? "text-blue-600" : "text-muted-foreground"}`}>{diffStr}</div>
+                            </div>
+                          )}
+                          <ChevronDown size={14} className="text-muted-foreground rotate-[-90deg]" />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          ) : null;
+        })()}
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 gap-4 mb-8">
@@ -1088,7 +1134,140 @@ export function ProfileView() {
           </DialogContent>
         </Dialog>
 
+        {/* Round History Scorecard Dialog */}
+        <Dialog open={!!selectedProfileRound} onOpenChange={(open) => !open && setSelectedProfileRound(null)}>
+          <DialogContent className="max-w-lg max-h-[85vh] p-0 overflow-hidden">
+            {selectedProfileRound && (() => {
+              const course = MOCK_COURSES.find(c => c.id === selectedProfileRound.courseId);
+              if (!course) return null;
+              const roundPlayers = selectedProfileRound.playerIds?.length
+                ? players.filter(p => selectedProfileRound.playerIds!.includes(p.id))
+                : players;
+              const front9 = course.holes.slice(0, 9);
+              const back9 = course.holes.slice(9, 18);
+              const frontPar = front9.reduce((s, h) => s + h.par, 0);
+              const backPar = back9.reduce((s, h) => s + h.par, 0);
+              const totalPar = frontPar + backPar;
+
+              return (
+                <div className="flex flex-col h-full max-h-[85vh]">
+                  <div className="bg-primary p-4 text-primary-foreground shrink-0">
+                    <DialogTitle className="font-bold text-lg text-primary-foreground">{course.name}</DialogTitle>
+                    <DialogDescription className="text-xs text-primary-foreground/80 flex items-center gap-2">
+                      <span>{selectedProfileRound.gameType}</span>
+                      <span>•</span>
+                      <span>Par {totalPar}</span>
+                    </DialogDescription>
+                  </div>
+                  <div className="flex-1 overflow-auto">
+                    <table className="w-full text-xs">
+                      <thead className="sticky top-0 z-10">
+                        <tr className="bg-muted">
+                          <th className="text-left p-2 font-bold sticky left-0 bg-muted z-20">Hole</th>
+                          {front9.map(h => (
+                            <th key={h.number} className="p-1.5 text-center font-medium w-8">{h.number}</th>
+                          ))}
+                          <th className="p-1.5 text-center font-bold bg-muted/80">OUT</th>
+                        </tr>
+                        <tr className="bg-muted/60 border-b">
+                          <td className="text-left p-1.5 font-medium text-muted-foreground sticky left-0 bg-muted/60 z-20">Par</td>
+                          {front9.map(h => (
+                            <td key={h.number} className="p-1.5 text-center text-muted-foreground">{h.par}</td>
+                          ))}
+                          <td className="p-1.5 text-center font-bold text-muted-foreground">{frontPar}</td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {roundPlayers.map(player => {
+                          const frontScores = front9.map(h => scores[`${selectedProfileRound.id}-${player.id}-${h.number}`] || 0);
+                          const frontTotal = frontScores.reduce((a, b) => a + b, 0);
+                          return (
+                            <tr key={`front-${player.id}`} className="border-b border-border/30 hover:bg-muted/10">
+                              <td className="p-1.5 font-medium sticky left-0 bg-card z-10 whitespace-nowrap">{player.name.split(' ')[0]}</td>
+                              {front9.map((h, i) => {
+                                const s = frontScores[i];
+                                const diff = s - h.par;
+                                return (
+                                  <td key={h.number} className="p-1 text-center">
+                                    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                                      s === 0 ? "text-muted-foreground" :
+                                      diff <= -2 ? "bg-yellow-400 text-yellow-900" :
+                                      diff === -1 ? "bg-red-500 text-white" :
+                                      diff === 0 ? "" :
+                                      diff === 1 ? "bg-blue-100 text-blue-800 border border-blue-300" :
+                                      "bg-blue-200 text-blue-900 border border-blue-400"
+                                    }`}>{s || '-'}</span>
+                                  </td>
+                                );
+                              })}
+                              <td className="p-1.5 text-center font-bold">{frontTotal || '-'}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+
+                    <table className="w-full text-xs mt-2">
+                      <thead className="sticky top-0 z-10">
+                        <tr className="bg-muted">
+                          <th className="text-left p-2 font-bold sticky left-0 bg-muted z-20">Hole</th>
+                          {back9.map(h => (
+                            <th key={h.number} className="p-1.5 text-center font-medium w-8">{h.number}</th>
+                          ))}
+                          <th className="p-1.5 text-center font-bold bg-muted/80">IN</th>
+                          <th className="p-1.5 text-center font-bold bg-primary/10">TOT</th>
+                        </tr>
+                        <tr className="bg-muted/60 border-b">
+                          <td className="text-left p-1.5 font-medium text-muted-foreground sticky left-0 bg-muted/60 z-20">Par</td>
+                          {back9.map(h => (
+                            <td key={h.number} className="p-1.5 text-center text-muted-foreground">{h.par}</td>
+                          ))}
+                          <td className="p-1.5 text-center font-bold text-muted-foreground">{backPar}</td>
+                          <td className="p-1.5 text-center font-bold text-muted-foreground">{totalPar}</td>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {roundPlayers.map(player => {
+                          const frontTotal = front9.reduce((a, h) => a + (scores[`${selectedProfileRound.id}-${player.id}-${h.number}`] || 0), 0);
+                          const backScores = back9.map(h => scores[`${selectedProfileRound.id}-${player.id}-${h.number}`] || 0);
+                          const backTotal = backScores.reduce((a, b) => a + b, 0);
+                          const grandTotal = frontTotal + backTotal;
+                          const toPar = grandTotal - totalPar;
+                          return (
+                            <tr key={`back-${player.id}`} className="border-b border-border/30 hover:bg-muted/10">
+                              <td className="p-1.5 font-medium sticky left-0 bg-card z-10 whitespace-nowrap">{player.name.split(' ')[0]}</td>
+                              {back9.map((h, i) => {
+                                const s = backScores[i];
+                                const diff = s - h.par;
+                                return (
+                                  <td key={h.number} className="p-1 text-center">
+                                    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                                      s === 0 ? "text-muted-foreground" :
+                                      diff <= -2 ? "bg-yellow-400 text-yellow-900" :
+                                      diff === -1 ? "bg-red-500 text-white" :
+                                      diff === 0 ? "" :
+                                      diff === 1 ? "bg-blue-100 text-blue-800 border border-blue-300" :
+                                      "bg-blue-200 text-blue-900 border border-blue-400"
+                                    }`}>{s || '-'}</span>
+                                  </td>
+                                );
+                              })}
+                              <td className="p-1.5 text-center font-bold">{backTotal || '-'}</td>
+                              <td className={`p-1.5 text-center font-bold ${toPar < 0 ? "text-red-500" : toPar > 0 ? "text-blue-600" : ""}`}>
+                                {grandTotal || '-'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })()}
+          </DialogContent>
+        </Dialog>
+
       </div>
-    // </Layout>
   );
 }

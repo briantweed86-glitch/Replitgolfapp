@@ -417,9 +417,9 @@ export default function Leaderboard() {
   const currentMiniGameSettings = miniGameSettings[activeRoundId] || { master: false, games: {} };
   // Show mini games tab if ANY round has them enabled (for tournament context) or if the active round has them
   // Or if the tournament setup indicates mini games are enabled
-  const showMiniGames = Object.values(miniGameSettings).some(s => s.master) || 
-                        Object.values(tournamentSetup.activeMiniGames).some(enabled => enabled) ||
-                        Object.values(tournamentSetup.miniGameConfigs).some(enabled => enabled);
+  const showMiniGames = Object.values(miniGameSettings || {}).some(s => s.master) || 
+                        Object.values(tournamentSetup.activeMiniGames || {}).some(enabled => enabled) ||
+                        Object.values(tournamentSetup.miniGameConfigs || {}).some(enabled => enabled);
 
   // --- Mini Games Leaderboard Logic ---
   const miniGamePoints: Record<string, number> = {};
