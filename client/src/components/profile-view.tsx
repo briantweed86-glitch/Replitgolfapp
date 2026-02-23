@@ -1185,42 +1185,46 @@ export function ProfileView() {
                               {scoreToParDisplay}
                             </span>
                           </div>
-                          <div className="flex items-center bg-green-50 border border-green-200 p-2 rounded-lg overflow-hidden">
-                            <div className="flex flex-col justify-center items-center px-3 border-r border-green-200 shrink-0 min-w-[60px]">
-                              <span className="text-[10px] text-green-800 font-semibold uppercase tracking-wider">Score</span>
-                              <span className="text-lg font-bold text-foreground">
-                                {roundTotal > 0 ? roundTotal : '-'}
-                              </span>
-                            </div>
-                            <div className="flex-1 min-w-0 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1" style={{ touchAction: 'pan-x' }}>
-                              <div className="flex gap-1.5 pr-2 py-1">
-                                {course.holes.map((h) => {
-                                  const score = scores[`${selectedProfileRound.id}-${player.id}-${h.number}`];
-                                  let bgClass = "bg-white/60 border-transparent";
-                                  let textClass = "text-muted-foreground";
-                                  let borderClass = "";
+                          <div className="bg-green-50 border border-green-200 p-2 rounded-lg w-full">
+                            <div className="flex items-center w-full">
+                              <div className="flex flex-col justify-center items-center px-3 border-r border-green-200 shrink-0 min-w-[60px]">
+                                <span className="text-[10px] text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                                <span className="text-lg font-bold text-foreground">
+                                  {roundTotal > 0 ? roundTotal : '-'}
+                                </span>
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="overflow-x-scroll no-scrollbar pl-3 py-1" style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-x' }}>
+                                  <div className="flex gap-1.5 pr-2 py-1 w-max">
+                                    {course.holes.map((h) => {
+                                      const score = scores[`${selectedProfileRound.id}-${player.id}-${h.number}`];
+                                      let bgClass = "bg-white/60 border-transparent";
+                                      let textClass = "text-muted-foreground";
+                                      let borderClass = "";
 
-                                  if (score !== undefined) {
-                                    const diff = score - h.par;
-                                    if (diff < 0) { bgClass = "bg-red-100"; borderClass = "border-red-200"; textClass = "text-red-700 font-bold"; }
-                                    else if (diff > 0) { bgClass = "bg-slate-100"; borderClass = "border-slate-200"; textClass = "text-slate-700 font-bold"; }
-                                    else { bgClass = "bg-white"; borderClass = "border-border"; textClass = "text-foreground font-bold"; }
-                                  }
+                                      if (score !== undefined) {
+                                        const diff = score - h.par;
+                                        if (diff < 0) { bgClass = "bg-red-100"; borderClass = "border-red-200"; textClass = "text-red-700 font-bold"; }
+                                        else if (diff > 0) { bgClass = "bg-slate-100"; borderClass = "border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                        else { bgClass = "bg-white"; borderClass = "border-border"; textClass = "text-foreground font-bold"; }
+                                      }
 
-                                  return (
-                                    <div
-                                      key={h.number}
-                                      className={`flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all ${bgClass} ${borderClass || "border-transparent"}`}
-                                    >
-                                      <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
-                                      {score !== undefined ? (
-                                        <ScoreSymbol score={score} par={h.par} textClassName={textClass} />
-                                      ) : (
-                                        <span className={textClass}>-</span>
-                                      )}
-                                    </div>
-                                  );
-                                })}
+                                      return (
+                                        <div
+                                          key={h.number}
+                                          className={`flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all ${bgClass} ${borderClass || "border-transparent"}`}
+                                        >
+                                          <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                          {score !== undefined ? (
+                                            <ScoreSymbol score={score} par={h.par} textClassName={textClass} />
+                                          ) : (
+                                            <span className={textClass}>-</span>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
                               </div>
                             </div>
                           </div>
