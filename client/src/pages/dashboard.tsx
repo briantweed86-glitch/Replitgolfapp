@@ -1702,7 +1702,7 @@ export default function Dashboard() {
 
           {/* Round History Scorecard Detail Dialog */}
           <Dialog open={!!selectedHistoryRound} onOpenChange={(open) => !open && setSelectedHistoryRound(null)}>
-            <DialogContent className="max-w-lg max-h-[85vh] p-0 overflow-hidden">
+            <DialogContent className="max-w-lg max-h-[90vh] p-0 overflow-y-auto">
               {selectedHistoryRound && (() => {
                 const course = MOCK_COURSES.find(c => c.id === selectedHistoryRound.courseId);
                 if (!course) return null;
@@ -1712,8 +1712,8 @@ export default function Dashboard() {
                 const totalPar = course.holes.reduce((s, h) => s + h.par, 0);
 
                 return (
-                  <div className="flex flex-col h-full max-h-[85vh]">
-                    <div className="bg-emerald-700 p-4 text-white shrink-0">
+                  <div className="flex flex-col">
+                    <div className="bg-emerald-700 p-4 text-white sticky top-0 z-10">
                       <DialogTitle className="font-serif font-bold text-lg text-white">{course.name}</DialogTitle>
                       <div className="text-xs opacity-80 flex items-center gap-2">
                         <span>{selectedHistoryRound.gameType}</span>
@@ -1721,7 +1721,7 @@ export default function Dashboard() {
                         <span>Par {totalPar}</span>
                       </div>
                     </div>
-                    <div className="flex-1 overflow-auto p-3 space-y-3">
+                    <div className="p-3 space-y-3">
                       {roundPlayers.map(player => {
                         let roundTotal = 0;
                         let roundScoreToPar = 0;

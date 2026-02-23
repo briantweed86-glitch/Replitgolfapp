@@ -1136,7 +1136,7 @@ export function ProfileView() {
 
         {/* Round History Scorecard Dialog */}
         <Dialog open={!!selectedProfileRound} onOpenChange={(open) => !open && setSelectedProfileRound(null)}>
-          <DialogContent className="max-w-lg max-h-[85vh] p-0 overflow-hidden">
+          <DialogContent className="max-w-lg max-h-[90vh] p-0 overflow-y-auto">
             {selectedProfileRound && (() => {
               const course = MOCK_COURSES.find(c => c.id === selectedProfileRound.courseId);
               if (!course) return null;
@@ -1146,8 +1146,8 @@ export function ProfileView() {
               const totalPar = course.holes.reduce((s, h) => s + h.par, 0);
 
               return (
-                <div className="flex flex-col h-full max-h-[85vh]">
-                  <div className="bg-emerald-700 p-4 text-white shrink-0">
+                <div className="flex flex-col">
+                  <div className="bg-emerald-700 p-4 text-white sticky top-0 z-10">
                     <DialogTitle className="font-serif font-bold text-lg text-white">{course.name}</DialogTitle>
                     <DialogDescription className="text-xs text-white/80 flex items-center gap-2">
                       <span>{selectedProfileRound.gameType}</span>
@@ -1155,7 +1155,7 @@ export function ProfileView() {
                       <span>Par {totalPar}</span>
                     </DialogDescription>
                   </div>
-                  <div className="flex-1 overflow-auto p-3 space-y-3">
+                  <div className="p-3 space-y-3">
                     {roundPlayers.map(player => {
                       let roundTotal = 0;
                       let roundScoreToPar = 0;
