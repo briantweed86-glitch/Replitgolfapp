@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
-import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle, Check, ChevronDown, Camera, RefreshCw, ChevronRight, Loader2, AlertCircle } from 'lucide-react';
+import { GripVertical, User as UserIcon, ArrowLeft, Shuffle, Trash2, Trophy, Plus, CalendarDays, Search, Users, ArrowRight, X, MapPin, CheckCircle, Check, ChevronDown, Camera, RefreshCw, ChevronRight, Loader2, AlertCircle, Pencil } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/lib/dataContext';
 import PlayerAvatar from '@/components/player-avatar';
@@ -908,12 +908,15 @@ export default function TournamentSetup() {
                         "border-border shadow-sm transition-all h-full flex flex-col hover:shadow-md"
                     )}>
                     <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                        <Input 
-                            value={team.name} 
-                            onChange={(e) => updateTeamName(team.id, e.target.value)}
-                            placeholder={`Team ${index + 1}`}
-                            className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
-                        />
+                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+                            <Input 
+                                value={team.name} 
+                                onChange={(e) => updateTeamName(team.id, e.target.value)}
+                                placeholder={`Team ${index + 1}`}
+                                className="font-serif font-bold text-lg h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent w-full"
+                            />
+                            <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                        </div>
                          <Badge variant="secondary" className="ml-2">
                              {teamItems.length}
                          </Badge>
