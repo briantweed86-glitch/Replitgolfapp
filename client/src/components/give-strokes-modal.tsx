@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
-import { X, Check, Minus, Plus, ArrowLeft, Zap, Pencil, AlertTriangle } from 'lucide-react';
+import { Check, Minus, Plus, ArrowLeft, Zap, Pencil, AlertTriangle } from 'lucide-react';
 import { MOCK_COURSES, Player } from '@/lib/mockData';
 import { useData } from '@/lib/dataContext';
 import { cn } from '@/lib/utils';
@@ -188,9 +188,6 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
           <>
             <div className="flex items-center justify-between p-4 border-b shrink-0">
               <h2 className="text-lg font-bold">Give Strokes</h2>
-              <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
-                <X size={20} />
-              </button>
             </div>
             
             <div className="p-4 overflow-y-auto flex-1">
@@ -292,9 +289,6 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                 </button>
                 <h2 className="text-lg font-bold">Missing Handicaps</h2>
               </div>
-              <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
-                <X size={20} />
-              </button>
             </div>
             
             <div className="p-4 overflow-y-auto flex-1">
@@ -360,9 +354,6 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                 </button>
                 <h2 className="text-lg font-bold">Select Players</h2>
               </div>
-              <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
-                <X size={20} />
-              </button>
             </div>
             
             <div className="p-4 overflow-y-auto flex-1">
@@ -441,9 +432,6 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                   <p className="text-xs text-muted-foreground">{course.name}</p>
                 </div>
               </div>
-              <button onClick={handleClose} className="p-1 hover:bg-muted rounded-full transition-colors">
-                <X size={20} />
-              </button>
             </div>
 
             {/* Scrollable Table Container */}
