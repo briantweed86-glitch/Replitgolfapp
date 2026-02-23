@@ -95,7 +95,7 @@ export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
   const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players } = useData();
-  const bettingSettings = bettingState;
+  const bettingSettings = bettingState || {};
   
   // Check if current user is the tournament creator
   const isTournamentCreator = currentUser && tournamentSetup.createdBy === currentUser.id;
@@ -815,7 +815,7 @@ export default function Dashboard() {
   const playerBetStats: Record<string, { totalBets: number, rejectedBets: number }> = {};
   players.forEach(p => playerBetStats[p.id] = { totalBets: 0, rejectedBets: 0 });
 
-  Object.values(bettingState).forEach(roundState => {
+  Object.values(bettingState || {}).forEach(roundState => {
       roundState.bets.forEach(bet => {
           // Gambling Addict: Initiator + Acceptor
           if (playerBetStats[bet.initiatorId]) {
@@ -1588,8 +1588,8 @@ export default function Dashboard() {
                              
                              // Mini Game Winners (Mock Logic or Real Logic if implemented)
                              // For mockup, let's grab active mini games
-                             const activeMiniGames = Object.entries(miniGameSettings).flatMap(([rid, setting]) => 
-                                 Object.entries(setting.games).filter(([_, g]) => g.enabled).map(([gid, g]) => ({ rid, gid, ...g }))
+                             const activeMiniGames = Object.entries(miniGameSettings || {}).flatMap(([rid, setting]) => 
+                                 Object.entries(setting?.games || {}).filter(([_, g]) => g.enabled).map(([gid, g]) => ({ rid, gid, ...g }))
                              );
                              
                              return (
