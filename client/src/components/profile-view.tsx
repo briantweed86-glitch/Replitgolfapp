@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-// import Layout from '@/components/layout'; // Removed Layout
 import { MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
+import { ScoreSymbol } from '@/components/score-symbol';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -1143,124 +1143,90 @@ export function ProfileView() {
               const roundPlayers = selectedProfileRound.playerIds?.length
                 ? players.filter(p => selectedProfileRound.playerIds!.includes(p.id))
                 : players;
-              const front9 = course.holes.slice(0, 9);
-              const back9 = course.holes.slice(9, 18);
-              const frontPar = front9.reduce((s, h) => s + h.par, 0);
-              const backPar = back9.reduce((s, h) => s + h.par, 0);
-              const totalPar = frontPar + backPar;
+              const totalPar = course.holes.reduce((s, h) => s + h.par, 0);
 
               return (
                 <div className="flex flex-col h-full max-h-[85vh]">
-                  <div className="bg-primary p-4 text-primary-foreground shrink-0">
-                    <DialogTitle className="font-bold text-lg text-primary-foreground">{course.name}</DialogTitle>
-                    <DialogDescription className="text-xs text-primary-foreground/80 flex items-center gap-2">
+                  <div className="bg-emerald-700 p-4 text-white shrink-0">
+                    <DialogTitle className="font-serif font-bold text-lg text-white">{course.name}</DialogTitle>
+                    <DialogDescription className="text-xs text-white/80 flex items-center gap-2">
                       <span>{selectedProfileRound.gameType}</span>
                       <span>•</span>
                       <span>Par {totalPar}</span>
                     </DialogDescription>
                   </div>
-                  <div className="flex-1 overflow-auto">
-                    <table className="w-full text-xs">
-                      <thead className="sticky top-0 z-10">
-                        <tr className="bg-muted">
-                          <th className="text-left p-2 font-bold sticky left-0 bg-muted z-20">Hole</th>
-                          {front9.map(h => (
-                            <th key={h.number} className="p-1.5 text-center font-medium w-8">{h.number}</th>
-                          ))}
-                          <th className="p-1.5 text-center font-bold bg-muted/80">OUT</th>
-                        </tr>
-                        <tr className="bg-muted/60 border-b">
-                          <td className="text-left p-1.5 font-medium text-muted-foreground sticky left-0 bg-muted/60 z-20">Par</td>
-                          {front9.map(h => (
-                            <td key={h.number} className="p-1.5 text-center text-muted-foreground">{h.par}</td>
-                          ))}
-                          <td className="p-1.5 text-center font-bold text-muted-foreground">{frontPar}</td>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {roundPlayers.map(player => {
-                          const frontScores = front9.map(h => scores[`${selectedProfileRound.id}-${player.id}-${h.number}`] || 0);
-                          const frontTotal = frontScores.reduce((a, b) => a + b, 0);
-                          return (
-                            <tr key={`front-${player.id}`} className="border-b border-border/30 hover:bg-muted/10">
-                              <td className="p-1.5 font-medium sticky left-0 bg-card z-10 whitespace-nowrap">{player.name.split(' ')[0]}</td>
-                              {front9.map((h, i) => {
-                                const s = frontScores[i];
-                                const diff = s - h.par;
-                                return (
-                                  <td key={h.number} className="p-1 text-center">
-                                    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
-                                      s === 0 ? "text-muted-foreground" :
-                                      diff <= -2 ? "bg-yellow-400 text-yellow-900" :
-                                      diff === -1 ? "bg-red-500 text-white" :
-                                      diff === 0 ? "" :
-                                      diff === 1 ? "bg-blue-100 text-blue-800 border border-blue-300" :
-                                      "bg-blue-200 text-blue-900 border border-blue-400"
-                                    }`}>{s || '-'}</span>
-                                  </td>
-                                );
-                              })}
-                              <td className="p-1.5 text-center font-bold">{frontTotal || '-'}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                  <div className="flex-1 overflow-auto p-3 space-y-3">
+                    {roundPlayers.map(player => {
+                      let roundTotal = 0;
+                      let roundScoreToPar = 0;
+                      let holesPlayedInRound = 0;
 
-                    <table className="w-full text-xs mt-2">
-                      <thead className="sticky top-0 z-10">
-                        <tr className="bg-muted">
-                          <th className="text-left p-2 font-bold sticky left-0 bg-muted z-20">Hole</th>
-                          {back9.map(h => (
-                            <th key={h.number} className="p-1.5 text-center font-medium w-8">{h.number}</th>
-                          ))}
-                          <th className="p-1.5 text-center font-bold bg-muted/80">IN</th>
-                          <th className="p-1.5 text-center font-bold bg-primary/10">TOT</th>
-                        </tr>
-                        <tr className="bg-muted/60 border-b">
-                          <td className="text-left p-1.5 font-medium text-muted-foreground sticky left-0 bg-muted/60 z-20">Par</td>
-                          {back9.map(h => (
-                            <td key={h.number} className="p-1.5 text-center text-muted-foreground">{h.par}</td>
-                          ))}
-                          <td className="p-1.5 text-center font-bold text-muted-foreground">{backPar}</td>
-                          <td className="p-1.5 text-center font-bold text-muted-foreground">{totalPar}</td>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {roundPlayers.map(player => {
-                          const frontTotal = front9.reduce((a, h) => a + (scores[`${selectedProfileRound.id}-${player.id}-${h.number}`] || 0), 0);
-                          const backScores = back9.map(h => scores[`${selectedProfileRound.id}-${player.id}-${h.number}`] || 0);
-                          const backTotal = backScores.reduce((a, b) => a + b, 0);
-                          const grandTotal = frontTotal + backTotal;
-                          const toPar = grandTotal - totalPar;
-                          return (
-                            <tr key={`back-${player.id}`} className="border-b border-border/30 hover:bg-muted/10">
-                              <td className="p-1.5 font-medium sticky left-0 bg-card z-10 whitespace-nowrap">{player.name.split(' ')[0]}</td>
-                              {back9.map((h, i) => {
-                                const s = backScores[i];
-                                const diff = s - h.par;
-                                return (
-                                  <td key={h.number} className="p-1 text-center">
-                                    <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
-                                      s === 0 ? "text-muted-foreground" :
-                                      diff <= -2 ? "bg-yellow-400 text-yellow-900" :
-                                      diff === -1 ? "bg-red-500 text-white" :
-                                      diff === 0 ? "" :
-                                      diff === 1 ? "bg-blue-100 text-blue-800 border border-blue-300" :
-                                      "bg-blue-200 text-blue-900 border border-blue-400"
-                                    }`}>{s || '-'}</span>
-                                  </td>
-                                );
-                              })}
-                              <td className="p-1.5 text-center font-bold">{backTotal || '-'}</td>
-                              <td className={`p-1.5 text-center font-bold ${toPar < 0 ? "text-red-500" : toPar > 0 ? "text-blue-600" : ""}`}>
-                                {grandTotal || '-'}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                      course.holes.forEach(h => {
+                        const score = scores[`${selectedProfileRound.id}-${player.id}-${h.number}`];
+                        if (score !== undefined) {
+                          roundTotal += score;
+                          roundScoreToPar += (score - h.par);
+                          holesPlayedInRound++;
+                        }
+                      });
+
+                      const scoreToParDisplay = holesPlayedInRound === 0 ? '-' : (roundScoreToPar === 0 ? 'E' : (roundScoreToPar > 0 ? `+${roundScoreToPar}` : roundScoreToPar));
+
+                      return (
+                        <div key={player.id} className="space-y-1.5">
+                          <div className="flex items-center justify-between px-1">
+                            <div className="flex items-center gap-2">
+                              <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary">
+                                {player.name.split(' ').map(w => w[0]).join('')}
+                              </div>
+                              <span className="text-xs font-bold">{player.name}</span>
+                            </div>
+                            <span className={`text-xs font-bold ${roundScoreToPar < 0 ? "text-red-500" : roundScoreToPar > 0 ? "text-foreground" : "text-muted-foreground"}`}>
+                              {scoreToParDisplay}
+                            </span>
+                          </div>
+                          <div className="flex items-center bg-green-50 border border-green-200 p-2 overflow-hidden rounded-lg">
+                            <div className="flex flex-col justify-center items-center px-3 border-r border-green-200 shrink-0 min-w-[60px]">
+                              <span className="text-[10px] text-green-800 font-semibold uppercase tracking-wider">Score</span>
+                              <span className="text-lg font-bold text-foreground">
+                                {roundTotal > 0 ? roundTotal : '-'}
+                              </span>
+                            </div>
+                            <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full pl-3 py-1">
+                              <div className="flex gap-1.5 pr-2 py-1">
+                                {course.holes.map((h) => {
+                                  const score = scores[`${selectedProfileRound.id}-${player.id}-${h.number}`];
+                                  let bgClass = "bg-white/60 border-transparent";
+                                  let textClass = "text-muted-foreground";
+                                  let borderClass = "";
+
+                                  if (score !== undefined) {
+                                    const diff = score - h.par;
+                                    if (diff < 0) { bgClass = "bg-red-100"; borderClass = "border-red-200"; textClass = "text-red-700 font-bold"; }
+                                    else if (diff > 0) { bgClass = "bg-slate-100"; borderClass = "border-slate-200"; textClass = "text-slate-700 font-bold"; }
+                                    else { bgClass = "bg-white"; borderClass = "border-border"; textClass = "text-foreground font-bold"; }
+                                  }
+
+                                  return (
+                                    <div
+                                      key={h.number}
+                                      className={`flex flex-col items-center justify-center w-8 h-10 rounded border text-xs transition-all ${bgClass} ${borderClass || "border-transparent"}`}
+                                    >
+                                      <span className="text-[8px] text-muted-foreground uppercase opacity-70">{h.number}</span>
+                                      {score !== undefined ? (
+                                        <ScoreSymbol score={score} par={h.par} textClassName={textClass} />
+                                      ) : (
+                                        <span className={textClass}>-</span>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               );
