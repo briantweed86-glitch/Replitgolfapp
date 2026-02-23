@@ -656,6 +656,37 @@ export default function Leaderboard() {
       if (holesPlayed === 0) {
           setWinProbData([{ hole: 1, t1: 50, t2: 50, label: 'Start' }]);
       } else {
+          // When all 18 holes are completed, determine the winner and set 100/0
+          if (holesPlayed >= 18) {
+              let totalT1Wins = 0;
+              let totalT2Wins = 0;
+              for (let h = 1; h <= 18; h++) {
+                  let holeT1W = 0, holeT2W = 0;
+                  for (const match of matchesToChart) {
+                      const t1S = match.team1PlayerIds.map((pid: string) => scores[`${chartRoundId}-${pid}-${h}`]).filter((s: any) => s !== undefined);
+                      const t2S = match.team2PlayerIds.map((pid: string) => scores[`${chartRoundId}-${pid}-${h}`]).filter((s: any) => s !== undefined);
+                      const best1 = t1S.length > 0 ? Math.min(...t1S) : null;
+                      const best2 = t2S.length > 0 ? Math.min(...t2S) : null;
+                      if (best1 !== null && best2 !== null) {
+                          if (best1 < best2) holeT1W++;
+                          else if (best2 < best1) holeT2W++;
+                      }
+                  }
+                  totalT1Wins += holeT1W;
+                  totalT2Wins += holeT2W;
+              }
+              const lastPoint = dataPoints[dataPoints.length - 1];
+              if (totalT1Wins > totalT2Wins) {
+                  lastPoint.t1 = 100;
+                  lastPoint.t2 = 0;
+              } else if (totalT2Wins > totalT1Wins) {
+                  lastPoint.t1 = 0;
+                  lastPoint.t2 = 100;
+              } else {
+                  lastPoint.t1 = 50;
+                  lastPoint.t2 = 50;
+              }
+          }
           setWinProbData(dataPoints);
       }
 
@@ -1512,7 +1543,7 @@ export default function Leaderboard() {
                                 </div>
                                 {chartHolesPlayed > 0 && (
                                     <div className="flex flex-col items-center justify-center">
-                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">THRU {chartHolesPlayed}</span>
+                                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{chartHolesPlayed >= 18 ? 'FINAL' : `THRU ${chartHolesPlayed}`}</span>
                                     </div>
                                 )}
                                 <div className="flex items-center gap-3 text-right">
