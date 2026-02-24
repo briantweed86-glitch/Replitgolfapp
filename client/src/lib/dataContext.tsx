@@ -2514,8 +2514,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const setTeamsAndPersist = (newTeams: Team[]) => {
-    setTeams(newTeams);
-    newTeams.forEach(team => {
+    const deduped = newTeams.map(t => ({ ...t, playerIds: Array.from(new Set(t.playerIds)) }));
+    setTeams(deduped);
+    deduped.forEach(team => {
       fetch('/api/teams', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

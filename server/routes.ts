@@ -521,7 +521,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(400).json({ error: "Invalid team data", details: parsed.error });
         return;
       }
-      const team = await storage.upsertTeam(parsed.data);
+      const teamData = { ...parsed.data };
+      if (teamData.playerIds) {
+        teamData.playerIds = Array.from(new Set(teamData.playerIds));
+      }
+      const team = await storage.upsertTeam(teamData);
       res.json(team);
     } catch (error: any) {
       console.error("Error saving team:", error?.message || error);

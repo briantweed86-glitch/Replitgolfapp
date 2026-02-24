@@ -801,7 +801,7 @@ export default function TournamentSetup() {
                     <SelectValue placeholder="-" />
                 </SelectTrigger>
                 <SelectContent>
-                    {Array.from({ length: 12 }, (_, i) => i + 1).map(num => (
+                    {Array.from({ length: 11 }, (_, i) => i + 2).map(num => (
                         <SelectItem key={num} value={num.toString()}>{num} Teams</SelectItem>
                     ))}
                 </SelectContent>

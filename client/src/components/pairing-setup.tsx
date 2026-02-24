@@ -321,13 +321,18 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
   const getAvailablePlayers = (teamId: string, side: 't1' | 't2', playerIndex: 0 | 1, matchIndex: number) => {
     const team = teams.find(t => t.id === teamId);
     if (!team) return [];
-    return team.playerIds.map(pid => {
+    const seen = new Set<string>();
+    const result: { player: { id: string; name: string }, disabled: boolean }[] = [];
+    for (const pid of team.playerIds) {
+      if (seen.has(pid)) continue;
+      seen.add(pid);
       const p = getPlayer(pid);
-      if (!p) return null;
+      if (!p) continue;
       const currentVal = matches[matchIndex][side][playerIndex];
       const assigned = isPlayerAssigned(pid) && currentVal !== pid;
-      return { player: p, disabled: assigned };
-    }).filter(Boolean) as { player: { id: string; name: string }, disabled: boolean }[];
+      result.push({ player: p, disabled: assigned });
+    }
+    return result;
   };
 
   const renderPlayerSelect = (
