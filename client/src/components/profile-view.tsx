@@ -944,7 +944,13 @@ export function ProfileView() {
               <CardContent className="p-0">
                 <div className="bg-primary p-3 flex justify-between items-center text-primary-foreground">
                   <div className="font-bold text-sm">Round History</div>
-                  <Calendar size={18} className="opacity-80" />
+                  <button
+                    onClick={() => setShowProfileRoundsModal(true)}
+                    className="text-sm font-medium text-primary-foreground/90 hover:text-primary-foreground transition-colors"
+                    data-testid="button-profile-show-all-rounds"
+                  >
+                    Show all
+                  </button>
                 </div>
                 <div className="divide-y divide-border bg-card">
                   {completedRoundsForProfile.map(round => {
