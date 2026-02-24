@@ -4,14 +4,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <style>
 body { font-family: -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f0fdf4; flex-direction: column; gap: 12px; padding: 20px; }
-h2 { margin: 0 0 8px 0; color: #047857; font-size: 20px; }
+h2 { margin: 0 0 4px 0; color: #047857; font-size: 20px; }
+p { margin: 0 0 8px 0; color: #666; font-size: 13px; }
 button { background: #047857; color: white; border: none; padding: 14px 24px; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 100%; max-width: 320px; }
 button:active { transform: scale(0.95); background: #065f46; }
+.section { margin-top: 12px; font-size: 14px; color: #047857; font-weight: bold; width: 100%; max-width: 320px; border-top: 1px solid #d1fae5; padding-top: 12px; }
 </style>
 </head>
 <body>
 <h2>Pick a Sound</h2>
+<p>Tap each to preview</p>
 
+<div class="section">🏌️ Golf Sounds</div>
+<button onclick="playBirdie()">🐦 Birdie</button>
+<button onclick="playEagle()">🦅 Eagle</button>
+
+<div class="section">💰 Money Sounds</div>
 <button onclick="coinDrop()">1. 🪙 Coin Drop</button>
 <button onclick="coinCascade()">2. 💰 Coin Cascade</button>
 <button onclick="casinoFanfare()">3. 🎰 Casino Win Fanfare</button>
@@ -23,6 +31,74 @@ button:active { transform: scale(0.95); background: #065f46; }
 <script>
 function getCtx() { return new (window.AudioContext || window.webkitAudioContext)(); }
 
+function playBirdie() {
+  const ctx = getCtx(); const now = ctx.currentTime;
+  // Sweet two-note bird chirp - short and cheerful
+  const notes = [
+    { freq: 1200, time: 0, dur: 0.12 },
+    { freq: 1600, time: 0.13, dur: 0.18 },
+  ];
+  notes.forEach(n => {
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(n.freq, now + n.time);
+    osc.frequency.setValueAtTime(n.freq * 1.05, now + n.time + n.dur * 0.5);
+    g.gain.setValueAtTime(0.22, now + n.time);
+    g.gain.setValueAtTime(0.22, now + n.time + n.dur * 0.6);
+    g.gain.exponentialRampToValueAtTime(0.001, now + n.time + n.dur);
+    osc.start(now + n.time); osc.stop(now + n.time + n.dur);
+  });
+  // Gentle sparkle
+  const s = ctx.createOscillator(); const sg = ctx.createGain();
+  s.connect(sg); sg.connect(ctx.destination);
+  s.type = 'sine'; s.frequency.value = 2400;
+  sg.gain.setValueAtTime(0.08, now + 0.32);
+  sg.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+  s.start(now + 0.32); s.stop(now + 0.5);
+}
+
+function playEagle() {
+  const ctx = getCtx(); const now = ctx.currentTime;
+  // Majestic ascending fanfare - bigger and more dramatic than birdie
+  const fanfare = [
+    { freq: 523, time: 0, dur: 0.15 },
+    { freq: 659, time: 0.12, dur: 0.15 },
+    { freq: 784, time: 0.24, dur: 0.15 },
+    { freq: 1047, time: 0.36, dur: 0.3 },
+  ];
+  fanfare.forEach(n => {
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = 'triangle';
+    osc.frequency.value = n.freq;
+    g.gain.setValueAtTime(0.2, now + n.time);
+    g.gain.setValueAtTime(0.2, now + n.time + n.dur * 0.7);
+    g.gain.exponentialRampToValueAtTime(0.001, now + n.time + n.dur);
+    osc.start(now + n.time); osc.stop(now + n.time + n.dur);
+  });
+  // Triumphant chord at the peak
+  [1047, 1319, 1568].forEach(freq => {
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = 'sine'; osc.frequency.value = freq;
+    g.gain.setValueAtTime(0.12, now + 0.5);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
+    osc.start(now + 0.5); osc.stop(now + 1.0);
+  });
+  // High shimmer sparkles
+  for (let i = 0; i < 6; i++) {
+    const osc = ctx.createOscillator(); const g = ctx.createGain();
+    osc.connect(g); g.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 2500 + Math.random() * 2500;
+    const t = now + 0.4 + i * 0.08;
+    g.gain.setValueAtTime(0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+    osc.start(t); osc.stop(t + 0.12);
+  }
+}
+
 function coinDrop() {
   const ctx = getCtx(); const now = ctx.currentTime;
   const osc = ctx.createOscillator(); const g = ctx.createGain();
@@ -33,7 +109,6 @@ function coinDrop() {
   g.gain.setValueAtTime(0.2, now);
   g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
   osc.start(now); osc.stop(now + 0.2);
-  // Bounce
   const o2 = ctx.createOscillator(); const g2 = ctx.createGain();
   o2.connect(g2); g2.connect(ctx.destination);
   o2.type = 'sine'; o2.frequency.setValueAtTime(2500, now + 0.12);
@@ -99,7 +174,6 @@ function casinoFanfare() {
 
 function slotMachine() {
   const ctx = getCtx(); const now = ctx.currentTime;
-  // Spinning clicks
   for (let i = 0; i < 10; i++) {
     const osc = ctx.createOscillator(); const g = ctx.createGain();
     osc.connect(g); g.connect(ctx.destination);
@@ -110,14 +184,12 @@ function slotMachine() {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
     osc.start(t); osc.stop(t + 0.03);
   }
-  // Final DING
   const ding = ctx.createOscillator(); const dg = ctx.createGain();
   ding.connect(dg); dg.connect(ctx.destination);
   ding.type = 'sine'; ding.frequency.value = 1800;
   dg.gain.setValueAtTime(0.25, now + 0.5);
   dg.gain.exponentialRampToValueAtTime(0.001, now + 1.1);
   ding.start(now + 0.5); ding.stop(now + 1.1);
-  // Harmonic
   const h = ctx.createOscillator(); const hg = ctx.createGain();
   h.connect(hg); hg.connect(ctx.destination);
   h.type = 'sine'; h.frequency.value = 3600;
@@ -138,7 +210,6 @@ function pokerChip() {
     g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.08);
     osc.start(now + i * 0.04); osc.stop(now + i * 0.04 + 0.08);
   }
-  // Noise texture
   const buf = ctx.createBuffer(1, ctx.sampleRate * 0.04, ctx.sampleRate);
   const d = buf.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.15;
@@ -163,7 +234,6 @@ function jackpotAlarm() {
     g.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
     osc.start(t); osc.stop(t + 0.08);
   }
-  // Final sustained bell
   const bell = ctx.createOscillator(); const bg = ctx.createGain();
   bell.connect(bg); bg.connect(ctx.destination);
   bell.type = 'sine'; bell.frequency.value = 2800;
