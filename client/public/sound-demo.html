@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body { font-family: -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f0fdf4; }
+button { background: #047857; color: white; border: none; padding: 16px 32px; border-radius: 12px; font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+button:active { transform: scale(0.95); }
+</style>
+</head>
+<body>
+<button onclick="playCashRegister()">💰 Play Cash Register Sound</button>
+<script>
+function playCashRegister() {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const now = ctx.currentTime;
+  
+  // Coin drop clicks
+  for (let i = 0; i < 4; i++) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 2000 + (i * 400);
+    gain.gain.setValueAtTime(0.15, now + i * 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.08);
+    osc.start(now + i * 0.06);
+    osc.stop(now + i * 0.06 + 0.08);
+  }
+  
+  // Ka-ching ring
+  const ring = ctx.createOscillator();
+  const ringGain = ctx.createGain();
+  ring.connect(ringGain);
+  ringGain.connect(ctx.destination);
+  ring.type = 'sine';
+  ring.frequency.setValueAtTime(3500, now + 0.25);
+  ring.frequency.exponentialRampToValueAtTime(2800, now + 0.55);
+  ringGain.gain.setValueAtTime(0.2, now + 0.25);
+  ringGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+  ring.start(now + 0.25);
+  ring.stop(now + 0.55);
+  
+  // Second ring (slightly higher)
+  const ring2 = ctx.createOscillator();
+  const ring2Gain = ctx.createGain();
+  ring2.connect(ring2Gain);
+  ring2Gain.connect(ctx.destination);
+  ring2.type = 'sine';
+  ring2.frequency.setValueAtTime(4200, now + 0.3);
+  ring2.frequency.exponentialRampToValueAtTime(3200, now + 0.6);
+  ring2Gain.gain.setValueAtTime(0.15, now + 0.3);
+  ring2Gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+  ring2.start(now + 0.3);
+  ring2.stop(now + 0.6);
+}
+</script>
+</body>
+</html>
