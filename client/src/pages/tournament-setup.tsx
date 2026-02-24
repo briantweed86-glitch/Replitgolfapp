@@ -205,39 +205,24 @@ export default function TournamentSetup() {
 
   // We need a map of items for dnd-kit
   const [items, setItems] = useState<{ [key: string]: string[] }>(() => {
+    if (tournamentSetup.status === 'setup') {
+      return { pool: currentUser?.id ? [currentUser.id] : [] };
+    }
     const assignedIds = teams.flatMap(t => t.playerIds);
-    
     const allPlayerIds = players.map(p => p.id);
     const initialPool = allPlayerIds.filter(id => !assignedIds.includes(id));
-    
     return {
       pool: initialPool,
       ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
     };
   });
   
-  // Effect to reset teams if starting fresh (optional but good for "Start at 0")
   useEffect(() => {
-      // If we are at step 3 and have teams but they look like mock defaults (and we haven't set up yet)
-      // Actually, better: When moving to Step 3, if teams.length > 0 but it's the default mock data, clear it.
-      // But for now, user asked "starting number of teams to be zero".
-      // Let's just clear teams on mount if we assume this is always a NEW setup.
-      // But this component might remount.
-      
-      // Let's rely on manual clearing or just empty state logic.
-      // The issue is `useData` provides `teams` which has MOCK_TEAMS initially.
-      
-      // Force clear teams on first load of this page to ensure we start fresh?
-      // Or checking if tournamentSetup.status is 'setup'?
-      
-      // Let's just do it once on mount if we are in setup mode
       if (teams.length > 0 && tournamentSetup.status === 'setup' && step === 1) {
-          // Check if these are the default mock teams by ID pattern or just blindly clear
-          // To be safe, let's clear them so user starts fresh as requested.
           setTeams([]);
-          setItems(prev => ({ pool: prev.pool })); // Clear teams from items
+          setItems(prev => ({ pool: prev.pool }));
       }
-  }, []); // Run once on mount
+  }, []);
 
   // Helper to get all currently selected IDs (Pool + Teams)
   const getAllSelectedIds = () => {
