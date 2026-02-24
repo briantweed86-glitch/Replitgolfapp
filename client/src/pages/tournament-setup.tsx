@@ -208,12 +208,16 @@ export default function TournamentSetup() {
     if (tournamentSetup.status === 'setup') {
       return { pool: currentUser?.id ? [currentUser.id] : [] };
     }
-    const assignedIds = teams.flatMap(t => t.playerIds);
+    const teamEntries = teams.reduce((acc, team) => {
+      acc[team.id] = Array.from(new Set(team.playerIds));
+      return acc;
+    }, {} as Record<string, string[]>);
+    const assignedIds = new Set(Object.values(teamEntries).flat());
     const allPlayerIds = players.map(p => p.id);
-    const initialPool = allPlayerIds.filter(id => !assignedIds.includes(id));
+    const initialPool = allPlayerIds.filter(id => !assignedIds.has(id));
     return {
       pool: initialPool,
-      ...teams.reduce((acc, team) => ({ ...acc, [team.id]: team.playerIds }), {})
+      ...teamEntries
     };
   });
   
@@ -227,10 +231,10 @@ export default function TournamentSetup() {
       initialCleanupDone.current = true;
   }, [teams, tournamentSetup.status]);
 
-  // Helper to get all currently selected IDs (Pool + Teams)
+  // Helper to get all currently selected IDs (Pool + Teams) - deduplicated
   const getAllSelectedIds = () => {
       const teamIds = Object.keys(items).filter(k => k !== 'pool').flatMap(k => items[k]);
-      return [...items.pool, ...teamIds];
+      return Array.from(new Set([...items.pool, ...teamIds]));
   };
 
   // Effect to ensure items has entries for all current teams (only when past setup)
@@ -242,7 +246,7 @@ export default function TournamentSetup() {
           const newItems = { ...prev };
           for (const team of teams) {
               if (!(team.id in newItems)) {
-                  newItems[team.id] = team.playerIds || [];
+                  newItems[team.id] = Array.from(new Set(team.playerIds || []));
                   changed = true;
               }
           }

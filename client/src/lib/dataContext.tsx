@@ -702,7 +702,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           const dbTeams: Team[] = data.map((t: any) => ({
             id: t.id,
             name: t.name,
-            playerIds: t.playerIds || [],
+            playerIds: Array.from(new Set(t.playerIds || [])),
           }));
           setTeams(prev => {
             const newJson = JSON.stringify(dbTeams);

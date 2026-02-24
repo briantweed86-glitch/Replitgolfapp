@@ -55,8 +55,8 @@ export const MOCK_PLAYERS: Player[] = [
 
 // Global Teams (2 teams of 4)
 export const MOCK_TEAMS: Team[] = [
-  { id: 't1', name: 'Team Alpha', playerIds: ['1', '3', '5', '7'] },
-  { id: 't2', name: 'Team Bravo', playerIds: ['2', '4', '6'] },
+  { id: 't1', name: 'Team 1', playerIds: [] },
+  { id: 't2', name: 'Team 2', playerIds: [] },
 ];
 
 // Helper to generate tee variations for the prototype
