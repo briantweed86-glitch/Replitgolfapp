@@ -217,11 +217,14 @@ export default function TournamentSetup() {
     };
   });
   
+  const initialCleanupDone = useRef(false);
   useEffect(() => {
+      if (initialCleanupDone.current) return;
       if (teams.length > 0 && tournamentSetup.status === 'setup') {
           setTeams([]);
           setItems(prev => ({ pool: prev.pool }));
       }
+      initialCleanupDone.current = true;
   }, [teams, tournamentSetup.status]);
 
   // Helper to get all currently selected IDs (Pool + Teams)
