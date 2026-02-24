@@ -218,23 +218,22 @@ export default function TournamentSetup() {
   });
   
   useEffect(() => {
-      if (teams.length > 0 && tournamentSetup.status === 'setup' && step === 1) {
+      if (teams.length > 0 && tournamentSetup.status === 'setup') {
           setTeams([]);
           setItems(prev => ({ pool: prev.pool }));
       }
-  }, []);
+  }, [teams, tournamentSetup.status]);
 
   // Helper to get all currently selected IDs (Pool + Teams)
   const getAllSelectedIds = () => {
-      // items.pool is the pool
-      // items[teamId] are the teams
       const teamIds = Object.keys(items).filter(k => k !== 'pool').flatMap(k => items[k]);
       return [...items.pool, ...teamIds];
   };
 
-  // Effect to ensure items has entries for all current teams
+  // Effect to ensure items has entries for all current teams (only when past setup)
   useEffect(() => {
       if (teams.length === 0) return;
+      if (tournamentSetup.status === 'setup') return;
       setItems(prev => {
           let changed = false;
           const newItems = { ...prev };
@@ -246,7 +245,7 @@ export default function TournamentSetup() {
           }
           return changed ? newItems : prev;
       });
-  }, [teams]);
+  }, [teams, tournamentSetup.status]);
 
   // Effect to ensure current user is always in the pool when they become available
   useEffect(() => {
