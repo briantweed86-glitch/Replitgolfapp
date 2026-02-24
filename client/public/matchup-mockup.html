@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matchup Setup - New Layout Mockup</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { 
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f8faf8; color: #1a1a1a; padding: 16px; max-width: 420px; margin: 0 auto;
+  }
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .header h2 { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .header h2 svg { color: #16a34a; }
+  .btn-sm {
+    font-size: 11px; padding: 4px 10px; border-radius: 6px; border: 1px solid #e2e2e2;
+    background: white; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 4px;
+  }
+  .btn-sm:hover { background: #f5f5f5; }
+  
+  .pairing-card {
+    background: white; border: 1px solid #e5e7eb; border-radius: 12px;
+    overflow: hidden; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .pairing-label {
+    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    color: #9ca3af; padding: 8px 12px 0; 
+  }
+  
+  .matchup-row {
+    display: flex; align-items: stretch; min-height: 50px;
+  }
+  
+  .team-side {
+    flex: 1; padding: 6px 10px; display: flex; flex-direction: column; justify-content: center;
+  }
+  .team-side.left { border-right: 1px solid #f0f0f0; }
+  .team-side.right { border-left: 1px solid #f0f0f0; }
+  
+  .team-name {
+    font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px;
+    margin-bottom: 6px;
+  }
+  .team-name.blue { color: #2563eb; }
+  .team-name.red { color: #dc2626; }
+  .team-name.left { text-align: left; }
+  .team-name.right { text-align: right; }
+  
+  .vs-badge {
+    width: 36px; display: flex; align-items: center; justify-content: center;
+    background: #f8f9fa; flex-shrink: 0;
+  }
+  .vs-badge span {
+    font-size: 9px; font-weight: 800; color: #9ca3af;
+    background: #eee; padding: 3px 6px; border-radius: 10px;
+  }
+  
+  .player-select {
+    width: 100%; height: 28px; font-size: 11px; border-radius: 6px;
+    border: 1px solid #ddd; padding: 0 6px; margin-bottom: 4px;
+    background: white; cursor: pointer; font-weight: 500;
+  }
+  .player-select.blue { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+  .player-select.red { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
+  .player-select.filled { font-weight: 600; }
+  .player-select.auto-filled { font-weight: 600; opacity: 0.85; border-style: dashed; }
+  
+  .player-row {
+    display: flex; align-items: center; gap: 4px;
+  }
+  .player-row .clear-btn {
+    width: 18px; height: 18px; border: none; background: none; cursor: pointer;
+    color: #aaa; font-size: 12px; display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+  }
+  .player-row .clear-btn:hover { background: #fee2e2; color: #dc2626; }
+  
+  .save-btn {
+    width: 100%; padding: 10px; background: #16a34a; color: white; border: none;
+    border-radius: 8px; font-size: 13px; font-weight: 700; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-top: 16px;
+  }
+  .save-btn:hover { background: #15803d; }
+  
+  .divider-row {
+    display: flex; align-items: center; height: 1px; background: #f0f0f0;
+    margin: 0 10px;
+  }
+
+  .note {
+    background: #fefce8; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 12px;
+    font-size: 11px; color: #92400e; margin-bottom: 16px; line-height: 1.4;
+  }
+  .note b { color: #78350f; }
+
+  .auto-label {
+    font-size: 8px; color: #9ca3af; font-style: italic; text-align: center; margin-top: -2px; margin-bottom: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="note">
+  <b>MOCKUP PREVIEW</b> — This is how the new matchup setup layout would look. 
+  Teams are side-by-side (left vs right), opponents face each other, and the last 
+  remaining player auto-fills.
+</div>
+
+<div class="header">
+  <h2>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    Matchups Setup
+  </h2>
+  <button class="btn-sm">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+    Randomize
+  </button>
+</div>
+
+<!-- PAIRING 1 -->
+<div class="pairing-card">
+  <div class="pairing-label">Pairing 1</div>
+  
+  <div class="matchup-row">
+    <div class="team-side left">
+      <div class="team-name blue left">Team 1</div>
+    </div>
+    <div class="vs-badge">
+      <span>VS</span>
+    </div>
+    <div class="team-side right">
+      <div class="team-name red right">Team 2</div>
+    </div>
+  </div>
+
+  <!-- Player Row 1 -->
+  <div class="matchup-row" style="min-height: 36px;">
+    <div class="team-side left" style="padding: 3px 10px;">
+      <div class="player-row">
+        <select class="player-select blue filled" style="flex:1">
+          <option>Brian Tweed</option>
+          <option>Matt Weissenborn</option>
+          <option>Jesse Brown</option>
+          <option>Craig Pistole</option>
+        </select>
+        <button class="clear-btn">&times;</button>
+      </div>
+    </div>
+    <div class="vs-badge" style="background: transparent;"></div>
+    <div class="team-side right" style="padding: 3px 10px;">
+      <div class="player-row">
+        <select class="player-select red filled" style="flex:1">
+          <option>Tyler Guenther</option>
+          <option>Tim Anderson</option>
+          <option>Tim Kocher</option>
+          <option>Joe Clark</option>
+        </select>
+        <button class="clear-btn">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Row 2 -->
+  <div class="matchup-row" style="min-height: 36px; padding-bottom: 6px;">
+    <div class="team-side left" style="padding: 3px 10px;">
+      <div class="player-row">
+        <select class="player-select blue filled" style="flex:1">
+          <option>Matt Weissenborn</option>
+          <option>Brian Tweed</option>
+          <option>Jesse Brown</option>
+          <option>Craig Pistole</option>
+        </select>
+        <button class="clear-btn">&times;</button>
+      </div>
+    </div>
+    <div class="vs-badge" style="background: transparent;"></div>
+    <div class="team-side right" style="padding: 3px 10px;">
+      <div class="player-row">
+        <select class="player-select red filled" style="flex:1">
+          <option>Tim Anderson</option>
+          <option>Tyler Guenther</option>
+          <option>Tim Kocher</option>
+          <option>Joe Clark</option>
+        </select>
+        <button class="clear-btn">&times;</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAIRING 2 (with auto-fill demo) -->
+<div class="pairing-card">
+  <div class="pairing-label">Pairing 2</div>
+  
+  <div class="matchup-row">
+    <div class="team-side left">
+      <div class="team-name blue left">Team 1</div>
+    </div>
+    <div class="vs-badge">
+      <span>VS</span>
+    </div>
+    <div class="team-side right">
+      <div class="team-name red right">Team 2</div>
+    </div>
+  </div>
+
+  <!-- Player Row 1 - user selected -->
+  <div class="matchup-row" style="min-height: 36px;">
+    <div class="team-side left" style="padding: 3px 10px;">
+      <div class="player-row">
+        <select class="player-select blue filled" style="flex:1">
+          <option>Jesse Brown</option>
+          <option>Craig Pistole</option>
+        </select>
+        <button class="clear-btn">&times;</button>
+      </div>
+    </div>
+    <div class="vs-badge" style="background: transparent;"></div>
+    <div class="team-side right" style="padding: 3px 10px;">
+      <div class="player-row">
+        <select class="player-select red filled" style="flex:1">
+          <option>Tim Kocher</option>
+          <option>Joe Clark</option>
+        </select>
+        <button class="clear-btn">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Row 2 - auto-filled (last remaining) -->
+  <div class="matchup-row" style="min-height: 36px; padding-bottom: 6px;">
+    <div class="team-side left" style="padding: 3px 10px;">
+      <div class="auto-label">Auto-selected</div>
+      <div class="player-row">
+        <select class="player-select blue auto-filled" style="flex:1">
+          <option>Craig Pistole</option>
+        </select>
+      </div>
+    </div>
+    <div class="vs-badge" style="background: transparent;"></div>
+    <div class="team-side right" style="padding: 3px 10px;">
+      <div class="auto-label">Auto-selected</div>
+      <div class="player-row">
+        <select class="player-select red auto-filled" style="flex:1">
+          <option>Joe Clark</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button class="save-btn">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+  Save Pairings
+</button>
+
+</body>
+</html>
