@@ -1063,7 +1063,7 @@ export default function Dashboard() {
                         <div className="font-bold text-lg">History</div>
                         <button 
                           onClick={() => setShowAllRoundsModal(true)}
-                          className="text-sm font-medium text-primary-foreground/90 hover:text-primary-foreground underline underline-offset-2 transition-colors"
+                          className="text-sm font-medium text-primary-foreground/90 hover:text-primary-foreground transition-colors"
                           data-testid="button-show-all-rounds"
                         >
                           Show all

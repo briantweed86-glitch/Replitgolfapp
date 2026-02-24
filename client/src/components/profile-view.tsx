@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PlayerAvatar from '@/components/player-avatar';
-import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search, LogOut, Loader2, Check } from 'lucide-react';
+import { Camera, Save, Award, TrendingDown, Calendar, ChevronDown, ChevronRight, ShieldCheck, DollarSign, CheckCircle, Plus, Wallet, X, Clock, Users, UserPlus, Search, LogOut, Loader2, Check, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import {
   DropdownMenu,
@@ -71,6 +71,7 @@ export function ProfileView() {
   const { teams, rounds, bettingState, settlements, payDebt, scores, funds, requestDeposit, deposits, confirmDeposit, manualDebts, addManualDebt, payManualDebt, lifetimeDeposits, tabTransactions, addTabTransaction, pendingDebtPayments, confirmDebtPayment, paymentHistory, pendingBetPayments, payBetDebt, confirmBetPayment, roundHistory, players, roundStatus } = useData();
   const [isEditing, setIsEditing] = useState(false);
   const [selectedProfileRound, setSelectedProfileRound] = useState<typeof rounds[0] | null>(null);
+  const [showProfileRoundsModal, setShowProfileRoundsModal] = useState(false);
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const autoSaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const saveStatusTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -674,6 +675,19 @@ export function ProfileView() {
 
   const roundsPlayed = myHistory.length;
 
+  const playerRoundsList = rounds.filter(r => {
+    if (r.playerIds?.includes(currentUser.id)) return true;
+    const hasScores = MOCK_COURSES.find(c => c.id === r.courseId)?.holes.some(h => 
+      scores[`${r.id}-${currentUser.id}-${h.number}`] !== undefined
+    );
+    return hasScores;
+  }).sort((a, b) => {
+    const statusOrder = { completed: 0, active: 1, pending: 2 } as Record<string, number>;
+    const sa = statusOrder[roundStatus[a.id]] ?? 2;
+    const sb = statusOrder[roundStatus[b.id]] ?? 2;
+    return sa - sb;
+  });
+
   // --- Individual Score Calculation ---
   const captainsChoiceCourseIds = rounds
     .filter(r => r.gameType === 'Captains Choice')
@@ -983,7 +997,11 @@ export function ProfileView() {
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Avg to Par</p>
              </CardContent>
            </Card>
-           <Card className="col-span-2 bg-card border-border shadow-sm">
+           <Card 
+             className="col-span-2 bg-card border-border shadow-sm cursor-pointer hover:shadow-md transition-all active:scale-[0.98]"
+             onClick={() => setShowProfileRoundsModal(true)}
+             data-testid="card-rounds-played"
+           >
              <CardContent className="p-4 flex flex-col items-center text-center">
                 <div className="h-10 w-10 rounded-full bg-secondary/30 flex items-center justify-center text-primary mb-2">
                    <Calendar size={20} />
@@ -1134,6 +1152,89 @@ export function ProfileView() {
             })()}
           </DialogContent>
         </Dialog>
+
+        {/* All Rounds Modal */}
+        {showProfileRoundsModal && (
+          <div className="fixed inset-0 z-50" style={{ touchAction: 'auto' }}>
+            <div className="absolute inset-0 bg-black/80 animate-in fade-in-0" onClick={() => setShowProfileRoundsModal(false)} />
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg bg-background rounded-lg shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95">
+              <div className="flex flex-col max-h-[85vh]">
+                <div className="bg-primary p-4 text-primary-foreground shrink-0 relative flex items-center justify-between">
+                  <div>
+                    <h2 className="font-serif font-bold text-lg">All Rounds</h2>
+                    <div className="text-xs opacity-80">{playerRoundsList.length} round{playerRoundsList.length !== 1 ? 's' : ''}</div>
+                  </div>
+                  <button onClick={() => setShowProfileRoundsModal(false)} className="text-primary-foreground/70 hover:text-primary-foreground p-1">
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto divide-y divide-border bg-card">
+                  {playerRoundsList.length > 0 ? (
+                    playerRoundsList.map(round => {
+                      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+                      const courseName = course?.name || round.courseId;
+                      const par = course ? course.holes.reduce((s, h) => s + h.par, 0) : 72;
+                      let myTotal = 0;
+                      let hasScore = false;
+                      if (course) {
+                        course.holes.forEach(h => {
+                          const s = scores[`${round.id}-${currentUser.id}-${h.number}`];
+                          if (s !== undefined) { myTotal += s; hasScore = true; }
+                        });
+                      }
+                      const diff = myTotal - par;
+                      const diffStr = diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `${diff}`;
+                      const status = roundStatus[round.id];
+                      return (
+                        <div
+                          key={round.id}
+                          className="p-4 flex justify-between items-center hover:bg-muted/30 transition-colors cursor-pointer"
+                          onClick={() => {
+                            setShowProfileRoundsModal(false);
+                            setSelectedProfileRound(round);
+                          }}
+                          data-testid={`profile-rounds-${round.id}`}
+                        >
+                          <div>
+                            <div className="font-bold text-sm">{courseName}</div>
+                            <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                              <Calendar size={10} />
+                              <span>{round.gameType}</span>
+                              {status && status !== 'completed' && (
+                                <span className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                  status === 'active' ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
+                                }`}>
+                                  {status === 'active' ? 'In Progress' : 'Pending'}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-right flex items-center gap-2">
+                            {hasScore && myTotal > 0 && (
+                              <div>
+                                <div className="font-bold text-sm">{myTotal}</div>
+                                <div className={`text-xs font-medium ${diff < 0 ? "text-red-500" : diff > 0 ? "text-blue-600" : "text-muted-foreground"}`}>{diffStr}</div>
+                              </div>
+                            )}
+                            <ChevronRight size={16} className="text-muted-foreground" />
+                          </div>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <div className="p-8 flex flex-col items-center justify-center text-center space-y-2">
+                      <div className="bg-secondary/50 p-3 rounded-full">
+                        <History className="w-6 h-6 text-muted-foreground opacity-50" />
+                      </div>
+                      <p className="text-sm font-medium text-muted-foreground">No rounds yet</p>
+                      <p className="text-xs text-muted-foreground/70">Play a round to see it here.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Round History Scorecard - Custom Modal (no Radix Dialog to block scrolling) */}
         {selectedProfileRound && (() => {
