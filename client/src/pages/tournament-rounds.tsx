@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays, Plus, Trash2 } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -414,6 +414,87 @@ export default function TournamentRounds() {
       setLocation('/');
   };
 
+  const MAX_ROUNDS = 8;
+
+  const handleAddRound = () => {
+    const currentCount = parseInt(rounds || '0');
+    if (currentCount >= MAX_ROUNDS) return;
+    const newCount = currentCount + 1;
+    handleSetRounds(newCount.toString());
+  };
+
+  const handleRemoveRound = (idx: number) => {
+    const roundId = `r${idx + 1}`;
+    const status = roundStatus[roundId];
+    if (status === 'active' || status === 'completed') return;
+
+    const currentCount = parseInt(rounds || '0');
+    if (currentCount <= 1) return;
+
+    setTournamentSetup(prev => {
+      const newRoundConfigs: Record<number, string> = {};
+      const newRoundCourses: Record<number, string> = {};
+      const newMiniGameConfigs: Record<number, boolean> = {};
+      const newRoundMiniGamesExpanded: Record<number, boolean> = {};
+      const newRoundDates: Record<number, Date> = {};
+      const newRoundTimes: Record<number, string> = {};
+      const newActiveMiniGames: Record<string, boolean> = {};
+      const newMiniGameModes: Record<string, string> = {};
+      const newExpandedMiniGames: Record<string, boolean> = {};
+      const newSelectedParticipants: Record<string, string[]> = {};
+      const newSelectedHoles: Record<string, number[]> = {};
+
+      const GAME_IDS = ['longest-drive', 'closest-pin', 'lost-balls'];
+
+      let newIdx = 0;
+      for (let i = 0; i < currentCount; i++) {
+        if (i === idx) continue;
+        if (prev.roundConfigs[i]) newRoundConfigs[newIdx] = prev.roundConfigs[i];
+        if (prev.roundCourses[i]) newRoundCourses[newIdx] = prev.roundCourses[i];
+        if (prev.miniGameConfigs[i] !== undefined) newMiniGameConfigs[newIdx] = prev.miniGameConfigs[i];
+        if (prev.roundMiniGamesExpanded?.[i]) newRoundMiniGamesExpanded[newIdx] = prev.roundMiniGamesExpanded[i];
+        if (prev.roundDates?.[i]) newRoundDates[newIdx] = prev.roundDates[i];
+        if (prev.roundTimes?.[i]) newRoundTimes[newIdx] = prev.roundTimes[i];
+
+        for (const gameId of GAME_IDS) {
+          const oldKey = `${i}-${gameId}`;
+          const newKey = `${newIdx}-${gameId}`;
+          if (prev.activeMiniGames?.[oldKey] !== undefined) newActiveMiniGames[newKey] = prev.activeMiniGames[oldKey];
+          if (prev.miniGameModes?.[oldKey]) newMiniGameModes[newKey] = prev.miniGameModes[oldKey];
+          if (prev.expandedMiniGames?.[oldKey] !== undefined) newExpandedMiniGames[newKey] = prev.expandedMiniGames[oldKey];
+          if (prev.selectedParticipants?.[oldKey]) newSelectedParticipants[newKey] = prev.selectedParticipants[oldKey];
+          if (prev.selectedHoles?.[oldKey]) newSelectedHoles[newKey] = prev.selectedHoles[oldKey];
+        }
+
+        newIdx++;
+      }
+
+      return {
+        ...prev,
+        rounds: (currentCount - 1).toString(),
+        roundConfigs: newRoundConfigs,
+        roundCourses: newRoundCourses,
+        miniGameConfigs: newMiniGameConfigs,
+        activeMiniGames: newActiveMiniGames,
+        miniGameModes: newMiniGameModes,
+        expandedMiniGames: newExpandedMiniGames,
+        selectedParticipants: newSelectedParticipants,
+        roundMiniGamesExpanded: newRoundMiniGamesExpanded,
+        roundDates: newRoundDates,
+        roundTimes: newRoundTimes,
+        selectedHoles: newSelectedHoles,
+      };
+    });
+
+    deleteRound(roundId);
+  };
+
+  const canRemoveRound = (idx: number) => {
+    const roundId = `r${idx + 1}`;
+    const status = roundStatus[roundId];
+    return status !== 'active' && status !== 'completed';
+  };
+
   const MINI_GAMES = [
     {
       id: 'longest-drive',
@@ -445,10 +526,10 @@ export default function TournamentRounds() {
     <Layout>
       <div className="p-6 pb-32">
         <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => setLocation('/play/tournament-setup?step=3')}>
+            <Button variant="ghost" size="icon" onClick={() => setLocation(isTournamentActive ? '/' : '/play/tournament-setup?step=3')}>
                 <ArrowLeft size={24} />
             </Button>
-            <h1 className="text-2xl font-bold">Tournament Setup</h1>
+            <h1 className="text-2xl font-bold">{isTournamentActive ? 'Tournament Settings' : 'Tournament Setup'}</h1>
         </div>
         
         <div className="space-y-4">
@@ -458,22 +539,38 @@ export default function TournamentRounds() {
                 <div className="flex items-center justify-between">
                     <div className="flex flex-col">
                         <h2 className="text-lg font-bold">Number of Rounds</h2>
-                        <p className="text-sm text-muted-foreground">Select total rounds</p>
+                        <p className="text-sm text-muted-foreground">
+                            {isTournamentActive ? `${rounds || 0} round${parseInt(rounds || '0') !== 1 ? 's' : ''} configured` : 'Select total rounds'}
+                        </p>
                     </div>
-                    <div className="w-[200px]">
-                        <Select value={rounds} onValueChange={handleSetRounds} disabled={isTournamentActive}>
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select Rounds" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {[1, 2, 3, 4].map(num => (
-                                    <SelectItem key={num} value={num.toString()}>
-                                        {num} {num === 1 ? 'Round' : 'Rounds'}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </div>
+                    {isTournamentActive ? (
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="gap-2 text-primary border-primary/30 hover:bg-primary/5"
+                            onClick={handleAddRound}
+                            disabled={parseInt(rounds || '0') >= MAX_ROUNDS}
+                            data-testid="button-add-round"
+                        >
+                            <Plus size={16} />
+                            Add Round
+                        </Button>
+                    ) : (
+                        <div className="w-[200px]">
+                            <Select value={rounds} onValueChange={handleSetRounds}>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select Rounds" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {[1, 2, 3, 4].map(num => (
+                                        <SelectItem key={num} value={num.toString()}>
+                                            {num} {num === 1 ? 'Round' : 'Rounds'}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
 
                 {/* Expanded Round Configs */}
@@ -620,6 +717,21 @@ export default function TournamentRounds() {
                                                     </span>
                                                 )}
                                             </div>
+                                            {isTournamentActive && canRemoveRound(idx) && parseInt(rounds || '0') > 1 && (
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    className="h-7 w-7 ml-1 text-red-500 hover:text-red-700 hover:bg-red-50"
+                                                    onClick={() => {
+                                                        if (confirm(`Remove Round ${idx + 1}? This cannot be undone.`)) {
+                                                            handleRemoveRound(idx);
+                                                        }
+                                                    }}
+                                                    data-testid={`button-remove-round-${idx}`}
+                                                >
+                                                    <Trash2 size={14} />
+                                                </Button>
+                                            )}
                                         </div>
                                     </div>
                                     <div className="flex flex-col gap-3 w-full sm:w-[250px]">
