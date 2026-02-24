@@ -277,10 +277,123 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
     );
   };
 
+  useEffect(() => {
+    if (isSingles) return;
+    setMatches(prev => {
+      const allAssigned = new Set<string>();
+      prev.forEach(m => {
+        m.t1.forEach(p => { if (p) allAssigned.add(p); });
+        m.t2.forEach(p => { if (p) allAssigned.add(p); });
+      });
+
+      let changed = false;
+      const newMatches = prev.map(match => {
+        const updatedT1 = [...match.t1] as [string | undefined, string | undefined];
+        const updatedT2 = [...match.t2] as [string | undefined, string | undefined];
+
+        (['t1', 't2'] as const).forEach(side => {
+          const arr = side === 't1' ? updatedT1 : updatedT2;
+          const teamId = side === 't1' ? match.team1Id : match.team2Id;
+          const team = teams.find(t => t.id === teamId);
+          if (!team) return;
+
+          ([0, 1] as const).forEach(pIdx => {
+            if (arr[pIdx]) return;
+            const otherIdx = pIdx === 0 ? 1 : 0;
+            if (!arr[otherIdx]) return;
+            const available = team.playerIds.filter(pid => pid !== arr[otherIdx] && !allAssigned.has(pid));
+            if (available.length === 1) {
+              arr[pIdx] = available[0];
+              allAssigned.add(available[0]);
+              changed = true;
+            }
+          });
+        });
+
+        return changed ? { ...match, t1: updatedT1, t2: updatedT2 } : match;
+      });
+      return changed ? newMatches : prev;
+    });
+  }, [matches, teams, isSingles]);
+
   if (teams.length === 0) return <div>No teams defined</div>;
 
+  const getAvailablePlayers = (teamId: string, side: 't1' | 't2', playerIndex: 0 | 1, matchIndex: number) => {
+    const team = teams.find(t => t.id === teamId);
+    if (!team) return [];
+    return team.playerIds.map(pid => {
+      const p = getPlayer(pid);
+      if (!p) return null;
+      const currentVal = matches[matchIndex][side][playerIndex];
+      const assigned = isPlayerAssigned(pid) && currentVal !== pid;
+      return { player: p, disabled: assigned };
+    }).filter(Boolean) as { player: { id: string; name: string }, disabled: boolean }[];
+  };
+
+  const renderPlayerSelect = (
+    matchIndex: number, 
+    side: 't1' | 't2', 
+    playerIndex: 0 | 1, 
+    teamId: string, 
+    colorClass: 'blue' | 'red'
+  ) => {
+    const currentVal = matches[matchIndex][side][playerIndex];
+    const available = getAvailablePlayers(teamId, side, playerIndex, matchIndex);
+    const displayVal = currentVal;
+
+    const borderColor = colorClass === 'blue' ? 'border-blue-200' : 'border-red-200';
+    const bgColor = colorClass === 'blue' ? 'bg-blue-50/50' : 'bg-red-50/50';
+    const textColor = colorClass === 'blue' ? 'text-blue-700' : 'text-red-700';
+    const focusText = colorClass === 'blue' ? 'focus:text-blue-800' : 'focus:text-red-800';
+    const focusBg = colorClass === 'blue' ? 'focus:bg-blue-50' : 'focus:bg-red-50';
+
+    return (
+      <div>
+        <div className="flex items-center gap-1 h-[30px]">
+          <Select 
+            value={displayVal} 
+            onValueChange={(val) => handleSelect(matchIndex, side, playerIndex, val)}
+          >
+            <SelectTrigger className={cn(
+              "h-[30px] text-xs flex-1 min-w-0",
+              borderColor, bgColor,
+              displayVal && `${textColor} font-medium`
+            )}>
+              <SelectValue placeholder={`Player ${playerIndex + 1}`} />
+            </SelectTrigger>
+            <SelectContent>
+              {available.map(({ player: p, disabled: isDisabled }) => (
+                <SelectItem 
+                  key={p.id} 
+                  value={p.id} 
+                  disabled={isDisabled}
+                  className={`${textColor} ${focusText} ${focusBg}`}
+                >
+                  {p.name}
+                </SelectItem>
+              ))}
+              {available.length === 0 && (
+                <div className="p-2 text-xs text-muted-foreground">No players in this team</div>
+              )}
+            </SelectContent>
+          </Select>
+          {displayVal && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
+              onClick={() => handleSelect(matchIndex, side, playerIndex, undefined)}
+            >
+              <X size={10} />
+            </Button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
         <div className="flex justify-between items-center">
             <h3 className="text-lg font-bold flex items-center gap-2">
                 <Users size={18} /> Matchups Setup
@@ -296,24 +409,20 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
         </div>
 
         {matches.map((match, idx) => {
-            const team1 = teams.find(t => t.id === match.team1Id);
-            const team2 = teams.find(t => t.id === match.team2Id);
-            
             return (
-            <div key={idx} className="bg-card p-4 rounded border border-border shadow-sm">
-                <div className="text-xs font-bold uppercase text-muted-foreground mb-3 border-b pb-1">Pairing {idx + 1}</div>
+            <div key={idx} className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
+                <div className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground px-3 pt-2 pb-1 border-b border-border/50">
+                  Pairing {idx + 1}
+                </div>
                 
-                {/* Grid Layout for 2v2 */}
-                <div className="grid grid-cols-1 md:grid-cols-[1fr,auto,1fr] gap-4 items-start">
-                    
-                    {/* Team 1 Column (Blue) */}
-                    <div className="space-y-2">
-                        {/* Team Selector */}
+                {/* Team Names Row */}
+                <div className="flex items-center px-3 pt-2">
+                    <div className="flex-1 min-w-0">
                         <Select
                             value={match.team1Id}
                             onValueChange={(val) => handleTeamChange(idx, 'team1Id', val)}
                         >
-                            <SelectTrigger className="h-7 text-xs font-semibold text-blue-700 border-none p-0 bg-transparent w-auto min-w-[100px] hover:bg-secondary/50 rounded px-1 mb-1">
+                            <SelectTrigger className="h-6 text-[10px] font-bold uppercase tracking-wide text-blue-600 border-none p-0 bg-transparent w-auto hover:bg-secondary/50 rounded px-1">
                                 <SelectValue placeholder="Select Team" />
                             </SelectTrigger>
                             <SelectContent>
@@ -322,104 +431,14 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                                 ))}
                             </SelectContent>
                         </Select>
-                        
-                        {/* Player 1 */}
-                        <div className="flex items-center gap-1">
-                        <Select 
-                            value={match.t1[0]} 
-                            onValueChange={(val) => handleSelect(idx, 't1', 0, val)}
-                        >
-                            <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50 flex-1", match.t1[0] && "text-blue-700 font-medium")}>
-                            <SelectValue placeholder="Select Player 1" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {team1?.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid) && match.t1[0] !== pid;
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                                {(!team1 || team1.playerIds.length === 0) && (
-                                    <div className="p-2 text-xs text-muted-foreground">No players in this team</div>
-                                )}
-                            </SelectContent>
-                        </Select>
-                        {match.t1[0] && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                onClick={() => handleSelect(idx, 't1', 0, undefined)}
-                            >
-                                <X size={12} />
-                            </Button>
-                        )}
-                        </div>
-
-                        {/* Player 2 (hidden for Singles) */}
-                        {!isSingles && (
-                        <div className="flex items-center gap-1">
-                        <Select 
-                            value={match.t1[1]} 
-                            onValueChange={(val) => handleSelect(idx, 't1', 1, val)}
-                        >
-                            <SelectTrigger className={cn("h-8 text-xs border-blue-200 bg-blue-50/50 flex-1", match.t1[1] && "text-blue-700 font-medium")}>
-                            <SelectValue placeholder="Select Player 2" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {team1?.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid) && match.t1[1] !== pid;
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-blue-700 focus:text-blue-800 focus:bg-blue-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                            </SelectContent>
-                        </Select>
-                        {match.t1[1] && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                onClick={() => handleSelect(idx, 't1', 1, undefined)}
-                            >
-                                <X size={12} />
-                            </Button>
-                        )}
-                        </div>
-                        )}
                     </div>
-
-                    {/* VS Separator */}
-                    <div className="flex flex-col items-center justify-center h-full py-2 md:py-0">
-                    <span className="text-xs font-bold text-muted-foreground bg-muted px-2 py-1 rounded-full">VS</span>
-                    </div>
-
-                    {/* Team 2 Column (Red) */}
-                    <div className="space-y-2">
-                        {/* Team Selector */}
+                    <div className="w-10 shrink-0" />
+                    <div className="flex-1 min-w-0 flex justify-end">
                         <Select
                             value={match.team2Id}
                             onValueChange={(val) => handleTeamChange(idx, 'team2Id', val)}
                         >
-                            <SelectTrigger className="h-7 text-xs font-semibold text-red-700 border-none p-0 bg-transparent w-auto min-w-[100px] hover:bg-secondary/50 rounded px-1 mb-1 ml-auto text-right">
+                            <SelectTrigger className="h-6 text-[10px] font-bold uppercase tracking-wide text-red-600 border-none p-0 bg-transparent w-auto hover:bg-secondary/50 rounded px-1">
                                 <SelectValue placeholder="Select Team" />
                             </SelectTrigger>
                             <SelectContent>
@@ -428,97 +447,33 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                                 ))}
                             </SelectContent>
                         </Select>
-
-                        {/* Player 1 */}
-                        <div className="flex items-center gap-1">
-                        <Select 
-                            value={match.t2[0]} 
-                            onValueChange={(val) => handleSelect(idx, 't2', 0, val)}
-                        >
-                            <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50 flex-1", match.t2[0] && "text-red-700 font-medium")}>
-                            <SelectValue placeholder="Select Player 1" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {team2?.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid) && match.t2[0] !== pid;
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-red-700 focus:text-red-800 focus:bg-red-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                                {(!team2 || team2.playerIds.length === 0) && (
-                                    <div className="p-2 text-xs text-muted-foreground">No players in this team</div>
-                                )}
-                            </SelectContent>
-                        </Select>
-                        {match.t2[0] && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                onClick={() => handleSelect(idx, 't2', 0, undefined)}
-                            >
-                                <X size={12} />
-                            </Button>
-                        )}
-                        </div>
-
-                        {/* Player 2 (hidden for Singles) */}
-                        {!isSingles && (
-                        <div className="flex items-center gap-1">
-                        <Select 
-                            value={match.t2[1]} 
-                            onValueChange={(val) => handleSelect(idx, 't2', 1, val)}
-                        >
-                            <SelectTrigger className={cn("h-8 text-xs border-red-200 bg-red-50/50 flex-1", match.t2[1] && "text-red-700 font-medium")}>
-                            <SelectValue placeholder="Select Player 2" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {team2?.playerIds.map(pid => {
-                                    const p = getPlayer(pid);
-                                    if (!p) return null;
-                                    const isDisabled = isPlayerAssigned(pid) && match.t2[1] !== pid;
-                                    return (
-                                        <SelectItem 
-                                            key={pid} 
-                                            value={pid} 
-                                            disabled={isDisabled}
-                                            className="text-red-700 focus:text-red-800 focus:bg-red-50"
-                                        >
-                                            {p.name}
-                                        </SelectItem>
-                                    );
-                                })}
-                            </SelectContent>
-                        </Select>
-                        {match.t2[1] && (
-                            <Button 
-                                variant="ghost" 
-                                size="icon" 
-                                className="h-6 w-6 text-muted-foreground hover:text-destructive"
-                                onClick={() => handleSelect(idx, 't2', 1, undefined)}
-                            >
-                                <X size={12} />
-                            </Button>
-                        )}
-                        </div>
-                        )}
                     </div>
+                </div>
 
+                {/* Players Block - VS centered vertically */}
+                <div className="flex items-center px-3 pb-3 pt-1">
+                    {/* Left column (Team 1 players) */}
+                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                        {renderPlayerSelect(idx, 't1', 0, match.team1Id, 'blue')}
+                        {!isSingles && renderPlayerSelect(idx, 't1', 1, match.team1Id, 'blue')}
+                    </div>
+                    
+                    {/* VS Badge - centered between all players */}
+                    <div className="w-10 shrink-0 flex items-center justify-center">
+                        <span className="text-[8px] font-extrabold text-muted-foreground bg-muted px-2 py-1 rounded-full">VS</span>
+                    </div>
+                    
+                    {/* Right column (Team 2 players) */}
+                    <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+                        {renderPlayerSelect(idx, 't2', 0, match.team2Id, 'red')}
+                        {!isSingles && renderPlayerSelect(idx, 't2', 1, match.team2Id, 'red')}
+                    </div>
                 </div>
             </div>
             );
         })}
         
-        <div className="flex justify-center pt-4">
+        <div className="flex justify-center pt-2">
             {useDialogClose ? (
                 <DialogClose asChild>
                     <Button className="w-full sm:w-1/2" size="sm" onClick={handleSave}>
