@@ -9,81 +9,72 @@ button:active { transform: scale(0.95); }
 </style>
 </head>
 <body>
-<button onclick="playChaChing()">💰 Play Cha-Ching Sound</button>
+<button onclick="playCasinoWin()">🎰 Play Casino Sound</button>
 <script>
-function playChaChing() {
+function playCasinoWin() {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   const now = ctx.currentTime;
 
-  // "Cha" - quick metallic tap (drawer opening)
-  const cha = ctx.createOscillator();
-  const chaGain = ctx.createGain();
-  cha.connect(chaGain);
-  chaGain.connect(ctx.destination);
-  cha.type = 'square';
-  cha.frequency.setValueAtTime(800, now);
-  cha.frequency.exponentialRampToValueAtTime(400, now + 0.06);
-  chaGain.gain.setValueAtTime(0.12, now);
-  chaGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-  cha.start(now);
-  cha.stop(now + 0.08);
+  // Rapid coin cascade - ascending bright notes
+  const notes = [523, 659, 784, 1047, 1319, 1568, 2093];
+  notes.forEach((freq, i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const t = now + i * 0.07;
+    gain.gain.setValueAtTime(0.18, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.15);
+    osc.start(t);
+    osc.stop(t + 0.15);
+  });
 
-  // Noise burst for "cha" texture
-  const bufferSize = ctx.sampleRate * 0.05;
-  const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-  const data = noiseBuffer.getChannelData(0);
-  for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * 0.3;
-  const noise = ctx.createBufferSource();
-  const noiseGain = ctx.createGain();
-  const noiseFilter = ctx.createBiquadFilter();
-  noise.buffer = noiseBuffer;
-  noise.connect(noiseFilter);
-  noiseFilter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
-  noiseFilter.type = 'highpass';
-  noiseFilter.frequency.value = 3000;
-  noiseGain.gain.setValueAtTime(0.08, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
-  noise.start(now);
+  // Sparkle overlay - quick high tinkles
+  for (let i = 0; i < 8; i++) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'sine';
+    osc.frequency.value = 3000 + Math.random() * 3000;
+    const t = now + 0.1 + i * 0.06;
+    gain.gain.setValueAtTime(0.06, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    osc.start(t);
+    osc.stop(t + 0.1);
+  }
 
-  // "CHING!" - bright bell ring (two tones together)
-  const chingDelay = 0.12;
+  // Big win fanfare - two triumphant chords
+  const chord1 = [523, 659, 784];
+  const chord2 = [659, 784, 1047];
+  
+  chord1.forEach(freq => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.12, now + 0.55);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+    osc.start(now + 0.55);
+    osc.stop(now + 0.85);
+  });
 
-  const bell1 = ctx.createOscillator();
-  const bell1Gain = ctx.createGain();
-  bell1.connect(bell1Gain);
-  bell1Gain.connect(ctx.destination);
-  bell1.type = 'sine';
-  bell1.frequency.setValueAtTime(3200, now + chingDelay);
-  bell1Gain.gain.setValueAtTime(0.25, now + chingDelay);
-  bell1Gain.gain.setValueAtTime(0.25, now + chingDelay + 0.02);
-  bell1Gain.gain.exponentialRampToValueAtTime(0.001, now + chingDelay + 0.5);
-  bell1.start(now + chingDelay);
-  bell1.stop(now + chingDelay + 0.5);
-
-  const bell2 = ctx.createOscillator();
-  const bell2Gain = ctx.createGain();
-  bell2.connect(bell2Gain);
-  bell2Gain.connect(ctx.destination);
-  bell2.type = 'sine';
-  bell2.frequency.setValueAtTime(4800, now + chingDelay);
-  bell2Gain.gain.setValueAtTime(0.15, now + chingDelay);
-  bell2Gain.gain.setValueAtTime(0.15, now + chingDelay + 0.02);
-  bell2Gain.gain.exponentialRampToValueAtTime(0.001, now + chingDelay + 0.4);
-  bell2.start(now + chingDelay);
-  bell2.stop(now + chingDelay + 0.4);
-
-  // Harmonic overtone for shimmer
-  const bell3 = ctx.createOscillator();
-  const bell3Gain = ctx.createGain();
-  bell3.connect(bell3Gain);
-  bell3Gain.connect(ctx.destination);
-  bell3.type = 'sine';
-  bell3.frequency.setValueAtTime(6400, now + chingDelay + 0.01);
-  bell3Gain.gain.setValueAtTime(0.08, now + chingDelay + 0.01);
-  bell3Gain.gain.exponentialRampToValueAtTime(0.001, now + chingDelay + 0.3);
-  bell3.start(now + chingDelay + 0.01);
-  bell3.stop(now + chingDelay + 0.3);
+  chord2.forEach(freq => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.15, now + 0.75);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+    osc.start(now + 0.75);
+    osc.stop(now + 1.2);
+  });
 }
 </script>
 </body>
