@@ -973,9 +973,16 @@ export default function Dashboard() {
   const [expandedLeaderboard, setExpandedLeaderboard] = useState(false);
   const [expandedMiniGames, setExpandedMiniGames] = useState(false);
   const [selectedHistoryRound, setSelectedHistoryRound] = useState<typeof rounds[0] | null>(null);
+  const [showAllRoundsModal, setShowAllRoundsModal] = useState(false);
 
   // --- Recent Rounds Logic ---
   const completedRounds = rounds.filter(r => roundStatus[r.id] === 'completed').reverse();
+  const allRoundsForHistory = [...rounds].sort((a, b) => {
+    const statusOrder = { completed: 0, active: 1, pending: 2 };
+    const sa = statusOrder[roundStatus[a.id] as keyof typeof statusOrder] ?? 2;
+    const sb = statusOrder[roundStatus[b.id] as keyof typeof statusOrder] ?? 2;
+    return sa - sb;
+  });
   const [showAllHistory, setShowAllHistory] = useState(false);
   const visibleHistory = showAllHistory ? completedRounds : completedRounds.slice(0, 3);
 
@@ -1054,7 +1061,13 @@ export default function Dashboard() {
                      {/* Green Header */}
                      <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
                         <div className="font-bold text-lg">History</div>
-                        <History size={24} className="text-accent" />
+                        <button 
+                          onClick={() => setShowAllRoundsModal(true)}
+                          className="text-sm font-medium text-primary-foreground/90 hover:text-primary-foreground underline underline-offset-2 transition-colors"
+                          data-testid="button-show-all-rounds"
+                        >
+                          Show all
+                        </button>
                      </div>
                      
                      <div className="divide-y divide-border bg-card">
@@ -1700,6 +1713,81 @@ export default function Dashboard() {
             </div>
 
           </div>
+
+          {/* All Rounds Modal */}
+          {showAllRoundsModal && (
+            <div className="fixed inset-0 z-50" style={{ touchAction: 'auto' }}>
+              <div className="absolute inset-0 bg-black/80 animate-in fade-in-0" onClick={() => setShowAllRoundsModal(false)} />
+              <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-lg bg-background rounded-lg shadow-lg overflow-hidden animate-in fade-in-0 zoom-in-95">
+                <div className="flex flex-col max-h-[85vh]">
+                  <div className="bg-primary p-4 text-primary-foreground shrink-0 relative flex items-center justify-between">
+                    <div>
+                      <h2 className="font-serif font-bold text-lg">All Rounds</h2>
+                      <div className="text-xs opacity-80">{allRoundsForHistory.length} round{allRoundsForHistory.length !== 1 ? 's' : ''}</div>
+                    </div>
+                    <button onClick={() => setShowAllRoundsModal(false)} className="text-primary-foreground/70 hover:text-primary-foreground p-1">
+                      <X className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="flex-1 overflow-y-auto divide-y divide-border bg-card">
+                    {allRoundsForHistory.length > 0 ? (
+                      allRoundsForHistory.map(round => {
+                        const myTotal = currentUser ? getPlayerRoundTotal(round.id, currentUser.id) : 0;
+                        const par = getRoundPar(round.courseId);
+                        const diff = myTotal - par;
+                        const diffStr = diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `${diff}`;
+                        const status = roundStatus[round.id];
+                        return (
+                          <div 
+                            key={round.id} 
+                            className="p-4 flex justify-between items-center hover:bg-muted/30 transition-colors cursor-pointer" 
+                            onClick={() => {
+                              setShowAllRoundsModal(false);
+                              setSelectedHistoryRound(round);
+                            }}
+                            data-testid={`all-rounds-${round.id}`}
+                          >
+                            <div>
+                              <div className="font-bold text-sm">{getCourseName(round.courseId)}</div>
+                              <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                <Calendar size={10} />
+                                <span>{round.gameType}</span>
+                                {status && status !== 'completed' && (
+                                  <span className={cn(
+                                    "ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-bold uppercase",
+                                    status === 'active' ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
+                                  )}>
+                                    {status === 'active' ? 'In Progress' : 'Pending'}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="text-right flex items-center gap-2">
+                              {myTotal > 0 && (
+                                <div>
+                                  <div className="font-bold text-sm">{myTotal}</div>
+                                  <div className={cn("text-xs font-medium", diff < 0 ? "text-red-500" : diff > 0 ? "text-blue-600" : "text-muted-foreground")}>{diffStr}</div>
+                                </div>
+                              )}
+                              <ChevronRight size={16} className="text-muted-foreground" />
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="p-8 flex flex-col items-center justify-center text-center space-y-2">
+                        <div className="bg-secondary/50 p-3 rounded-full">
+                          <History className="w-6 h-6 text-muted-foreground opacity-50" />
+                        </div>
+                        <p className="text-sm font-medium text-muted-foreground">No rounds yet</p>
+                        <p className="text-xs text-muted-foreground/70">Start a round to see it here.</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Round History Scorecard Detail - Custom Modal (no Radix Dialog to block scrolling) */}
           {selectedHistoryRound && (() => {
