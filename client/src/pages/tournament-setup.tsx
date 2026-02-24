@@ -746,34 +746,109 @@ export default function TournamentSetup() {
       }
       
       const allPlayerIds = getAllSelectedIds();
-      // Shuffle
       const shuffled = [...allPlayerIds].sort(() => Math.random() - 0.5);
       
-      const newItems = { ...items };
-      // Clear current assignments
-      newItems.pool = [];
-      teams.forEach(t => newItems[t.id] = []);
+      const newItems: { [key: string]: string[] } = { pool: [] };
+      const sortedTeams = [...teams].sort((a, b) => {
+          const numA = parseInt(a.id.replace('t', ''));
+          const numB = parseInt(b.id.replace('t', ''));
+          return numA - numB;
+      });
+      sortedTeams.forEach(t => newItems[t.id] = []);
       
-      // Distribute
-      shuffled.forEach((pid, index) => {
-          const teamIndex = index % teams.length;
-          const teamId = teams[teamIndex].id;
-          newItems[teamId].push(pid);
+      const totalPlayers = shuffled.length;
+      const teamCount = sortedTeams.length;
+      const baseSize = Math.floor(totalPlayers / teamCount);
+      const remainder = totalPlayers % teamCount;
+      
+      let idx = 0;
+      sortedTeams.forEach((team, teamIdx) => {
+          const size = baseSize + (teamIdx < remainder ? 1 : 0);
+          for (let i = 0; i < size; i++) {
+              newItems[team.id].push(shuffled[idx]);
+              idx++;
+          }
       });
       
       setItems(newItems);
       
-      // Sync context
       const updatedTeams = teams.map(t => ({
           ...t,
-          playerIds: newItems[t.id]
+          playerIds: newItems[t.id] || []
       }));
       setTeams(updatedTeams);
       toast.success("Teams randomized!");
   };
 
+  const getPlayersPerTeam = () => {
+      if (teams.length === 0) return 0;
+      const total = selectedIds.length;
+      return Math.ceil(total / teams.length);
+  };
+
+  const handleSlotChange = (teamId: string, slotIndex: number, newPlayerId: string | null, oldPlayerId: string | null) => {
+      setItems(prev => {
+          const newItems = { ...prev };
+          if (oldPlayerId) {
+              newItems[teamId] = newItems[teamId].filter(id => id !== oldPlayerId);
+              newItems.pool = [...newItems.pool, oldPlayerId];
+          }
+          if (newPlayerId) {
+              Object.keys(newItems).forEach(key => {
+                  newItems[key] = newItems[key].filter(id => id !== newPlayerId);
+              });
+              const teamPlayers = newItems[teamId] || [];
+              teamPlayers.splice(slotIndex, 0, newPlayerId);
+              newItems[teamId] = teamPlayers;
+          }
+          const updatedTeams = teams.map(t => ({
+              ...t,
+              playerIds: newItems[t.id] || []
+          }));
+          setTeams(updatedTeams);
+          return newItems;
+      });
+  };
+
+  useEffect(() => {
+      if (teams.length === 0) return;
+      const poolPlayers = items.pool || [];
+      if (poolPlayers.length !== 1) return;
+      
+      const lastPlayer = poolPlayers[0];
+      const playersPerTeam = getPlayersPerTeam();
+      
+      const sortedTeams = [...teams].sort((a, b) => {
+          const numA = parseInt(a.id.replace('t', ''));
+          const numB = parseInt(b.id.replace('t', ''));
+          return numA - numB;
+      });
+      
+      for (const team of sortedTeams) {
+          const teamPlayers = items[team.id] || [];
+          if (teamPlayers.length < playersPerTeam) {
+              handleSlotChange(team.id, teamPlayers.length, lastPlayer, null);
+              return;
+          }
+      }
+      
+      const lastTeam = sortedTeams[sortedTeams.length - 1];
+      const lastTeamPlayers = items[lastTeam.id] || [];
+      handleSlotChange(lastTeam.id, lastTeamPlayers.length, lastPlayer, null);
+  }, [items.pool?.length, teams.length]);
+
   const renderStep3 = () => {
-    const allAssigned = items.pool.length === 0;
+    const allAssigned = (items.pool || []).length === 0;
+    const playersPerTeam = getPlayersPerTeam();
+
+    const sortedTeams = [...teams].sort((a, b) => {
+        const numA = parseInt(a.id.replace('t', ''));
+        const numB = parseInt(b.id.replace('t', ''));
+        return numA - numB;
+    });
+
+    const availablePlayers = (items.pool || []).map(id => getPlayer(id)).filter(Boolean) as Player[];
+    availablePlayers.sort((a, b) => a.name.localeCompare(b.name));
 
     return (
       <>
@@ -795,109 +870,44 @@ export default function TournamentSetup() {
             </Button>
           </div>
 
-          <div className="mb-6 flex flex-col gap-2">
-            <label className="text-sm font-medium">Number of Teams</label>
-            <Select 
-                value={teams.length === 0 ? "" : teams.length.toString()} 
-                onValueChange={(val) => updateTeamCount(parseInt(val))}
-            >
-                <SelectTrigger className="w-full md:w-[200px] bg-background">
-                    <SelectValue placeholder="-" />
-                </SelectTrigger>
-                <SelectContent>
-                    {Array.from({ length: 11 }, (_, i) => i + 2).map(num => (
-                        <SelectItem key={num} value={num.toString()}>{num} Teams</SelectItem>
-                    ))}
-                </SelectContent>
-            </Select>
+          <div className="mb-6 flex items-center gap-4">
+            <div className="flex flex-col gap-2 flex-1">
+              <label className="text-sm font-medium">Number of Teams</label>
+              <Select 
+                  value={teams.length === 0 ? "" : teams.length.toString()} 
+                  onValueChange={(val) => updateTeamCount(parseInt(val))}
+              >
+                  <SelectTrigger className="w-full md:w-[200px] bg-background">
+                      <SelectValue placeholder="-" />
+                  </SelectTrigger>
+                  <SelectContent>
+                      {Array.from({ length: 11 }, (_, i) => i + 2).map(num => (
+                          <SelectItem key={num} value={num.toString()}>{num} Teams</SelectItem>
+                      ))}
+                  </SelectContent>
+              </Select>
+            </div>
+            {teams.length > 0 && (
+                <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="h-9 text-xs gap-1 mt-6"
+                    onClick={handleRandomizeTeams}
+                >
+                    <Shuffle size={14} /> Randomize
+                </Button>
+            )}
           </div>
 
+          {teams.length > 0 && (
           <div className="mb-8">
-            <p className="text-muted-foreground mb-4">Assign each player to a team.</p>
-            
-             {/* Player Assignment List (Replacing Drop Area for assignment) */}
-            <Card className="border-border mb-8">
-                <CardHeader className="pb-3 border-b bg-muted/20">
-                    <div className="flex items-center justify-between">
-                        <h3 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2">
-                            <span>All Players</span>
-                            <Badge variant="outline">{selectedIds.length} Total</Badge>
-                        </h3>
-                        {teams.length > 0 && (
-                            <Button 
-                                size="sm" 
-                                variant="outline" 
-                                className="h-7 text-xs gap-1 bg-background"
-                                onClick={handleRandomizeTeams}
-                            >
-                                <Shuffle size={12} /> Randomize
-                            </Button>
-                        )}
-                    </div>
-                </CardHeader>
-                <CardContent className="pt-4 space-y-2">
-                    {selectedIds.sort((a,b) => {
-                        const pa = getPlayer(a);
-                        const pb = getPlayer(b);
-                        if (!pa || !pb) return 0;
-                        return pa.name.localeCompare(pb.name);
-                    }).map(playerId => {
-                        const player = getPlayer(playerId);
-                        if (!player) return null;
-                        
-                        // Find current team
-                        const currentContainer = findContainer(playerId);
-                        const isAssigned = currentContainer && currentContainer !== 'pool';
-                        const currentTeam = teams.find(t => t.id === currentContainer);
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                {sortedTeams.map((team, index) => {
+                const teamPlayers = items[team.id] || [];
+                const slots = Array.from({ length: playersPerTeam }, (_, i) => teamPlayers[i] || null);
 
-                        return (
-                            <div key={playerId} className="flex items-center justify-between p-3 rounded-lg border bg-card hover:bg-accent/5 transition-colors">
-                                <div className="flex items-center gap-3">
-                                    <PlayerAvatar playerId={playerId} name={player.name} avatar={player.avatar} size="md" className="bg-primary/10 text-primary" />
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-sm">{player.name}</span>
-                                    </div>
-                                </div>
-                                
-                                <Select 
-                                    value={isAssigned ? currentTeam?.id : "unassigned"} 
-                                    onValueChange={(val) => handleQuickAssign(playerId, val)}
-                                    disabled={teams.length === 0}
-                                >
-                                    <SelectTrigger className={cn(
-                                        "w-[100px] h-8 text-xs font-bold",
-                                        isAssigned ? "bg-primary/10 border-primary/20 text-primary" : "text-muted-foreground"
-                                    )}>
-                                        <SelectValue placeholder={teams.length === 0 ? "-" : "Assign"} />
-                                    </SelectTrigger>
-                                    <SelectContent align="end">
-                                        {teams.map((team, idx) => (
-                                            <SelectItem key={team.id} value={team.id}>
-                                                Team {idx + 1}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                        );
-                    })}
-                </CardContent>
-            </Card>
-
-             {/* Teams Grid (Visualizer) */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
-                {teams.map((team, index) => {
-                const teamItems = items[team.id] || [];
                 return (
-                <DroppableContainer
-                    key={team.id}
-                    id={team.id}
-                    items={teamItems}
-                    className="h-full"
-                >
-                    <Card className={cn(
-                        "border-border shadow-sm transition-all h-full flex flex-col hover:shadow-md"
-                    )}>
+                    <Card key={team.id} className="border-border shadow-sm">
                     <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                         <div className="flex items-center gap-1.5 flex-1 min-w-0">
                             <Input 
@@ -908,35 +918,85 @@ export default function TournamentSetup() {
                             />
                             <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         </div>
-                         <Badge variant="secondary" className="ml-2">
-                             {teamItems.length}
-                         </Badge>
+                        <Badge variant="secondary" className="ml-2">
+                            {teamPlayers.length}/{playersPerTeam}
+                        </Badge>
                     </CardHeader>
-                    <CardContent className="flex-1 min-h-[100px]">
-                        <SortableContext 
-                            id={team.id} 
-                            items={teamItems} 
-                            strategy={verticalListSortingStrategy}
-                        >
-                        <div className="flex flex-col gap-2">
-                            {teamItems.map(playerId => {
-                                const player = getPlayer(playerId);
-                                if (!player) return null;
-                                return <DraggablePlayer key={playerId} id={playerId} player={player} />;
-                            })}
-                            {teamItems.length === 0 && (
-                                <div className="text-center py-8 text-sm text-muted-foreground/30 border-2 border-dashed border-border/50 rounded-lg">
-                                    Empty
-                                </div>
-                            )}
-                        </div>
-                        </SortableContext>
+                    <CardContent className="space-y-2">
+                        {slots.map((playerId, slotIdx) => {
+                            const player = playerId ? getPlayer(playerId) : null;
+                            return (
+                                <Select
+                                    key={`${team.id}-slot-${slotIdx}`}
+                                    value={playerId || "empty"}
+                                    onValueChange={(val) => {
+                                        if (val === "empty") {
+                                            handleSlotChange(team.id, slotIdx, null, playerId);
+                                        } else {
+                                            handleSlotChange(team.id, slotIdx, val, playerId);
+                                        }
+                                    }}
+                                >
+                                    <SelectTrigger className={cn(
+                                        "w-full h-10",
+                                        player ? "font-bold" : "text-muted-foreground"
+                                    )}>
+                                        <div className="flex items-center gap-2">
+                                            {player ? (
+                                                <>
+                                                    <PlayerAvatar playerId={playerId!} name={player.name} avatar={player.avatar} size="sm" className="bg-primary/10 text-primary" />
+                                                    <span className="text-sm">{player.name}</span>
+                                                </>
+                                            ) : (
+                                                <span className="text-sm">Player {slotIdx + 1}</span>
+                                            )}
+                                        </div>
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {player && (
+                                            <SelectItem value="empty">
+                                                <span className="text-muted-foreground">Remove player</span>
+                                            </SelectItem>
+                                        )}
+                                        {availablePlayers.map(ap => (
+                                            <SelectItem key={ap.id} value={ap.id}>
+                                                <div className="flex items-center gap-2">
+                                                    <span>{ap.name}</span>
+                                                </div>
+                                            </SelectItem>
+                                        ))}
+                                        {teamPlayers.filter(id => id && id !== playerId).map(id => {
+                                            const tp = getPlayer(id);
+                                            return tp ? null : null;
+                                        })}
+                                    </SelectContent>
+                                </Select>
+                            );
+                        })}
                     </CardContent>
                     </Card>
-                </DroppableContainer>
                 );
                 })}
             </div>
+
+            {availablePlayers.length > 0 && (
+                <Card className="border-border mb-8">
+                    <CardHeader className="pb-3 border-b bg-muted/20">
+                        <h3 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2">
+                            <span>Available Players</span>
+                            <Badge variant="outline">{availablePlayers.length}</Badge>
+                        </h3>
+                    </CardHeader>
+                    <CardContent className="pt-4 space-y-2">
+                        {availablePlayers.map(player => (
+                            <div key={player.id} className="flex items-center gap-3 p-3 rounded-lg border bg-card">
+                                <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} size="md" className="bg-primary/10 text-primary" />
+                                <span className="font-bold text-sm">{player.name}</span>
+                            </div>
+                        ))}
+                    </CardContent>
+                </Card>
+            )}
             
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20">
                  <Button 
@@ -949,6 +1009,7 @@ export default function TournamentSetup() {
                  </Button>
             </div>
           </div>
+          )}
       </>
     );
   };
