@@ -323,7 +323,7 @@ const INITIAL_PAIRINGS: Record<string, Match[]> = {
 export function DataProvider({ children }: { children: ReactNode }) {
   const [rounds, setRounds] = useState<Round[]>([]);
   const [roundsLoaded, setRoundsLoaded] = useState(false);
-  const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
+  const [teams, setTeams] = useState<Team[]>([]);
   const [funds, setFunds] = useState<Record<string, number>>({});
   const [lifetimeDeposits, setLifetimeDeposits] = useState<Record<string, number>>({});
   const [deposits, setDeposits] = useState<Deposit[]>([]);
