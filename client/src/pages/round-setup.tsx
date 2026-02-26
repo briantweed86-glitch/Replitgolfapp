@@ -154,6 +154,7 @@ export default function RoundSetup() {
   
   // Give Strokes state
   const [isGiveStrokesEnabled, setIsGiveStrokesEnabled] = useState(false);
+  const [isMaxScoreEnabled, setIsMaxScoreEnabled] = useState(false);
   const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -425,6 +426,11 @@ export default function RoundSetup() {
     // Transfer hole mode from setup round ID to new round ID
     const setupHoleMode = roundHoleModes[activeRoundId] || '18';
     setRoundHoleMode(newRound.id, setupHoleMode);
+
+    // Transfer max score setting to new round ID
+    if (isMaxScoreEnabled) {
+        setMaxScoreEnabled(newRound.id, true);
+    }
 
     // Set the new round as active
     setActiveRoundId(newRound.id);
@@ -737,9 +743,9 @@ export default function RoundSetup() {
                                     <span className="text-xs text-muted-foreground">Max double par per hole</span>
                                 </div>
                                 <Switch 
-                                    checked={maxScoreEnabled[activeRoundId] || false}
+                                    checked={isMaxScoreEnabled}
                                     onCheckedChange={(checked) => {
-                                        setMaxScoreEnabled(activeRoundId, checked);
+                                        setIsMaxScoreEnabled(checked);
                                     }}
                                     data-testid="switch-max-score"
                                 />
