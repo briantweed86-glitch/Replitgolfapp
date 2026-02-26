@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MessageCircle, X, Send, Image, Camera, Pencil, Reply, Check, ChevronDown } from 'lucide-react';
+import { MessageCircle, X, Send, Image, Camera, Pencil, Reply, Check, ChevronDown, Download } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import PlayerAvatar from '@/components/player-avatar';
@@ -15,21 +15,19 @@ type ChatMessage = {
   createdAt: string;
 };
 
-const LAST_READ_STORAGE_KEY = 'groupChat_lastRead_';
-
-function getLastReadTimestamp(userId: string): number {
-  try {
-    const val = localStorage.getItem(LAST_READ_STORAGE_KEY + userId);
-    return val ? parseInt(val, 10) : 0;
-  } catch {
-    return 0;
-  }
+function fetchLastReadFromDb(userId: string): Promise<number> {
+  return fetch(`/api/app-state/chatLastRead_${userId}`)
+    .then(res => res.ok ? res.json() : null)
+    .then(data => (data?.value && typeof data.value === 'number') ? data.value : 0)
+    .catch(() => 0);
 }
 
-function setLastReadTimestamp(userId: string, ts: number) {
-  try {
-    localStorage.setItem(LAST_READ_STORAGE_KEY + userId, ts.toString());
-  } catch {}
+function saveLastReadToDb(userId: string, ts: number) {
+  fetch(`/api/app-state/chatLastRead_${userId}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: ts }),
+  }).catch(() => {});
 }
 
 export function GroupChatBubble() {
@@ -37,10 +35,15 @@ export function GroupChatBubble() {
   const { currentUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [lastRead, setLastRead] = useState<number>(0);
+  const lastReadLoaded = useRef(false);
 
   useEffect(() => {
     if (currentUser) {
-      setLastRead(getLastReadTimestamp(currentUser.id));
+      lastReadLoaded.current = false;
+      fetchLastReadFromDb(currentUser.id).then(ts => {
+        setLastRead(ts);
+        lastReadLoaded.current = true;
+      });
     }
   }, [currentUser]);
 
@@ -48,7 +51,7 @@ export function GroupChatBubble() {
     if (!currentUser) return;
     const now = Date.now();
     setLastRead(now);
-    setLastReadTimestamp(currentUser.id, now);
+    saveLastReadToDb(currentUser.id, now);
   }, [currentUser]);
 
   const handleOpen = useCallback(() => {
@@ -281,6 +284,16 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
+  };
+
+  const handleSavePhoto = (imageData: string) => {
+    const link = document.createElement('a');
+    link.href = imageData;
+    link.download = `golf-chat-photo-${Date.now()}.jpg`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    setContextMenu(null);
   };
 
   const handleEdit = (msg: ChatMessage) => {
@@ -534,6 +547,16 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
             <Reply size={14} />
             Reply
           </button>
+          {contextMenu.msg.imageData && (
+            <button
+              data-testid="button-save-photo"
+              onClick={() => handleSavePhoto(contextMenu.msg.imageData!)}
+              className="flex items-center gap-3 px-4 py-3 w-full text-left text-sm hover:bg-muted transition-colors"
+            >
+              <Download size={14} />
+              Save Photo
+            </button>
+          )}
         </div>
       )}
 
