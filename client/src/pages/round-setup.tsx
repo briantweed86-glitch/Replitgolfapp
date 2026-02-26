@@ -130,6 +130,7 @@ export default function RoundSetup() {
     if (courseIdFromUrl && !selectedCourseId) {
       setSelectedCourseId(courseIdFromUrl);
       setActiveCourseId(courseIdFromUrl);
+      setSetupStep('players');
     }
   }, [courseIdFromUrl]);
   const [selectedGameType, setSelectedGameType] = useState<string | undefined>(undefined);
@@ -158,6 +159,7 @@ export default function RoundSetup() {
   const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
+  const [setupStep, setSetupStep] = useState<'course' | 'players' | 'settings'>(() => courseIdFromUrl ? 'players' : 'course');
 
   const checkRoundCompletion = (roundId: string) => {
       const round = rounds.find(r => r.id === roundId);
@@ -200,6 +202,7 @@ export default function RoundSetup() {
   const handleCourseChange = (value: string) => {
       setSelectedCourseId(value);
       setActiveCourseId(value);
+      if (setupStep === 'course') setSetupStep('players');
   };
 
   const handleGameTypeChange = (value: string) => {
@@ -210,11 +213,15 @@ export default function RoundSetup() {
   };
   
   const handlePlayerToggle = (id: string) => {
-      setSelectedPlayerIds(prev => 
-          prev.includes(id) 
-              ? prev.filter(pid => pid !== id)
-              : [...prev, id]
-      );
+      if (id === currentUser?.id) return;
+      setSelectedPlayerIds(prev => {
+          if (prev.includes(id)) return prev.filter(pid => pid !== id);
+          if (prev.length >= 4) {
+              toast.error("Maximum 4 players per round.");
+              return prev;
+          }
+          return [...prev, id];
+      });
   };
 
   const defaultMiniGameGames: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> = {};
@@ -490,7 +497,46 @@ export default function RoundSetup() {
         </div>
         
         <div className="space-y-4">
-            {/* Round Settings Card (Unified) */}
+            {/* Step 1: Course Selection */}
+            {!isActive && !isCompleted && setupStep === 'course' && (
+              <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
+                <span className="font-bold">Select a Course</span>
+                <p className="text-sm text-muted-foreground">Choose a course from the Starter tab or the course list to begin.</p>
+                {selectedCourseId && (
+                  <div className="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg" data-testid="display-selected-course-step1">
+                    <CheckCircle className="h-5 w-5 text-green-600 flex-shrink-0" />
+                    <span className="font-medium text-green-900 text-sm">
+                      {getCourseById(selectedCourseId)?.name || selectedCourseId}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Step 2: Player Selection */}
+            {!isActive && !isCompleted && setupStep === 'players' && (
+              <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-bold">Select Players</span>
+                  <span className="text-xs text-muted-foreground">Up to 4 players.</span>
+                </div>
+                {selectedCourseId && (
+                  <div className="flex items-center gap-3 p-2 bg-green-50 border border-green-200 rounded-lg">
+                    <CheckCircle className="h-4 w-4 text-green-600 flex-shrink-0" />
+                    <span className="font-medium text-green-900 text-xs">
+                      {getCourseById(selectedCourseId)?.name || selectedCourseId}
+                    </span>
+                  </div>
+                )}
+                <SelectPlayersContent 
+                  selectedIds={selectedPlayerIds}
+                  onToggle={handlePlayerToggle}
+                />
+              </div>
+            )}
+
+            {/* Step 3: Round Settings */}
+            {(setupStep === 'settings' || isActive || isCompleted) && (
             <div className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50 animate-in fade-in slide-in-from-top-2">
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                     <div className="flex items-center gap-3 pt-2">
@@ -652,7 +698,10 @@ export default function RoundSetup() {
                                     <SelectValue placeholder="Select Game Type" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    {['Stroke Play', 'Singles', 'Two Ball', '2v2', 'Captains Choice'].map(type => (
+                                    {(selectedPlayerIds.length >= 4
+                                        ? ['Stroke Play', 'Singles', 'Two Ball', '2v2', 'Captains Choice']
+                                        : ['Stroke Play']
+                                    ).map(type => (
                                         <SelectItem key={type} value={type}>
                                             {type}
                                         </SelectItem>
@@ -750,7 +799,7 @@ export default function RoundSetup() {
                             </div>
                         )}
 
-                        {selectedGameType && (
+                        {selectedGameType && selectedPlayerIds.length > 1 && (
                             <div className="flex items-center justify-between px-1 mt-2">
                                 <div 
                                     className="flex flex-col cursor-pointer select-none"
@@ -771,7 +820,7 @@ export default function RoundSetup() {
                             </div>
                         )}
 
-                        {selectedGameType && (
+                        {selectedGameType && selectedPlayerIds.length > 1 && (
                             <div className="flex items-center justify-between px-1 mt-2">
                                 <div className="flex flex-col">
                                     <span className="text-sm font-medium text-foreground">Score Notifications</span>
@@ -905,6 +954,7 @@ export default function RoundSetup() {
                 )}
 
             </div>
+            )}
             
             {/* Give Strokes Modal */}
             <GiveStrokesModal 
@@ -928,15 +978,55 @@ export default function RoundSetup() {
             {/* Start/Finish Round Button */}
             <div className="fixed bottom-0 left-0 right-0 p-4 bg-background/80 backdrop-blur border-t border-border z-10 pb-20 flex gap-2 justify-center">
                 {!isActive && !isCompleted ? (
-                    <Button 
-                        className="w-full h-12 text-lg font-bold gap-2" 
-                        size="lg"
-                        disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
-                        onClick={handleStartRound}
-                    >
-                        <Trophy size={18} />
-                        Start Round
-                    </Button>
+                    setupStep === 'course' ? (
+                        <Button 
+                            className="w-full h-12 text-lg font-bold gap-2" 
+                            size="lg"
+                            disabled={!selectedCourseId}
+                            onClick={() => setSetupStep('players')}
+                        >
+                            Continue to Player Selection
+                        </Button>
+                    ) : setupStep === 'players' ? (
+                        <div className="w-full flex gap-2">
+                            <Button 
+                                variant="outline"
+                                className="h-12"
+                                size="lg"
+                                onClick={() => setSetupStep('course')}
+                            >
+                                <ArrowLeft size={18} />
+                            </Button>
+                            <Button 
+                                className="flex-1 h-12 text-lg font-bold gap-2" 
+                                size="lg"
+                                disabled={selectedPlayerIds.length === 0}
+                                onClick={() => setSetupStep('settings')}
+                            >
+                                Continue to Round Setup
+                            </Button>
+                        </div>
+                    ) : (
+                        <div className="w-full flex gap-2">
+                            <Button 
+                                variant="outline"
+                                className="h-12"
+                                size="lg"
+                                onClick={() => setSetupStep('players')}
+                            >
+                                <ArrowLeft size={18} />
+                            </Button>
+                            <Button 
+                                className="flex-1 h-12 text-lg font-bold gap-2" 
+                                size="lg"
+                                disabled={!selectedCourseId || !selectedGameType || selectedPlayerIds.length === 0}
+                                onClick={handleStartRound}
+                            >
+                                <Trophy size={18} />
+                                Start Round
+                            </Button>
+                        </div>
+                    )
                 ) : (
                     <div className="w-full flex items-center justify-between gap-4">
                         {isActive && (
