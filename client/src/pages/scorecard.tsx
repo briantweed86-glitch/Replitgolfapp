@@ -475,8 +475,8 @@ export default function Scorecard() {
   // Let's assume 'undefined' means accepted for legacy, but if invitations exist for the round, we check.
   
   const hasAnyInvitations = invitations[activeRoundId] && Object.keys(invitations[activeRoundId]).length > 0;
-  const roundPlayerCount = currentRound.playerIds?.length || 0;
-  const showInvitationScreen = isInvited && roundPlayerCount > 1;
+  const isRoundCreator = currentRound.createdBy === currentUser.id;
+  const showInvitationScreen = isInvited && !isRoundCreator;
   
   if (isDeclined) {
       return (
