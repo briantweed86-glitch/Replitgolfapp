@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { MessageCircle, X, Send, Image, Camera, Pencil, Reply, Check } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { MessageCircle, X, Send, Image, Camera, Pencil, Reply, Check, ChevronDown } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import PlayerAvatar from '@/components/player-avatar';
@@ -15,20 +15,45 @@ type ChatMessage = {
   createdAt: string;
 };
 
+const LAST_READ_STORAGE_KEY = 'groupChat_lastRead_';
+
+function getLastReadTimestamp(userId: string): number {
+  try {
+    const val = localStorage.getItem(LAST_READ_STORAGE_KEY + userId);
+    return val ? parseInt(val, 10) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function setLastReadTimestamp(userId: string, ts: number) {
+  try {
+    localStorage.setItem(LAST_READ_STORAGE_KEY + userId, ts.toString());
+  } catch {}
+}
+
 export function GroupChatBubble() {
   const { groupChatEnabled, groupChatVisible, groupChatMessages } = useData();
   const { currentUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
-  const [lastReadTimestamp, setLastReadTimestamp] = useState<number>(Date.now());
+  const [lastRead, setLastRead] = useState<number>(0);
+
+  useEffect(() => {
+    if (currentUser) {
+      setLastRead(getLastReadTimestamp(currentUser.id));
+    }
+  }, [currentUser]);
 
   const markAsRead = useCallback(() => {
-    setLastReadTimestamp(Date.now());
-  }, []);
+    if (!currentUser) return;
+    const now = Date.now();
+    setLastRead(now);
+    setLastReadTimestamp(currentUser.id, now);
+  }, [currentUser]);
 
   const handleOpen = useCallback(() => {
     setIsOpen(true);
-    markAsRead();
-  }, [markAsRead]);
+  }, []);
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
@@ -43,7 +68,7 @@ export function GroupChatBubble() {
   const unreadCount = isOpen
     ? 0
     : groupChatMessages.filter(
-        (msg) => msg.playerId !== currentUser.id && new Date(msg.createdAt).getTime() > lastReadTimestamp
+        (msg) => msg.playerId !== currentUser.id && new Date(msg.createdAt).getTime() > lastRead
       ).length;
 
   return (
@@ -64,13 +89,13 @@ export function GroupChatBubble() {
       )}
 
       {isOpen && (
-        <GroupChatPanel onClose={handleClose} />
+        <GroupChatPanel onClose={handleClose} lastRead={lastRead} onMarkRead={markAsRead} />
       )}
     </>
   );
 }
 
-function GroupChatPanel({ onClose }: { onClose: () => void }) {
+function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void; lastRead: number; onMarkRead: () => void }) {
   const { groupChatMessages, sendGroupChatMessage, editChatMessage, getMergedPlayerData } = useData();
   const { currentUser } = useUser();
   const [message, setMessage] = useState('');
@@ -78,28 +103,85 @@ function GroupChatPanel({ onClose }: { onClose: () => void }) {
   const [editingMessage, setEditingMessage] = useState<ChatMessage | null>(null);
   const [contextMenu, setContextMenu] = useState<{ msg: ChatMessage; x: number; y: number } | null>(null);
   const [fullScreenImage, setFullScreenImage] = useState<string | null>(null);
+  const [showScrollDown, setShowScrollDown] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const firstUnreadRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const longPressTimerRef = useRef<NodeJS.Timeout | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const hasScrolledToUnread = useRef(false);
+  const prevMessageCount = useRef(groupChatMessages.length);
+
+  const sortedMessages = useMemo(() => {
+    return groupChatMessages
+      .slice()
+      .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
+  }, [groupChatMessages]);
+
+  const firstUnreadIndex = useMemo(() => {
+    if (!currentUser) return -1;
+    return sortedMessages.findIndex(
+      (msg) => msg.playerId !== currentUser.id && new Date(msg.createdAt).getTime() > lastRead
+    );
+  }, [sortedMessages, lastRead, currentUser]);
 
   useEffect(() => {
+    if (!hasScrolledToUnread.current && sortedMessages.length > 0) {
+      hasScrolledToUnread.current = true;
+      setTimeout(() => {
+        if (firstUnreadIndex >= 0 && firstUnreadRef.current) {
+          firstUnreadRef.current.scrollIntoView({ behavior: 'auto', block: 'start' });
+        } else {
+          messagesEndRef.current?.scrollIntoView({ behavior: 'auto' });
+        }
+      }, 100);
+    }
+  }, [sortedMessages.length, firstUnreadIndex]);
+
+  useEffect(() => {
+    if (hasScrolledToUnread.current && groupChatMessages.length > prevMessageCount.current) {
+      const lastMsg = sortedMessages[sortedMessages.length - 1];
+      const isOwnMessage = lastMsg && lastMsg.playerId === currentUser?.id;
+      const container = scrollContainerRef.current;
+      if (container) {
+        const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 100;
+        if (isOwnMessage || isNearBottom) {
+          messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+        }
+      }
+    }
+    prevMessageCount.current = groupChatMessages.length;
+  }, [groupChatMessages.length, sortedMessages, currentUser?.id]);
+
+  const handleScroll = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const distFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
+    setShowScrollDown(distFromBottom > 150);
+  }, []);
+
+  const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [groupChatMessages]);
+  }, []);
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    const handleClickOutside = () => {
       if (contextMenu) setContextMenu(null);
     };
     document.addEventListener('click', handleClickOutside);
     return () => document.removeEventListener('click', handleClickOutside);
   }, [contextMenu]);
+
+  useEffect(() => {
+    onMarkRead();
+  }, []);
 
   const handleSend = () => {
     if (!currentUser) return;
@@ -203,9 +285,9 @@ function GroupChatPanel({ onClose }: { onClose: () => void }) {
       <div
         ref={containerRef}
         className="fixed bottom-20 right-4 left-4 z-40 max-w-sm ml-auto bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
-        style={{ maxHeight: '60vh' }}
+        style={{ maxHeight: '75vh', height: '75vh' }}
       >
-        <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground rounded-t-2xl">
+        <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground rounded-t-2xl flex-shrink-0">
           <div className="flex items-center gap-2">
             <MessageCircle size={18} />
             <span className="font-bold text-sm">Group Chat</span>
@@ -215,83 +297,104 @@ function GroupChatPanel({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-3 space-y-3 min-h-[200px]">
-          {groupChatMessages.length === 0 && (
+        <div
+          ref={scrollContainerRef}
+          onScroll={handleScroll}
+          className="flex-1 overflow-y-auto p-3 space-y-3 overscroll-contain"
+          style={{ WebkitOverflowScrolling: 'touch' }}
+        >
+          {sortedMessages.length === 0 && (
             <div className="flex items-center justify-center h-full text-muted-foreground text-sm py-12">
               No messages yet. Start the conversation!
             </div>
           )}
-          {groupChatMessages
-            .slice()
-            .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
-            .map((msg) => {
+          {sortedMessages.map((msg, idx) => {
             const isMe = msg.playerId === currentUser?.id;
             const player = getMergedPlayerData(msg.playerId);
             const repliedMsg = getReplyMessage(msg.replyToId);
             const repliedPlayer = repliedMsg ? getMergedPlayerData(repliedMsg.playerId) : null;
+            const isFirstUnread = idx === firstUnreadIndex;
             return (
-              <div
-                key={msg.id}
-                className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}
-                onTouchStart={(e) => handleLongPressStart(msg, e)}
-                onTouchEnd={handleLongPressEnd}
-                onTouchCancel={handleLongPressEnd}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  handleLongPressStart(msg, e);
-                  setTimeout(handleLongPressEnd, 600);
-                }}
-              >
-                {!isMe && (
-                  <div className="flex-shrink-0 mt-1">
-                    <PlayerAvatar playerId={msg.playerId} size="sm" />
+              <React.Fragment key={msg.id}>
+                {isFirstUnread && (
+                  <div ref={firstUnreadRef} className="flex items-center gap-2 py-1">
+                    <div className="flex-1 h-px bg-red-400/50" />
+                    <span className="text-[10px] font-semibold text-red-400 uppercase tracking-wider px-2">New Messages</span>
+                    <div className="flex-1 h-px bg-red-400/50" />
                   </div>
                 )}
-                <div className={`max-w-[75%] ${isMe ? 'items-end' : 'items-start'}`}>
+                <div
+                  className={`flex gap-2 ${isMe ? 'flex-row-reverse' : ''}`}
+                  onTouchStart={(e) => handleLongPressStart(msg, e)}
+                  onTouchEnd={handleLongPressEnd}
+                  onTouchCancel={handleLongPressEnd}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    handleLongPressStart(msg, e);
+                    setTimeout(handleLongPressEnd, 600);
+                  }}
+                >
                   {!isMe && (
-                    <p className="text-[10px] text-muted-foreground mb-0.5 px-1">{player?.name || 'Unknown'}</p>
-                  )}
-
-                  {repliedMsg && (
-                    <div className={`rounded-lg px-2 py-1 mb-1 text-[10px] border-l-2 border-primary/50 bg-muted/50 ${isMe ? 'ml-auto' : ''}`} style={{ maxWidth: '100%' }}>
-                      <span className="font-semibold text-primary/70">{repliedPlayer?.name || 'Unknown'}</span>
-                      <p className="text-muted-foreground truncate">
-                        {repliedMsg.imageData ? '📷 Photo' : repliedMsg.text}
-                      </p>
+                    <div className="flex-shrink-0 mt-1">
+                      <PlayerAvatar playerId={msg.playerId} size="sm" />
                     </div>
                   )}
+                  <div className={`max-w-[75%] ${isMe ? 'items-end' : 'items-start'}`}>
+                    {!isMe && (
+                      <p className="text-[10px] text-muted-foreground mb-0.5 px-1">{player?.name || 'Unknown'}</p>
+                    )}
 
-                  <div className={`rounded-2xl overflow-hidden ${isMe ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted rounded-bl-md'}`}>
-                    {msg.imageData && (
-                      <img
-                        src={msg.imageData}
-                        alt="Shared photo"
-                        className="max-w-full cursor-pointer"
-                        onClick={() => setFullScreenImage(msg.imageData)}
-                        data-testid={`img-chat-${msg.id}`}
-                      />
+                    {repliedMsg && (
+                      <div className={`rounded-lg px-2 py-1 mb-1 text-[10px] border-l-2 border-primary/50 bg-muted/50 ${isMe ? 'ml-auto' : ''}`} style={{ maxWidth: '100%' }}>
+                        <span className="font-semibold text-primary/70">{repliedPlayer?.name || 'Unknown'}</span>
+                        <p className="text-muted-foreground truncate">
+                          {repliedMsg.imageData ? '📷 Photo' : repliedMsg.text}
+                        </p>
+                      </div>
                     )}
-                    {msg.text && (
-                      <div className="px-3 py-2 text-sm">{msg.text}</div>
-                    )}
-                  </div>
-                  <div className={`flex items-center gap-1 mt-0.5 px-1 ${isMe ? 'justify-end' : ''}`}>
-                    <p className="text-[10px] text-muted-foreground">
-                      {format(new Date(msg.createdAt), 'h:mm a')}
-                    </p>
-                    {msg.editedAt && (
-                      <span className="text-[9px] text-muted-foreground italic">edited</span>
-                    )}
+
+                    <div className={`rounded-2xl overflow-hidden ${isMe ? 'bg-primary text-primary-foreground rounded-br-md' : 'bg-muted rounded-bl-md'}`}>
+                      {msg.imageData && (
+                        <img
+                          src={msg.imageData}
+                          alt="Shared photo"
+                          className="max-w-full cursor-pointer"
+                          onClick={() => setFullScreenImage(msg.imageData)}
+                          data-testid={`img-chat-${msg.id}`}
+                        />
+                      )}
+                      {msg.text && (
+                        <div className="px-3 py-2 text-sm">{msg.text}</div>
+                      )}
+                    </div>
+                    <div className={`flex items-center gap-1 mt-0.5 px-1 ${isMe ? 'justify-end' : ''}`}>
+                      <p className="text-[10px] text-muted-foreground">
+                        {format(new Date(msg.createdAt), 'h:mm a')}
+                      </p>
+                      {msg.editedAt && (
+                        <span className="text-[9px] text-muted-foreground italic">edited</span>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              </React.Fragment>
             );
           })}
           <div ref={messagesEndRef} />
         </div>
 
+        {showScrollDown && (
+          <button
+            data-testid="button-scroll-to-bottom"
+            onClick={scrollToBottom}
+            className="absolute bottom-[72px] right-6 z-10 h-8 w-8 rounded-full bg-primary/90 text-primary-foreground shadow-md flex items-center justify-center hover:bg-primary transition-colors"
+          >
+            <ChevronDown size={16} />
+          </button>
+        )}
+
         {(replyTo || editingMessage) && (
-          <div className="px-3 py-2 border-t border-border bg-muted/30 flex items-center gap-2">
+          <div className="px-3 py-2 border-t border-border bg-muted/30 flex items-center gap-2 flex-shrink-0">
             <div className="flex-1 min-w-0">
               {editingMessage && (
                 <div className="flex items-center gap-1">
@@ -317,7 +420,7 @@ function GroupChatPanel({ onClose }: { onClose: () => void }) {
           </div>
         )}
 
-        <div className="p-3 border-t border-border flex gap-2 items-center">
+        <div className="p-3 border-t border-border flex gap-2 items-center flex-shrink-0">
           {!editingMessage && (
             <>
               <button
