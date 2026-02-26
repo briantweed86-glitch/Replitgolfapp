@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage, ConflictError } from "./storage";
 import { pool } from "./db";
-import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema, insertBetNotificationSchema, insertCourseSchema } from "@shared/schema";
+import { insertPlayerProfileSchema, insertRoundInvitationSchema, insertRoundSchema, insertScoreSchema, insertBetSchema, insertBettingParticipantSchema, insertTeamSchema, insertMatchPairingSchema, insertGameStatSchema, insertPlayerHoleSchema, insertStrokeAllocationSchema, insertScoreNotificationSchema, insertBetNotificationSchema, insertCourseSchema, insertChatMessageSchema } from "@shared/schema";
 import { openai } from "./replit_integrations/image/client";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -914,6 +914,50 @@ Do not include any text outside the JSON object.`;
     } catch (error: any) {
       console.error("Error scanning scorecard:", error?.message || error);
       res.status(500).json({ error: "Failed to analyze scorecard image" });
+    }
+  });
+
+  app.get("/api/chat-messages/:tournamentId", async (req, res) => {
+    try {
+      const messages = await storage.getChatMessages(req.params.tournamentId);
+      res.json(messages);
+    } catch (error) {
+      console.error("Error fetching chat messages:", error);
+      res.status(500).json({ error: "Failed to fetch chat messages" });
+    }
+  });
+
+  app.post("/api/chat-messages", async (req, res) => {
+    try {
+      const parsed = insertChatMessageSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: "Invalid chat message data", details: parsed.error });
+        return;
+      }
+      const message = await storage.createChatMessage(parsed.data);
+      res.json(message);
+    } catch (error) {
+      console.error("Error creating chat message:", error);
+      res.status(500).json({ error: "Failed to create chat message" });
+    }
+  });
+
+  app.put("/api/chat-messages/:id", async (req, res) => {
+    try {
+      const { text } = req.body;
+      if (!text || typeof text !== 'string') {
+        res.status(400).json({ error: "Text is required" });
+        return;
+      }
+      const message = await storage.updateChatMessage(req.params.id, text);
+      if (!message) {
+        res.status(404).json({ error: "Message not found" });
+        return;
+      }
+      res.json(message);
+    } catch (error) {
+      console.error("Error updating chat message:", error);
+      res.status(500).json({ error: "Failed to update chat message" });
     }
   });
 

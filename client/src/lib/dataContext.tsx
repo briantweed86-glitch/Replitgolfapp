@@ -170,8 +170,9 @@ interface DataContextType {
   setGroupChatEnabled: (enabled: boolean) => void;
   groupChatVisible: Record<string, boolean>;
   setGroupChatVisibleForUser: (playerId: string, visible: boolean) => void;
-  groupChatMessages: Array<{ id: string; playerId: string; text: string; timestamp: number }>;
-  sendGroupChatMessage: (playerId: string, text: string) => void;
+  groupChatMessages: Array<{ id: string; playerId: string; text: string | null; imageData: string | null; replyToId: string | null; editedAt: string | null; createdAt: string }>;
+  sendGroupChatMessage: (playerId: string, text: string, imageData?: string, replyToId?: string) => void;
+  editChatMessage: (messageId: string, newText: string) => void;
 
   // Player Profiles (synced across devices)
   playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
@@ -358,21 +359,110 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
   const [invitationDetails, setInvitationDetails] = useState<Record<string, Record<string, { invitedBy: string; createdAt: string }>>>({});
 
-  const [groupChatEnabled, setGroupChatEnabled] = useState(false);
+  const [groupChatEnabled, setGroupChatEnabledState] = useState(false);
   const [groupChatVisible, setGroupChatVisible] = useState<Record<string, boolean>>({});
-  const [groupChatMessages, setGroupChatMessages] = useState<Array<{ id: string; playerId: string; text: string; timestamp: number }>>([]);
+  const [groupChatMessages, setGroupChatMessages] = useState<Array<{ id: string; playerId: string; text: string | null; imageData: string | null; replyToId: string | null; editedAt: string | null; createdAt: string }>>([]);
+  const chatPollRef = useRef<NodeJS.Timeout | null>(null);
+
+  const getTournamentId = useCallback(() => {
+    return 'tournament-active';
+  }, []);
+
+  const fetchChatMessages = useCallback(async () => {
+    try {
+      const tid = getTournamentId();
+      const res = await fetch(`/api/chat-messages/${tid}`);
+      if (res.ok) {
+        const data = await res.json();
+        setGroupChatMessages(data.map((m: any) => ({
+          id: m.id,
+          playerId: m.playerId,
+          text: m.text,
+          imageData: m.imageData,
+          replyToId: m.replyToId,
+          editedAt: m.editedAt,
+          createdAt: m.createdAt,
+        })));
+      }
+    } catch (e) {
+      console.error('Error fetching chat messages:', e);
+    }
+  }, [getTournamentId]);
+
+  useEffect(() => {
+    if (groupChatEnabled) {
+      fetchChatMessages();
+      chatPollRef.current = setInterval(fetchChatMessages, 5000);
+    } else {
+      if (chatPollRef.current) clearInterval(chatPollRef.current);
+    }
+    return () => {
+      if (chatPollRef.current) clearInterval(chatPollRef.current);
+    };
+  }, [groupChatEnabled, fetchChatMessages]);
+
+  const setGroupChatEnabled = useCallback((enabled: boolean) => {
+    setGroupChatEnabledState(enabled);
+    fetch('/api/app-state/groupChatEnabled', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: enabled }),
+    }).catch(console.error);
+  }, []);
 
   const setGroupChatVisibleForUser = useCallback((playerId: string, visible: boolean) => {
     setGroupChatVisible(prev => ({ ...prev, [playerId]: visible }));
   }, []);
 
-  const sendGroupChatMessage = useCallback((playerId: string, text: string) => {
-    setGroupChatMessages(prev => [...prev, {
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-      playerId,
-      text,
-      timestamp: Date.now(),
-    }]);
+  const sendGroupChatMessage = useCallback(async (playerId: string, text: string, imageData?: string, replyToId?: string) => {
+    try {
+      const tid = getTournamentId();
+      const res = await fetch('/api/chat-messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tournamentId: tid,
+          playerId,
+          text: text || null,
+          imageData: imageData || null,
+          replyToId: replyToId || null,
+        }),
+      });
+      if (res.ok) {
+        const msg = await res.json();
+        setGroupChatMessages(prev => [...prev, {
+          id: msg.id,
+          playerId: msg.playerId,
+          text: msg.text,
+          imageData: msg.imageData,
+          replyToId: msg.replyToId,
+          editedAt: msg.editedAt,
+          createdAt: msg.createdAt,
+        }]);
+      }
+    } catch (e) {
+      console.error('Error sending chat message:', e);
+    }
+  }, [getTournamentId]);
+
+  const editChatMessage = useCallback(async (messageId: string, newText: string) => {
+    try {
+      const res = await fetch(`/api/chat-messages/${messageId}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: newText }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setGroupChatMessages(prev => prev.map(m => m.id === messageId ? {
+          ...m,
+          text: updated.text,
+          editedAt: updated.editedAt,
+        } : m));
+      }
+    } catch (e) {
+      console.error('Error editing chat message:', e);
+    }
   }, []);
 
   // Player profiles synced from database
@@ -948,6 +1038,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 paymentHistoryFromDb.current = s;
                 setPaymentHistory(item.value);
               }
+              break;
+            case 'groupChatEnabled':
+              if (typeof item.value === 'boolean') setGroupChatEnabledState(item.value);
               break;
           }
         });
@@ -2867,6 +2960,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setGroupChatVisibleForUser,
       groupChatMessages,
       sendGroupChatMessage,
+      editChatMessage,
       // Player Profiles
       playerProfiles,
       getPlayerProfile,

@@ -251,6 +251,20 @@ export async function ensureSchema(): Promise<void> {
     `);
     console.log("app_state table verified");
 
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS chat_messages (
+        id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+        tournament_id VARCHAR NOT NULL,
+        player_id VARCHAR NOT NULL,
+        text TEXT,
+        image_data TEXT,
+        reply_to_id VARCHAR,
+        edited_at TIMESTAMP,
+        created_at TIMESTAMP NOT NULL DEFAULT NOW()
+      );
+    `);
+    console.log("chat_messages table verified");
+
     console.log("Database schema verified successfully");
   } catch (error: any) {
     console.error("Error ensuring schema:", error?.message || error);

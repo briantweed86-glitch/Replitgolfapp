@@ -286,3 +286,18 @@ export const tabTransactions = pgTable("tab_transactions", {
   categories: jsonb("categories").notNull(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+export const chatMessages = pgTable("chat_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  tournamentId: varchar("tournament_id").notNull(),
+  playerId: varchar("player_id").notNull(),
+  text: text("text"),
+  imageData: text("image_data"),
+  replyToId: varchar("reply_to_id"),
+  editedAt: timestamp("edited_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({ id: true, editedAt: true, createdAt: true });
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type DbChatMessage = typeof chatMessages.$inferSelect;
