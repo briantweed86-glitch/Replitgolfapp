@@ -824,42 +824,40 @@ export default function TournamentRounds() {
                                             )}
                                         </div>
                                         
-                                        {/* Give Strokes Toggle */}
+                                        {/* Give Strokes & Max Score Toggles */}
                                         {roundCourses[idx] && (
-                                            <div className="flex items-center justify-between px-1 mt-2 pt-2 border-t border-border/50">
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-medium text-foreground">Give Strokes</span>
-                                                    <span className="text-xs text-muted-foreground">Assign handicap strokes</span>
+                                            <div className="mt-2 pt-2 border-t border-border/50 space-y-2">
+                                                <div className="flex items-center justify-between px-1">
+                                                    <div className="flex flex-col">
+                                                        <span className="text-sm font-medium text-foreground">Give Strokes</span>
+                                                        <span className="text-xs text-muted-foreground">Assign handicap strokes</span>
+                                                    </div>
+                                                    <Switch 
+                                                        checked={giveStrokesEnabled[idx] || false}
+                                                        onCheckedChange={(checked) => {
+                                                            setGiveStrokesEnabled(prev => ({ ...prev, [idx]: checked }));
+                                                            if (checked) {
+                                                                setGiveStrokesRoundIdx(idx);
+                                                            }
+                                                        }}
+                                                        disabled={isLocked}
+                                                        data-testid={`switch-give-strokes-round-${idx}`}
+                                                    />
                                                 </div>
-                                                <Switch 
-                                                    checked={giveStrokesEnabled[idx] || false}
-                                                    onCheckedChange={(checked) => {
-                                                        setGiveStrokesEnabled(prev => ({ ...prev, [idx]: checked }));
-                                                        if (checked) {
-                                                            setGiveStrokesRoundIdx(idx);
-                                                        }
-                                                    }}
-                                                    disabled={isLocked}
-                                                    data-testid={`switch-give-strokes-round-${idx}`}
-                                                />
-                                            </div>
-                                        )}
-
-                                        {/* Max Score Toggle */}
-                                        {roundCourses[idx] && (
-                                            <div className="flex items-center justify-between px-1 mt-2 pt-2 border-t border-border/50">
-                                                <div className="flex flex-col">
-                                                    <span className="text-sm font-medium text-foreground">Max Score</span>
-                                                    <span className="text-xs text-muted-foreground">Max double par per hole</span>
+                                                <div className="flex items-center justify-between px-1">
+                                                    <div className="flex flex-col">
+                                                        <span className="text-sm font-medium text-foreground">Max Score</span>
+                                                        <span className="text-xs text-muted-foreground">Max double par per hole</span>
+                                                    </div>
+                                                    <Switch 
+                                                        checked={maxScoreEnabled[`r${idx + 1}`] || false}
+                                                        onCheckedChange={(checked) => {
+                                                            setMaxScoreEnabled(`r${idx + 1}`, checked);
+                                                        }}
+                                                        disabled={isLocked}
+                                                        data-testid={`switch-max-score-round-${idx}`}
+                                                    />
                                                 </div>
-                                                <Switch 
-                                                    checked={maxScoreEnabled[`r${idx + 1}`] || false}
-                                                    onCheckedChange={(checked) => {
-                                                        setMaxScoreEnabled(`r${idx + 1}`, checked);
-                                                    }}
-                                                    disabled={isLocked}
-                                                    data-testid={`switch-max-score-round-${idx}`}
-                                                />
                                             </div>
                                         )}
 
