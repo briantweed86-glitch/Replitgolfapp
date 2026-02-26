@@ -108,7 +108,6 @@ export default function TournamentRounds() {
     deleteRound,
     activeRoundId,
     invitePlayer,
-    respondToInvitation,
     roundStatus,
     strokeAllocations,
     rounds: dbRounds,
@@ -1057,14 +1056,10 @@ export default function TournamentRounds() {
                         // Filter out duplicates
                         const uniquePlayers = Array.from(new Set(allPlayers));
                         
-                        // First, invite ALL players (including creator)
+                        // Invite all players; auto-accept for the creator
                         for (const pid of uniquePlayers) {
-                            await invitePlayer(firstRoundId, pid, currentUser?.id || 'system');
-                        }
-                        
-                        // Then auto-accept for creator (now that invitation exists)
-                        if (currentUser) {
-                            await respondToInvitation(firstRoundId, currentUser.id, 'accepted');
+                            const status = currentUser && pid === currentUser.id ? 'accepted' : 'pending';
+                            await invitePlayer(firstRoundId, pid, currentUser?.id || 'system', status);
                         }
 
                         // Redirect to Home

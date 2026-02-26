@@ -106,7 +106,6 @@ export default function RoundSetup() {
     roundStatus,
     restartRound,
     invitePlayer,
-    respondToInvitation,
     rounds,
     scores,
     finishRound,
@@ -460,13 +459,11 @@ export default function RoundSetup() {
     // Start the round
     startRound(newRound.id);
     
-    // Invite ALL Selected Players (including creator)
+    // Invite all selected players; auto-accept for the creator
     for (const pid of selectedPlayerIds) {
-        await invitePlayer(newRound.id, pid, currentUser.id);
+        const status = pid === currentUser.id ? 'accepted' : 'pending';
+        await invitePlayer(newRound.id, pid, currentUser.id, status);
     }
-    
-    // Auto-accept for Creator (now that invitation exists)
-    await respondToInvitation(newRound.id, currentUser.id, 'accepted');
 
     setLocation('/scorecard');
   };

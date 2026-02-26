@@ -1137,14 +1137,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, [rounds, activeRoundId, fetchScores]);
 
-  const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
+  const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system', status: 'pending' | 'accepted' = 'pending') => {
     const prevStatus = invitations[roundId]?.[playerId];
 
     setInvitations(prev => ({
         ...prev,
         [roundId]: {
             ...(prev[roundId] || {}),
-            [playerId]: 'pending'
+            [playerId]: status
         }
     }));
     
@@ -1152,7 +1152,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       const res = await fetch('/api/invitations', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roundId, playerId, invitedBy, status: 'pending' })
+        body: JSON.stringify({ roundId, playerId, invitedBy, status })
       });
       if (!res.ok) throw new Error('Failed to create invitation');
     } catch (error) {
