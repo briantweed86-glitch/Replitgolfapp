@@ -168,6 +168,30 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
   }, []);
 
   useEffect(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const preventScroll = (e: TouchEvent) => {
+      const el = container;
+      const atTop = el.scrollTop <= 0;
+      const atBottom = el.scrollTop + el.clientHeight >= el.scrollHeight;
+      if (atTop && atBottom) {
+        e.preventDefault();
+        return;
+      }
+      if (el.scrollHeight > el.clientHeight) {
+        e.stopPropagation();
+      }
+    };
+    container.addEventListener('touchmove', preventScroll, { passive: false });
+    return () => container.removeEventListener('touchmove', preventScroll);
+  }, []);
+
+  useEffect(() => {
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = ''; };
+  }, []);
+
+  useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
@@ -284,7 +308,8 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
     <>
       <div
         ref={containerRef}
-        className="fixed bottom-20 top-4 right-4 left-4 z-40 max-w-sm ml-auto bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="fixed bottom-20 right-4 left-4 z-40 max-w-sm ml-auto bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        style={{ maxHeight: '75vh' }}
       >
         <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground rounded-t-2xl flex-shrink-0">
           <div className="flex items-center gap-2">
