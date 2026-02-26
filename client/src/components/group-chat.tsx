@@ -308,8 +308,8 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
     <>
       <div
         ref={containerRef}
-        className="fixed bottom-20 right-4 left-4 z-40 max-w-sm ml-auto bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
-        style={{ maxHeight: '75vh' }}
+        className="fixed right-4 left-4 z-40 sm:max-w-sm sm:ml-auto bg-card border border-border rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        style={{ bottom: '5rem', height: 'calc(75vh - 5rem)' }}
       >
         <div className="flex items-center justify-between px-4 py-3 bg-primary text-primary-foreground rounded-t-2xl flex-shrink-0">
           <div className="flex items-center gap-2">
