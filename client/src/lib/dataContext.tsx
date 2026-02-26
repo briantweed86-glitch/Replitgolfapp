@@ -380,7 +380,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     };
     fetchDbCourses();
-    const interval = setInterval(fetchDbCourses, 10000);
+    const interval = setInterval(fetchDbCourses, 60000);
     return () => clearInterval(interval);
   }, []);
 
@@ -1100,40 +1100,42 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(interval);
   }, []);
 
-  // Poll for scores when there's an active round - enables cross-device sync
-  // Also fetch scores for all tournament rounds so completed round data is available
+  // Poll for scores on the active round only - enables cross-device sync
   useEffect(() => {
-    if (!activeRoundId && rounds.length === 0) return;
+    if (!activeRoundId) return;
     
     let isMounted = true;
     
-    const safeFetchScores = async () => {
+    const safeFetchActiveScores = async () => {
       if (!isMounted) return;
       try {
-        if (activeRoundId) {
-          await fetchScores(activeRoundId);
-        }
-        for (const round of rounds) {
-          if (!isMounted) return;
-          if (round.id !== activeRoundId) {
-            await fetchScores(round.id);
-          }
-        }
+        await fetchScores(activeRoundId);
       } catch (error) {
         // silenced transient fetch error
       }
     };
     
-    // Initial fetch
-    safeFetchScores();
-    
-    const activeInterval = setInterval(safeFetchScores, 5000);
+    safeFetchActiveScores();
+    const activeInterval = setInterval(safeFetchActiveScores, 5000);
     
     return () => {
       isMounted = false;
       clearInterval(activeInterval);
     };
-  }, [activeRoundId, rounds, fetchScores]);
+  }, [activeRoundId, fetchScores]);
+
+  // One-time fetch for all other rounds' scores (completed/inactive)
+  const fetchedRoundScoresRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    if (rounds.length === 0) return;
+    const unfetched = rounds.filter(r => r.id !== activeRoundId && !fetchedRoundScoresRef.current.has(r.id));
+    if (unfetched.length === 0) return;
+    
+    unfetched.forEach(r => {
+      fetchedRoundScoresRef.current.add(r.id);
+      fetchScores(r.id).catch(() => {});
+    });
+  }, [rounds, activeRoundId, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system') => {
     const prevStatus = invitations[roundId]?.[playerId];
@@ -1859,6 +1861,27 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     // Reset player round statuses
     setPlayerRoundStatus({});
+    
+    // Clear round-specific settings
+    setScoreNotificationsEnabledState({});
+    setRoundHoleModes({});
+    setMaxScoreEnabledState({});
+    
+    // Persist all app_state resets to DB
+    const appStateResets: Record<string, any> = {
+      miniGameSettings: {},
+      playerRoundStatus: {},
+      scoreNotificationsEnabled: {},
+      roundHoleModes: {},
+      maxScoreEnabled: {},
+    };
+    Object.entries(appStateResets).forEach(([key, value]) => {
+      fetch(`/api/app-state/${key}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value })
+      }).catch(err => console.error(`Error resetting ${key}:`, err));
+    });
     
     // Reset active round to first round
     setActiveRoundId('r1');

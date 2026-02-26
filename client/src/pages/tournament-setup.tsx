@@ -330,20 +330,24 @@ export default function TournamentSetup() {
       const currentContainer = findContainer(playerId);
       if (currentContainer === targetTeamId) return; 
       
+      let newItemsSnapshot: { [key: string]: string[] } = {};
       setItems(prev => {
           const newItems = { ...prev };
           if (currentContainer && newItems[currentContainer]) {
               newItems[currentContainer] = newItems[currentContainer].filter(id => id !== playerId);
           }
           newItems[targetTeamId] = [...(newItems[targetTeamId] || []), playerId];
-          
-          const updatedTeams = teams.map(t => ({
-              ...t,
-              playerIds: newItems[t.id] || []
-          }));
-          setTeams(updatedTeams); 
+          newItemsSnapshot = newItems;
           return newItems;
       });
+      
+      setTimeout(() => {
+          const updatedTeams = teams.map(t => ({
+              ...t,
+              playerIds: newItemsSnapshot[t.id] || []
+          }));
+          setTeams(updatedTeams);
+      }, 0);
   };
 
   const handleDragStart = (event: DragStartEvent) => {

@@ -66,20 +66,22 @@ Preferred communication style: Simple, everyday language.
 - `bet_notifications` - Bet action notifications (betId, roundId, fromPlayerId, toPlayerId, type, betType, amount, holeNumber, createdAt) - types: new_bet, bet_accepted, bet_rejected
 
 **Real-Time Sync Architecture**:
-- Player profiles sync across all devices via 5-second polling (fetchPlayerProfiles in DataContext)
+- Player profiles sync across all devices via 10-second polling (fetchBulkData in DataContext)
 - getMergedPlayerData helper combines MOCK_PLAYERS with synced database profiles
 - Profile pictures, handicaps, and names update in real-time on leaderboard and other views
-- Invitations sync with 1-second polling for near-instant notifications
-- Scores sync with 5-second polling when viewing active rounds
-- Bets sync across all devices via 1-second polling for near-instant bet notifications
-- Rounds sync with 2-second polling for fast tournament/round invite detection
+- Invitations sync with 5-second polling
+- Scores: Active round polls every 5s; inactive/completed rounds fetched once on load
+- Bets sync across all devices via 5-second polling
+- Rounds sync with 8-second polling
 - Bet notifications (pending bets badge) appear in real-time on all devices
 - Optimistic updates with local-only bet preservation during polling
-- Teams, pairings, game stats, player holes, stroke allocations sync via 5-second polling
-- App state (tournament config, mini-game settings, round history, player round status) syncs via 5-second polling with JSONB storage
-- Score notifications (birdie/eagle/albatross/hole-in-one) sync via 3-second polling with toast pop-ups on all devices
-- Bet notifications (new bet, accepted, rejected) sync via 3-second polling with toast pop-ups targeted to specific players; clickable "View Bets" action on new bet toasts
+- Teams, pairings, game stats, player holes, stroke allocations sync via 10-second bulk polling
+- App state (tournament config, mini-game settings, round history, player round status) syncs via 10-second polling with JSONB storage
+- Score notifications (birdie/eagle/albatross/hole-in-one) sync via 10-second polling with toast pop-ups on all devices
+- Bet notifications (new bet, accepted, rejected) sync via 10-second polling with toast pop-ups targeted to specific players
+- Courses sync every 60 seconds (rarely change)
 - All mutator functions persist changes to DB with optimistic local updates
+- resetActiveGame persists resets to all app_state keys in the database
 
 ### Authentication
 
