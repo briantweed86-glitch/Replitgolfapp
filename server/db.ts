@@ -13,6 +13,7 @@ if (!process.env.DATABASE_URL) {
 // Configure pool with SSL for production
 const poolConfig: pg.PoolConfig = {
   connectionString: process.env.DATABASE_URL,
+  max: 5,
 };
 
 // Handle SSL for production (Neon and other cloud providers require SSL)

@@ -3,12 +3,18 @@ import { type Server } from "node:http";
 import path from "node:path";
 
 import type { Express } from "express";
-import { nanoid } from "nanoid";
 import { createServer as createViteServer, createLogger } from "vite";
 
 import runApp from "./app";
 
 import viteConfig from "../vite.config";
+
+process.on('uncaughtException', (err) => {
+  console.error('Uncaught exception (not exiting):', err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.error('Unhandled rejection (not exiting):', reason);
+});
 
 const viteLogger = createLogger();
 
@@ -26,7 +32,6 @@ export async function setupVite(app: Express, server: Server) {
       ...viteLogger,
       error: (msg, options) => {
         viteLogger.error(msg, options);
-        process.exit(1);
       },
     },
     server: serverOptions,
@@ -45,12 +50,7 @@ export async function setupVite(app: Express, server: Server) {
         "index.html",
       );
 
-      // always reload the index.html file from disk incase it changes
       let template = await fs.promises.readFile(clientTemplate, "utf-8");
-      template = template.replace(
-        `src="/src/main.tsx"`,
-        `src="/src/main.tsx?v=${nanoid()}"`,
-      );
       const page = await vite.transformIndexHtml(url, template);
       res.status(200).set({ "Content-Type": "text/html" }).end(page);
     } catch (e) {
