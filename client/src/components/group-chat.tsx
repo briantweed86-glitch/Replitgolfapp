@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { MessageCircle, X, Send } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -6,23 +6,42 @@ import PlayerAvatar from '@/components/player-avatar';
 import { format } from 'date-fns';
 
 export function GroupChatBubble() {
-  const { groupChatEnabled, groupChatVisible, groupChatMessages, getMergedPlayerData } = useData();
+  const { groupChatEnabled, groupChatVisible, groupChatMessages } = useData();
   const { currentUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
+  const [lastReadTimestamp, setLastReadTimestamp] = useState<number>(Date.now());
+
+  const markAsRead = useCallback(() => {
+    setLastReadTimestamp(Date.now());
+  }, []);
+
+  const handleOpen = useCallback(() => {
+    setIsOpen(true);
+    markAsRead();
+  }, [markAsRead]);
+
+  const handleClose = useCallback(() => {
+    setIsOpen(false);
+    markAsRead();
+  }, [markAsRead]);
 
   if (!currentUser || !groupChatEnabled) return null;
 
   const userVisible = groupChatVisible[currentUser.id] !== false;
   if (!userVisible) return null;
 
-  const unreadCount = groupChatMessages.length;
+  const unreadCount = isOpen
+    ? 0
+    : groupChatMessages.filter(
+        (msg) => msg.playerId !== currentUser.id && msg.timestamp > lastReadTimestamp
+      ).length;
 
   return (
     <>
       {!isOpen && (
         <button
           data-testid="button-open-group-chat"
-          onClick={() => setIsOpen(true)}
+          onClick={handleOpen}
           className="fixed bottom-20 right-4 z-40 h-14 w-14 rounded-full bg-primary text-primary-foreground shadow-lg flex items-center justify-center hover:scale-105 transition-transform"
         >
           <MessageCircle size={24} />
@@ -35,7 +54,7 @@ export function GroupChatBubble() {
       )}
 
       {isOpen && (
-        <GroupChatPanel onClose={() => setIsOpen(false)} />
+        <GroupChatPanel onClose={handleClose} />
       )}
     </>
   );
