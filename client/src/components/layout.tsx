@@ -3,6 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { LayoutDashboard, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag, Banknote } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
+import { GroupChatBubble } from '@/components/group-chat';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -61,6 +62,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       <main className="relative z-10 pb-24 min-h-screen">
         {children}
       </main>
+
+      <GroupChatBubble />
 
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 bg-card/80 backdrop-blur-md border-t border-border z-50 pb-safe">

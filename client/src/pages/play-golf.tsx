@@ -1,7 +1,7 @@
 import React from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight, LogOut } from 'lucide-react';
+import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight, LogOut, MessageCircle } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { MOCK_COURSES } from '@/lib/mockData';
@@ -34,7 +34,11 @@ export default function PlayGolf() {
     roundHistory,
     rounds,
     leaveRound,
-    getMergedPlayerData
+    getMergedPlayerData,
+    groupChatEnabled,
+    setGroupChatEnabled,
+    groupChatVisible,
+    setGroupChatVisibleForUser
   } = useData();
   const { currentUser } = useUser();
 
@@ -260,6 +264,76 @@ export default function PlayGolf() {
                                 </div>
                             </div>
                             <ChevronRight size={16} className="text-muted-foreground" />
+                        </CardContent>
+                    </Card>
+                )}
+
+                {/* Group Chat Controls - only when tournament is active */}
+                {isTournamentActive && isTournamentCreator && (
+                    <Card className="overflow-hidden">
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                                    <MessageCircle size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold" data-testid="text-start-group-chat">Start a Group Chat</h3>
+                                    <p className="text-xs text-muted-foreground">Enable chat for all players</p>
+                                </div>
+                            </div>
+                            <button
+                                data-testid="toggle-start-group-chat"
+                                onClick={() => setGroupChatEnabled(!groupChatEnabled)}
+                                className={`relative w-12 h-7 rounded-full transition-colors ${groupChatEnabled ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                            >
+                                <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${groupChatEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </button>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {isTournamentActive && isTournamentCreator && groupChatEnabled && (
+                    <Card className="overflow-hidden">
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-blue-50 flex items-center justify-center text-blue-500">
+                                    <MessageCircle size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold" data-testid="text-show-group-chat-organizer">Show Group Chat</h3>
+                                    <p className="text-xs text-muted-foreground">Show chat on your screen</p>
+                                </div>
+                            </div>
+                            <button
+                                data-testid="toggle-show-group-chat-organizer"
+                                onClick={() => currentUser && setGroupChatVisibleForUser(currentUser.id, groupChatVisible[currentUser.id] === false ? true : false)}
+                                className={`relative w-12 h-7 rounded-full transition-colors ${groupChatVisible[currentUser?.id || ''] !== false ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                            >
+                                <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${groupChatVisible[currentUser?.id || ''] !== false ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </button>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {isTournamentActive && !isTournamentCreator && groupChatEnabled && (
+                    <Card className="overflow-hidden">
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600">
+                                    <MessageCircle size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold" data-testid="text-show-group-chat-player">Show Group Chat</h3>
+                                    <p className="text-xs text-muted-foreground">Toggle chat visibility</p>
+                                </div>
+                            </div>
+                            <button
+                                data-testid="toggle-show-group-chat-player"
+                                onClick={() => currentUser && setGroupChatVisibleForUser(currentUser.id, groupChatVisible[currentUser.id] === false ? true : false)}
+                                className={`relative w-12 h-7 rounded-full transition-colors ${groupChatVisible[currentUser?.id || ''] !== false ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                            >
+                                <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${groupChatVisible[currentUser?.id || ''] !== false ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </button>
                         </CardContent>
                     </Card>
                 )}

@@ -162,8 +162,16 @@ interface DataContextType {
   // Invitations
   invitations: Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>;
   invitationDetails: Record<string, Record<string, { invitedBy: string; createdAt: string }>>;
-  invitePlayer: (roundId: string, playerId: string, invitedBy?: string) => void;
+  invitePlayer: (roundId: string, playerId: string, invitedBy?: string, status?: 'pending' | 'accepted') => void;
   respondToInvitation: (roundId: string, playerId: string, response: 'accepted' | 'declined') => void;
+
+  // Group Chat
+  groupChatEnabled: boolean;
+  setGroupChatEnabled: (enabled: boolean) => void;
+  groupChatVisible: Record<string, boolean>;
+  setGroupChatVisibleForUser: (playerId: string, visible: boolean) => void;
+  groupChatMessages: Array<{ id: string; playerId: string; text: string; timestamp: number }>;
+  sendGroupChatMessage: (playerId: string, text: string) => void;
 
   // Player Profiles (synced across devices)
   playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
@@ -349,7 +357,24 @@ export function DataProvider({ children }: { children: ReactNode }) {
   
   const [invitations, setInvitations] = useState<Record<string, Record<string, 'pending' | 'accepted' | 'declined'>>>({});
   const [invitationDetails, setInvitationDetails] = useState<Record<string, Record<string, { invitedBy: string; createdAt: string }>>>({});
-  
+
+  const [groupChatEnabled, setGroupChatEnabled] = useState(false);
+  const [groupChatVisible, setGroupChatVisible] = useState<Record<string, boolean>>({});
+  const [groupChatMessages, setGroupChatMessages] = useState<Array<{ id: string; playerId: string; text: string; timestamp: number }>>([]);
+
+  const setGroupChatVisibleForUser = useCallback((playerId: string, visible: boolean) => {
+    setGroupChatVisible(prev => ({ ...prev, [playerId]: visible }));
+  }, []);
+
+  const sendGroupChatMessage = useCallback((playerId: string, text: string) => {
+    setGroupChatMessages(prev => [...prev, {
+      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      playerId,
+      text,
+      timestamp: Date.now(),
+    }]);
+  }, []);
+
   // Player profiles synced from database
   const [playerProfiles, setPlayerProfiles] = useState<Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>>({});
   
@@ -2835,6 +2860,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       invitationDetails,
       invitePlayer,
       respondToInvitation,
+      // Group Chat
+      groupChatEnabled,
+      setGroupChatEnabled,
+      groupChatVisible,
+      setGroupChatVisibleForUser,
+      groupChatMessages,
+      sendGroupChatMessage,
       // Player Profiles
       playerProfiles,
       getPlayerProfile,
