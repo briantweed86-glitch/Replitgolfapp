@@ -792,17 +792,21 @@ export default function Scorecard() {
                               >
                                 <span className="text-xl">+</span>
                               </Button>
-                              {maxScoreEnabled[currentRound.id] && (
-                                <Button 
-                                  onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par * 2)}
-                                  className="h-10 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold shadow-md px-3 ml-1"
-                                  disabled={!isRoundStarted}
-                                  data-testid="button-max-score"
-                                >
-                                  <span className="text-sm font-bold">Max</span>
-                                </Button>
-                              )}
                           </div>
+
+                          {/* Max Score Button - separate from scoring pill */}
+                          {maxScoreEnabled[currentRound.id] && (
+                            <div className="absolute right-0 mr-10">
+                              <Button 
+                                onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par * 2)}
+                                className="h-10 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold shadow-md px-4"
+                                disabled={!isRoundStarted}
+                                data-testid="button-max-score"
+                              >
+                                <span className="text-sm font-bold">Max</span>
+                              </Button>
+                            </div>
+                          )}
 
                           {/* Clear Score X Button */}
                           <div className="absolute right-0">
