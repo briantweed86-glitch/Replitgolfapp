@@ -961,6 +961,34 @@ Do not include any text outside the JSON object.`;
     }
   });
 
+  app.post("/api/reset-all-data", async (req, res) => {
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query('DELETE FROM chat_messages');
+        await client.query('DELETE FROM game_stats');
+        await client.query('DELETE FROM player_holes');
+        await client.query('DELETE FROM stroke_allocations');
+        await client.query('DELETE FROM betting_participants');
+        await client.query('DELETE FROM bets');
+        await client.query('DELETE FROM match_pairings');
+        await client.query('DELETE FROM teams');
+        await client.query('DELETE FROM round_invitations');
+        await client.query('DELETE FROM rounds');
+        await client.query('DELETE FROM player_profiles');
+        await client.query('DELETE FROM app_state');
+        await client.query('DELETE FROM score_notifications');
+        await client.query('DELETE FROM bet_notifications');
+        res.json({ success: true, message: "All data cleared" });
+      } finally {
+        client.release();
+      }
+    } catch (error) {
+      console.error("Error resetting data:", error);
+      res.status(500).json({ error: "Failed to reset data" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
