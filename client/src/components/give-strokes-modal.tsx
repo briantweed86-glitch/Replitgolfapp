@@ -435,66 +435,60 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
             </div>
 
             {/* Scrollable Table Container */}
-            <div className="flex-1 min-h-0 overflow-hidden">
+            <div className="flex-1 min-h-0">
               <div 
                 ref={scrollRef}
-                className="h-full overflow-auto touch-pan-x touch-pan-y"
+                className="h-full overflow-auto"
                 style={{ WebkitOverflowScrolling: 'touch' }}
               >
-                <div className="p-4 inline-block min-w-full">
-                  <div className="border rounded-lg inline-block min-w-max">
-                    <table className="text-sm border-collapse">
-                      <thead>
-                        <tr className="bg-muted/50">
-                          <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted z-20 min-w-[100px] border-r">Player</th>
-                          {course.holes.map(h => (
-                            <th key={h.number} className={cn(
-                              "px-1 py-2 text-center font-bold w-12",
-                              h.number === 9 && "border-r-2 border-border"
-                            )}>{h.number}</th>
-                          ))}
-                          <th className="px-3 py-2 text-center font-bold w-14 border-l-2 border-border">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {/* Yardage Row */}
-                        <tr className="border-t bg-card">
-                          <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-white z-20 border-r">Yards</td>
-                          {course.holes.map(h => (
-                            <td key={h.number} className={cn(
-                              "px-1 py-1 text-center text-[10px] text-muted-foreground",
-                              h.number === 9 && "border-r-2 border-border"
-                            )}>{h.yardage}</td>
-                          ))}
-                          <td className="px-3 py-1 text-center text-[10px] text-muted-foreground border-l-2 border-border">
-                            {course.holes.reduce((sum, h) => sum + h.yardage, 0)}
-                          </td>
-                        </tr>
-                        {/* Par Row */}
-                        <tr className="border-t bg-card">
-                          <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-white z-20 border-r">Par</td>
-                          {course.holes.map(h => (
-                            <td key={h.number} className={cn(
-                              "px-1 py-1 text-center text-xs font-medium",
-                              h.number === 9 && "border-r-2 border-border"
-                            )}>{h.par}</td>
-                          ))}
-                          <td className="px-3 py-1 text-center text-xs font-medium border-l-2 border-border">
-                            {course.holes.reduce((sum, h) => sum + h.par, 0)}
-                          </td>
-                        </tr>
-                        {/* HCP Row */}
-                        <tr className="border-t bg-blue-50/50">
-                          <td className="px-3 py-1 text-xs text-blue-700 font-bold sticky left-0 bg-blue-100 z-20 border-r">HCP</td>
-                          {course.holes.map(h => (
-                            <td key={h.number} className={cn(
-                              "px-1 py-1 text-center text-xs font-bold text-blue-700",
-                              h.number === 9 && "border-r-2 border-border"
-                            )}>{h.handicap}</td>
-                          ))}
-                          <td className="px-3 py-1 text-center border-l-2 border-border"></td>
-                        </tr>
-
+                <table className="text-sm border-collapse min-w-max">
+                  <thead className="sticky top-0 z-30">
+                    <tr className="bg-muted/50">
+                      <th className="text-left px-3 py-2 font-bold text-xs uppercase tracking-wider text-muted-foreground sticky left-0 bg-muted z-40 min-w-[100px] border-r border-b">Player</th>
+                      {course.holes.map(h => (
+                        <th key={h.number} className={cn(
+                          "px-1 py-2 text-center font-bold w-12 bg-muted/50 border-b",
+                          h.number === 9 && "border-r-2 border-border"
+                        )}>{h.number}</th>
+                      ))}
+                      <th className="px-3 py-2 text-center font-bold w-14 border-l-2 border-border bg-muted/50 border-b">Total</th>
+                    </tr>
+                    <tr className="bg-card">
+                      <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-white z-40 border-r border-b">Yards</td>
+                      {course.holes.map(h => (
+                        <td key={h.number} className={cn(
+                          "px-1 py-1 text-center text-[10px] text-muted-foreground bg-card border-b",
+                          h.number === 9 && "border-r-2 border-border"
+                        )}>{h.yardage}</td>
+                      ))}
+                      <td className="px-3 py-1 text-center text-[10px] text-muted-foreground border-l-2 border-border bg-card border-b">
+                        {course.holes.reduce((sum, h) => sum + h.yardage, 0)}
+                      </td>
+                    </tr>
+                    <tr className="bg-card">
+                      <td className="px-3 py-1 text-xs text-muted-foreground font-medium sticky left-0 bg-white z-40 border-r border-b">Par</td>
+                      {course.holes.map(h => (
+                        <td key={h.number} className={cn(
+                          "px-1 py-1 text-center text-xs font-medium bg-card border-b",
+                          h.number === 9 && "border-r-2 border-border"
+                        )}>{h.par}</td>
+                      ))}
+                      <td className="px-3 py-1 text-center text-xs font-medium border-l-2 border-border bg-card border-b">
+                        {course.holes.reduce((sum, h) => sum + h.par, 0)}
+                      </td>
+                    </tr>
+                    <tr className="bg-blue-50/50">
+                      <td className="px-3 py-1 text-xs text-blue-700 font-bold sticky left-0 bg-blue-100 z-40 border-r border-b">HCP</td>
+                      {course.holes.map(h => (
+                        <td key={h.number} className={cn(
+                          "px-1 py-1 text-center text-xs font-bold text-blue-700 bg-blue-50/50 border-b",
+                          h.number === 9 && "border-r-2 border-border"
+                        )}>{h.handicap}</td>
+                      ))}
+                      <td className="px-3 py-1 text-center border-l-2 border-border bg-blue-50/50 border-b"></td>
+                    </tr>
+                  </thead>
+                  <tbody>
                         {/* Player Stroke Rows */}
                         {selectedPlayerIds.map(playerId => {
                           const player = allPlayers.find(p => p.id === playerId);
@@ -553,9 +547,7 @@ export function GiveStrokesModal({ isOpen, onClose, onSave, roundId, courseId, p
                           );
                         })}
                       </tbody>
-                    </table>
-                  </div>
-                </div>
+                </table>
               </div>
             </div>
             
