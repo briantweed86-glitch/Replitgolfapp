@@ -864,13 +864,16 @@ export default function TournamentRounds() {
                                         {roundConfigs[idx] && (
                                             <div className="flex items-center justify-between px-1">
                                                 <div 
-                                                    className="flex items-center gap-1 cursor-pointer select-none"
+                                                    className="flex flex-col cursor-pointer select-none"
                                                     onClick={() => toggleRoundMiniGamesExpand(idx)}
                                                 >
-                                                    <span className="text-sm font-medium text-muted-foreground">Mini Games</span>
-                                                    {miniGameConfigs[idx] && (
-                                                        roundMiniGamesExpanded[idx] ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />
-                                                    )}
+                                                    <div className="flex items-center gap-1">
+                                                        <span className="text-sm font-medium text-foreground">Mini Games</span>
+                                                        {miniGameConfigs[idx] && (
+                                                            roundMiniGamesExpanded[idx] ? <ChevronUp size={14} className="text-muted-foreground" /> : <ChevronDown size={14} className="text-muted-foreground" />
+                                                        )}
+                                                    </div>
+                                                    <span className="text-xs text-muted-foreground">Long Drive, CTP & Lost Balls</span>
                                                 </div>
                                                 <Switch 
                                                     checked={miniGameConfigs[idx] || false}
@@ -883,7 +886,7 @@ export default function TournamentRounds() {
                                         {roundConfigs[idx] && (
                                             <div className="flex items-center justify-between px-1">
                                                 <div className="flex flex-col">
-                                                    <span className="text-sm font-medium text-muted-foreground">Score Notifications</span>
+                                                    <span className="text-sm font-medium text-foreground">Score Notifications</span>
                                                     <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
                                                 </div>
                                                 <Switch 
