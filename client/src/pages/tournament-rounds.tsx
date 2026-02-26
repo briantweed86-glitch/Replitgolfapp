@@ -117,7 +117,9 @@ export default function TournamentRounds() {
     setScoreNotificationsEnabled,
     allCourses,
     roundHoleModes,
-    setRoundHoleMode
+    setRoundHoleMode,
+    maxScoreEnabled,
+    setMaxScoreEnabled
   } = useData();
   const { currentUser } = useUser();
   
@@ -839,6 +841,24 @@ export default function TournamentRounds() {
                                                     }}
                                                     disabled={isLocked}
                                                     data-testid={`switch-give-strokes-round-${idx}`}
+                                                />
+                                            </div>
+                                        )}
+
+                                        {/* Max Score Toggle */}
+                                        {roundCourses[idx] && (
+                                            <div className="flex items-center justify-between px-1 mt-2 pt-2 border-t border-border/50">
+                                                <div className="flex flex-col">
+                                                    <span className="text-sm font-medium text-foreground">Max Score</span>
+                                                    <span className="text-xs text-muted-foreground">Max double par per hole</span>
+                                                </div>
+                                                <Switch 
+                                                    checked={maxScoreEnabled[`r${idx + 1}`] || false}
+                                                    onCheckedChange={(checked) => {
+                                                        setMaxScoreEnabled(`r${idx + 1}`, checked);
+                                                    }}
+                                                    disabled={isLocked}
+                                                    data-testid={`switch-max-score-round-${idx}`}
                                                 />
                                             </div>
                                         )}

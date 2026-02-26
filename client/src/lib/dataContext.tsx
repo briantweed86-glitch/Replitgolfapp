@@ -121,6 +121,8 @@ interface DataContextType {
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
   roundHoleModes: Record<string, '18' | 'front9' | 'back9'>;
   setRoundHoleMode: (roundId: string, mode: '18' | 'front9' | 'back9') => void;
+  maxScoreEnabled: Record<string, boolean>;
+  setMaxScoreEnabled: (roundId: string, enabled: boolean) => void;
   playerRoundStatus: Record<string, Record<string, 'active' | 'completed' | 'archived'>>;
   roundHistory: Record<string, Array<{
     roundId: string;
@@ -850,6 +852,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
             case 'roundHoleModes':
               if (item.value) setRoundHoleModes(item.value);
               break;
+            case 'maxScoreEnabled':
+              if (item.value) setMaxScoreEnabledState(item.value);
+              break;
             case 'playerRoundStatus':
               if (item.value) setPlayerRoundStatus(prev => {
                 const newVal = JSON.stringify(item.value);
@@ -1246,6 +1251,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setRoundHoleModes(prev => {
       const next = { ...prev, [roundId]: mode };
       fetch('/api/app-state/roundHoleModes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: next })
+      });
+      return next;
+    });
+  }, []);
+
+  // Max Score Enabled (per round)
+  const [maxScoreEnabled, setMaxScoreEnabledState] = useState<Record<string, boolean>>({});
+
+  const setMaxScoreEnabled = useCallback((roundId: string, enabled: boolean) => {
+    setMaxScoreEnabledState(prev => {
+      const next = { ...prev, [roundId]: enabled };
+      fetch('/api/app-state/maxScoreEnabled', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ value: next })
@@ -2806,7 +2826,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       resetActiveGame,
       leaveRound,
       getCourseById,
-      allCourses
+      allCourses,
+      maxScoreEnabled,
+      setMaxScoreEnabled
     }}>
       {children}
     </DataContext.Provider>

@@ -117,7 +117,9 @@ export default function RoundSetup() {
     getCourseById,
     allCourses,
     roundHoleModes,
-    setRoundHoleMode
+    setRoundHoleMode,
+    maxScoreEnabled,
+    setMaxScoreEnabled
   } = useData();
 
   const urlParams = new URLSearchParams(window.location.search);
@@ -723,6 +725,23 @@ export default function RoundSetup() {
                                         }
                                     }}
                                     data-testid="switch-give-strokes"
+                                />
+                            </div>
+                        )}
+
+                        {/* Max Score Section - Below Give Strokes */}
+                        {selectedCourseId && (
+                            <div className="flex items-center justify-between px-1 mt-4 pt-4 border-t border-border/50">
+                                <div className="flex flex-col">
+                                    <span className="text-sm font-medium text-foreground">Max Score</span>
+                                    <span className="text-xs text-muted-foreground">Max double par per hole</span>
+                                </div>
+                                <Switch 
+                                    checked={maxScoreEnabled[activeRoundId] || false}
+                                    onCheckedChange={(checked) => {
+                                        setMaxScoreEnabled(activeRoundId, checked);
+                                    }}
+                                    data-testid="switch-max-score"
                                 />
                             </div>
                         )}
