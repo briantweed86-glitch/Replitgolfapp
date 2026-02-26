@@ -1825,8 +1825,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Clear betting state
     setBettingState({});
     
-    // Reset tournament setup to initial state
-    setTournamentSetup({
+    // Reset tournament setup to initial state and persist to DB
+    const resetTournament: TournamentSetup = {
       rounds: '1',
       roundConfigs: {},
       roundCourses: {},
@@ -1843,7 +1843,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
       endDate: undefined,
       roundDates: {},
       roundTimes: {}
-    });
+    };
+    setTournamentSetup(resetTournament);
+    fetch('/api/app-state/tournamentSetup', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: resetTournament })
+    }).catch(err => console.error('Error resetting tournament setup:', err));
     
     // Clear stroke allocations
     setStrokeAllocations({});
