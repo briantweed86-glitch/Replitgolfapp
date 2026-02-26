@@ -961,6 +961,20 @@ Do not include any text outside the JSON object.`;
     }
   });
 
+  app.delete("/api/chat-messages/:id", async (req, res) => {
+    try {
+      const deleted = await storage.deleteChatMessage(req.params.id);
+      if (!deleted) {
+        res.status(404).json({ error: "Message not found" });
+        return;
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting chat message:", error);
+      res.status(500).json({ error: "Failed to delete chat message" });
+    }
+  });
+
   app.post("/api/reset-all-data", async (req, res) => {
     try {
       const client = await pool.connect();

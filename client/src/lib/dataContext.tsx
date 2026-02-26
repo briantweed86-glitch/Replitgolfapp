@@ -173,6 +173,7 @@ interface DataContextType {
   groupChatMessages: Array<{ id: string; playerId: string; text: string | null; imageData: string | null; replyToId: string | null; editedAt: string | null; createdAt: string }>;
   sendGroupChatMessage: (playerId: string, text: string, imageData?: string, replyToId?: string) => void;
   editChatMessage: (messageId: string, newText: string) => void;
+  deleteChatMessage: (messageId: string) => void;
 
   // Player Profiles (synced across devices)
   playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
@@ -462,6 +463,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
       }
     } catch (e) {
       console.error('Error editing chat message:', e);
+    }
+  }, []);
+
+  const deleteChatMessage = useCallback(async (messageId: string) => {
+    try {
+      const res = await fetch(`/api/chat-messages/${messageId}`, {
+        method: 'DELETE',
+      });
+      if (res.ok) {
+        setGroupChatMessages(prev => prev.filter(m => m.id !== messageId));
+      }
+    } catch (e) {
+      console.error('Error deleting chat message:', e);
     }
   }, []);
 
@@ -2961,6 +2975,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       groupChatMessages,
       sendGroupChatMessage,
       editChatMessage,
+      deleteChatMessage,
       // Player Profiles
       playerProfiles,
       getPlayerProfile,

@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { MessageCircle, X, Send, Image, Camera, Pencil, Reply, Check, ChevronDown, Download } from 'lucide-react';
+import { MessageCircle, X, Send, Image, Camera, Pencil, Reply, Check, ChevronDown, Download, Trash2 } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import PlayerAvatar from '@/components/player-avatar';
@@ -99,7 +99,7 @@ export function GroupChatBubble() {
 }
 
 function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void; lastRead: number; onMarkRead: () => void }) {
-  const { groupChatMessages, sendGroupChatMessage, editChatMessage, getMergedPlayerData } = useData();
+  const { groupChatMessages, sendGroupChatMessage, editChatMessage, deleteChatMessage, getMergedPlayerData } = useData();
   const { currentUser } = useUser();
   const [message, setMessage] = useState('');
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -284,6 +284,11 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
       clearTimeout(longPressTimerRef.current);
       longPressTimerRef.current = null;
     }
+  };
+
+  const handleUnsend = (msg: ChatMessage) => {
+    deleteChatMessage(msg.id);
+    setContextMenu(null);
   };
 
   const handleSavePhoto = (imageData: string) => {
@@ -537,6 +542,16 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
             >
               <Pencil size={14} />
               Edit
+            </button>
+          )}
+          {contextMenu.msg.playerId === currentUser?.id && (
+            <button
+              data-testid="button-unsend-message"
+              onClick={() => handleUnsend(contextMenu.msg)}
+              className="flex items-center gap-3 px-4 py-3 w-full text-left text-sm text-red-500 hover:bg-muted transition-colors"
+            >
+              <Trash2 size={14} />
+              Unsend
             </button>
           )}
           <button

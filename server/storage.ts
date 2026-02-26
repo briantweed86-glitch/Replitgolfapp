@@ -81,6 +81,7 @@ export interface IStorage {
   getChatMessages(tournamentId: string): Promise<DbChatMessage[]>;
   createChatMessage(msg: InsertChatMessage): Promise<DbChatMessage>;
   updateChatMessage(id: string, text: string): Promise<DbChatMessage | undefined>;
+  deleteChatMessage(id: string): Promise<boolean>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -670,6 +671,11 @@ export class DatabaseStorage implements IStorage {
       .where(eq(chatMessages.id, id))
       .returning();
     return result;
+  }
+
+  async deleteChatMessage(id: string): Promise<boolean> {
+    const result = await db.delete(chatMessages).where(eq(chatMessages.id, id)).returning();
+    return result.length > 0;
   }
 }
 
