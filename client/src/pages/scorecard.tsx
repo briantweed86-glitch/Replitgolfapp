@@ -794,9 +794,9 @@ export default function Scorecard() {
                               </Button>
                           </div>
 
-                          {/* Max Score Button - separate from scoring pill */}
+                          {/* Max Score Button - positioned to the right of the pill */}
                           {maxScoreEnabled[currentRound.id] && (
-                            <div className="ml-2">
+                            <div className="absolute" style={{ left: 'calc(50% + 82px)' }}>
                               <Button 
                                 onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par * 2)}
                                 className="h-10 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold shadow-md px-4"
