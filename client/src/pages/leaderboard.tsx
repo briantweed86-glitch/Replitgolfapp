@@ -340,15 +340,13 @@ export default function Leaderboard() {
   };
 
   // Matchups Tab State
-  const [matchupsRoundId, setMatchupsRoundId] = useState<string>('');
+  const [matchupsRoundId, setMatchupsRoundId] = useState<string>(() => activeRoundId || (rounds.length > 0 ? rounds[0].id : ''));
   const [selectedTournamentMatchId, setSelectedTournamentMatchId] = useState<string | null>(null);
 
-  // Initialize matchups round selection
   useEffect(() => {
-    if (!matchupsRoundId && activeRoundId) {
-        setMatchupsRoundId(activeRoundId);
-    } else if (!matchupsRoundId && rounds.length > 0) {
-        setMatchupsRoundId(rounds[0].id);
+    if (!matchupsRoundId) {
+      if (activeRoundId) setMatchupsRoundId(activeRoundId);
+      else if (rounds.length > 0) setMatchupsRoundId(rounds[0].id);
     }
   }, [activeRoundId, rounds, matchupsRoundId]);
 
@@ -584,7 +582,7 @@ export default function Leaderboard() {
   // null chartMatchId in tournament mode = show overall match across all matchups
   const chartRoundId = isTournamentMode ? matchupsRoundId : activeRoundId;
   const chartMatchId = isTournamentMode ? selectedTournamentMatchId : (activeRoundMatches[0]?.id || null);
-  const chartMatches = isTournamentMode ? (pairings[matchupsRoundId] || []) : activeRoundMatches;
+  const chartMatches = useMemo(() => isTournamentMode ? (pairings[matchupsRoundId] || []) : activeRoundMatches, [isTournamentMode, pairings, matchupsRoundId, activeRoundMatches]);
   const isOverallMode = isTournamentMode && chartMatchId === null && chartMatches.length > 0;
 
   useEffect(() => {
