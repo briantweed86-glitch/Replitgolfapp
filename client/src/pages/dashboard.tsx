@@ -96,7 +96,7 @@ const calculateMatchStatus = (
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { currentUser, setCurrentUser } = useUser();
-  const { activeRoundId, rounds, teams, scores, pairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players } = useData();
+  const { activeRoundId, rounds, teams, scores, pairings, setPairings, driveDistances, closestPinDistances, lostBalls, miniGameSettings, bettingState, updateRoundGameType, roundStatus, tournamentSetup, invitations, startRound, finishRound, setActiveRoundId, archiveTournament, setTournamentSetup, players } = useData();
   const bettingSettings = bettingState || {};
   
   // Check if current user is the tournament creator
@@ -184,6 +184,25 @@ export default function Dashboard() {
       if (nextRound) {
           startRound(nextRound.id);
           setActiveRoundId(nextRound.id);
+
+          const gameType = tournamentSetup.roundConfigs?.[nextRoundIdx] || nextRound.gameType;
+          if (['2v2', 'Two Ball'].includes(gameType) && teams.length >= 2 && !pairings[nextRound.id]?.length) {
+              const t1Players = teams[0].playerIds;
+              const t2Players = teams[1].playerIds;
+              const numMatches = Math.floor(Math.min(t1Players.length, t2Players.length) / 2);
+              const matches = [];
+              for (let i = 0; i < numMatches; i++) {
+                  matches.push({
+                      id: `${nextRound.id}-m${i + 1}`,
+                      roundId: nextRound.id,
+                      team1PlayerIds: [t1Players[i * 2], t1Players[i * 2 + 1]].filter(Boolean),
+                      team2PlayerIds: [t2Players[i * 2], t2Players[i * 2 + 1]].filter(Boolean),
+                  });
+              }
+              if (matches.length > 0) {
+                  setPairings(nextRound.id, matches);
+              }
+          }
       }
   };
   
