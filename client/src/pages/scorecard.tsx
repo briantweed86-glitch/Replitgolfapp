@@ -117,24 +117,8 @@ export default function Scorecard() {
 
   // Mini Game Settings for current round
   const currentMiniGameSettings = useMemo(() => {
-      if (isTournamentActive) {
-          // Construct settings from tournamentSetup
-          const roundIndex = parseInt(activeRoundId.replace('r', '')) - 1;
-          const masterEnabled = tournamentSetup.miniGameConfigs?.[roundIndex] || false;
-          
-          const games: Record<string, any> = {};
-          ['longest-drive', 'closest-pin', 'lost-balls'].forEach(gameId => {
-              const key = `${roundIndex}-${gameId}`;
-              const enabled = tournamentSetup.activeMiniGames?.[key] || false;
-              // We can add logic for selectedHoles if we want strict parity
-              const startHole = 1; // Default
-              games[gameId] = { enabled, startHole };
-          });
-          
-          return { master: masterEnabled, games };
-      }
       return miniGameSettings[activeRoundId] || { master: false, games: {} };
-  }, [activeRoundId, isTournamentActive, tournamentSetup, miniGameSettings]);
+  }, [activeRoundId, miniGameSettings]);
 
   const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
   
