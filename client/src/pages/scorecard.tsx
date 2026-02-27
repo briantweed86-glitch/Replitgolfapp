@@ -1504,17 +1504,18 @@ function NumberPickerDialog({
 }) {
   const [open, setOpen] = useState(false);
   
-  const options = scrollToBottom
-    ? Array.from({ length: max - min + 1 }, (_, i) => min + i)
-    : Array.from({ length: max - min + 1 }, (_, i) => max - i);
+  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
   
   useEffect(() => {
       if (open) {
           setTimeout(() => {
-             const targetValue = value !== undefined ? value : min;
-             const selectedEl = document.getElementById(`option-${targetValue}-${unit}`);
-             if (selectedEl) {
-                 selectedEl.scrollIntoView({ block: 'center' });
+             if (scrollToBottom) {
+                 const el = document.getElementById(`option-${min}-${unit}`);
+                 if (el) el.scrollIntoView({ block: 'end' });
+             } else {
+                 const targetValue = value !== undefined ? value : max;
+                 const el = document.getElementById(`option-${targetValue}-${unit}`);
+                 if (el) el.scrollIntoView({ block: 'center' });
              }
           }, 100);
       }
