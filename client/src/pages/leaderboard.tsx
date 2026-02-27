@@ -1242,7 +1242,7 @@ export default function Leaderboard() {
                                 <Badge variant="secondary" className="text-xs font-normal hidden sm:inline-flex">
                                     {(() => {
                                         const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
-                                        return tournamentSetup.roundConfigs[rIdx] || rounds.find(r => r.id === matchupsRoundId)?.gameType;
+                                        return tournamentSetup.roundConfigs?.[rIdx] || rounds.find(r => r.id === matchupsRoundId)?.gameType;
                                     })()}
                                 </Badge>
                              )}
@@ -1265,7 +1265,7 @@ export default function Leaderboard() {
                     {(() => {
                         const selectedRound = rounds.find(r => r.id === matchupsRoundId);
                         const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
-                        const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
+                        const gameType = tournamentSetup.roundConfigs?.[rIdx] || selectedRound?.gameType;
                         const isCaptainsChoice = gameType === 'Captains Choice';
                         
                         if (isCaptainsChoice && matchupsRoundId && teams.length >= 2) {
@@ -1377,7 +1377,7 @@ export default function Leaderboard() {
                         if (!matchupsRoundId) return null;
                         const selectedRound = rounds.find(r => r.id === matchupsRoundId);
                         const rIdx = rounds.findIndex(r => r.id === matchupsRoundId);
-                        const gameType = tournamentSetup.roundConfigs[rIdx] || selectedRound?.gameType;
+                        const gameType = tournamentSetup.roundConfigs?.[rIdx] || selectedRound?.gameType;
                         if (gameType === 'Captains Choice') return null;
                         const roundPairings = pairings[matchupsRoundId];
                         if (!roundPairings || roundPairings.length === 0) {
