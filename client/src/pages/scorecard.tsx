@@ -1294,9 +1294,11 @@ export default function Scorecard() {
                                 </div>
                             );
                         })()}
-                        {/* Expanded Drive/Pin Distance Input - only show for current user's own card */}
-                        {(isRoundStarted || isTournamentActive) && player.id === currentUser.id && (
-                        <div className="bg-white p-3 space-y-3">
+                        {/* Mini Game Inputs - editable only for own card or admin */}
+                        {(isRoundStarted || isTournamentActive) && (() => {
+                            const canEditMiniGame = isAdmin || player.id === currentUser.id;
+                            return (
+                            <div className="bg-white p-3 space-y-3">
                              {/* Longest Drive Input for Par 5s - show if mini game enabled OR accepted bet */}
                              {currentHole.par === 5 && (isGameEnabledForHole('longest-drive') || hasAcceptedBetForHole(player.id, currentHole.number, 'drive')) && (
                                 <div className="bg-secondary/20 rounded-lg p-2 flex items-center justify-between gap-3 border border-border/50">
@@ -1311,7 +1313,7 @@ export default function Scorecard() {
                                             min={200}
                                             max={350}
                                             unit="yds"
-                                            disabled={!canEdit || !isRoundStarted}
+                                            disabled={!canEditMiniGame || !isRoundStarted}
                                         />
                                     </div>
                                 </div>
@@ -1331,7 +1333,7 @@ export default function Scorecard() {
                                             min={1}
                                             max={50}
                                             unit="ft"
-                                            disabled={!canEdit || !isRoundStarted}
+                                            disabled={!canEditMiniGame || !isRoundStarted}
                                             scrollToBottom
                                         />
                                     </div>
@@ -1340,7 +1342,6 @@ export default function Scorecard() {
 
                              {/* Green in Regulation - Conditionally Show based on Bets */}
                              {(() => {
-                                 // Check if there are any active bets involving GIR for this player on this hole
                                  const roundBets = bettingState[currentRound.id]?.bets || [];
                                  const hasActiveGIRBet = roundBets.some(b => 
                                      b.type === 'green' && 
@@ -1359,7 +1360,7 @@ export default function Scorecard() {
                                             value={greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "yes" : "no"}
                                             onValueChange={(val) => handleGreenInRegulationChange(player.id, val === "yes")}
                                             className="flex gap-2"
-                                            disabled={!canEdit || !isRoundStarted}
+                                            disabled={!canEditMiniGame || !isRoundStarted}
                                         >
                                             <div className="flex items-center space-x-1">
                                                 <RadioGroupItem value="yes" id={`gir-yes-${player.id}`} className="h-4 w-4" />
@@ -1388,13 +1389,13 @@ export default function Scorecard() {
                                         min={0}
                                         max={12}
                                         unit="balls"
-                                        disabled={!canEdit || !isRoundStarted}
+                                        disabled={!canEditMiniGame || !isRoundStarted}
                                     />
                                 </div>
                              </div>
                              )}
                         </div>
-                        )}
+                        );})()}
                     </Card>
                     </React.Fragment>
                 );
