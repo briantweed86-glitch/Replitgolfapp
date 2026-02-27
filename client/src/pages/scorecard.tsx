@@ -1331,7 +1331,7 @@ export default function Scorecard() {
                                             max={50}
                                             unit="ft"
                                             disabled={!canEdit || !isRoundStarted}
-                                            ascending
+                                            scrollToBottom
                                         />
                                     </div>
                                 </div>
@@ -1490,7 +1490,7 @@ function NumberPickerDialog({
   unit,
   disabled,
   className,
-  ascending
+  scrollToBottom
 }: { 
   title: string; 
   value: number | undefined; 
@@ -1500,27 +1500,23 @@ function NumberPickerDialog({
   unit: string;
   disabled?: boolean;
   className?: string;
-  ascending?: boolean;
+  scrollToBottom?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   
-  const options = ascending
-    ? Array.from({ length: max - min + 1 }, (_, i) => min + i)
-    : Array.from({ length: max - min + 1 }, (_, i) => max - i);
+  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
   
-  // Scroll to value on open, or bottom (min) if no value
   useEffect(() => {
       if (open) {
-          // Simple timeout to allow render
           setTimeout(() => {
-             const targetValue = value !== undefined ? value : min;
+             const targetValue = value !== undefined ? value : (scrollToBottom ? min : max);
              const selectedEl = document.getElementById(`option-${targetValue}-${unit}`);
              if (selectedEl) {
                  selectedEl.scrollIntoView({ block: 'center' });
              }
           }, 100);
       }
-  }, [open, value, unit, min]);
+  }, [open, value, unit, min, max, scrollToBottom]);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
