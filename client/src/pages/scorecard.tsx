@@ -1294,9 +1294,8 @@ export default function Scorecard() {
                                 </div>
                             );
                         })()}
-                        {/* Mini Game Inputs - editable only for own card or admin */}
-                        {(isRoundStarted || isTournamentActive) && (() => {
-                            const canEditMiniGame = isAdmin || player.id === currentUser.id;
+                        {/* Mini Game Inputs - only show on current user's own card */}
+                        {(isRoundStarted || isTournamentActive) && (isAdmin || player.id === currentUser.id) && (() => {
                             return (
                             <div className="bg-white p-3 space-y-3">
                              {/* Longest Drive Input for Par 5s - show if mini game enabled OR accepted bet */}
