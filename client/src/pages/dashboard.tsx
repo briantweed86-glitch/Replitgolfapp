@@ -1215,7 +1215,7 @@ export default function Dashboard() {
                                                 <div>
                                                     <div className="font-bold text-sm">Round {roundNum}</div>
                                                     <div className="text-xs text-muted-foreground">
-                                                        {tournamentSetup.roundConfigs[idx] || 'Stroke Play'}
+                                                        {tournamentSetup.roundConfigs?.[idx] || 'Stroke Play'}
                                                     </div>
                                                 </div>
                                            </div>
