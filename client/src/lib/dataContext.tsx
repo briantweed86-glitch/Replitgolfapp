@@ -1409,11 +1409,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Ensure tournament rounds exist in the rounds array when tournament is active
+  // Only create placeholder rounds if no real rounds have been loaded from the database yet
   useEffect(() => {
-    if (tournamentSetup.status === 'active' && tournamentSetup.rounds) {
+    if (tournamentSetup.status === 'active' && tournamentSetup.rounds && roundsLoaded) {
       const numRounds = parseInt(tournamentSetup.rounds);
       if (!isNaN(numRounds) && numRounds > 0) {
         setRounds(prev => {
+          const realRounds = prev.filter(r => !r.id.match(/^r\d+$/));
+          if (realRounds.length >= numRounds) return prev;
+          
           const existingIds = new Set(prev.map(r => r.id));
           const tournamentRounds: Round[] = [];
           
@@ -1440,7 +1444,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
       }
     }
-  }, [tournamentSetup.status, tournamentSetup.rounds, tournamentSetup.roundCourses, tournamentSetup.roundConfigs, tournamentSetup.roundDates]);
+  }, [tournamentSetup.status, tournamentSetup.rounds, tournamentSetup.roundCourses, tournamentSetup.roundConfigs, tournamentSetup.roundDates, roundsLoaded]);
 
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
   const [roundHistory, setRoundHistory] = useState<Record<string, Array<{
