@@ -1312,7 +1312,7 @@ export default function Scorecard() {
                                             min={200}
                                             max={350}
                                             unit="yds"
-                                            disabled={!canEditMiniGame || !isRoundStarted}
+                                            disabled={!isRoundStarted}
                                         />
                                     </div>
                                 </div>
@@ -1332,7 +1332,7 @@ export default function Scorecard() {
                                             min={1}
                                             max={50}
                                             unit="ft"
-                                            disabled={!canEditMiniGame || !isRoundStarted}
+                                            disabled={!isRoundStarted}
                                             scrollToBottom
                                         />
                                     </div>
@@ -1359,7 +1359,7 @@ export default function Scorecard() {
                                             value={greenInRegulation[`${currentRound.id}-${player.id}-${currentHole.number}`] ? "yes" : "no"}
                                             onValueChange={(val) => handleGreenInRegulationChange(player.id, val === "yes")}
                                             className="flex gap-2"
-                                            disabled={!canEditMiniGame || !isRoundStarted}
+                                            disabled={!isRoundStarted}
                                         >
                                             <div className="flex items-center space-x-1">
                                                 <RadioGroupItem value="yes" id={`gir-yes-${player.id}`} className="h-4 w-4" />
@@ -1388,7 +1388,7 @@ export default function Scorecard() {
                                         min={0}
                                         max={12}
                                         unit="balls"
-                                        disabled={!canEditMiniGame || !isRoundStarted}
+                                        disabled={!isRoundStarted}
                                     />
                                 </div>
                              </div>
