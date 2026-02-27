@@ -1293,8 +1293,8 @@ export default function Scorecard() {
                                 </div>
                             );
                         })()}
-                        {/* Expanded Drive/Pin Distance Input */}
-                        {(isRoundStarted || isTournamentActive) && (
+                        {/* Expanded Drive/Pin Distance Input - only show for current user's own card */}
+                        {(isRoundStarted || isTournamentActive) && player.id === currentUser.id && (
                         <div className="bg-white p-3 space-y-3">
                              {/* Longest Drive Input for Par 5s - show if mini game enabled OR accepted bet */}
                              {currentHole.par === 5 && (isGameEnabledForHole('longest-drive') || hasAcceptedBetForHole(player.id, currentHole.number, 'drive')) && (
