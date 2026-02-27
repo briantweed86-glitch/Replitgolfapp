@@ -986,7 +986,7 @@ export default function Scorecard() {
                     m.team1PlayerIds.includes(currentUser.id) || m.team2PlayerIds.includes(currentUser.id)
                   );
                   
-                  let playersToShow: Array<{id: string; name: string; avatar?: string; image?: string; isCurrentUser?: boolean; label?: string}> = [];
+                  let playersToShow: Array<{id: string; name: string; avatar?: string; image?: string; isCurrentUser?: boolean; label?: string; teamName?: string}> = [];
                   
                   if (myMatch) {
                     const isTeam1 = myMatch.team1PlayerIds.includes(currentUser.id);
@@ -995,14 +995,17 @@ export default function Scorecard() {
                     
                     myTeamIds.forEach(pid => {
                       const p = getMergedPlayerData(pid);
-                      if (p) playersToShow.push({ ...p, isCurrentUser: pid === currentUser.id, label: 'teammate' });
+                      const playerTeam = teams.find(t => t.playerIds.includes(pid));
+                      if (p) playersToShow.push({ ...p, isCurrentUser: pid === currentUser.id, label: 'teammate', teamName: playerTeam?.name });
                     });
                     oppTeamIds.forEach(pid => {
                       const p = getMergedPlayerData(pid);
-                      if (p) playersToShow.push({ ...p, isCurrentUser: false, label: 'opponent' });
+                      const playerTeam = teams.find(t => t.playerIds.includes(pid));
+                      if (p) playersToShow.push({ ...p, isCurrentUser: false, label: 'opponent', teamName: playerTeam?.name });
                     });
                   } else {
-                    playersToShow = [{ ...currentUser, isCurrentUser: true }];
+                    const playerTeam = teams.find(t => t.playerIds.includes(currentUser.id));
+                    playersToShow = [{ ...currentUser, isCurrentUser: true, teamName: playerTeam?.name }];
                   }
 
                   return playersToShow.map(player => {
@@ -1078,15 +1081,17 @@ export default function Scorecard() {
                 const isExpanded = true; 
                 
                 const isOpponent = (player as any).label === 'opponent';
-                const isTeammate = (player as any).label === 'teammate' && player.id !== currentUser.id;
+                const isTeammate = (player as any).label === 'teammate';
+                const playerTeamName = (player as any).teamName;
                 const showSeparator = isOpponent && playersToShow.findIndex(p => (p as any).label === 'opponent') === playersToShow.indexOf(player);
+                const oppTeamName = showSeparator ? playerTeamName : null;
                 
                 return (
                     <React.Fragment key={player.id}>
                     {showSeparator && (
                       <div className="flex items-center gap-2 py-1">
                         <div className="flex-1 border-t border-destructive/30" />
-                        <span className="text-[10px] font-bold text-destructive/70 uppercase tracking-wider">Opponents</span>
+                        <span className="text-[10px] font-bold text-destructive/70 uppercase tracking-wider">{oppTeamName || 'Opponents'}</span>
                         <div className="flex-1 border-t border-destructive/30" />
                       </div>
                     )}
@@ -1097,8 +1102,8 @@ export default function Scorecard() {
                           <div className="flex-1 min-w-0">
                               <div className="font-bold text-foreground text-sm flex items-center gap-2">
                                 {player.name}
-                                {isTeammate && <span className="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded">Partner</span>}
-                                {isOpponent && <span className="text-[10px] font-medium text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">vs</span>}
+                                {playerTeamName && isTeammate && <span className="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded">{playerTeamName}</span>}
+                                {playerTeamName && isOpponent && <span className="text-[10px] font-medium text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">{playerTeamName}</span>}
                               </div>
                           </div>
                           <div className="flex items-center shrink-0">
