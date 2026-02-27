@@ -1331,6 +1331,7 @@ export default function Scorecard() {
                                             max={50}
                                             unit="ft"
                                             disabled={!canEdit || !isRoundStarted}
+                                            ascending
                                         />
                                     </div>
                                 </div>
@@ -1488,7 +1489,8 @@ function NumberPickerDialog({
   max, 
   unit,
   disabled,
-  className
+  className,
+  ascending
 }: { 
   title: string; 
   value: number | undefined; 
@@ -1497,12 +1499,14 @@ function NumberPickerDialog({
   max: number; 
   unit: string;
   disabled?: boolean;
-  className?: string; 
+  className?: string;
+  ascending?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   
-  // Create array of numbers (reversed: High to Low)
-  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
+  const options = ascending
+    ? Array.from({ length: max - min + 1 }, (_, i) => min + i)
+    : Array.from({ length: max - min + 1 }, (_, i) => max - i);
   
   // Scroll to value on open, or bottom (min) if no value
   useEffect(() => {
