@@ -460,7 +460,7 @@ export default function Scorecard() {
     return acc + (scores[key] || 0);
   }, 0);
 
-  const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
+  const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived' || roundStatus[activeRoundId] === 'completed';
   const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
 
   // Find the actual active round ID (the one that is currently 'active' in the system)
@@ -876,7 +876,7 @@ export default function Scorecard() {
                           <div className="flex items-center shrink-0">
                               {!isRoundStarted && previousRoundInProgressName ? (
                                   <span className="text-xs text-muted-foreground italic">Pending Start</span>
-                              ) : isCurrentRoundComplete && !isCurrentRoundLocked && team.playerIds.includes(currentUser.id) ? (
+                              ) : isCurrentRoundComplete && !isCurrentRoundLocked && roundStatus[activeRoundId] !== 'completed' && team.playerIds.includes(currentUser.id) ? (
                                   <Button 
                                     size="sm" 
                                     onClick={() => finishRound(activeRoundId)}
