@@ -276,7 +276,7 @@ function GroupChatPanel({ onClose, lastRead, onMarkRead }: { onClose: () => void
     const clientY = 'touches' in e ? e.touches[0].clientY : e.clientY;
     longPressTimerRef.current = setTimeout(() => {
       setContextMenu({ msg, x: clientX, y: clientY });
-    }, 1000);
+    }, 2000);
   };
 
   const handleLongPressEnd = () => {
