@@ -1504,15 +1504,17 @@ function NumberPickerDialog({
 }) {
   const [open, setOpen] = useState(false);
   
-  const options = Array.from({ length: max - min + 1 }, (_, i) => max - i);
+  const options = scrollToBottom
+    ? Array.from({ length: max - min + 1 }, (_, i) => min + i)
+    : Array.from({ length: max - min + 1 }, (_, i) => max - i);
   
   useEffect(() => {
       if (open) {
           setTimeout(() => {
-             const targetValue = value !== undefined ? value : (scrollToBottom ? min : max);
+             const targetValue = value !== undefined ? value : min;
              const selectedEl = document.getElementById(`option-${targetValue}-${unit}`);
              if (selectedEl) {
-                 selectedEl.scrollIntoView({ block: scrollToBottom && value === undefined ? 'end' : 'center' });
+                 selectedEl.scrollIntoView({ block: 'center' });
              }
           }, 100);
       }
