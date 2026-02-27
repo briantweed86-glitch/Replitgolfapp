@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Layout from '@/components/layout';
 import { MOCK_COURSES, TeeColor } from '@/lib/mockData';
 import { Button } from '@/components/ui/button';
@@ -193,6 +193,20 @@ export default function Scorecard() {
     }
   }, [currentCourse.id]);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const mainScorecardScrollRef = useRef<HTMLDivElement>(null);
+  const syncedScrollRefs = useRef<HTMLDivElement[]>([]);
+  const isSyncingScroll = useRef(false);
+
+  const handleMainScorecardScroll = useCallback(() => {
+    if (isSyncingScroll.current) return;
+    const main = mainScorecardScrollRef.current;
+    if (!main) return;
+    isSyncingScroll.current = true;
+    syncedScrollRefs.current.forEach(el => {
+      if (el) el.scrollLeft = main.scrollLeft;
+    });
+    requestAnimationFrame(() => { isSyncingScroll.current = false; });
+  }, []);
   
   // Get holes for the selected tee, filtered by hole mode
   const allHolesForTee = currentCourse.tees[currentTee];
@@ -258,6 +272,15 @@ export default function Scorecard() {
         button.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       }
     }
+    const timer = setTimeout(() => {
+      const main = mainScorecardScrollRef.current;
+      if (main) {
+        syncedScrollRefs.current.forEach(el => {
+          if (el) el.scrollLeft = main.scrollLeft;
+        });
+      }
+    }, 350);
+    return () => clearTimeout(timer);
   }, [currentHoleIndex]);
 
   if (!currentUser) {
@@ -1023,6 +1046,7 @@ export default function Scorecard() {
                     playersToShow = [{ ...currentUser, isCurrentUser: true, teamName: playerTeam?.name }];
                   }
 
+                  syncedScrollRefs.current = [];
                   return playersToShow.map(player => {
                 const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
                 const score = scores[scoreKey];
@@ -1158,7 +1182,19 @@ export default function Scorecard() {
                            </div>
 
                            {/* Scrollable Holes - Horizontal only */}
-                           <div className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full py-1" style={{ WebkitOverflowScrolling: 'touch' }}>
+                           <div
+                               className="flex-1 overflow-x-auto overflow-y-hidden no-scrollbar items-center flex h-full py-1"
+                               style={{ WebkitOverflowScrolling: 'touch' }}
+                               ref={(el) => {
+                                 if (!el) return;
+                                 if ((player as any).isCurrentUser) {
+                                   mainScorecardScrollRef.current = el;
+                                 } else {
+                                   syncedScrollRefs.current.push(el);
+                                 }
+                               }}
+                               onScroll={(player as any).isCurrentUser ? handleMainScorecardScroll : undefined}
+                           >
                                <div className="flex gap-2 px-1 py-1">
                                     {currentHoles.map((h, idx) => {
                                     const hScoreKey = `${currentRound.id}-${player.id}-${h.number}`;
