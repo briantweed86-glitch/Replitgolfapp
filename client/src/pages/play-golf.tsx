@@ -1,7 +1,7 @@
 import React from 'react';
 import Layout from '@/components/layout';
 import { useLocation } from 'wouter';
-import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight, LogOut, MessageCircle } from 'lucide-react';
+import { Flag, Trophy, Play, Settings, ClipboardList, XCircle, Mail, CheckCircle, X, Calendar, Clock, ChevronRight, LogOut, MessageCircle, Users } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { MOCK_COURSES } from '@/lib/mockData';
@@ -38,7 +38,9 @@ export default function PlayGolf() {
     groupChatEnabled,
     setGroupChatEnabled,
     groupChatVisible,
-    setGroupChatVisibleForUser
+    setGroupChatVisibleForUser,
+    showMatchScores,
+    setShowMatchScores
   } = useData();
   const { currentUser } = useUser();
 
@@ -333,6 +335,29 @@ export default function PlayGolf() {
                                 className={`relative w-12 h-7 rounded-full transition-colors ${groupChatVisible[currentUser?.id || ''] !== false ? 'bg-primary' : 'bg-muted-foreground/30'}`}
                             >
                                 <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${groupChatVisible[currentUser?.id || ''] !== false ? 'translate-x-5' : 'translate-x-0'}`} />
+                            </button>
+                        </CardContent>
+                    </Card>
+                )}
+
+                {isTournamentActive && (
+                    <Card className="overflow-hidden">
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                                    <Users size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold" data-testid="text-show-match-scores">Include Match Scores on Scorecard</h3>
+                                    <p className="text-xs text-muted-foreground">Show teammate and opponent scores</p>
+                                </div>
+                            </div>
+                            <button
+                                data-testid="toggle-show-match-scores"
+                                onClick={() => setShowMatchScores(!showMatchScores)}
+                                className={`relative w-12 h-7 rounded-full transition-colors ${showMatchScores ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                            >
+                                <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${showMatchScores ? 'translate-x-5' : 'translate-x-0'}`} />
                             </button>
                         </CardContent>
                     </Card>
