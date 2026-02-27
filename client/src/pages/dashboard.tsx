@@ -1296,8 +1296,12 @@ export default function Dashboard() {
                                            </div>
                                        </div>
 
-                                       {/* Start Next Round Button */}
-                                       {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && isTournamentCreator && (
+                                       {/* Start Next Round Button - only show if next round hasn't been started yet */}
+                                       {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && isTournamentCreator && (() => {
+                                           const nextRound = rounds[idx + 1];
+                                           const nextStatus = nextRound ? (roundStatus[nextRound.id] || nextRound.status) : undefined;
+                                           return !nextStatus || nextStatus === 'pending';
+                                       })() && (
                                            <div className="pt-2 animate-in fade-in slide-in-from-top-1">
                                                 <Button 
                                                     className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all hover:scale-[1.01]"
