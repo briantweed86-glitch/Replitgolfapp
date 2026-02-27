@@ -78,7 +78,8 @@ export default function Scorecard() {
     getCourseById,
     roundHoleModes,
     respondToBet,
-    maxScoreEnabled
+    maxScoreEnabled,
+    pairings
   } = useData();
 
   // Tournament logic for Round Dropdown
@@ -968,8 +969,29 @@ export default function Scorecard() {
                 })
               ) : (
               (() => {
-                  // Only show Current User scorecard
-                  const playersToShow = [currentUser];
+                  const roundPairings = pairings[activeRoundId] || [];
+                  const myMatch = roundPairings.find(m => 
+                    m.team1PlayerIds.includes(currentUser.id) || m.team2PlayerIds.includes(currentUser.id)
+                  );
+                  
+                  let playersToShow: Array<{id: string; name: string; avatar?: string; image?: string; isCurrentUser?: boolean; label?: string}> = [];
+                  
+                  if (myMatch) {
+                    const isTeam1 = myMatch.team1PlayerIds.includes(currentUser.id);
+                    const myTeamIds = isTeam1 ? myMatch.team1PlayerIds : myMatch.team2PlayerIds;
+                    const oppTeamIds = isTeam1 ? myMatch.team2PlayerIds : myMatch.team1PlayerIds;
+                    
+                    myTeamIds.forEach(pid => {
+                      const p = getMergedPlayerData(pid);
+                      if (p) playersToShow.push({ ...p, isCurrentUser: pid === currentUser.id, label: 'teammate' });
+                    });
+                    oppTeamIds.forEach(pid => {
+                      const p = getMergedPlayerData(pid);
+                      if (p) playersToShow.push({ ...p, isCurrentUser: false, label: 'opponent' });
+                    });
+                  } else {
+                    playersToShow = [{ ...currentUser, isCurrentUser: true }];
+                  }
 
                   return playersToShow.map(player => {
                 const scoreKey = `${currentRound.id}-${player.id}-${currentHole.number}`;
@@ -1043,18 +1065,34 @@ export default function Scorecard() {
                 // Always expanded logic
                 const isExpanded = true; 
                 
+                const isOpponent = (player as any).label === 'opponent';
+                const isTeammate = (player as any).label === 'teammate' && player.id !== currentUser.id;
+                const showSeparator = isOpponent && playersToShow.findIndex(p => (p as any).label === 'opponent') === playersToShow.indexOf(player);
+                
                 return (
-                    <Card key={player.id} className="shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card">
+                    <React.Fragment key={player.id}>
+                    {showSeparator && (
+                      <div className="flex items-center gap-2 py-1">
+                        <div className="flex-1 border-t border-destructive/30" />
+                        <span className="text-[10px] font-bold text-destructive/70 uppercase tracking-wider">Opponents</span>
+                        <div className="flex-1 border-t border-destructive/30" />
+                      </div>
+                    )}
+                    <Card className={cn("shadow-sm border-border overflow-visible transition-all duration-200 relative bg-card", isOpponent && "border-destructive/20")}>
                         {/* Top Row: Avatar + Name */}
                         <div className="flex items-center p-3 pb-1">
                           <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} image={player.image} size="lg" className="rounded-lg mr-3 shrink-0" />
                           <div className="flex-1 min-w-0">
-                              <div className="font-bold text-foreground text-sm">{player.name}</div>
+                              <div className="font-bold text-foreground text-sm flex items-center gap-2">
+                                {player.name}
+                                {isTeammate && <span className="text-[10px] font-medium text-primary bg-primary/10 px-1.5 py-0.5 rounded">Partner</span>}
+                                {isOpponent && <span className="text-[10px] font-medium text-destructive bg-destructive/10 px-1.5 py-0.5 rounded">vs</span>}
+                              </div>
                           </div>
                           <div className="flex items-center shrink-0">
                               {!isRoundStarted && previousRoundInProgressName ? (
                                   <span className="text-xs text-muted-foreground italic">Pending Start</span>
-                              ) : isCurrentRoundComplete && !isCurrentRoundLocked && player.id === currentUser.id ? (
+                              ) : isCurrentRoundComplete && !isCurrentRoundLocked && roundStatus[activeRoundId] !== 'completed' && player.id === currentUser.id ? (
                                   <Button 
                                     size="sm" 
                                     onClick={() => finishRound(activeRoundId, currentUser.id)}
@@ -1063,7 +1101,6 @@ export default function Scorecard() {
                                     Save Round
                                   </Button>
                               ) : isCurrentRoundLocked && player.id === currentUser.id ? (
-                                 // If locked/completed, we don't show edit anymore here, as logic moved to top green box
                                  (<span className="text-xs font-bold text-emerald-600 flex items-center gap-1">
                                      <Lock size={12} />Saved
                                                               </span>)
@@ -1305,6 +1342,7 @@ export default function Scorecard() {
                         </div>
                         )}
                     </Card>
+                    </React.Fragment>
                 );
               });
               })()
