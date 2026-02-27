@@ -432,44 +432,54 @@ export default function Scorecard() {
     ? ['Blue', 'White', 'Red', 'Green', 'Gold']
     : allTees.filter(t => t !== 'Blue' && t !== 'Red');
 
-  const isRoundAllScored = React.useCallback((roundId: string) => {
-    for (let h = 1; h <= 18; h++) {
-      const key = `${roundId}-${currentUser.id}-${h}`;
-      if (scores[key] === undefined) return false;
-    }
-    return true;
-  }, [scores, currentUser.id]);
-
-  const isRoundEffectivelyComplete = React.useCallback((roundId: string) => {
-    if (roundStatus[roundId] === 'completed') return true;
-    if (playerRoundStatus[roundId]?.[currentUser.id] === 'completed' || playerRoundStatus[roundId]?.[currentUser.id] === 'archived') return true;
-    if (!isTournamentActive) return false;
-    if (!isRoundAllScored(roundId)) return false;
-    const roundIdx = rounds.findIndex(r => r.id === roundId);
-    if (roundIdx < 0 || roundIdx >= rounds.length - 1) return false;
-    for (let i = roundIdx + 1; i < rounds.length; i++) {
-      const hasAnyScore = Object.keys(scores).some(k => k.startsWith(`${rounds[i].id}-`));
-      if (hasAnyScore) return true;
-    }
-    return false;
-  }, [roundStatus, playerRoundStatus, currentUser.id, isTournamentActive, isRoundAllScored, rounds, scores]);
-
-  // Check previous round status (Tournament Mode)
-  let previousRoundInProgressName = null;
-  if (isTournamentActive) {
-      const currentRoundIndex = rounds.findIndex(r => r.id === activeRoundId);
-      if (currentRoundIndex > 0) {
-          const prevRound = rounds[currentRoundIndex - 1];
-          if (!isRoundEffectivelyComplete(prevRound.id)) {
-              previousRoundInProgressName = prevRound.name;
-          }
+  const roundAllScoredMap = React.useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (const r of rounds) {
+      let allScored = true;
+      for (let h = 1; h <= 18; h++) {
+        const key = `${r.id}-${currentUser.id}-${h}`;
+        if (scores[key] === undefined) { allScored = false; break; }
       }
-  }
-  
-  // Check if current round is complete (all 18 holes scored)
+      map[r.id] = allScored;
+    }
+    return map;
+  }, [rounds, scores, currentUser.id]);
+
+  const roundEffectivelyCompleteMap = React.useMemo(() => {
+    const map: Record<string, boolean> = {};
+    for (let ri = 0; ri < rounds.length; ri++) {
+      const r = rounds[ri];
+      if (roundStatus[r.id] === 'completed') { map[r.id] = true; continue; }
+      if (playerRoundStatus[r.id]?.[currentUser.id] === 'completed' || playerRoundStatus[r.id]?.[currentUser.id] === 'archived') { map[r.id] = true; continue; }
+      if (!isTournamentActive) { map[r.id] = false; continue; }
+      if (!roundAllScoredMap[r.id]) { map[r.id] = false; continue; }
+      if (ri >= rounds.length - 1) { map[r.id] = false; continue; }
+      let found = false;
+      for (let i = ri + 1; i < rounds.length; i++) {
+        if (Object.keys(scores).some(k => k.startsWith(`${rounds[i].id}-`))) { found = true; break; }
+      }
+      map[r.id] = found;
+    }
+    return map;
+  }, [rounds, roundStatus, playerRoundStatus, currentUser.id, isTournamentActive, roundAllScoredMap, scores]);
+
+  const isRoundEffectivelyComplete = (roundId: string) => !!roundEffectivelyCompleteMap[roundId];
+
+  const previousRoundInProgressName = React.useMemo(() => {
+    if (!isTournamentActive) return null;
+    const currentRoundIndex = rounds.findIndex(r => r.id === activeRoundId);
+    if (currentRoundIndex > 0) {
+      const prevRound = rounds[currentRoundIndex - 1];
+      if (!roundEffectivelyCompleteMap[prevRound.id]) {
+        return prevRound.name;
+      }
+    }
+    return null;
+  }, [isTournamentActive, rounds, activeRoundId, roundEffectivelyCompleteMap]);
+
   const isCurrentRoundComplete = React.useMemo(() => {
-     return isRoundAllScored(currentRound.id);
-  }, [isRoundAllScored, currentRound.id]);
+     return !!roundAllScoredMap[currentRound.id];
+  }, [roundAllScoredMap, currentRound.id]);
 
   // Calculate Total Gross Score (Strokes)
   const totalGrossScore = currentHoles.reduce((acc, h) => {
