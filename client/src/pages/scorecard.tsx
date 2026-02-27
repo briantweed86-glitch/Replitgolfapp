@@ -1512,7 +1512,7 @@ function NumberPickerDialog({
              const targetValue = value !== undefined ? value : (scrollToBottom ? min : max);
              const selectedEl = document.getElementById(`option-${targetValue}-${unit}`);
              if (selectedEl) {
-                 selectedEl.scrollIntoView({ block: 'center' });
+                 selectedEl.scrollIntoView({ block: scrollToBottom && value === undefined ? 'end' : 'center' });
              }
           }, 100);
       }
