@@ -170,8 +170,8 @@ interface DataContextType {
   setGroupChatEnabled: (enabled: boolean) => void;
   groupChatVisible: Record<string, boolean>;
   setGroupChatVisibleForUser: (playerId: string, visible: boolean) => void;
-  showMatchScores: boolean;
-  setShowMatchScores: (enabled: boolean) => void;
+  showMatchScores: Record<string, boolean>;
+  setShowMatchScoresForUser: (playerId: string, enabled: boolean) => void;
   groupChatMessages: Array<{ id: string; playerId: string; text: string | null; imageData: string | null; replyToId: string | null; editedAt: string | null; createdAt: string }>;
   sendGroupChatMessage: (playerId: string, text: string, imageData?: string, replyToId?: string) => void;
   editChatMessage: (messageId: string, newText: string) => void;
@@ -364,7 +364,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const [groupChatEnabled, setGroupChatEnabledState] = useState(false);
   const [groupChatVisible, setGroupChatVisible] = useState<Record<string, boolean>>({});
-  const [showMatchScores, setShowMatchScoresState] = useState(false);
+  const [showMatchScores, setShowMatchScoresState] = useState<Record<string, boolean>>({});
   const [groupChatMessages, setGroupChatMessages] = useState<Array<{ id: string; playerId: string; text: string | null; imageData: string | null; replyToId: string | null; editedAt: string | null; createdAt: string }>>([]);
   const chatPollRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -414,13 +414,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }).catch(console.error);
   }, []);
 
-  const setShowMatchScores = useCallback((enabled: boolean) => {
-    setShowMatchScoresState(enabled);
-    fetch('/api/app-state/showMatchScores', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ value: enabled }),
-    }).catch(console.error);
+  const setShowMatchScoresForUser = useCallback((playerId: string, enabled: boolean) => {
+    setShowMatchScoresState(prev => {
+      const next = { ...prev, [playerId]: enabled };
+      fetch('/api/app-state/showMatchScores', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: next }),
+      }).catch(console.error);
+      return next;
+    });
   }, []);
 
   const setGroupChatVisibleForUser = useCallback((playerId: string, visible: boolean) => {
@@ -1069,7 +1072,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
               if (typeof item.value === 'boolean') setGroupChatEnabledState(item.value);
               break;
             case 'showMatchScores':
-              if (typeof item.value === 'boolean') setShowMatchScoresState(item.value);
+              if (item.value && typeof item.value === 'object') setShowMatchScoresState(item.value);
               break;
           }
         });
@@ -2992,7 +2995,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       groupChatVisible,
       setGroupChatVisibleForUser,
       showMatchScores,
-      setShowMatchScores,
+      setShowMatchScoresForUser,
       groupChatMessages,
       sendGroupChatMessage,
       editChatMessage,

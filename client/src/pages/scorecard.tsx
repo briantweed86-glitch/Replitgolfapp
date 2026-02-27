@@ -1011,7 +1011,7 @@ export default function Scorecard() {
                   
                   let playersToShow: Array<{id: string; name: string; avatar?: string; image?: string; isCurrentUser?: boolean; label?: string; teamName?: string}> = [];
                   
-                  if (myMatch && showMatchScores) {
+                  if (myMatch && showMatchScores[currentUser.id]) {
                     const isTeam1 = myMatch.team1PlayerIds.includes(currentUser.id);
                     const myTeamIds = isTeam1 ? myMatch.team1PlayerIds : myMatch.team2PlayerIds;
                     const oppTeamIds = isTeam1 ? myMatch.team2PlayerIds : myMatch.team1PlayerIds;

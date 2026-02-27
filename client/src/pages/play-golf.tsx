@@ -40,7 +40,7 @@ export default function PlayGolf() {
     groupChatVisible,
     setGroupChatVisibleForUser,
     showMatchScores,
-    setShowMatchScores
+    setShowMatchScoresForUser
   } = useData();
   const { currentUser } = useUser();
 
@@ -354,10 +354,10 @@ export default function PlayGolf() {
                             </div>
                             <button
                                 data-testid="toggle-show-match-scores"
-                                onClick={() => setShowMatchScores(!showMatchScores)}
-                                className={`relative w-12 h-7 rounded-full transition-colors ${showMatchScores ? 'bg-primary' : 'bg-muted-foreground/30'}`}
+                                onClick={() => currentUser && setShowMatchScoresForUser(currentUser.id, !showMatchScores[currentUser?.id || ''])}
+                                className={`relative w-12 h-7 rounded-full transition-colors ${showMatchScores[currentUser?.id || ''] ? 'bg-primary' : 'bg-muted-foreground/30'}`}
                             >
-                                <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${showMatchScores ? 'translate-x-5' : 'translate-x-0'}`} />
+                                <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${showMatchScores[currentUser?.id || ''] ? 'translate-x-5' : 'translate-x-0'}`} />
                             </button>
                         </CardContent>
                     </Card>
