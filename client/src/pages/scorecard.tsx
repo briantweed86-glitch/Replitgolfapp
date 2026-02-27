@@ -460,7 +460,19 @@ export default function Scorecard() {
     return acc + (scores[key] || 0);
   }, 0);
 
-  const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived' || roundStatus[activeRoundId] === 'completed';
+  const isCurrentRoundImplicitlyComplete = React.useMemo(() => {
+    if (!isTournamentActive || !isCurrentRoundComplete) return false;
+    const currentRoundIdx = rounds.findIndex(r => r.id === activeRoundId);
+    if (currentRoundIdx < 0 || currentRoundIdx >= rounds.length - 1) return false;
+    for (let i = currentRoundIdx + 1; i < rounds.length; i++) {
+      const nextRound = rounds[i];
+      const hasAnyScore = Object.keys(scores).some(k => k.startsWith(`${nextRound.id}-`));
+      if (hasAnyScore) return true;
+    }
+    return false;
+  }, [isTournamentActive, isCurrentRoundComplete, rounds, activeRoundId, scores]);
+
+  const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived' || roundStatus[activeRoundId] === 'completed' || isCurrentRoundImplicitlyComplete;
   const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
 
   // Find the actual active round ID (the one that is currently 'active' in the system)
