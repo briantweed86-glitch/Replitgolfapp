@@ -432,14 +432,35 @@ export default function Scorecard() {
     ? ['Blue', 'White', 'Red', 'Green', 'Gold']
     : allTees.filter(t => t !== 'Blue' && t !== 'Red');
 
+  const isRoundAllScored = React.useCallback((roundId: string) => {
+    for (let h = 1; h <= 18; h++) {
+      const key = `${roundId}-${currentUser.id}-${h}`;
+      if (scores[key] === undefined) return false;
+    }
+    return true;
+  }, [scores, currentUser.id]);
+
+  const isRoundEffectivelyComplete = React.useCallback((roundId: string) => {
+    if (roundStatus[roundId] === 'completed') return true;
+    if (playerRoundStatus[roundId]?.[currentUser.id] === 'completed' || playerRoundStatus[roundId]?.[currentUser.id] === 'archived') return true;
+    if (!isTournamentActive) return false;
+    if (!isRoundAllScored(roundId)) return false;
+    const roundIdx = rounds.findIndex(r => r.id === roundId);
+    if (roundIdx < 0 || roundIdx >= rounds.length - 1) return false;
+    for (let i = roundIdx + 1; i < rounds.length; i++) {
+      const hasAnyScore = Object.keys(scores).some(k => k.startsWith(`${rounds[i].id}-`));
+      if (hasAnyScore) return true;
+    }
+    return false;
+  }, [roundStatus, playerRoundStatus, currentUser.id, isTournamentActive, isRoundAllScored, rounds, scores]);
+
   // Check previous round status (Tournament Mode)
   let previousRoundInProgressName = null;
   if (isTournamentActive) {
       const currentRoundIndex = rounds.findIndex(r => r.id === activeRoundId);
       if (currentRoundIndex > 0) {
           const prevRound = rounds[currentRoundIndex - 1];
-          // Check if previous round is completed
-          if (roundStatus[prevRound.id] !== 'completed') {
+          if (!isRoundEffectivelyComplete(prevRound.id)) {
               previousRoundInProgressName = prevRound.name;
           }
       }
@@ -447,12 +468,8 @@ export default function Scorecard() {
   
   // Check if current round is complete (all 18 holes scored)
   const isCurrentRoundComplete = React.useMemo(() => {
-     for (let h = 1; h <= 18; h++) {
-         const key = `${currentRound.id}-${currentUser.id}-${h}`;
-         if (scores[key] === undefined) return false;
-     }
-     return true;
-  }, [scores, currentRound.id, currentUser.id]);
+     return isRoundAllScored(currentRound.id);
+  }, [isRoundAllScored, currentRound.id]);
 
   // Calculate Total Gross Score (Strokes)
   const totalGrossScore = currentHoles.reduce((acc, h) => {
@@ -460,19 +477,7 @@ export default function Scorecard() {
     return acc + (scores[key] || 0);
   }, 0);
 
-  const isCurrentRoundImplicitlyComplete = React.useMemo(() => {
-    if (!isTournamentActive || !isCurrentRoundComplete) return false;
-    const currentRoundIdx = rounds.findIndex(r => r.id === activeRoundId);
-    if (currentRoundIdx < 0 || currentRoundIdx >= rounds.length - 1) return false;
-    for (let i = currentRoundIdx + 1; i < rounds.length; i++) {
-      const nextRound = rounds[i];
-      const hasAnyScore = Object.keys(scores).some(k => k.startsWith(`${nextRound.id}-`));
-      if (hasAnyScore) return true;
-    }
-    return false;
-  }, [isTournamentActive, isCurrentRoundComplete, rounds, activeRoundId, scores]);
-
-  const isCurrentRoundLocked = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'completed' || playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived' || roundStatus[activeRoundId] === 'completed' || isCurrentRoundImplicitlyComplete;
+  const isCurrentRoundLocked = isRoundEffectivelyComplete(activeRoundId);
   const isRoundArchived = playerRoundStatus[activeRoundId]?.[currentUser.id] === 'archived';
 
   // Find the actual active round ID (the one that is currently 'active' in the system)
@@ -592,8 +597,8 @@ export default function Scorecard() {
                           {visibleRounds.map(r => (
                               <DropdownMenuItem key={r.id} onClick={()=>setActiveRoundId(r.id)} className="justify-between gap-4">
                                   <span>{r.name}</span>
-                                  {roundStatus[r.id] === 'active' && <span className="text-[10px] bg-green-500 text-white px-1.5 py-0.5 rounded-full font-bold">Active</span>}
-                                  {roundStatus[r.id] === 'completed' && <span className="text-[10px] text-muted-foreground italic">Done</span>}
+                                  {isRoundEffectivelyComplete(r.id) && <span className="text-[10px] text-muted-foreground italic">Done</span>}
+                                  {!isRoundEffectivelyComplete(r.id) && roundStatus[r.id] === 'active' && <span className="text-[10px] bg-green-500 text-white px-1.5 py-0.5 rounded-full font-bold">Active</span>}
                               </DropdownMenuItem>
                           ))}
                       </DropdownMenuContent>
