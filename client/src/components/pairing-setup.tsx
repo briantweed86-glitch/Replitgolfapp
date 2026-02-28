@@ -335,6 +335,11 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
     return result;
   };
 
+  const getTeamColor = (teamId: string): 'blue' | 'red' => {
+    if (teams.length === 0) return 'blue';
+    return teamId === teams[0]?.id ? 'blue' : 'red';
+  };
+
   const renderPlayerSelect = (
     matchIndex: number, 
     side: 't1' | 't2', 
@@ -427,7 +432,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                             value={match.team1Id}
                             onValueChange={(val) => handleTeamChange(idx, 'team1Id', val)}
                         >
-                            <SelectTrigger className="h-6 text-[10px] font-bold uppercase tracking-wide text-blue-600 border-none p-0 bg-transparent w-auto hover:bg-secondary/50 rounded px-1">
+                            <SelectTrigger className={`h-6 text-[10px] font-bold uppercase tracking-wide border-none p-0 bg-transparent w-auto hover:bg-secondary/50 rounded px-1 ${getTeamColor(match.team1Id) === 'blue' ? 'text-blue-600' : 'text-red-600'}`}>
                                 <SelectValue placeholder="Select Team" />
                             </SelectTrigger>
                             <SelectContent>
@@ -443,7 +448,7 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                             value={match.team2Id}
                             onValueChange={(val) => handleTeamChange(idx, 'team2Id', val)}
                         >
-                            <SelectTrigger className="h-6 text-[10px] font-bold uppercase tracking-wide text-red-600 border-none p-0 bg-transparent w-auto hover:bg-secondary/50 rounded px-1">
+                            <SelectTrigger className={`h-6 text-[10px] font-bold uppercase tracking-wide border-none p-0 bg-transparent w-auto hover:bg-secondary/50 rounded px-1 ${getTeamColor(match.team2Id) === 'blue' ? 'text-blue-600' : 'text-red-600'}`}>
                                 <SelectValue placeholder="Select Team" />
                             </SelectTrigger>
                             <SelectContent>
@@ -459,8 +464,8 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                 <div className="flex items-center px-3 pb-3 pt-1">
                     {/* Left column (Team 1 players) */}
                     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                        {renderPlayerSelect(idx, 't1', 0, match.team1Id, 'blue')}
-                        {!isSingles && renderPlayerSelect(idx, 't1', 1, match.team1Id, 'blue')}
+                        {renderPlayerSelect(idx, 't1', 0, match.team1Id, getTeamColor(match.team1Id))}
+                        {!isSingles && renderPlayerSelect(idx, 't1', 1, match.team1Id, getTeamColor(match.team1Id))}
                     </div>
                     
                     {/* VS Badge - centered between all players */}
@@ -470,8 +475,8 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
                     
                     {/* Right column (Team 2 players) */}
                     <div className="flex-1 min-w-0 flex flex-col gap-1.5">
-                        {renderPlayerSelect(idx, 't2', 0, match.team2Id, 'red')}
-                        {!isSingles && renderPlayerSelect(idx, 't2', 1, match.team2Id, 'red')}
+                        {renderPlayerSelect(idx, 't2', 0, match.team2Id, getTeamColor(match.team2Id))}
+                        {!isSingles && renderPlayerSelect(idx, 't2', 1, match.team2Id, getTeamColor(match.team2Id))}
                     </div>
                 </div>
             </div>
