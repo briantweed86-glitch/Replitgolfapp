@@ -442,8 +442,13 @@ export default function RoundSetup() {
     setActiveRoundId(newRound.id);
     setActiveCourseId(selectedCourseId);
     
-    // Persist mini game defaults if not already saved
-    if (!miniGameSettings[newRound.id]) {
+    const setupMiniGameSettings = miniGameSettings[activeRoundId];
+    if (setupMiniGameSettings) {
+        updateMiniGameSetting(newRound.id, 'master', setupMiniGameSettings.master);
+        Object.entries(setupMiniGameSettings.games).forEach(([gameId, gameSetting]) => {
+            updateMiniGameSetting(newRound.id, gameId, gameSetting.enabled, gameSetting.startHole, gameSetting.participants, gameSetting.selectedHoles, gameSetting.mode);
+        });
+    } else {
         updateMiniGameSetting(newRound.id, 'master', false);
         MINI_GAMES.forEach(game => {
             const defaultParticipants = selectedPlayerIds.length > 0 ? selectedPlayerIds : players.map(p => p.id);
