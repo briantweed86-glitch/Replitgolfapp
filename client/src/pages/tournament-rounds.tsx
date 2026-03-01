@@ -240,10 +240,24 @@ export default function TournamentRounds() {
   const updateMiniGame = (index: number, enabled: boolean) => {
       const newMiniGameConfigs = { ...miniGameConfigs, [index]: enabled };
       const newRoundMiniGamesExpanded = { ...roundMiniGamesExpanded };
+      const newActiveMiniGames = { ...activeMiniGames };
+      const newMiniGameModes = { ...miniGameModes };
+
+      if (enabled) {
+          MINI_GAMES.forEach(game => {
+              const key = `${index}-${game.id}`;
+              newActiveMiniGames[key] = true;
+              if (!newMiniGameModes[key]) {
+                  newMiniGameModes[key] = 'all';
+              }
+          });
+      }
       
       updateSetup({
           miniGameConfigs: newMiniGameConfigs,
-          roundMiniGamesExpanded: newRoundMiniGamesExpanded
+          roundMiniGamesExpanded: newRoundMiniGamesExpanded,
+          activeMiniGames: newActiveMiniGames,
+          miniGameModes: newMiniGameModes
       });
   };
 
