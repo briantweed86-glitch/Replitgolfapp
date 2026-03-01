@@ -239,6 +239,9 @@ export default function RoundSetup() {
           const selectedHoles = currentSetting?.selectedHoles || [];
           updateMiniGameSetting(activeRoundId, game.id, true, 1, defaultParticipants, selectedHoles, mode);
         });
+        setMiniGamesExpanded(true);
+      } else {
+        setMiniGamesExpanded(false);
       }
   };
 

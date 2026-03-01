@@ -2690,6 +2690,23 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }, ...prev]);
   };
 
+  const miniGameSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const miniGameLatestRef = useRef<typeof miniGameSettings | null>(null);
+
+  const saveMiniGameSettings = useCallback((settings: typeof miniGameSettings) => {
+    miniGameLatestRef.current = settings;
+    if (miniGameSaveTimerRef.current) clearTimeout(miniGameSaveTimerRef.current);
+    miniGameSaveTimerRef.current = setTimeout(() => {
+      if (miniGameLatestRef.current) {
+        fetch('/api/app-state/miniGameSettings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ value: miniGameLatestRef.current })
+        }).catch(err => console.error('Error saving mini game settings:', err));
+      }
+    }, 300);
+  }, []);
+
   const updateMiniGameSetting = (roundId: string, setting: string, value: boolean, startHole: number = 1, participants?: string[], selectedHoles?: number[], mode?: 'all' | 'select') => {
     setMiniGameSettings(prev => {
       const roundSettings = prev[roundId] || { master: false, games: {} };
@@ -2708,11 +2725,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
           } 
         };
       }
-      fetch('/api/app-state/miniGameSettings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ value: newSettings })
-      }).catch(err => console.error('Error saving mini game settings:', err));
+      saveMiniGameSettings(newSettings);
       return newSettings;
     });
   };
