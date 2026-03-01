@@ -272,7 +272,8 @@ export default function Leaderboard() {
     getStrokesForHole,
     getMergedPlayerData,
     players,
-    roundHoleModes
+    roundHoleModes,
+    getCourseById
   } = useData();
   
   // Helper to get player with synced profile data
@@ -439,7 +440,7 @@ export default function Leaderboard() {
   const roundsToCalc = isTournamentMode ? rounds : (activeRoundId ? [rounds.find(r => r.id === activeRoundId)].filter(Boolean) as typeof rounds : []);
 
   roundsToCalc.forEach((round, idx) => {
-      const course = MOCK_COURSES.find(c => c.id === round.courseId);
+      const course = getCourseById(round.courseId) || MOCK_COURSES.find(c => c.id === round.courseId);
       if (!course) return;
 
       // Helper to resolve settings (Local vs Tournament)
@@ -551,10 +552,11 @@ export default function Leaderboard() {
       }
   });
   
-  // If no specific participants were found but games are enabled, assume everyone?
-  // But we handle "empty participants list" inside addParticipants by using activePlayers.
-  // If no games enabled, participantIds is empty.
-  // If games enabled but filtered out (e.g. strict participant list), we respect that.
+  // If mini games are enabled but no participants were found through game settings,
+  // populate from active players (ensures leaderboard always shows when games are on)
+  if (showMiniGames && participantIds.size === 0 && activePlayers.length > 0) {
+      activePlayers.forEach(p => participantIds.add(p.id));
+  }
   
   // Initialize points for all participants (even if 0)
   participantIds.forEach(pid => {
