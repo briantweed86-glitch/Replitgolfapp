@@ -59,7 +59,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       />
 
       {/* Main Content */}
-      <main className="relative z-10 pb-24 min-h-screen">
+      <main className="relative z-10 pb-28 min-h-screen">
         {children}
       </main>
 
@@ -67,7 +67,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 bg-card/80 backdrop-blur-md border-t border-border z-50 pb-safe">
-        <div className="flex justify-center items-center h-16 mx-auto gap-1">
+        <div className="flex justify-center items-start pt-2 h-20 mx-auto gap-1">
           {navItems.map((item) => {
             const isActive = location === item.path;
             return (
