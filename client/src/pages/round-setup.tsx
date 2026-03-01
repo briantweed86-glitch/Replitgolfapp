@@ -438,10 +438,7 @@ export default function RoundSetup() {
         setMaxScoreEnabled(newRound.id, true);
     }
 
-    // Set the new round as active
-    setActiveRoundId(newRound.id);
-    setActiveCourseId(selectedCourseId);
-    
+    // Transfer mini game settings from setup round ID to new round ID
     const setupMiniGameSettings = miniGameSettings[activeRoundId];
     if (setupMiniGameSettings) {
         updateMiniGameSetting(newRound.id, 'master', setupMiniGameSettings.master);
@@ -455,6 +452,10 @@ export default function RoundSetup() {
             updateMiniGameSetting(newRound.id, game.id, false, 1, defaultParticipants, undefined, 'all');
         });
     }
+
+    // Set the new round as active
+    setActiveRoundId(newRound.id);
+    setActiveCourseId(selectedCourseId);
 
     // Apply score notification setting from setup
     if (localScoreNotifications) {
