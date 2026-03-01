@@ -67,20 +67,20 @@ export default function Layout({ children }: { children: React.ReactNode }) {
 
       {/* Bottom Navigation */}
       <nav className="fixed bottom-0 left-0 right-0 bg-card/80 backdrop-blur-md border-t border-border z-50 pb-safe">
-        <div className="flex items-center h-16 max-w-md mx-auto px-0">
+        <div className="flex items-center h-14 mx-auto px-0">
           {navItems.map((item) => {
             const isActive = location === item.path;
             return (
-              <Link key={item.path} href={item.path} className={`relative flex flex-col items-center justify-center min-w-0 flex-1 h-14 px-0 rounded-lg transition-all duration-300 ${isActive ? 'text-primary scale-105 font-medium' : 'text-muted-foreground hover:text-primary/70'}`}>
+              <Link key={item.path} href={item.path} className={`relative flex flex-col items-center justify-center min-w-0 flex-1 h-12 transition-all duration-300 ${isActive ? 'text-primary font-medium' : 'text-muted-foreground hover:text-primary/70'}`}>
                   <div className="relative">
-                    <item.icon size={22} strokeWidth={isActive ? 2.5 : 2} className="mb-0.5" />
+                    <item.icon size={20} strokeWidth={isActive ? 2.5 : 2} className="mb-0.5" />
                     {item.badge && (
-                      <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[10px] font-bold h-4 w-4 flex items-center justify-center rounded-full animate-pulse shadow-sm border border-background">
+                      <span className="absolute -top-1 -right-2 bg-red-500 text-white text-[9px] font-bold h-3.5 w-3.5 flex items-center justify-center rounded-full animate-pulse shadow-sm border border-background">
                         {item.badge}
                       </span>
                     )}
                   </div>
-                  <span className="text-[10px] tracking-wide">{item.label}</span>
+                  <span className="text-[9px] leading-tight">{item.label}</span>
               </Link>
             );
           })}
