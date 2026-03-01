@@ -1026,6 +1026,14 @@ export default function Scorecard() {
                       const playerTeam = teams.find(t => t.playerIds.includes(pid));
                       if (p) playersToShow.push({ ...p, isCurrentUser: false, label: 'opponent', teamName: playerTeam?.name });
                     });
+                  } else if (!myMatch && showMatchScores[currentUser.id] && currentRound.playerIds && currentRound.playerIds.length > 1) {
+                    const currentPlayerTeam = teams.find(t => t.playerIds.includes(currentUser.id));
+                    playersToShow.push({ ...currentUser, isCurrentUser: true, teamName: currentPlayerTeam?.name });
+                    currentRound.playerIds.filter(pid => pid !== currentUser.id).forEach(pid => {
+                      const p = getMergedPlayerData(pid);
+                      const playerTeam = teams.find(t => t.playerIds.includes(pid));
+                      if (p) playersToShow.push({ ...p, isCurrentUser: false, teamName: playerTeam?.name });
+                    });
                   } else {
                     const playerTeam = teams.find(t => t.playerIds.includes(currentUser.id));
                     playersToShow = [{ ...currentUser, isCurrentUser: true, teamName: playerTeam?.name }];

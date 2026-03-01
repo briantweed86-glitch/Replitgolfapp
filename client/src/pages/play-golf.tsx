@@ -340,7 +340,7 @@ export default function PlayGolf() {
                     </Card>
                 )}
 
-                {isTournamentActive && (
+                {(isTournamentActive || isRoundActive) && (
                     <Card className="overflow-hidden">
                         <CardContent className="p-4 flex items-center justify-between">
                             <div className="flex items-center gap-4">
@@ -348,8 +348,8 @@ export default function PlayGolf() {
                                     <Users size={20} />
                                 </div>
                                 <div>
-                                    <h3 className="font-bold" data-testid="text-show-match-scores">Include Match Scores on Scorecard</h3>
-                                    <p className="text-xs text-muted-foreground">Show teammate and opponent scores</p>
+                                    <h3 className="font-bold" data-testid="text-show-match-scores">{isTournamentActive ? 'Include Match Scores on Scorecard' : 'Show All Player Scores on Scorecard'}</h3>
+                                    <p className="text-xs text-muted-foreground">{isTournamentActive ? 'Show teammate and opponent scores' : 'See other players\' scores on your scorecard'}</p>
                                 </div>
                             </div>
                             <button
