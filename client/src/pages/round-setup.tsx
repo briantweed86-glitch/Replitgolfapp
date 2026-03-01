@@ -804,6 +804,26 @@ export default function RoundSetup() {
 
                         {selectedGameType && selectedPlayerIds.length > 1 && (
                             <div className="flex items-center justify-between px-1 mt-2">
+                                <div className="flex flex-col">
+                                    <span className="text-sm font-medium text-foreground">Score Notifications</span>
+                                    <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
+                                </div>
+                                <Switch 
+                                    checked={activeRoundId ? scoreNotificationsEnabled[activeRoundId] === true : localScoreNotifications}
+                                    onCheckedChange={(checked) => {
+                                        if (activeRoundId) {
+                                            setScoreNotificationsEnabled(activeRoundId, checked);
+                                        } else {
+                                            setLocalScoreNotifications(checked);
+                                        }
+                                    }}
+                                    data-testid="switch-score-notifications"
+                                />
+                            </div>
+                        )}
+
+                        {selectedGameType && selectedPlayerIds.length > 1 && (
+                            <div className="flex items-center justify-between px-1 mt-2">
                                 <div 
                                     className="flex flex-col cursor-pointer select-none"
                                     onClick={() => setMiniGamesExpanded(!miniGamesExpanded)}
@@ -819,26 +839,6 @@ export default function RoundSetup() {
                                 <Switch 
                                     checked={currentMiniGameSettings.master}
                                     onCheckedChange={toggleMasterMiniGame}
-                                />
-                            </div>
-                        )}
-
-                        {selectedGameType && selectedPlayerIds.length > 1 && (
-                            <div className="flex items-center justify-between px-1 mt-2">
-                                <div className="flex flex-col">
-                                    <span className="text-sm font-medium text-foreground">Score Notifications</span>
-                                    <span className="text-xs text-muted-foreground">Birdie, eagle & hole-in-one alerts</span>
-                                </div>
-                                <Switch 
-                                    checked={activeRoundId ? scoreNotificationsEnabled[activeRoundId] === true : localScoreNotifications}
-                                    onCheckedChange={(checked) => {
-                                        if (activeRoundId) {
-                                            setScoreNotificationsEnabled(activeRoundId, checked);
-                                        } else {
-                                            setLocalScoreNotifications(checked);
-                                        }
-                                    }}
-                                    data-testid="switch-score-notifications"
                                 />
                             </div>
                         )}
