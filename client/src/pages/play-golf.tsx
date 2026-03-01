@@ -340,6 +340,25 @@ export default function PlayGolf() {
                     </Card>
                 )}
 
+                {isRoundActive && (
+                    <Card className="border-l-4 border-l-green-500 overflow-hidden cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setLocation('/scorecard')}>
+                        <CardContent className="p-4 flex items-center justify-between">
+                            <div className="flex items-center gap-4">
+                                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
+                                    <Flag size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="font-bold">Active Round</h3>
+                                    <p className="text-xs text-green-600 font-medium flex items-center gap-1">
+                                        <Clock size={12} /> In Progress
+                                    </p>
+                                </div>
+                            </div>
+                            <ChevronRight size={16} className="text-muted-foreground" />
+                        </CardContent>
+                    </Card>
+                )}
+
                 {(isTournamentActive || isRoundActive) && (
                     <Card className="overflow-hidden">
                         <CardContent className="p-4 flex items-center justify-between">
@@ -359,26 +378,6 @@ export default function PlayGolf() {
                             >
                                 <span className={`absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform ${showMatchScores[currentUser?.id || ''] ? 'translate-x-5' : 'translate-x-0'}`} />
                             </button>
-                        </CardContent>
-                    </Card>
-                )}
-
-                {/* Active Round Card */}
-                {isRoundActive && (
-                    <Card className="border-l-4 border-l-green-500 overflow-hidden cursor-pointer hover:bg-accent/50 transition-colors" onClick={() => setLocation('/scorecard')}>
-                        <CardContent className="p-4 flex items-center justify-between">
-                            <div className="flex items-center gap-4">
-                                <div className="h-10 w-10 rounded-full bg-green-100 flex items-center justify-center text-green-600">
-                                    <Flag size={20} />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold">Active Round</h3>
-                                    <p className="text-xs text-green-600 font-medium flex items-center gap-1">
-                                        <Clock size={12} /> In Progress
-                                    </p>
-                                </div>
-                            </div>
-                            <ChevronRight size={16} className="text-muted-foreground" />
                         </CardContent>
                     </Card>
                 )}
