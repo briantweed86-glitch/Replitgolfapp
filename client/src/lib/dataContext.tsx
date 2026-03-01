@@ -772,6 +772,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const saveGameStat = useCallback(async (roundId: string, playerId: string, holeNumber: number, statType: string, value: string) => {
+    const key = `${roundId}-${playerId}-${holeNumber}`;
+    const lostBallKey = `${roundId}-${playerId}`;
+    const guardKey = statType === 'drive_distance' ? `drive-${key}` :
+                     statType === 'closest_pin' ? `pin-${key}` :
+                     statType === 'gir' ? `gir-${key}` :
+                     statType === 'lost_balls' ? `balls-${lostBallKey}` : key;
+    pendingGameStatSaves.current.add(guardKey);
     try {
       await fetch('/api/game-stats', {
         method: 'POST',
@@ -780,6 +787,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       });
     } catch (error) {
       console.error('Error saving game stat:', error);
+    } finally {
+      setTimeout(() => pendingGameStatSaves.current.delete(guardKey), 5000);
     }
   }, []);
 
@@ -886,6 +895,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const pendingGameStatSaves = useRef<Set<string>>(new Set());
   const fetchGameStats = useCallback(async () => {
     try {
       const res = await fetch('/api/game-stats');
@@ -905,10 +915,26 @@ export function DataProvider({ children }: { children: ReactNode }) {
             case 'lost_balls': balls[lostBallKey] = Number(s.value); break;
           }
         });
-        setDriveDistances(drives);
-        setClosestPinDistances(pins);
-        setGreenInRegulation(gir);
-        setLostBalls(balls);
+        setDriveDistances(prev => {
+          const merged = { ...prev };
+          Object.entries(drives).forEach(([k, v]) => { if (!pendingGameStatSaves.current.has(`drive-${k}`)) merged[k] = v; });
+          return merged;
+        });
+        setClosestPinDistances(prev => {
+          const merged = { ...prev };
+          Object.entries(pins).forEach(([k, v]) => { if (!pendingGameStatSaves.current.has(`pin-${k}`)) merged[k] = v; });
+          return merged;
+        });
+        setGreenInRegulation(prev => {
+          const merged = { ...prev };
+          Object.entries(gir).forEach(([k, v]) => { if (!pendingGameStatSaves.current.has(`gir-${k}`)) merged[k] = v; });
+          return merged;
+        });
+        setLostBalls(prev => {
+          const merged = { ...prev };
+          Object.entries(balls).forEach(([k, v]) => { if (!pendingGameStatSaves.current.has(`balls-${k}`)) merged[k] = v; });
+          return merged;
+        });
       }
     } catch (error) {
       // silenced transient fetch error
@@ -1274,17 +1300,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
     };
   }, [activeRoundId, fetchScores]);
 
-  // One-time fetch for all other rounds' scores (completed/inactive)
+  // Periodic fetch for all other rounds' scores (completed/inactive) - every 30s
   const fetchedRoundScoresRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (rounds.length === 0) return;
+    const fetchInactiveRounds = () => {
+      const inactive = rounds.filter(r => r.id !== activeRoundId);
+      inactive.forEach(r => {
+        fetchedRoundScoresRef.current.add(r.id);
+        fetchScores(r.id).catch(() => {});
+      });
+    };
     const unfetched = rounds.filter(r => r.id !== activeRoundId && !fetchedRoundScoresRef.current.has(r.id));
-    if (unfetched.length === 0) return;
-    
-    unfetched.forEach(r => {
-      fetchedRoundScoresRef.current.add(r.id);
-      fetchScores(r.id).catch(() => {});
-    });
+    if (unfetched.length > 0) fetchInactiveRounds();
+    const interval = setInterval(fetchInactiveRounds, 30000);
+    return () => clearInterval(interval);
   }, [rounds, activeRoundId, fetchScores]);
 
   const invitePlayer = async (roundId: string, playerId: string, invitedBy: string = 'system', status: 'pending' | 'accepted' = 'pending') => {
@@ -2103,6 +2133,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
           ...prev,
           [initiatorId]: (prev[initiatorId] || 0) - amount
       }));
+      fetch('/api/funds/adjust', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ playerId: initiatorId, amount: -amount })
+      }).then(r => r.json()).then(data => {
+        if (data.funds) setFunds(data.funds);
+      }).catch(() => {});
 
       const newBet: Bet = {
           id: betId,
@@ -2216,6 +2253,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
                       ...currentFunds,
                       [winnerId]: (currentFunds[winnerId] || 0) + (bet.amount * 2)
                   }));
+                  fetch('/api/funds/adjust', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ playerId: winnerId, amount: bet.amount * 2 })
+                  }).then(r => r.json()).then(data => {
+                    if (data.funds) setFunds(data.funds);
+                  }).catch(() => {});
                   
                   newPrev[roundId] = { ...newPrev[roundId], bets: updatedBets };
                   break;
@@ -2437,11 +2481,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
               ...prev,
               [targetBet!.targetId]: (prev[targetBet!.targetId] || 0) - targetBet!.amount
           }));
+          fetch('/api/funds/adjust', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId: targetBet!.targetId, amount: -targetBet!.amount })
+          }).then(r => r.json()).then(data => {
+            if (data.funds) setFunds(data.funds);
+          }).catch(() => {});
       } else if (response === 'rejected') {
           setFunds(prev => ({
               ...prev,
               [targetBet!.initiatorId]: (prev[targetBet!.initiatorId] || 0) + targetBet!.amount
           }));
+          fetch('/api/funds/adjust', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ playerId: targetBet!.initiatorId, amount: targetBet!.amount })
+          }).then(r => r.json()).then(data => {
+            if (data.funds) setFunds(data.funds);
+          }).catch(() => {});
       }
 
       setBettingState(prev => {

@@ -404,6 +404,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         res.status(400).json({ error: "Invalid bet data", details: parsed.error });
         return;
       }
+      const fundsState = await storage.getAppState('funds');
+      const funds: Record<string, number> = fundsState?.value || {};
+      const initiatorBalance = funds[parsed.data.initiatorId] || 0;
+      const betAmount = Number(parsed.data.amount) || 0;
+      if (betAmount > 0 && initiatorBalance < betAmount) {
+        res.status(400).json({ error: "Insufficient funds", balance: initiatorBalance, required: betAmount });
+        return;
+      }
       const bet = await storage.createBet(parsed.data);
       try {
         await storage.createBetNotification({
@@ -699,6 +707,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error saving app state:", error?.message || error);
       res.status(500).json({ error: "Failed to save app state" });
+    }
+  });
+
+  app.post("/api/funds/adjust", async (req, res) => {
+    try {
+      const { playerId, amount } = req.body;
+      if (!playerId || amount === undefined) {
+        res.status(400).json({ error: "playerId and amount are required" });
+        return;
+      }
+      const fundsState = await storage.getAppState('funds');
+      const funds: Record<string, number> = fundsState?.value ? { ...fundsState.value } : {};
+      const current = funds[playerId] || 0;
+      const newBalance = current + Number(amount);
+      if (newBalance < 0) {
+        res.status(400).json({ error: "Insufficient funds", balance: current, adjustment: amount });
+        return;
+      }
+      funds[playerId] = newBalance;
+      await storage.upsertAppState('funds', funds);
+      res.json({ playerId, balance: newBalance, funds });
+    } catch (error: any) {
+      console.error("Error adjusting funds:", error?.message || error);
+      res.status(500).json({ error: "Failed to adjust funds" });
     }
   });
 
