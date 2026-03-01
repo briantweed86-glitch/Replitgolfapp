@@ -116,10 +116,40 @@ export default function Scorecard() {
   // Round Status Check
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
 
-  // Mini Game Settings for current round
+  // Mini Game Settings for current round - check both per-round settings AND tournament setup
   const currentMiniGameSettings = useMemo(() => {
-      return miniGameSettings[activeRoundId] || { master: false, games: {} };
-  }, [activeRoundId, miniGameSettings]);
+      const local = miniGameSettings[activeRoundId];
+      if (local?.master) return local;
+
+      if (isTournamentActive && activeRoundId) {
+          const roundIndex = parseInt(activeRoundId.replace(/[^0-9]/g, '')) - 1;
+          const globalEnabled = tournamentSetup.miniGameConfigs?.[roundIndex];
+          if (globalEnabled) {
+              const GAME_IDS = ['longest-drive', 'closest-pin', 'lost-balls'];
+              const games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> = {};
+              GAME_IDS.forEach(gameId => {
+                  const key = `${roundIndex}-${gameId}`;
+                  const specificActive = tournamentSetup.activeMiniGames?.[key];
+                  const isEnabled = specificActive === true || (specificActive === undefined && globalEnabled === true);
+                  if (isEnabled) {
+                      const participants = tournamentSetup.selectedParticipants?.[key];
+                      const mode = (tournamentSetup.miniGameModes?.[key] as 'all' | 'select') || 'all';
+                      const selectedHoles = tournamentSetup.selectedHoles?.[key];
+                      games[gameId] = {
+                          enabled: true,
+                          startHole: 1,
+                          participants: participants && participants.length > 0 ? participants : undefined,
+                          selectedHoles,
+                          mode
+                      };
+                  }
+              });
+              return { master: true, games };
+          }
+      }
+
+      return local || { master: false, games: {} };
+  }, [activeRoundId, miniGameSettings, isTournamentActive, tournamentSetup]);
 
   const isMiniGamesMasterEnabled = currentMiniGameSettings.master;
   

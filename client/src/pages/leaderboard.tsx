@@ -450,8 +450,8 @@ export default function Leaderboard() {
 
           // 2. Try tournament setup
           if (isTournamentMode) {
-              // Find index of this round in the tournament rounds list
-              const rIndex = rounds.findIndex(r => r.id === round.id);
+              const rMatch = round.id.match(/^r(\d+)$/);
+              const rIndex = rMatch ? parseInt(rMatch[1]) - 1 : rounds.findIndex(r => r.id === round.id);
               if (rIndex === -1) return null;
 
               const key = `${rIndex}-${gameId}`;
@@ -808,7 +808,12 @@ export default function Leaderboard() {
           return { ...team, score };
       });
       
-      return teamScores.sort((a, b) => b.score - a.score);
+      return teamScores.sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          const aNum = parseInt(a.name.replace(/[^0-9]/g, '')) || 0;
+          const bNum = parseInt(b.name.replace(/[^0-9]/g, '')) || 0;
+          return aNum - bNum;
+      });
   }, [teams, activeRoundId, pairings, scores, isTournamentMode, rounds]);
 
   if (!isTournamentMode && !isRoundActive) {
