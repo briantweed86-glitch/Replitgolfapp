@@ -905,6 +905,7 @@ export function ProfileView() {
                     placeholder="@your-venmo"
                     className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
                     autoComplete="off"
+                    autoCapitalize="none"
                     data-testid="input-venmo-username"
                   />
                 </div>
