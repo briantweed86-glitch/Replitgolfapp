@@ -81,48 +81,34 @@ export function ProfileView() {
   const showEnlargedPhoto = useCallback((src: string | null, initials: string) => {
     const existing = document.getElementById('enlarged-photo-overlay');
     if (existing) existing.remove();
+    const existingStyle = document.getElementById('enlarged-photo-style');
+    if (existingStyle) existingStyle.remove();
 
-    const blockedEls: HTMLElement[] = [];
-    document.querySelectorAll('[role="dialog"], [data-radix-portal], [data-state="open"][data-radix-overlay], [data-radix-dialog-overlay]').forEach(d => {
-      const el = d as HTMLElement;
-      blockedEls.push(el);
-      el.style.pointerEvents = 'none';
-    });
-    const radixPortals = document.querySelectorAll('[data-radix-portal]');
-    radixPortals.forEach(p => {
-      const el = p as HTMLElement;
-      if (!blockedEls.includes(el)) blockedEls.push(el);
-      el.style.pointerEvents = 'none';
-      el.querySelectorAll('*').forEach(child => {
-        const c = child as HTMLElement;
-        blockedEls.push(c);
-        c.style.pointerEvents = 'none';
-      });
-    });
+    const style = document.createElement('style');
+    style.id = 'enlarged-photo-style';
+    style.textContent = `
+      body > *:not(#enlarged-photo-overlay) { pointer-events: none !important; }
+      #enlarged-photo-overlay, #enlarged-photo-overlay * { pointer-events: auto !important; }
+    `;
+    document.head.appendChild(style);
 
     const cleanup = () => {
       overlay.remove();
-      blockedEls.forEach(el => el.style.pointerEvents = '');
+      style.remove();
     };
 
     const overlay = document.createElement('div');
     overlay.id = 'enlarged-photo-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:pointer;';
 
     const closeBtn = document.createElement('button');
     closeBtn.style.cssText = 'position:fixed;top:24px;right:24px;z-index:1000000;color:white;background:rgba(0,0,0,0.5);border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;';
     closeBtn.innerHTML = '✕';
-
-    const closeFn = (e: Event) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); cleanup(); };
-    closeBtn.addEventListener('click', closeFn, true);
-    closeBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
-    closeBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
-    closeBtn.addEventListener('touchstart', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
-    closeBtn.addEventListener('touchend', closeFn, true);
+    closeBtn.addEventListener('click', () => cleanup());
 
     const showInitials = () => {
       const initialsDiv = document.createElement('div');
-      initialsDiv.style.cssText = 'width:256px;height:256px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:hsl(142.1 76.2% 36.3%);box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
+      initialsDiv.style.cssText = 'width:256px;height:256px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:hsl(142.1 76.2% 36.3%);box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);cursor:default;';
       const text = document.createElement('span');
       text.style.cssText = 'font-size:72px;font-weight:bold;color:white;';
       text.textContent = initials;
@@ -134,17 +120,14 @@ export function ProfileView() {
       const img = document.createElement('img');
       img.src = src;
       img.alt = 'Profile photo';
-      img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
+      img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);cursor:default;';
       img.onerror = () => { img.remove(); showInitials(); };
       overlay.appendChild(img);
     } else {
       showInitials();
     }
 
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(); }, true);
-    overlay.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); }, true);
-    overlay.addEventListener('mousedown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); }, true);
-    overlay.addEventListener('touchstart', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); }, true);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(); });
 
     overlay.appendChild(closeBtn);
     document.body.appendChild(overlay);
