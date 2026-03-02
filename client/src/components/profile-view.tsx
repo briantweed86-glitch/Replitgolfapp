@@ -80,6 +80,26 @@ export function ProfileView() {
   const { toast } = useToast();
   
   const [enlargedPhoto, setEnlargedPhoto] = useState<string | null>(null);
+  const enlargedOverlayRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!enlargedPhoto) return;
+    const handler = (e: Event) => {
+      const overlay = enlargedOverlayRef.current;
+      if (overlay && overlay.contains(e.target as Node)) {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+      }
+    };
+    document.addEventListener('pointerdown', handler, true);
+    document.addEventListener('mousedown', handler, true);
+    document.addEventListener('touchstart', handler, true);
+    return () => {
+      document.removeEventListener('pointerdown', handler, true);
+      document.removeEventListener('mousedown', handler, true);
+      document.removeEventListener('touchstart', handler, true);
+    };
+  }, [enlargedPhoto]);
 
   // Fund Adding State
   const [addFundsOpen, setAddFundsOpen] = useState(false);
@@ -1392,30 +1412,31 @@ export function ProfileView() {
         })()}
 
       {enlargedPhoto && ReactDOM.createPortal(
-        <div 
-          className="fixed inset-0 bg-black/80 flex items-center justify-center p-6"
-          style={{ zIndex: 99999 }}
-          onClick={() => setEnlargedPhoto(null)}
-          data-testid="overlay-enlarged-photo"
-        >
-          <button 
-            onClick={(e) => { e.stopPropagation(); setEnlargedPhoto(null); }}
-            className="fixed top-6 right-6 text-white/80 hover:text-white bg-black/40 rounded-full p-2"
-            style={{ zIndex: 100000 }}
-            data-testid="button-close-enlarged-photo"
+          <div
+            ref={enlargedOverlayRef}
+            className="fixed inset-0 bg-black/80 flex items-center justify-center p-6"
+            style={{ zIndex: 99999 }}
+            onClick={() => setEnlargedPhoto(null)}
+            data-testid="overlay-enlarged-photo"
           >
-            <X size={28} />
-          </button>
-          <img 
-            src={enlargedPhoto}
-            alt="Profile photo"
-            className="w-64 h-64 rounded-full object-cover shadow-2xl"
-            onClick={e => e.stopPropagation()}
-            onError={() => setEnlargedPhoto(null)}
-            data-testid="img-enlarged-photo"
-          />
-        </div>,
-        document.body
+            <button 
+              onClick={(e) => { e.stopPropagation(); setEnlargedPhoto(null); }}
+              className="fixed top-6 right-6 text-white/80 hover:text-white bg-black/40 rounded-full p-2"
+              style={{ zIndex: 100000 }}
+              data-testid="button-close-enlarged-photo"
+            >
+              <X size={28} />
+            </button>
+            <img 
+              src={enlargedPhoto}
+              alt="Profile photo"
+              className="w-64 h-64 rounded-full object-cover shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+              onError={() => setEnlargedPhoto(null)}
+              data-testid="img-enlarged-photo"
+            />
+          </div>,
+          document.body
       )}
       </div>
   );
