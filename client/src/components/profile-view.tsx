@@ -82,15 +82,28 @@ export function ProfileView() {
     const existing = document.getElementById('enlarged-photo-overlay');
     if (existing) existing.remove();
 
+    const allDialogs = document.querySelectorAll('[role="dialog"]');
+    allDialogs.forEach(d => (d as HTMLElement).style.pointerEvents = 'none');
+
+    const cleanup = () => {
+      overlay.remove();
+      allDialogs.forEach(d => (d as HTMLElement).style.pointerEvents = '');
+    };
+
     const overlay = document.createElement('div');
     overlay.id = 'enlarged-photo-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:24px;';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;';
 
     const closeBtn = document.createElement('button');
     closeBtn.style.cssText = 'position:fixed;top:24px;right:24px;z-index:1000000;color:white;background:rgba(0,0,0,0.5);border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;';
     closeBtn.innerHTML = '✕';
-    closeBtn.onclick = (e) => { e.stopPropagation(); e.preventDefault(); overlay.remove(); };
-    closeBtn.ontouchend = (e) => { e.stopPropagation(); e.preventDefault(); overlay.remove(); };
+
+    const closeFn = (e: Event) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); cleanup(); };
+    closeBtn.addEventListener('click', closeFn, true);
+    closeBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    closeBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    closeBtn.addEventListener('touchstart', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    closeBtn.addEventListener('touchend', closeFn, true);
 
     const showInitials = () => {
       const initialsDiv = document.createElement('div');
@@ -98,7 +111,6 @@ export function ProfileView() {
       const text = document.createElement('span');
       text.style.cssText = 'font-size:72px;font-weight:bold;color:white;';
       text.textContent = initials;
-      initialsDiv.onclick = (e) => { e.stopPropagation(); };
       initialsDiv.appendChild(text);
       overlay.appendChild(initialsDiv);
     };
@@ -109,18 +121,15 @@ export function ProfileView() {
       img.alt = 'Profile photo';
       img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
       img.onerror = () => { img.remove(); showInitials(); };
-      img.onclick = (e) => { e.stopPropagation(); };
       overlay.appendChild(img);
     } else {
       showInitials();
     }
 
-    overlay.onclick = (e) => { e.stopPropagation(); overlay.remove(); };
-
-    const blockEvents = (e: Event) => { e.stopPropagation(); e.stopImmediatePropagation(); };
-    overlay.addEventListener('pointerdown', blockEvents, true);
-    overlay.addEventListener('mousedown', blockEvents, true);
-    overlay.addEventListener('touchstart', blockEvents, true);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(); }, true);
+    overlay.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); }, true);
+    overlay.addEventListener('mousedown', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); }, true);
+    overlay.addEventListener('touchstart', (e) => { e.stopPropagation(); e.stopImmediatePropagation(); }, true);
 
     overlay.appendChild(closeBtn);
     document.body.appendChild(overlay);
