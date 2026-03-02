@@ -51,7 +51,7 @@ export const MOCK_PLAYERS: Player[] = [
   { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['1', '2', '3', '4', '5', '7', '8', '9'] },
   { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: ['1', '2', '3', '4', '5', '6', '8', '9'] },
   { id: '8', name: 'Curtis Smith', handicap: undefined, team: 'europe', avatar: 'CS', username: '@csmith', email: 'curtis@example.com', squad: ['1', '2', '3', '4', '5', '6', '7', '9'] },
-  { id: '9', name: 'Justin Atkinson', handicap: undefined, team: 'usa', avatar: 'JA', username: '@jatkinson', email: 'justin@example.com', squad: ['1', '2', '3', '4', '5', '6', '7', '8'] },
+  { id: '9', name: 'Justin Atkinson', handicap: undefined, team: 'usa', avatar: 'JA', email: 'justin@example.com', squad: ['1', '2', '3', '4', '5', '6', '7', '8'] },
 ];
 
 // Global Teams (2 teams of 4)
