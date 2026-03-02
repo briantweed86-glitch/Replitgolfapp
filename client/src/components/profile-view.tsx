@@ -934,6 +934,11 @@ export function ProfileView() {
                 <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
                   <p className="text-sm font-bold text-white tracking-wide">HCP {currentUser.handicap !== undefined ? currentUser.handicap : 'N/A'}</p>
                 </div>
+                {formData.venmoUsername && (
+                  <div className="bg-[#008CFF]/30 px-3 py-1 rounded-full inline-block mt-1">
+                    <p className="text-sm font-bold text-white tracking-wide" data-testid="text-venmo-display">Venmo: @{formData.venmoUsername.replace(/^@/, '')}</p>
+                  </div>
+                )}
               </>
             )}
           </CardContent>
