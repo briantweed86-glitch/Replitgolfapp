@@ -78,6 +78,8 @@ export function ProfileView() {
   const saveVersionRef = useRef(0);
   const { toast } = useToast();
   
+  const [enlargedPhoto, setEnlargedPhoto] = useState<string | null>(null);
+
   // Fund Adding State
   const [addFundsOpen, setAddFundsOpen] = useState(false);
   const [amountToAdd, setAmountToAdd] = useState('10');
@@ -839,11 +841,21 @@ export function ProfileView() {
 
             {/* Avatar Upload */}
             <div className="relative group mb-4">
-              <ProfileAvatar 
-                imgSrc={isEditing ? formData.image : `/api/player-image/${currentUser.id}`}
-                name={currentUser.name}
-                avatar={currentUser.avatar}
-              />
+              <div 
+                className={!isEditing ? 'cursor-pointer' : ''}
+                onClick={() => {
+                  if (!isEditing) {
+                    const src = `/api/player-image/${currentUser.id}`;
+                    setEnlargedPhoto(src);
+                  }
+                }}
+              >
+                <ProfileAvatar 
+                  imgSrc={isEditing ? formData.image : `/api/player-image/${currentUser.id}`}
+                  name={currentUser.name}
+                  avatar={currentUser.avatar}
+                />
+              </div>
               
               {isEditing && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/40 rounded-full cursor-pointer opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1138,7 +1150,12 @@ export function ProfileView() {
                 <div className="space-y-4">
                   <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
                     <CardContent className="p-6 flex flex-col items-center text-center">
-                      <PlayerAvatar playerId={viewingFriend.id} name={viewingFriend.name} avatar={viewingFriend.avatar} image={viewingFriend.image} size="xl" className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4 text-2xl" />
+                      <div 
+                        className="cursor-pointer"
+                        onClick={() => setEnlargedPhoto(`/api/player-image/${viewingFriend.id}`)}
+                      >
+                        <PlayerAvatar playerId={viewingFriend.id} name={viewingFriend.name} avatar={viewingFriend.avatar} image={viewingFriend.image} size="xl" className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4 text-2xl" />
+                      </div>
                       <h2 className="text-2xl font-bold mb-1">{viewingFriend.name}</h2>
                       <div className="bg-white/20 px-3 py-1 rounded-full inline-block">
                         <p className="text-sm font-bold text-white tracking-wide">HCP {viewingFriend.handicap ?? 'N/A'}</p>
@@ -1370,6 +1387,30 @@ export function ProfileView() {
           );
         })()}
 
+      {enlargedPhoto && (
+        <div 
+          className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setEnlargedPhoto(null)}
+          data-testid="overlay-enlarged-photo"
+        >
+          <div className="relative max-w-sm w-full" onClick={e => e.stopPropagation()}>
+            <button 
+              onClick={() => setEnlargedPhoto(null)}
+              className="absolute -top-10 right-0 text-white/80 hover:text-white"
+              data-testid="button-close-enlarged-photo"
+            >
+              <X size={28} />
+            </button>
+            <img 
+              src={enlargedPhoto}
+              alt="Profile photo"
+              className="w-full rounded-2xl shadow-2xl"
+              onError={() => setEnlargedPhoto(null)}
+              data-testid="img-enlarged-photo"
+            />
+          </div>
+        </div>
+      )}
       </div>
   );
 }
