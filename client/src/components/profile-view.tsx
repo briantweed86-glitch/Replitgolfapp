@@ -842,11 +842,10 @@ export function ProfileView() {
             {/* Avatar Upload */}
             <div className="relative group mb-4">
               <div 
-                className={!isEditing ? 'cursor-pointer' : ''}
+                className={!isEditing && formData.image ? 'cursor-pointer' : ''}
                 onClick={() => {
-                  if (!isEditing) {
-                    const src = `/api/player-image/${currentUser.id}`;
-                    setEnlargedPhoto(src);
+                  if (!isEditing && formData.image) {
+                    setEnlargedPhoto(`/api/player-image/${currentUser.id}`);
                   }
                 }}
               >
@@ -1151,8 +1150,12 @@ export function ProfileView() {
                   <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
                     <CardContent className="p-6 flex flex-col items-center text-center">
                       <div 
-                        className="cursor-pointer"
-                        onClick={() => setEnlargedPhoto(`/api/player-image/${viewingFriend.id}`)}
+                        className={viewingFriend.image ? 'cursor-pointer' : ''}
+                        onClick={() => {
+                          if (viewingFriend.image) {
+                            setEnlargedPhoto(`/api/player-image/${viewingFriend.id}`);
+                          }
+                        }}
                       >
                         <PlayerAvatar playerId={viewingFriend.id} name={viewingFriend.name} avatar={viewingFriend.avatar} image={viewingFriend.image} size="xl" className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4 text-2xl" />
                       </div>
