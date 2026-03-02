@@ -24,6 +24,7 @@ const PLAYER_CODES: Record<string, string> = {
   '6': '0203', // Stuart Tweed
   '7': '0717', // Jay Macklin
   '8': '0404', // Curtis Smith
+  '9': '0504', // Justin Atkinson
 };
 
 export default function Login() {
