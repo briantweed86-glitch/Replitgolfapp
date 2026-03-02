@@ -44,6 +44,17 @@ export async function ensureSchema(): Promise<void> {
         updated_at TIMESTAMP DEFAULT NOW()
       );
     `);
+    await client.query(`
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'player_profiles' AND column_name = 'venmo_username'
+        ) THEN
+          ALTER TABLE player_profiles ADD COLUMN venmo_username TEXT;
+        END IF;
+      END $$;
+    `);
     console.log("player_profiles table verified");
 
     // Create round_invitations table if it doesn't exist

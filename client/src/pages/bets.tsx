@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { useData, BetType } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PlayerAvatar from '@/components/player-avatar';
 import { toast } from "sonner";
 import { Link } from 'wouter';
+import QRCode from 'qrcode';
 import { 
   DollarSign, 
   Trophy, 
@@ -37,7 +38,8 @@ import {
   ChevronDown,
   ChevronUp,
   Star,
-  CircleDot
+  CircleDot,
+  X
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_COURSES } from '@/lib/mockData';
@@ -64,7 +66,8 @@ export default function Bets() {
     closestPinDistances,
     playerHoles,
     getStrokesForHole,
-    strokeAllocations
+    strokeAllocations,
+    playerProfiles
   } = useData();
 
   const isTournamentMode = tournamentSetup.status === 'active';
@@ -76,6 +79,22 @@ export default function Bets() {
   const [isAddFundsOpen, setIsAddFundsOpen] = useState(false);
   const [selectedDepositAmount, setSelectedDepositAmount] = useState<number | null>(null);
   const [expandedHistoryRounds, setExpandedHistoryRounds] = useState<Set<string>>(new Set());
+  const [showVenmoQR, setShowVenmoQR] = useState(false);
+  const [venmoQRDataUrl, setVenmoQRDataUrl] = useState<string | null>(null);
+
+  const currentVenmoUsername = playerProfiles[currentUser?.id || '']?.venmoUsername;
+
+  useEffect(() => {
+    if (showVenmoQR && currentVenmoUsername) {
+      const cleanUsername = currentVenmoUsername.replace(/^@/, '');
+      const venmoUrl = `https://venmo.com/${cleanUsername}`;
+      QRCode.toDataURL(venmoUrl, {
+        width: 280,
+        margin: 2,
+        color: { dark: '#008CFF', light: '#FFFFFF' }
+      }).then(url => setVenmoQRDataUrl(url)).catch(() => setVenmoQRDataUrl(null));
+    }
+  }, [showVenmoQR, currentVenmoUsername]);
   
   // New Bet State
   const [betAmount, setBetAmount] = useState('5');
@@ -405,9 +424,21 @@ export default function Bets() {
                 {currentRound?.name || 'No Round'} • Wallet
               </p>
             </div>
-            <div className="bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-xl flex flex-col items-end">
-              <span className="text-[10px] uppercase tracking-wider text-emerald-600 font-bold">Balance</span>
-              <span className="text-xl font-black text-emerald-700">${(funds[currentUser?.id || ''] || 0).toFixed(2)}</span>
+            <div className="flex items-center gap-2">
+              {currentVenmoUsername && (
+                <button 
+                  onClick={() => setShowVenmoQR(true)}
+                  className="bg-[#008CFF] text-white px-3 py-2 rounded-xl flex flex-col items-center justify-center hover:bg-[#0074D4] transition-colors"
+                  data-testid="button-venmo-qr"
+                >
+                  <span className="text-[10px] uppercase tracking-wider font-bold">Venmo</span>
+                  <span className="text-xs font-bold">QR</span>
+                </button>
+              )}
+              <div className="bg-emerald-50 border border-emerald-100 px-4 py-2 rounded-xl flex flex-col items-end">
+                <span className="text-[10px] uppercase tracking-wider text-emerald-600 font-bold">Balance</span>
+                <span className="text-xl font-black text-emerald-700">${(funds[currentUser?.id || ''] || 0).toFixed(2)}</span>
+              </div>
             </div>
           </div>
 
@@ -1155,6 +1186,44 @@ export default function Bets() {
             </Tabs>
         </div>
       </div>
+
+      {showVenmoQR && (
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-6" onClick={() => setShowVenmoQR(false)}>
+          <div className="bg-white rounded-2xl p-6 max-w-sm w-full text-center relative shadow-2xl" onClick={e => e.stopPropagation()}>
+            <button 
+              onClick={() => setShowVenmoQR(false)} 
+              className="absolute top-3 right-3 text-slate-400 hover:text-slate-600"
+              data-testid="button-close-venmo-qr"
+            >
+              <X size={20} />
+            </button>
+            <div className="mb-4">
+              <div className="w-12 h-12 bg-[#008CFF] rounded-full flex items-center justify-center mx-auto mb-3">
+                <span className="text-white font-black text-lg">V</span>
+              </div>
+              <h3 className="text-lg font-black text-slate-800">Pay via Venmo</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Scan to pay <span className="font-bold text-[#008CFF]">@{currentVenmoUsername?.replace(/^@/, '')}</span>
+              </p>
+            </div>
+            {venmoQRDataUrl ? (
+              <img 
+                src={venmoQRDataUrl} 
+                alt="Venmo QR Code" 
+                className="mx-auto rounded-lg border-2 border-slate-100"
+                data-testid="img-venmo-qr"
+              />
+            ) : (
+              <div className="w-[280px] h-[280px] mx-auto bg-slate-100 rounded-lg flex items-center justify-center">
+                <span className="text-slate-400 text-sm">Generating QR...</span>
+              </div>
+            )}
+            <p className="text-xs text-slate-400 mt-4">
+              Opens Venmo app when scanned
+            </p>
+          </div>
+        </div>
+      )}
     </Layout>
   );
 }

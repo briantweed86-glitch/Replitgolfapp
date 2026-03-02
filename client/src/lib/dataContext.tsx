@@ -178,7 +178,7 @@ interface DataContextType {
   deleteChatMessage: (messageId: string) => void;
 
   // Player Profiles (synced across devices)
-  playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>;
+  playerProfiles: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string; venmoUsername?: string }>;
   getPlayerProfile: (playerId: string) => { name?: string; handicap?: number; image?: string; email?: string; username?: string } | undefined;
   getMergedPlayerData: (playerId: string) => { id: string; name: string; handicap?: number; image?: string; email?: string; username?: string; avatar?: string } | undefined;
   players: Player[];
@@ -495,7 +495,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Player profiles synced from database
-  const [playerProfiles, setPlayerProfiles] = useState<Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }>>({});
+  const [playerProfiles, setPlayerProfiles] = useState<Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string; venmoUsername?: string }>>({});
   
   const [tournamentHistory, setTournamentHistory] = useState<TournamentHistoryItem[]>([]);
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
@@ -661,15 +661,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (response.ok) {
         const data = await response.json();
         if (Array.isArray(data)) {
-          const profileMap: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string }> = {};
-          data.forEach((p: { playerId: string; name?: string; handicap?: number; hasImage?: boolean; email?: string; username?: string }) => {
+          const profileMap: Record<string, { name?: string; handicap?: number; image?: string; email?: string; username?: string; venmoUsername?: string }> = {};
+          data.forEach((p: { playerId: string; name?: string; handicap?: number; hasImage?: boolean; email?: string; username?: string; venmoUsername?: string }) => {
             if (p.playerId) {
               profileMap[p.playerId] = {
                 name: p.name,
                 handicap: p.handicap,
                 image: p.hasImage ? `/api/player-image/${p.playerId}` : undefined,
                 email: p.email,
-                username: p.username
+                username: p.username,
+                venmoUsername: p.venmoUsername
               };
             }
           });

@@ -32,6 +32,7 @@ export const playerProfiles = pgTable("player_profiles", {
   image: text("image"), // URL for profile picture
   username: text("username"),
   email: text("email"),
+  venmoUsername: text("venmo_username"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

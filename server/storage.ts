@@ -116,6 +116,7 @@ export class DatabaseStorage implements IStorage {
           image: profile.image,
           username: profile.username,
           email: profile.email,
+          venmoUsername: profile.venmoUsername,
           updatedAt: new Date(),
         },
       })

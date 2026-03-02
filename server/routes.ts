@@ -70,6 +70,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         handicap: p.handicap,
         email: p.email,
         username: p.username,
+        venmoUsername: p.venmoUsername,
         hasImage: !!p.image,
       }));
       res.json(lightweight);

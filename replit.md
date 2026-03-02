@@ -50,7 +50,7 @@ Preferred communication style: Simple, everyday language.
 
 **Current Tables**:
 - `users` - Basic user profile (currently minimal usage)
-- `player_profiles` - Editable player data (name, handicap, image, username, email)
+- `player_profiles` - Editable player data (name, handicap, image, username, email, venmoUsername)
 - `round_invitations` - Tracks round invitations between players (roundId, playerId, invitedBy, status)
 - `rounds` - Round data (name, courseId, date, gameType, createdBy, status, playerIds)
 - `scores` - Individual hole scores (roundId, playerId, holeNumber, strokes)
@@ -100,6 +100,7 @@ Preferred communication style: Simple, everyday language.
 - **Charts**: Recharts for score visualization
 - **Forms**: React Hook Form with Zod validation
 - **Dates**: date-fns for date formatting
+- **QR Codes**: qrcode package for Venmo QR code generation
 - **Notifications**: Sonner for toast notifications
 
 ### Build Tools

@@ -110,7 +110,8 @@ export function ProfileView() {
     handicap: currentUser?.handicap,
     email: currentUser?.email || '',
     image: currentUser?.image,
-    username: currentUser?.username || `@${(currentUser?.name || '').replace(/\s+/g, '').toLowerCase()}`
+    username: currentUser?.username || `@${(currentUser?.name || '').replace(/\s+/g, '').toLowerCase()}`,
+    venmoUsername: ''
   });
 
   // Load saved profile from database on mount
@@ -129,7 +130,8 @@ export function ProfileView() {
             handicap: savedProfile.handicap ?? currentUser.handicap,
             email: savedProfile.email || currentUser.email || '',
             image: savedProfile.image || currentUser.image,
-            username: savedProfile.username || currentUser.username || `@${(currentUser.name || '').replace(/\s+/g, '').toLowerCase()}`
+            username: savedProfile.username || currentUser.username || `@${(currentUser.name || '').replace(/\s+/g, '').toLowerCase()}`,
+            venmoUsername: savedProfile.venmoUsername || ''
           };
           setFormData(updatedData);
           setCurrentUser({
@@ -463,7 +465,8 @@ export function ProfileView() {
         handicap: dataToSave.handicap,
         email: dataToSave.email,
         image: dataToSave.image,
-        username: requestedUsername
+        username: requestedUsername,
+        venmoUsername: dataToSave.venmoUsername || null
       };
       
       const response = await fetch('/api/player-profiles', {
@@ -890,6 +893,19 @@ export function ProfileView() {
                     placeholder="Enter handicap"
                     className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
                     autoComplete="off"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="venmoUsername" className="text-primary-foreground/80 text-xs uppercase tracking-wider">Venmo Username</Label>
+                  <Input 
+                    id="venmoUsername" 
+                    name="venmoUsername" 
+                    value={formData.venmoUsername || ''} 
+                    onChange={handleInputChange}
+                    placeholder="@your-venmo"
+                    className="bg-black/20 border-white/20 text-white placeholder:text-white/50 text-center font-bold focus:bg-black/30 transition-colors"
+                    autoComplete="off"
+                    data-testid="input-venmo-username"
                   />
                 </div>
                 {saveStatus === 'saving' && (
