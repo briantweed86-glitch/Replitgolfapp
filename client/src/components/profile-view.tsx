@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import ReactDOM from 'react-dom';
 import { MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { ScoreSymbol } from '@/components/score-symbol';
 import { TouchScroll } from '@/components/touch-scroll';
@@ -79,27 +78,38 @@ export function ProfileView() {
   const saveVersionRef = useRef(0);
   const { toast } = useToast();
   
-  const [enlargedPhoto, setEnlargedPhoto] = useState<string | null>(null);
-  const enlargedOverlayRef = useRef<HTMLDivElement>(null);
+  const showEnlargedPhoto = useCallback((src: string) => {
+    const existing = document.getElementById('enlarged-photo-overlay');
+    if (existing) existing.remove();
 
-  useEffect(() => {
-    if (!enlargedPhoto) return;
-    const handler = (e: Event) => {
-      const overlay = enlargedOverlayRef.current;
-      if (overlay && overlay.contains(e.target as Node)) {
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-      }
-    };
-    document.addEventListener('pointerdown', handler, true);
-    document.addEventListener('mousedown', handler, true);
-    document.addEventListener('touchstart', handler, true);
-    return () => {
-      document.removeEventListener('pointerdown', handler, true);
-      document.removeEventListener('mousedown', handler, true);
-      document.removeEventListener('touchstart', handler, true);
-    };
-  }, [enlargedPhoto]);
+    const overlay = document.createElement('div');
+    overlay.id = 'enlarged-photo-overlay';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;padding:24px;';
+
+    const closeBtn = document.createElement('button');
+    closeBtn.style.cssText = 'position:fixed;top:24px;right:24px;z-index:1000000;color:white;background:rgba(0,0,0,0.5);border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;';
+    closeBtn.innerHTML = '✕';
+    closeBtn.onclick = (e) => { e.stopPropagation(); e.preventDefault(); overlay.remove(); };
+    closeBtn.ontouchend = (e) => { e.stopPropagation(); e.preventDefault(); overlay.remove(); };
+
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = 'Profile photo';
+    img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
+    img.onerror = () => overlay.remove();
+    img.onclick = (e) => { e.stopPropagation(); };
+
+    overlay.onclick = (e) => { e.stopPropagation(); overlay.remove(); };
+
+    const blockEvents = (e: Event) => { e.stopPropagation(); e.stopImmediatePropagation(); };
+    overlay.addEventListener('pointerdown', blockEvents, true);
+    overlay.addEventListener('mousedown', blockEvents, true);
+    overlay.addEventListener('touchstart', blockEvents, true);
+
+    overlay.appendChild(closeBtn);
+    overlay.appendChild(img);
+    document.body.appendChild(overlay);
+  }, []);
 
   // Fund Adding State
   const [addFundsOpen, setAddFundsOpen] = useState(false);
@@ -866,7 +876,7 @@ export function ProfileView() {
                 className={!isEditing && formData.image ? 'cursor-pointer' : ''}
                 onClick={() => {
                   if (!isEditing && formData.image) {
-                    setEnlargedPhoto(`/api/player-image/${currentUser.id}`);
+                    showEnlargedPhoto(`/api/player-image/${currentUser.id}`);
                   }
                 }}
               >
@@ -1174,7 +1184,7 @@ export function ProfileView() {
                         className={viewingFriend.image ? 'cursor-pointer' : ''}
                         onClick={() => {
                           if (viewingFriend.image) {
-                            setEnlargedPhoto(`/api/player-image/${viewingFriend.id}`);
+                            showEnlargedPhoto(`/api/player-image/${viewingFriend.id}`);
                           }
                         }}
                       >
@@ -1411,33 +1421,6 @@ export function ProfileView() {
           );
         })()}
 
-      {enlargedPhoto && ReactDOM.createPortal(
-          <div
-            ref={enlargedOverlayRef}
-            className="fixed inset-0 bg-black/80 flex items-center justify-center p-6"
-            style={{ zIndex: 99999 }}
-            onClick={() => setEnlargedPhoto(null)}
-            data-testid="overlay-enlarged-photo"
-          >
-            <button 
-              onClick={(e) => { e.stopPropagation(); setEnlargedPhoto(null); }}
-              className="fixed top-6 right-6 text-white/80 hover:text-white bg-black/40 rounded-full p-2"
-              style={{ zIndex: 100000 }}
-              data-testid="button-close-enlarged-photo"
-            >
-              <X size={28} />
-            </button>
-            <img 
-              src={enlargedPhoto}
-              alt="Profile photo"
-              className="w-64 h-64 rounded-full object-cover shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-              onError={() => setEnlargedPhoto(null)}
-              data-testid="img-enlarged-photo"
-            />
-          </div>,
-          document.body
-      )}
       </div>
   );
 }
