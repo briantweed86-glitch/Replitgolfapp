@@ -1398,14 +1398,7 @@ export function ProfileView() {
           onClick={() => setEnlargedPhoto(null)}
           data-testid="overlay-enlarged-photo"
         >
-          <div className="relative flex flex-col items-center" onClick={e => e.stopPropagation()}>
-            <button 
-              onClick={() => setEnlargedPhoto(null)}
-              className="absolute -top-10 right-0 text-white/80 hover:text-white"
-              data-testid="button-close-enlarged-photo"
-            >
-              <X size={28} />
-            </button>
+          <div className="flex flex-col items-center gap-4" onClick={e => e.stopPropagation()}>
             <img 
               src={enlargedPhoto}
               alt="Profile photo"
@@ -1413,6 +1406,13 @@ export function ProfileView() {
               onError={() => setEnlargedPhoto(null)}
               data-testid="img-enlarged-photo"
             />
+            <button 
+              onClick={() => setEnlargedPhoto(null)}
+              className="bg-white/20 hover:bg-white/30 text-white rounded-full p-3 transition-colors"
+              data-testid="button-close-enlarged-photo"
+            >
+              <X size={24} />
+            </button>
           </div>
         </div>,
         document.body
