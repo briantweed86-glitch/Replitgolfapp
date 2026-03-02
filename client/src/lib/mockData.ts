@@ -43,14 +43,14 @@ export interface Score {
 }
 
 export const MOCK_PLAYERS: Player[] = [
-  { id: '1', name: 'Brian Tweed', handicap: undefined, team: 'usa', avatar: 'BT', username: '@btweed', email: 'brian@example.com', squad: ['2', '3', '4', '5', '6', '7', '8', '9'] },
-  { id: '2', name: 'Tyler Guenther', handicap: undefined, team: 'europe', avatar: 'TG', username: '@tylerg', email: 'tyler@example.com', squad: ['1', '3', '4', '5', '6', '7', '8', '9'] },
-  { id: '3', name: 'Matt Weissenborn', handicap: undefined, team: 'usa', avatar: 'MW', username: '@mattw', email: 'matt@example.com', squad: ['1', '2', '4', '5', '6', '7', '8', '9'] },
-  { id: '4', name: 'Hunter Tweed', handicap: undefined, team: 'europe', avatar: 'HT', username: '@hunter', email: 'hunter@example.com', squad: ['1', '2', '3', '5', '6', '7', '8', '9'] },
-  { id: '5', name: 'Chris Belson', handicap: undefined, team: 'usa', avatar: 'CB', username: '@cbelson', email: 'chris@example.com', squad: ['1', '2', '3', '4', '6', '7', '8', '9'] },
-  { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', username: '@stuart', email: 'stuart@example.com', squad: ['1', '2', '3', '4', '5', '7', '8', '9'] },
-  { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', username: '@jmacklin', email: 'jay@example.com', squad: ['1', '2', '3', '4', '5', '6', '8', '9'] },
-  { id: '8', name: 'Curtis Smith', handicap: undefined, team: 'europe', avatar: 'CS', username: '@csmith', email: 'curtis@example.com', squad: ['1', '2', '3', '4', '5', '6', '7', '9'] },
+  { id: '1', name: 'Brian Tweed', handicap: undefined, team: 'usa', avatar: 'BT', email: 'brian@example.com', squad: ['2', '3', '4', '5', '6', '7', '8', '9'] },
+  { id: '2', name: 'Tyler Guenther', handicap: undefined, team: 'europe', avatar: 'TG', email: 'tyler@example.com', squad: ['1', '3', '4', '5', '6', '7', '8', '9'] },
+  { id: '3', name: 'Matt Weissenborn', handicap: undefined, team: 'usa', avatar: 'MW', email: 'matt@example.com', squad: ['1', '2', '4', '5', '6', '7', '8', '9'] },
+  { id: '4', name: 'Hunter Tweed', handicap: undefined, team: 'europe', avatar: 'HT', email: 'hunter@example.com', squad: ['1', '2', '3', '5', '6', '7', '8', '9'] },
+  { id: '5', name: 'Chris Belson', handicap: undefined, team: 'usa', avatar: 'CB', email: 'chris@example.com', squad: ['1', '2', '3', '4', '6', '7', '8', '9'] },
+  { id: '6', name: 'Stuart Tweed', handicap: undefined, team: 'europe', avatar: 'ST', email: 'stuart@example.com', squad: ['1', '2', '3', '4', '5', '7', '8', '9'] },
+  { id: '7', name: 'Jay Macklin', handicap: undefined, team: 'usa', avatar: 'JM', email: 'jay@example.com', squad: ['1', '2', '3', '4', '5', '6', '8', '9'] },
+  { id: '8', name: 'Curtis Smith', handicap: undefined, team: 'europe', avatar: 'CS', email: 'curtis@example.com', squad: ['1', '2', '3', '4', '5', '6', '7', '9'] },
   { id: '9', name: 'Justin Atkinson', handicap: undefined, team: 'usa', avatar: 'JA', email: 'justin@example.com', squad: ['1', '2', '3', '4', '5', '6', '7', '8'] },
 ];
 
