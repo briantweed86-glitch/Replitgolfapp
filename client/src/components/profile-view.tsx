@@ -82,12 +82,27 @@ export function ProfileView() {
     const existing = document.getElementById('enlarged-photo-overlay');
     if (existing) existing.remove();
 
-    const allDialogs = document.querySelectorAll('[role="dialog"]');
-    allDialogs.forEach(d => (d as HTMLElement).style.pointerEvents = 'none');
+    const blockedEls: HTMLElement[] = [];
+    document.querySelectorAll('[role="dialog"], [data-radix-portal], [data-state="open"][data-radix-overlay], [data-radix-dialog-overlay]').forEach(d => {
+      const el = d as HTMLElement;
+      blockedEls.push(el);
+      el.style.pointerEvents = 'none';
+    });
+    const radixPortals = document.querySelectorAll('[data-radix-portal]');
+    radixPortals.forEach(p => {
+      const el = p as HTMLElement;
+      if (!blockedEls.includes(el)) blockedEls.push(el);
+      el.style.pointerEvents = 'none';
+      el.querySelectorAll('*').forEach(child => {
+        const c = child as HTMLElement;
+        blockedEls.push(c);
+        c.style.pointerEvents = 'none';
+      });
+    });
 
     const cleanup = () => {
       overlay.remove();
-      allDialogs.forEach(d => (d as HTMLElement).style.pointerEvents = '');
+      blockedEls.forEach(el => el.style.pointerEvents = '');
     };
 
     const overlay = document.createElement('div');
