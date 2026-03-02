@@ -78,7 +78,7 @@ export function ProfileView() {
   const saveVersionRef = useRef(0);
   const { toast } = useToast();
   
-  const showEnlargedPhoto = useCallback((src: string) => {
+  const showEnlargedPhoto = useCallback((src: string | null, initials: string) => {
     const existing = document.getElementById('enlarged-photo-overlay');
     if (existing) existing.remove();
 
@@ -92,12 +92,28 @@ export function ProfileView() {
     closeBtn.onclick = (e) => { e.stopPropagation(); e.preventDefault(); overlay.remove(); };
     closeBtn.ontouchend = (e) => { e.stopPropagation(); e.preventDefault(); overlay.remove(); };
 
-    const img = document.createElement('img');
-    img.src = src;
-    img.alt = 'Profile photo';
-    img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
-    img.onerror = () => overlay.remove();
-    img.onclick = (e) => { e.stopPropagation(); };
+    const showInitials = () => {
+      const initialsDiv = document.createElement('div');
+      initialsDiv.style.cssText = 'width:256px;height:256px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:hsl(142.1 76.2% 36.3%);box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
+      const text = document.createElement('span');
+      text.style.cssText = 'font-size:72px;font-weight:bold;color:white;';
+      text.textContent = initials;
+      initialsDiv.onclick = (e) => { e.stopPropagation(); };
+      initialsDiv.appendChild(text);
+      overlay.appendChild(initialsDiv);
+    };
+
+    if (src) {
+      const img = document.createElement('img');
+      img.src = src;
+      img.alt = 'Profile photo';
+      img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
+      img.onerror = () => { img.remove(); showInitials(); };
+      img.onclick = (e) => { e.stopPropagation(); };
+      overlay.appendChild(img);
+    } else {
+      showInitials();
+    }
 
     overlay.onclick = (e) => { e.stopPropagation(); overlay.remove(); };
 
@@ -107,7 +123,6 @@ export function ProfileView() {
     overlay.addEventListener('touchstart', blockEvents, true);
 
     overlay.appendChild(closeBtn);
-    overlay.appendChild(img);
     document.body.appendChild(overlay);
   }, []);
 
@@ -873,10 +888,13 @@ export function ProfileView() {
             {/* Avatar Upload */}
             <div className="relative group mb-4">
               <div 
-                className={!isEditing && formData.image ? 'cursor-pointer' : ''}
+                className={!isEditing ? 'cursor-pointer' : ''}
                 onClick={() => {
-                  if (!isEditing && formData.image) {
-                    showEnlargedPhoto(`/api/player-image/${currentUser.id}`);
+                  if (!isEditing) {
+                    showEnlargedPhoto(
+                      formData.image ? `/api/player-image/${currentUser.id}` : null,
+                      currentUser.avatar || currentUser.name.substring(0, 2).toUpperCase()
+                    );
                   }
                 }}
               >
@@ -1181,11 +1199,12 @@ export function ProfileView() {
                   <Card className="overflow-hidden border-none shadow-lg bg-gradient-to-br from-primary to-primary/80 text-primary-foreground">
                     <CardContent className="p-6 flex flex-col items-center text-center">
                       <div 
-                        className={viewingFriend.image ? 'cursor-pointer' : ''}
+                        className="cursor-pointer"
                         onClick={() => {
-                          if (viewingFriend.image) {
-                            showEnlargedPhoto(`/api/player-image/${viewingFriend.id}`);
-                          }
+                          showEnlargedPhoto(
+                            viewingFriend.image ? `/api/player-image/${viewingFriend.id}` : null,
+                            viewingFriend.avatar || viewingFriend.name.substring(0, 2).toUpperCase()
+                          );
                         }}
                       >
                         <PlayerAvatar playerId={viewingFriend.id} name={viewingFriend.name} avatar={viewingFriend.avatar} image={viewingFriend.image} size="xl" className="h-24 w-24 border-4 border-white/20 shadow-xl mb-4 text-2xl" />
