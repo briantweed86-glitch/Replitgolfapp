@@ -92,31 +92,35 @@ export function ProfileView() {
     `;
     document.head.appendChild(style);
 
+    let closing = false;
     const cleanup = () => {
+      if (closing) return;
+      closing = true;
       overlay.style.display = 'none';
-      setTimeout(() => {
-        overlay.remove();
-        style.remove();
-      }, 50);
+      setTimeout(() => { overlay.remove(); style.remove(); }, 100);
     };
 
     const overlay = document.createElement('div');
     overlay.id = 'enlarged-photo-overlay';
-    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:pointer;';
-
-    const stopAll = (e: Event) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); };
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;';
 
     const closeBtn = document.createElement('button');
-    closeBtn.style.cssText = 'position:fixed;top:24px;right:24px;z-index:1000000;color:white;background:rgba(0,0,0,0.5);border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;';
+    closeBtn.style.cssText = 'position:fixed;top:24px;right:24px;z-index:1000000;color:white;background:rgba(255,255,255,0.2);border:none;border-radius:50%;width:48px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;-webkit-tap-highlight-color:transparent;';
     closeBtn.innerHTML = '✕';
-    closeBtn.addEventListener('pointerdown', stopAll, true);
-    closeBtn.addEventListener('mousedown', stopAll, true);
-    closeBtn.addEventListener('touchstart', (e) => { stopAll(e); cleanup(); }, true);
-    closeBtn.addEventListener('click', (e) => { stopAll(e); cleanup(); }, true);
+
+    closeBtn.addEventListener('touchend', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      cleanup();
+    });
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      cleanup();
+    });
 
     const showInitials = () => {
       const initialsDiv = document.createElement('div');
-      initialsDiv.style.cssText = 'width:256px;height:256px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:hsl(142.1 76.2% 36.3%);box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);cursor:default;';
+      initialsDiv.style.cssText = 'width:256px;height:256px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:hsl(142.1 76.2% 36.3%);box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
       const text = document.createElement('span');
       text.style.cssText = 'font-size:72px;font-weight:bold;color:white;';
       text.textContent = initials;
@@ -128,17 +132,19 @@ export function ProfileView() {
       const img = document.createElement('img');
       img.src = src;
       img.alt = 'Profile photo';
-      img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);cursor:default;';
+      img.style.cssText = 'width:256px;height:256px;border-radius:50%;object-fit:cover;box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);';
       img.onerror = () => { img.remove(); showInitials(); };
       overlay.appendChild(img);
     } else {
       showInitials();
     }
 
-    overlay.addEventListener('pointerdown', stopAll, true);
-    overlay.addEventListener('mousedown', stopAll, true);
-    overlay.addEventListener('touchstart', stopAll, true);
-    overlay.addEventListener('click', (e) => { stopAll(e); if (e.target === overlay) cleanup(); }, true);
+    overlay.addEventListener('touchend', (e) => {
+      if (e.target === overlay) { e.stopPropagation(); e.preventDefault(); cleanup(); }
+    });
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) { e.stopPropagation(); cleanup(); }
+    });
 
     overlay.appendChild(closeBtn);
     document.body.appendChild(overlay);
