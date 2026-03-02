@@ -96,8 +96,29 @@ export function ProfileView() {
     const cleanup = () => {
       if (closing) return;
       closing = true;
+
+      const blockEvent = (e: Event) => {
+        e.stopPropagation();
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      };
+      document.addEventListener('click', blockEvent, true);
+      document.addEventListener('pointerdown', blockEvent, true);
+      document.addEventListener('pointerup', blockEvent, true);
+      document.addEventListener('mousedown', blockEvent, true);
+      document.addEventListener('mouseup', blockEvent, true);
+
       overlay.style.display = 'none';
-      setTimeout(() => { overlay.remove(); style.remove(); }, 100);
+
+      setTimeout(() => {
+        overlay.remove();
+        style.remove();
+        document.removeEventListener('click', blockEvent, true);
+        document.removeEventListener('pointerdown', blockEvent, true);
+        document.removeEventListener('pointerup', blockEvent, true);
+        document.removeEventListener('mousedown', blockEvent, true);
+        document.removeEventListener('mouseup', blockEvent, true);
+      }, 500);
     };
 
     const overlay = document.createElement('div');
@@ -112,9 +133,10 @@ export function ProfileView() {
       e.stopPropagation();
       e.preventDefault();
       cleanup();
-    });
+    }, { passive: false });
     closeBtn.addEventListener('click', (e) => {
       e.stopPropagation();
+      e.preventDefault();
       cleanup();
     });
 
@@ -141,9 +163,9 @@ export function ProfileView() {
 
     overlay.addEventListener('touchend', (e) => {
       if (e.target === overlay) { e.stopPropagation(); e.preventDefault(); cleanup(); }
-    });
+    }, { passive: false });
     overlay.addEventListener('click', (e) => {
-      if (e.target === overlay) { e.stopPropagation(); cleanup(); }
+      if (e.target === overlay) { e.stopPropagation(); e.preventDefault(); cleanup(); }
     });
 
     overlay.appendChild(closeBtn);
