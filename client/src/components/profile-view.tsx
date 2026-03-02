@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import ReactDOM from 'react-dom';
 import { MOCK_SCORES, Player, MOCK_COURSES } from '@/lib/mockData';
 import { ScoreSymbol } from '@/components/score-symbol';
 import { TouchScroll } from '@/components/touch-scroll';
@@ -1390,9 +1391,10 @@ export function ProfileView() {
           );
         })()}
 
-      {enlargedPhoto && (
+      {enlargedPhoto && ReactDOM.createPortal(
         <div 
-          className="fixed inset-0 z-[200] bg-black/80 flex items-center justify-center p-6"
+          className="fixed inset-0 bg-black/80 flex items-center justify-center p-6"
+          style={{ zIndex: 99999 }}
           onClick={() => setEnlargedPhoto(null)}
           data-testid="overlay-enlarged-photo"
         >
@@ -1407,12 +1409,13 @@ export function ProfileView() {
             <img 
               src={enlargedPhoto}
               alt="Profile photo"
-              className="w-64 h-64 rounded-full object-cover border-4 border-white/30 shadow-2xl"
+              className="w-64 h-64 rounded-full object-cover shadow-2xl"
               onError={() => setEnlargedPhoto(null)}
               data-testid="img-enlarged-photo"
             />
           </div>
-        </div>
+        </div>,
+        document.body
       )}
       </div>
   );
