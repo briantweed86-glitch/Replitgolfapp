@@ -93,18 +93,26 @@ export function ProfileView() {
     document.head.appendChild(style);
 
     const cleanup = () => {
-      overlay.remove();
-      style.remove();
+      overlay.style.display = 'none';
+      setTimeout(() => {
+        overlay.remove();
+        style.remove();
+      }, 50);
     };
 
     const overlay = document.createElement('div');
     overlay.id = 'enlarged-photo-overlay';
     overlay.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,0.85);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;cursor:pointer;';
 
+    const stopAll = (e: Event) => { e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault(); };
+
     const closeBtn = document.createElement('button');
     closeBtn.style.cssText = 'position:fixed;top:24px;right:24px;z-index:1000000;color:white;background:rgba(0,0,0,0.5);border:none;border-radius:50%;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:24px;';
     closeBtn.innerHTML = '✕';
-    closeBtn.addEventListener('click', () => cleanup());
+    closeBtn.addEventListener('pointerdown', stopAll, true);
+    closeBtn.addEventListener('mousedown', stopAll, true);
+    closeBtn.addEventListener('touchstart', (e) => { stopAll(e); cleanup(); }, true);
+    closeBtn.addEventListener('click', (e) => { stopAll(e); cleanup(); }, true);
 
     const showInitials = () => {
       const initialsDiv = document.createElement('div');
@@ -127,7 +135,10 @@ export function ProfileView() {
       showInitials();
     }
 
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) cleanup(); });
+    overlay.addEventListener('pointerdown', stopAll, true);
+    overlay.addEventListener('mousedown', stopAll, true);
+    overlay.addEventListener('touchstart', stopAll, true);
+    overlay.addEventListener('click', (e) => { stopAll(e); if (e.target === overlay) cleanup(); }, true);
 
     overlay.appendChild(closeBtn);
     document.body.appendChild(overlay);
