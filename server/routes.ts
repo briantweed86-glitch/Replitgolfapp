@@ -1013,10 +1013,12 @@ Do not include any text outside the JSON object.`;
       const client = await pool.connect();
       try {
         await client.query('DELETE FROM chat_messages');
+        await client.query('DELETE FROM scores');
         await client.query('DELETE FROM game_stats');
         await client.query('DELETE FROM player_holes');
         await client.query('DELETE FROM stroke_allocations');
         await client.query('DELETE FROM betting_participants');
+        await client.query('DELETE FROM bet_settlements');
         await client.query('DELETE FROM bets');
         await client.query('DELETE FROM match_pairings');
         await client.query('DELETE FROM teams');
@@ -1026,6 +1028,10 @@ Do not include any text outside the JSON object.`;
         await client.query('DELETE FROM app_state');
         await client.query('DELETE FROM score_notifications');
         await client.query('DELETE FROM bet_notifications');
+        await client.query('DELETE FROM deposits');
+        await client.query('DELETE FROM player_funds');
+        await client.query('DELETE FROM payment_history');
+        await client.query('DELETE FROM tab_transactions');
         res.json({ success: true, message: "All data cleared" });
       } finally {
         client.release();
