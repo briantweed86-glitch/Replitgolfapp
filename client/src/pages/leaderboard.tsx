@@ -1613,7 +1613,7 @@ export default function Leaderboard() {
                                                 }
                                                 return (
                                                     <g transform={`translate(${x},${y + 5})`}>
-                                                        <line x1={0} y1={-2} x2={0} y2={6} stroke="#cbd5e1" strokeWidth={1} />
+                                                        <line x1={0} y1={-4} x2={0} y2={2} stroke="#cbd5e1" strokeWidth={1} />
                                                     </g>
                                                 );
                                             }}
