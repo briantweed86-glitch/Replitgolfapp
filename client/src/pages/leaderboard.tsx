@@ -1589,29 +1589,37 @@ export default function Leaderboard() {
                                             tickLine={false}
                                             tick={(props: any) => {
                                                 const { x, y, payload } = props;
-                                                if (payload.value === 1) {
+                                                const numberHoles = [1, 5, 9, 14, 18];
+                                                if (numberHoles.includes(payload.value)) {
+                                                    if (payload.value === 1) {
+                                                        return (
+                                                            <g transform={`translate(${x},${y + 5})`}>
+                                                                <text x={0} y={0} textAnchor="end" fill="#94a3b8" fontSize={10}>
+                                                                    <tspan fontWeight="bold">Hole</tspan>
+                                                                </text>
+                                                                <text x={4} y={0} textAnchor="start" fill="#94a3b8" fontSize={10}>
+                                                                    1
+                                                                </text>
+                                                            </g>
+                                                        );
+                                                    }
                                                     return (
                                                         <g transform={`translate(${x},${y + 5})`}>
-                                                            <text x={0} y={0} textAnchor="end" fill="#94a3b8" fontSize={10}>
-                                                                <tspan fontWeight="bold">Hole</tspan>
-                                                            </text>
-                                                            <text x={4} y={0} textAnchor="start" fill="#94a3b8" fontSize={10}>
-                                                                1
+                                                            <text x={0} y={0} textAnchor="middle" fill="#94a3b8" fontSize={10}>
+                                                                {payload.value}
                                                             </text>
                                                         </g>
                                                     );
                                                 }
                                                 return (
                                                     <g transform={`translate(${x},${y + 5})`}>
-                                                        <text x={0} y={0} textAnchor="middle" fill="#94a3b8" fontSize={10}>
-                                                            {payload.value}
-                                                        </text>
+                                                        <line x1={0} y1={-2} x2={0} y2={6} stroke="#cbd5e1" strokeWidth={1} />
                                                     </g>
                                                 );
                                             }}
                                             domain={[1, 18]}
                                             type="number"
-                                            ticks={[1, 4, 7, 10, 13, 16, 18]}
+                                            ticks={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18]}
                                             interval={0}
                                             padding={{ left: 15, right: 5 }}
                                         />
