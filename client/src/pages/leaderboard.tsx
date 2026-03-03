@@ -1589,18 +1589,8 @@ export default function Leaderboard() {
                                             tickLine={false}
                                             tick={(props: any) => {
                                                 const { x, y, payload } = props;
-                                                if (payload.value === 1) {
-                                                    return (
-                                                        <g transform={`translate(${x},${y + 5})`}>
-                                                            <text x={0} y={0} textAnchor="end" fill="#94a3b8" fontSize={10}>
-                                                                <tspan fontWeight="bold">Hole</tspan>
-                                                            </text>
-                                                            <text x={4} y={0} textAnchor="start" fill="#94a3b8" fontSize={10}>
-                                                                1
-                                                            </text>
-                                                        </g>
-                                                    );
-                                                }
+                                                const showLabels = [1, 3, 6, 9, 13, 15, 18];
+                                                if (!showLabels.includes(payload.value)) return <g />;
                                                 return (
                                                     <g transform={`translate(${x},${y + 5})`}>
                                                         <text x={0} y={0} textAnchor="middle" fill="#94a3b8" fontSize={10}>
