@@ -1611,7 +1611,7 @@ export default function Leaderboard() {
                                             }}
                                             domain={[1, 18]}
                                             type="number"
-                                            ticks={[1, 3, 6, 9, 12, 15, 18]}
+                                            ticks={[1, 4, 7, 10, 13, 16, 18]}
                                             interval={0}
                                             padding={{ left: 15, right: 5 }}
                                         />
