@@ -155,6 +155,10 @@ export default function Dashboard() {
 
   const [tournamentResultOpen, setTournamentResultOpen] = useState(false);
   const [restoringSnapshot, setRestoringSnapshot] = useState(false);
+  const [expandedRoundId, setExpandedRoundId] = useState<string | null>(() => {
+    const activeRound = rounds.find(r => roundStatus[r.id] === 'active');
+    return activeRound?.id || null;
+  });
 
   const handleRestoreSimulation = async () => {
     if (restoringSnapshot) return;
@@ -1206,7 +1210,6 @@ export default function Dashboard() {
                        })()}
 
                        <CardContent className="p-0 divide-y divide-border">
-                           {/* Loop through rounds */}
                            {Array.from({ length: parseInt(tournamentSetup.rounds || '0') }).map((_, idx) => {
                                const roundNum = idx + 1;
                                const round = rounds[idx];
@@ -1214,142 +1217,253 @@ export default function Dashboard() {
                                const status = roundStatus[rId] || round?.status;
                                const isActive = status === 'active';
                                const isCompleted = status === 'completed';
+                               const isExpanded = expandedRoundId === rId;
+                               const roundPairingsData = pairings[rId] || [];
+                               const course = MOCK_COURSES.find(c => c.id === round?.courseId);
+                               const gameType = round?.gameType || tournamentSetup.roundConfigs?.[idx] || 'Stroke Play';
 
-                               // Check if scores are entered for all players (hole 18 check as proxy)
                                const isScoresComplete = (() => {
-                                   // Use teams to find participating players
                                    const participatingPlayerIds = teams.flatMap(t => t.playerIds);
-                                   
-                                   // If no teams set up yet, maybe check all players? Or return false?
-                                   // For safety, if no teams, we assume not complete or just use players (legacy)
-                                   const playersToCheck = participatingPlayerIds.length > 0 
-                                       ? participatingPlayerIds 
-                                       : players.map(p => p.id);
-                                       
-                                   // If no players at all, it's not complete
+                                   const playersToCheck = participatingPlayerIds.length > 0 ? participatingPlayerIds : players.map(p => p.id);
                                    if (playersToCheck.length === 0) return false;
-
-                                   return playersToCheck.every(pid => {
-                                       return scores[`${rId}-${pid}-18`] !== undefined;
-                                   });
+                                   return playersToCheck.every(pid => scores[`${rId}-${pid}-18`] !== undefined);
                                })();
 
                                return (
                                    <div key={rId} className={cn(
-                                       "p-4 flex flex-col gap-3 transition-colors",
+                                       "flex flex-col transition-colors",
                                        isActive ? "bg-primary/5" : ""
                                    )}>
-                                       <div className="flex justify-between items-center">
+                                       <div
+                                           className={cn(
+                                               "p-4 flex justify-between items-center cursor-pointer hover:bg-secondary/30 transition-colors",
+                                               isExpanded && "border-b border-border"
+                                           )}
+                                           onClick={() => setExpandedRoundId(isExpanded ? null : rId)}
+                                           data-testid={`round-row-${rId}`}
+                                       >
                                            <div className="flex items-center gap-3">
                                                 <div className={cn(
-                                                    "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                                                    isActive ? "bg-primary text-primary-foreground" : 
+                                                    "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0",
+                                                    isActive ? "bg-primary text-primary-foreground" :
                                                     isCompleted ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                                                 )}>
                                                     {roundNum}
                                                 </div>
                                                 <div>
                                                     <div className="font-bold text-sm">Round {roundNum}</div>
-                                                    <div className="text-xs text-muted-foreground">
-                                                        {round?.gameType || tournamentSetup.roundConfigs?.[idx] || 'Stroke Play'}
+                                                    <div className="text-xs text-muted-foreground flex items-center gap-1.5">
+                                                        <span>{gameType}</span>
+                                                        {course && <><span>·</span><span>{course.name}</span></>}
                                                     </div>
                                                 </div>
                                            </div>
-                                           
-                                           <div className="text-sm font-medium">
-                                               {isActive && !isScoresComplete && (
-                                                   <span className="text-amber-600 flex items-center gap-1.5 animate-pulse">
-                                                       <Loader2 size={14} className="animate-spin" />
-                                                       Scoring in progress
-                                                   </span>
-                                               )}
-                                               {isActive && isScoresComplete && (
-                                                   <span className="text-primary font-bold flex items-center gap-1.5">
-                                                       <CheckCircle size={14} className="fill-primary/20" />
-                                                       Scoring Complete
-                                                   </span>
-                                               )}
-                                               {isCompleted && (
-                                                   <span className="text-muted-foreground flex items-center gap-1.5">
-                                                       <CheckCircle size={14} />
-                                                       Finished
-                                               </span>
-                                               )}
-                                               {!isActive && !isCompleted && (
-                                                   <>
-                                                       {/* Logic to show "Start Round" only for the NEXT pending round */}
-                                                       {/* We need to determine if this is the "next up" round */}
-                                                       {/* Check if previous round is completed or if it's the first round */}
-                                                       {(() => {
-                                                            const prevRound = idx > 0 ? rounds[idx - 1] : null;
-                                                            const prevRoundStatus = prevRound ? (roundStatus[prevRound.id] || prevRound.status) : null;
-                                                            const isNextUp = idx === 0 || prevRoundStatus === 'completed';
-                                                            
-                                                            // Also ensure this round isn't already started (handled by outer condition !isActive)
-                                                            // And make sure previous round is indeed done.
-                                                            
-                                                            if (isNextUp) {
-                                                                // Only tournament creator can start rounds
-                                                                if (isTournamentCreator) {
-                                                                    return (
-                                                                        <Button 
-                                                                            size="sm" 
-                                                                            className="h-7 text-xs gap-1 font-bold animate-pulse"
-                                                                            onClick={() => {
-                                                                                startRound(rId);
-                                                                                // Invitations logic
-                                                                                const allPlayers = teams.flatMap(t => t.playerIds);
-                                                                                const uniquePlayers = Array.from(new Set(allPlayers));
-                                                                                uniquePlayers.forEach(pid => {
-                                                                                     if (pid !== currentUser?.id) {
-                                                                                          // invitePlayer(rId, pid); 
-                                                                                     } else {
-                                                                                          // respondToInvitation(rId, pid, 'accepted');
-                                                                                     }
-                                                                                });
-                                                                                
-                                                                                // Redirect to scorecard
-                                                                                setLocation('/scorecard');
-                                                                            }}
-                                                                        >
-                                                                            <Play size={10} className="fill-current" />
-                                                                            Start Round
-                                                                        </Button>
-                                                                    );
-                                                                } else {
-                                                                    return (
-                                                                        <span className="text-amber-600 text-xs font-medium">Pending Start</span>
-                                                                    );
-                                                                }
-                                                            } else {
-                                                                return (
-                                                                    <span className="text-muted-foreground opacity-50">Pending</span>
-                                                                );
-                                                            }
-                                                       })()}
-                                                   </>
-                                               )}
+
+                                           <div className="flex items-center gap-2">
+                                               <div className="text-sm font-medium">
+                                                   {isActive && !isScoresComplete && (
+                                                       <span className="text-amber-600 flex items-center gap-1.5 animate-pulse">
+                                                           <Loader2 size={14} className="animate-spin" />
+                                                           In Progress
+                                                       </span>
+                                                   )}
+                                                   {isActive && isScoresComplete && (
+                                                       <span className="text-primary font-bold flex items-center gap-1.5">
+                                                           <CheckCircle size={14} className="fill-primary/20" />
+                                                           Complete
+                                                       </span>
+                                                   )}
+                                                   {isCompleted && (
+                                                       <span className="text-muted-foreground flex items-center gap-1.5">
+                                                           <CheckCircle size={14} />
+                                                           Finished
+                                                       </span>
+                                                   )}
+                                                   {!isActive && !isCompleted && (
+                                                       (() => {
+                                                           const prevRound = idx > 0 ? rounds[idx - 1] : null;
+                                                           const prevRoundStatus = prevRound ? (roundStatus[prevRound.id] || prevRound.status) : null;
+                                                           const isNextUp = idx === 0 || prevRoundStatus === 'completed';
+                                                           if (isNextUp && isTournamentCreator) {
+                                                               return (
+                                                                   <Button
+                                                                       size="sm"
+                                                                       className="h-7 text-xs gap-1 font-bold animate-pulse"
+                                                                       onClick={(e) => {
+                                                                           e.stopPropagation();
+                                                                           startRound(rId);
+                                                                           setLocation('/scorecard');
+                                                                       }}
+                                                                   >
+                                                                       <Play size={10} className="fill-current" />
+                                                                       Start
+                                                                   </Button>
+                                                               );
+                                                           } else if (isNextUp) {
+                                                               return <span className="text-amber-600 text-xs font-medium">Pending Start</span>;
+                                                           }
+                                                           return <span className="text-muted-foreground opacity-50">Pending</span>;
+                                                       })()
+                                                   )}
+                                               </div>
+                                               <ChevronDown size={16} className={cn(
+                                                   "text-muted-foreground transition-transform",
+                                                   isExpanded && "rotate-180"
+                                               )} />
                                            </div>
                                        </div>
 
-                                       {/* Start Next Round Button - only show if next round hasn't been started yet */}
-                                       {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && isTournamentCreator && (() => {
-                                           const nextRound = rounds[idx + 1];
-                                           const nextStatus = nextRound ? (roundStatus[nextRound.id] || nextRound.status) : undefined;
-                                           return !nextStatus || nextStatus === 'pending';
-                                       })() && (
-                                           <div className="pt-2 animate-in fade-in slide-in-from-top-1">
-                                                <Button 
-                                                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md transition-all hover:scale-[1.01]"
-                                                    size="lg"
-                                                    onClick={() => handleStartNextRound(roundNum)}
-                                                >
-                                                    Start Round {roundNum + 1}
-                                                    <ChevronRight size={16} className="ml-1" />
-                                                </Button>
-                                                <p className="text-[10px] text-center text-muted-foreground mt-2">
-                                                    Clicking this will finish Round {roundNum} and activate scorecards for Round {roundNum + 1}
-                                                </p>
+                                       {isExpanded && round && (
+                                           <div className="px-4 pb-4 pt-2 space-y-3 animate-in fade-in slide-in-from-top-1 duration-200">
+                                               {(gameType === '2v2' || gameType === 'Two Ball') && roundPairingsData.length > 0 && (
+                                                   <div className="space-y-2">
+                                                       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Matchups</p>
+                                                       {roundPairingsData.map((match: any, mIdx: number) => {
+                                                           const statusData = calculateMatchStatus(match, round, scores);
+                                                           const t1Team = teams.find(t => match.team1PlayerIds.some((id: string) => t.playerIds.includes(id)));
+                                                           const t2Team = teams.find(t => match.team2PlayerIds.some((id: string) => t.playerIds.includes(id)));
+
+                                                           return (
+                                                               <div key={mIdx} className="bg-secondary/20 rounded-lg border border-border overflow-hidden">
+                                                                   <div className="p-3 space-y-2">
+                                                                       <div className="flex items-center justify-between">
+                                                                           <div className="flex items-center gap-2 flex-1 min-w-0">
+                                                                               <div className="flex -space-x-1.5">
+                                                                                   {match.team1PlayerIds.map((pid: string) => {
+                                                                                       const p = players.find(pl => pl.id === pid);
+                                                                                       return p ? <PlayerAvatar key={pid} playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="xs" className="ring-2 ring-card" /> : null;
+                                                                                   })}
+                                                                               </div>
+                                                                               <span className="text-xs font-bold truncate">{t1Team?.name || 'Team 1'}</span>
+                                                                           </div>
+                                                                           <div className={cn(
+                                                                               "px-2 py-0.5 rounded text-xs font-bold mx-2 shrink-0",
+                                                                               statusData.status === 't1' ? "bg-primary/10 text-primary" :
+                                                                               statusData.status === 't2' ? "bg-red-500/10 text-red-600" :
+                                                                               "bg-muted text-muted-foreground"
+                                                                           )}>
+                                                                               {statusData.holesPlayed === 0 ? 'VS' :
+                                                                                statusData.status === 'tied' ? `AS THRU ${statusData.holesPlayed}` :
+                                                                                statusData.status === 't1' ? `${statusData.diff} UP` : `${statusData.diff} DN`}
+                                                                           </div>
+                                                                           <div className="flex items-center gap-2 flex-1 min-w-0 justify-end">
+                                                                               <span className="text-xs font-bold truncate">{t2Team?.name || 'Team 2'}</span>
+                                                                               <div className="flex -space-x-1.5">
+                                                                                   {match.team2PlayerIds.map((pid: string) => {
+                                                                                       const p = players.find(pl => pl.id === pid);
+                                                                                       return p ? <PlayerAvatar key={pid} playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="xs" className="ring-2 ring-card" /> : null;
+                                                                                   })}
+                                                                               </div>
+                                                                           </div>
+                                                                       </div>
+                                                                       {statusData.holesPlayed > 0 && (
+                                                                           <div className="text-[10px] text-center text-muted-foreground">
+                                                                               {isCompleted ? `Final · ${statusData.holesPlayed} holes` : `Thru ${statusData.holesPlayed} holes`}
+                                                                           </div>
+                                                                       )}
+                                                                   </div>
+                                                               </div>
+                                                           );
+                                                       })}
+                                                   </div>
+                                               )}
+
+                                               {gameType === 'Captains Choice' && teams.length >= 2 && (
+                                                   <div className="space-y-2">
+                                                       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Team Scores (Best Ball)</p>
+                                                       {teams.map((team, tIdx) => {
+                                                           let teamTotal = 0;
+                                                           let holesPlayed = 0;
+                                                           let coursePar = 0;
+                                                           if (course) {
+                                                               course.holes.forEach(h => {
+                                                                   const playerScores = team.playerIds
+                                                                       .map((pid: string) => scores[`${rId}-${pid}-${h.number}`])
+                                                                       .filter((s: any) => s !== undefined);
+                                                                   if (playerScores.length > 0) {
+                                                                       teamTotal += Math.min(...playerScores);
+                                                                       holesPlayed++;
+                                                                       coursePar += h.par;
+                                                                   }
+                                                               });
+                                                           }
+                                                           const diff = teamTotal - coursePar;
+                                                           const diffDisplay = holesPlayed === 0 ? '-' : diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `${diff}`;
+
+                                                           return (
+                                                               <div key={team.id} className="bg-secondary/20 rounded-lg border border-border p-3">
+                                                                   <div className="flex items-center justify-between">
+                                                                       <div className="flex items-center gap-2">
+                                                                           <span className="font-mono text-xs font-bold text-muted-foreground w-4">{tIdx + 1}</span>
+                                                                           <span className="text-sm font-bold">{team.name}</span>
+                                                                           <div className="flex -space-x-1 ml-1">
+                                                                               {team.playerIds.map((pid: string) => {
+                                                                                   const p = players.find(pl => pl.id === pid);
+                                                                                   return p ? <PlayerAvatar key={pid} playerId={pid} name={p.name} avatar={p.avatar} image={p.image} size="xs" className="ring-2 ring-card" /> : null;
+                                                                               })}
+                                                                           </div>
+                                                                       </div>
+                                                                       <div className="text-right">
+                                                                           <span className={cn("text-sm font-bold", diff < 0 ? "text-red-500" : diff > 0 ? "text-foreground" : "text-muted-foreground")}>{diffDisplay}</span>
+                                                                           {holesPlayed > 0 && <span className="text-[10px] text-muted-foreground ml-1">({teamTotal})</span>}
+                                                                       </div>
+                                                                   </div>
+                                                                   {holesPlayed > 0 && (
+                                                                       <div className="text-[10px] text-muted-foreground mt-1">
+                                                                           {isCompleted ? `Final · ${holesPlayed} holes` : `Thru ${holesPlayed} holes`}
+                                                                       </div>
+                                                                   )}
+                                                               </div>
+                                                           );
+                                                       })}
+                                                   </div>
+                                               )}
+
+                                               {gameType === 'Stroke Play' && (
+                                                   <div className="space-y-2">
+                                                       <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Players</p>
+                                                       {players.map(player => {
+                                                           let total = 0, holesPlayed = 0, coursePar = 0;
+                                                           if (course) {
+                                                               course.holes.forEach(h => {
+                                                                   const s = scores[`${rId}-${player.id}-${h.number}`];
+                                                                   if (s !== undefined) { total += s; holesPlayed++; coursePar += h.par; }
+                                                               });
+                                                           }
+                                                           const diff = total - coursePar;
+                                                           const diffDisplay = holesPlayed === 0 ? '-' : diff === 0 ? 'E' : diff > 0 ? `+${diff}` : `${diff}`;
+                                                           return (
+                                                               <div key={player.id} className="flex items-center justify-between p-2 bg-secondary/20 rounded-lg border border-border">
+                                                                   <div className="flex items-center gap-2">
+                                                                       <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} image={player.image} size="sm" />
+                                                                       <span className="text-xs font-bold">{player.name}</span>
+                                                                   </div>
+                                                                   <div className="text-right">
+                                                                       <span className={cn("text-sm font-bold", diff < 0 ? "text-red-500" : "text-foreground")}>{diffDisplay}</span>
+                                                                       {holesPlayed > 0 && <span className="text-[10px] text-muted-foreground ml-1">({total})</span>}
+                                                                   </div>
+                                                               </div>
+                                                           );
+                                                       })}
+                                                   </div>
+                                               )}
+
+                                               {isActive && isScoresComplete && idx < parseInt(tournamentSetup.rounds) - 1 && isTournamentCreator && (() => {
+                                                   const nextRound = rounds[idx + 1];
+                                                   const nextStatus = nextRound ? (roundStatus[nextRound.id] || nextRound.status) : undefined;
+                                                   return !nextStatus || nextStatus === 'pending';
+                                               })() && (
+                                                   <div className="pt-1">
+                                                       <Button
+                                                           className="w-full bg-primary hover:bg-primary/90 text-primary-foreground shadow-md"
+                                                           size="sm"
+                                                           onClick={() => handleStartNextRound(roundNum)}
+                                                       >
+                                                           Start Round {roundNum + 1}
+                                                           <ChevronRight size={16} className="ml-1" />
+                                                       </Button>
+                                                   </div>
+                                               )}
                                            </div>
                                        )}
                                    </div>
@@ -1359,134 +1473,6 @@ export default function Dashboard() {
                    </Card>
                </div>
             )}
-
-
-            {/* Active Game Preview - Moved to Top */}
-            <div className="space-y-2">
-              <div className="flex justify-between items-center">
-                {headerTitle === "Active Game" && displayedRound && roundStatus[displayedRound.id] === 'active' && (
-                    <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
-                )}
-                {headerTitle === "Next Game" && isNextGame && rounds.length > 1 && tournamentSetup.status === 'active' && (
-                    <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
-                )}
-                {headerTitle === "Game Completed" && (
-                    <h2 className="text-lg font-serif font-semibold">{headerTitle}</h2>
-                )}
-
-                {displayedRound && (headerTitle === "Active Game" || (headerTitle === "Next Game" && tournamentSetup.status === 'active')) && (
-                    /* Manage Button Removed */
-                    (null)
-                )}
-              </div>
-              
-              {/* Start Round Logic for Active Tournament - REMOVED TO INTEGRATE INTO LIST */}
-              
-              {/* Conditionally Show Active Game Box (Only if active) */}
-              {displayedRound && roundStatus[displayedRound.id] === 'active' && (
-                  <Card className="overflow-hidden border-border shadow-sm group cursor-pointer hover:shadow-md transition-all">
-                    <CardContent className="p-0">
-                      <div className="bg-primary p-4 flex justify-between items-center text-primary-foreground">
-                        <div>
-                          <div className="font-bold text-lg text-primary-foreground flex items-center gap-2">
-                            {displayedRound.gameType}
-                          </div>
-                          <p className="text-xs opacity-80">{displayedRound.name}</p>
-                        </div>
-                        <Trophy size={24} className="text-accent" />
-                      </div>
-                      
-                      {displayedRound.gameType === 'Stroke Play' ? (
-                          <div className="p-4 bg-card">
-                              <p className="text-xs font-bold text-muted-foreground uppercase tracking-wider mb-3 px-2">Active Players</p>
-                              <div className="space-y-2">
-                                 {players.map(player => {
-                                    // Filter by invitation if needed
-                                    // Check if invited/accepted
-                                    const inviteStatus = invitations[displayedRound?.id || '']?.[player.id];
-                                    if (inviteStatus !== 'accepted' && player.id !== currentUser?.id) return null;
-
-                                    return (
-                                     <div key={player.id} className="flex items-center justify-between p-3 rounded-lg bg-secondary/20 border border-border">
-                                         <div className="flex items-center gap-3">
-                                             <PlayerAvatar playerId={player.id} name={player.name} avatar={player.avatar} image={player.image} size="md" className="border border-border" />
-                                             <div>
-                                                 <span className="text-sm font-bold text-foreground block">{player.name}</span>
-                                                 <span className="text-[10px] text-muted-foreground">Stroke Play</span>
-                                             </div>
-                                         </div>
-                                         <div className="font-mono font-bold text-foreground">
-                                             {/* Simple score or status */}
-                                             {scores[`${displayedRound?.id}-${player.id}-18`] ? 'F' : 'Active'}
-                                         </div>
-                                     </div>
-                                    )
-                                 })}
-                              </div>
-                          </div>
-                      ) : (
-                      <div className="p-0 bg-card">
-                          <div className="divide-y divide-border">
-                             {activeGameStandings.map((team, idx) => (
-                                <div key={team.id} className="flex flex-col p-3 text-sm">
-                                   <div className="flex justify-between items-center mb-2">
-                                       <div className="flex items-center gap-3">
-                                          <div className={`font-mono text-xs font-bold w-4 text-center ${idx === 0 ? 'text-accent-foreground' : 'text-muted-foreground'}`}>
-                                            {idx + 1}
-                                          </div>
-                                          <div>
-                                             <span className="font-bold text-foreground">{team.name}</span>
-                                          </div>
-                                       </div>
-                                       <div className="font-bold text-foreground">
-                                          {(displayedRound.gameType === '2v2' || displayedRound.gameType === 'Two Ball') 
-                                            ? `${team.score} pts` 
-                                            : (team.score > 0 ? `${team.score}` : 'E')}
-                                       </div>
-                                   </div>
-                                   
-                                   {/* Player List for Team */}
-                                   <div className="pl-10 grid grid-cols-2 gap-2">
-                                       {team.playerIds.map(pid => {
-                                           const p = players.find(mp => mp.id === pid);
-                                           if (!p) return null;
-                                           return (
-                                               <div key={pid} className="flex items-center gap-2 text-xs text-muted-foreground bg-secondary/30 p-1.5 rounded-md">
-                                                   <PlayerAvatar playerId={pid} name={p.name} avatar={p.avatar} size="xs" className="h-4 w-4 border border-border" />
-                                                   <span className="truncate">{p.name}</span>
-                                               </div>
-                                           );
-                                       })}
-                                   </div>
-                                </div>
-                             ))}
-                          </div>
-                      </div>
-                      )}
-                    </CardContent>
-                  </Card>
-              )}
-
-              {/* Show Next Game Box - REMOVED as per user request to avoid errors */}
-              {/* displayedRound && isNextGame ... block was here */}
-
-              
-              {/* Fallback Empty State - Only show if NO active game and NO relevant next game logic applies */}
-              {(!displayedRound || (isNextGame && (rounds.length <= 1 || tournamentSetup.status !== 'active')) || (headerTitle === "Game Completed")) && !isNextGame && roundStatus[displayedRound?.id || ''] !== 'active' && (
-                  <div className="p-8 bg-card rounded-xl border border-dashed border-border flex flex-col items-center justify-center text-center space-y-3">
-                      <div className="bg-secondary/50 p-3 rounded-full">
-                          <Users className="w-6 h-6 text-muted-foreground" />
-                      </div>
-                      <div>
-                          <h3 className="font-bold text-foreground">No Active Game</h3>
-                          <p className="text-xs text-muted-foreground">Start a round to see live scores.</p>
-                      </div>
-                      <Link href="/play">
-                          <Button size="sm" variant="outline">Start a Game</Button>
-                      </Link>
-                  </div>
-              )}
-            </div>
 
             {/* Team Leaderboard (Points) - Only show if Teams are Setup */}
             {teams.length > 0 && (tournamentSetup.status === 'active' || (displayedRound && pairings[displayedRound.id]?.length > 0)) && (
