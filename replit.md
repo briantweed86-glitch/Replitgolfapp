@@ -64,6 +64,16 @@ Preferred communication style: Simple, everyday language.
 - `app_state` - Key-value JSONB storage for complex configs (key, value, updatedAt) - stores miniGameSettings, tournamentSetup, tournamentHistory, roundHistory, playerRoundStatus, funds, lifetimeDeposits, deposits, settlements, manualDebts, pendingDebtPayments, pendingBetPayments, tabTransactions, paymentHistory
 - `score_notifications` - Birdie/eagle/albatross/hole-in-one notifications (roundId, playerId, holeNumber, strokes, par, type, createdAt) - unique on (round_id, player_id, hole_number, type)
 - `bet_notifications` - Bet action notifications (betId, roundId, fromPlayerId, toPlayerId, type, betType, amount, holeNumber, createdAt) - types: new_bet, bet_accepted, bet_rejected
+- `chat_messages` - Group chat messages (id, tournamentId, playerId, text, imageData, replyToId, editedAt, createdAt)
+
+**Caddy Feature** (rules-based bet suggestion engine):
+- Toggle on/off from Bets tab, state persisted via `app_state` key `caddyEnabled`
+- Engine in `client/src/lib/caddyEngine.ts` analyzes scoring trends (hot/cold streaks, bogey runs, score-to-par comparisons)
+- Notification component in `client/src/components/caddy-notification.tsx` renders swipeable suggestion cards
+- Bet suggestions: stay on screen until user sends (green) or rejects (red), auto-dismiss if hole is played by either player, swipe-down to dismiss
+- Funds suggestions: auto-fade after 10 seconds, tap or swipe-down to dismiss
+- Bet amounts match user's existing betting patterns for the round
+- Mounted globally via layout.tsx, appears on any tab when enabled
 
 **Real-Time Sync Architecture**:
 - Player profiles sync across all devices via 10-second polling (fetchBulkData in DataContext)

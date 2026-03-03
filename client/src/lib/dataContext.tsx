@@ -196,6 +196,9 @@ interface DataContextType {
   leaveRound: (roundId: string, playerId: string) => Promise<void>;
   getCourseById: (courseId: string) => Course | undefined;
   allCourses: Course[];
+
+  caddyEnabled: boolean;
+  setCaddyEnabled: (enabled: boolean) => void;
 }
 
 export interface TournamentSetup {
@@ -998,6 +1001,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 return JSON.stringify(prev) === newVal ? prev : item.value;
               });
               break;
+            case 'caddyEnabled':
+              if (typeof item.value === 'boolean') setCaddyEnabledState(item.value);
+              break;
             case 'tournamentSetup':
               if (item.value) {
                 const setup = item.value;
@@ -1433,6 +1439,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [miniGameSettings, setMiniGameSettings] = useState<Record<string, { master: boolean; games: Record<string, { enabled: boolean; startHole: number; participants?: string[]; selectedHoles?: number[]; mode?: 'all' | 'select' }> }>>({});
   const [scoreNotificationsEnabled, setScoreNotificationsEnabledState] = useState<Record<string, boolean>>({});
   scoreNotificationsEnabledRef.current = scoreNotificationsEnabled;
+
+  const [caddyEnabled, setCaddyEnabledState] = useState(false);
+  const setCaddyEnabled = (enabled: boolean) => {
+    setCaddyEnabledState(enabled);
+    fetch('/api/app-state/caddyEnabled', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ value: enabled })
+    }).catch(() => {});
+  };
   
   // Round Status
   const [roundStatus, setRoundStatus] = useState<Record<string, 'pending' | 'active' | 'completed'>>({
@@ -2066,6 +2082,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setScoreNotificationsEnabledState({});
     setRoundHoleModes({});
     setMaxScoreEnabledState({});
+    setCaddyEnabledState(false);
     
     // Persist all app_state resets to DB
     const appStateResets: Record<string, any> = {
@@ -2074,6 +2091,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       scoreNotificationsEnabled: {},
       roundHoleModes: {},
       maxScoreEnabled: {},
+      caddyEnabled: false,
     };
     Object.entries(appStateResets).forEach(([key, value]) => {
       fetch(`/api/app-state/${key}`, {
@@ -3111,7 +3129,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       getCourseById,
       allCourses,
       maxScoreEnabled,
-      setMaxScoreEnabled
+      setMaxScoreEnabled,
+      caddyEnabled,
+      setCaddyEnabled
     }}>
       {children}
     </DataContext.Provider>

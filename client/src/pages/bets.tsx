@@ -39,7 +39,8 @@ import {
   ChevronUp,
   Star,
   CircleDot,
-  X
+  X,
+  Bot
 } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MOCK_COURSES } from '@/lib/mockData';
@@ -67,7 +68,9 @@ export default function Bets() {
     playerHoles,
     getStrokesForHole,
     strokeAllocations,
-    playerProfiles
+    playerProfiles,
+    caddyEnabled,
+    setCaddyEnabled
   } = useData();
 
   const isTournamentMode = tournamentSetup.status === 'active';
@@ -81,6 +84,7 @@ export default function Bets() {
   const [expandedHistoryRounds, setExpandedHistoryRounds] = useState<Set<string>>(new Set());
   const [showVenmoQR, setShowVenmoQR] = useState(false);
   const [venmoQRDataUrl, setVenmoQRDataUrl] = useState<string | null>(null);
+  const [showCaddyOnboarding, setShowCaddyOnboarding] = useState(false);
 
   const currentVenmoUsername = playerProfiles[currentUser?.id || '']?.venmoUsername;
 
@@ -754,7 +758,91 @@ export default function Bets() {
                </DialogContent>
              </Dialog>
           </div>
+
+          <div className="flex items-center justify-between mt-3 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+            <div className="flex items-center gap-2">
+              <div className={cn("p-1.5 rounded-lg transition-colors", caddyEnabled ? "bg-emerald-100" : "bg-slate-200")}>
+                <Bot size={16} className={cn(caddyEnabled ? "text-emerald-600" : "text-slate-400")} />
+              </div>
+              <div>
+                <span className="text-sm font-bold text-slate-700">Caddy</span>
+                <p className="text-[10px] text-muted-foreground leading-tight">AI bet suggestions</p>
+              </div>
+            </div>
+            <button
+              onClick={() => {
+                if (!caddyEnabled) {
+                  setShowCaddyOnboarding(true);
+                } else {
+                  setCaddyEnabled(false);
+                  toast.info('Caddy disabled');
+                }
+              }}
+              className={cn(
+                "relative w-11 h-6 rounded-full transition-colors duration-200",
+                caddyEnabled ? "bg-emerald-500" : "bg-slate-300"
+              )}
+              data-testid="caddy-toggle"
+            >
+              <div className={cn(
+                "absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-200",
+                caddyEnabled ? "translate-x-5" : "translate-x-0"
+              )} />
+            </button>
+          </div>
         </div>
+
+        {showCaddyOnboarding && (
+          <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-6" onClick={() => setShowCaddyOnboarding(false)}>
+            <div className="bg-white rounded-2xl p-6 max-w-sm w-full relative shadow-2xl" onClick={e => e.stopPropagation()}>
+              <button
+                onClick={() => setShowCaddyOnboarding(false)}
+                className="absolute top-3 right-3 text-slate-400 hover:text-slate-600"
+                data-testid="button-close-caddy-onboarding"
+              >
+                <X size={20} />
+              </button>
+              <div className="text-center mb-5">
+                <div className="w-14 h-14 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-3">
+                  <Bot size={28} className="text-emerald-600" />
+                </div>
+                <h3 className="text-lg font-black text-slate-800">Meet Your Caddy</h3>
+              </div>
+              <div className="space-y-3 text-sm text-slate-600">
+                <div className="flex items-start gap-3">
+                  <div className="bg-emerald-50 rounded-full p-1.5 mt-0.5 shrink-0">
+                    <Target size={14} className="text-emerald-600" />
+                  </div>
+                  <p>Analyzes scoring trends to find favorable bets for you based on how everyone is playing.</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="bg-emerald-50 rounded-full p-1.5 mt-0.5 shrink-0">
+                    <Banknote size={14} className="text-emerald-600" />
+                  </div>
+                  <p>Suggests bet amounts that match your betting style and reminds you when funds are low.</p>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="bg-emerald-50 rounded-full p-1.5 mt-0.5 shrink-0">
+                    <Zap size={14} className="text-emerald-600" />
+                  </div>
+                  <p>Sends suggestions as pop-up notifications on any tab. Tap to send or reject.</p>
+                </div>
+              </div>
+              <p className="text-xs text-slate-400 text-center mt-4">You can turn the Caddy off anytime from the Bets tab.</p>
+              <Button
+                className="w-full mt-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl"
+                onClick={() => {
+                  setCaddyEnabled(true);
+                  setShowCaddyOnboarding(false);
+                  toast.success('Caddy enabled! Suggestions will appear as notifications.');
+                }}
+                data-testid="caddy-enable-button"
+              >
+                Enable Caddy
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Content Tabs */}
         <div className="flex-1 p-4">

@@ -4,6 +4,7 @@ import { Home, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { GroupChatBubble } from '@/components/group-chat';
+import { CaddyNotificationManager } from '@/components/caddy-notification';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
@@ -63,6 +64,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
+      <CaddyNotificationManager />
       <GroupChatBubble />
 
       {/* Bottom Navigation */}
