@@ -282,19 +282,20 @@ export default function Leaderboard() {
   const [expandedPlayerIds, setExpandedPlayerIds] = useState<Set<string>>(new Set());
   const [selectedPlayerRound, setSelectedPlayerRound] = useState<Record<string, string | null>>({});
   const [selectedMiniGamePlayerId, setSelectedMiniGamePlayerId] = useState<string | null>(null);
+  const [miniGameDetailView, setMiniGameDetailView] = useState<'summary' | 'ld' | 'ctp'>('summary');
 
   // Helper to get detailed stats for a player
   const getPlayerMiniGameStats = (playerId: string) => {
     let ldWins = 0;
     let cpWins = 0;
     let lbCount = 0;
+    let bestDrive: { distance: number; courseName: string; holeNumber: number } | null = null;
+    let bestCtp: { distance: number; courseName: string; holeNumber: number } | null = null;
     
-    // We iterate through rounds similar to how points are calculated, but focused on counts
     roundsToCalc.forEach(round => {
         const course = MOCK_COURSES.find(c => c.id === round.courseId);
         if (!course) return;
 
-        // Longest Drive Wins
         course.holes.forEach(hole => {
             if (hole.par === 5) {
                 let maxDist = 0;
@@ -306,10 +307,13 @@ export default function Leaderboard() {
                      const pDist = driveDistances[`${round.id}-${playerId}-${hole.number}`] || 0;
                      if (pDist === maxDist) ldWins++;
                 }
+                const pDist = driveDistances[`${round.id}-${playerId}-${hole.number}`] || 0;
+                if (pDist > 0 && (!bestDrive || pDist > bestDrive.distance)) {
+                    bestDrive = { distance: pDist, courseName: course.name, holeNumber: hole.number };
+                }
             }
         });
 
-        // Closest Pin Wins
         course.holes.forEach(hole => {
             if (hole.par === 3) {
                  let minDist = Infinity;
@@ -327,17 +331,20 @@ export default function Leaderboard() {
                          cpWins++;
                      }
                  }
+                 const pDist = closestPinDistances[`${round.id}-${playerId}-${hole.number}`];
+                 if (pDist !== undefined && pDist !== null && (!bestCtp || pDist < bestCtp.distance)) {
+                     bestCtp = { distance: pDist, courseName: course.name, holeNumber: hole.number };
+                 }
             }
         });
 
-        // Lost Balls Count
         course.holes.forEach(hole => {
             const count = lostBalls[`${round.id}-${playerId}-${hole.number}`] || 0;
             lbCount += count;
         });
     });
 
-    return { ldWins, cpWins, lbCount };
+    return { ldWins, cpWins, lbCount, bestDrive, bestCtp };
   };
 
   // Matchups Tab State
@@ -767,50 +774,69 @@ export default function Leaderboard() {
   const activeGameStandings = useMemo(() => {
       if (!isTournamentMode) return [];
       
-      const teamScores = teams.map(team => {
-          let score = 0;
-          
-          // Calculate score based on tournament rules (e.g. 1 point per match win)
-          // For now, let's look at completed/active rounds and award points
-          
-          if (isTournamentMode) {
-             // Iterate rounds
-             rounds.forEach(round => {
-                 const roundMatches = pairings[round.id] || [];
-                 // Find match involving this team
-                 const match = roundMatches.find(m => 
-                     m.team1PlayerIds.some((id: string) => team.playerIds.includes(id)) || 
-                     m.team2PlayerIds.some((id: string) => team.playerIds.includes(id))
-                 );
-                 
-                 if (!match) return;
-                 
-                 const activeRound = rounds.find(r => r.id === activeRoundId);
-                 if (!activeRound && round.id !== activeRoundId) {
-                    // For past rounds, we should ideally have stored results. 
-                    // But for mockup, we can recalc if scores persist.
-                 }
-                 
-                 const t1Ids = match.team1PlayerIds;
-                 const t2Ids = match.team2PlayerIds;
-                 
-                 const isTeam1 = t1Ids.some((id: string) => team.playerIds.includes(id));
-                 const isTeam2 = t2Ids.some((id: string) => team.playerIds.includes(id));
-                 
-                 if (!isTeam1 && !isTeam2) return;
-                 
-                 const statusData = calculateMatchStatus(match, round, scores, getAdjustedScore);
-                 
-                 if (statusData.status === 't1' && isTeam1) score += 1; 
-                 else if (statusData.status === 't2' && isTeam2) score += 1; 
-                 else if (statusData.status === 'tied' && statusData.holesPlayed > 0) score += 0.5; 
-             });
+      const teamPoints = teams.map(team => ({ ...team, score: 0 }));
+
+      rounds.forEach(round => {
+          const course = MOCK_COURSES.find(c => c.id === round.courseId);
+          if (!course) return;
+
+          const roundPairings = pairings[round.id] || [];
+
+          if (round.gameType === '2v2' || round.gameType === 'Two Ball') {
+              roundPairings.forEach(match => {
+                  const statusData = calculateMatchStatus(match, round, scores, getAdjustedScore);
+                  if (statusData.holesPlayed > 0) {
+                      const t1Team = teams.find(t =>
+                          match.team1PlayerIds.some((id: string) => t.playerIds.includes(id))
+                      );
+                      const t2Team = teams.find(t =>
+                          match.team2PlayerIds.some((id: string) => t.playerIds.includes(id))
+                      );
+                      if (statusData.status === 't1' && t1Team) {
+                          const tp = teamPoints.find(t => t.id === t1Team.id);
+                          if (tp) tp.score += 1;
+                      } else if (statusData.status === 't2' && t2Team) {
+                          const tp = teamPoints.find(t => t.id === t2Team.id);
+                          if (tp) tp.score += 1;
+                      } else if (statusData.status === 'tied') {
+                          if (t1Team) { const tp = teamPoints.find(t => t.id === t1Team.id); if (tp) tp.score += 0.5; }
+                          if (t2Team) { const tp = teamPoints.find(t => t.id === t2Team.id); if (tp) tp.score += 0.5; }
+                      }
+                  }
+              });
+          } else if (round.gameType === 'Captains Choice') {
+              let hasScores = false;
+              for (const team of teams) {
+                  for (const pid of team.playerIds) {
+                      if (scores[`${round.id}-${pid}-1`] !== undefined) { hasScores = true; break; }
+                  }
+                  if (hasScores) break;
+              }
+              if (hasScores && teams.length >= 2) {
+                  const team1 = teams[0];
+                  const team2 = teams[1];
+                  let t1Total = 0, t2Total = 0, t1Any = false, t2Any = false;
+                  for (let i = 1; i <= 18; i++) {
+                      const t1Scores = team1.playerIds.map((pid: string) => scores[`${round.id}-${pid}-${i}`]).filter((s: any) => s !== undefined);
+                      const t2Scores = team2.playerIds.map((pid: string) => scores[`${round.id}-${pid}-${i}`]).filter((s: any) => s !== undefined);
+                      if (t1Scores.length > 0) { t1Any = true; t1Total += Math.min(...t1Scores); }
+                      if (t2Scores.length > 0) { t2Any = true; t2Total += Math.min(...t2Scores); }
+                  }
+                  if (t1Any && t2Any) {
+                      if (t1Total < t2Total) {
+                          const tp = teamPoints.find(t => t.id === team1.id); if (tp) tp.score += 1;
+                      } else if (t2Total < t1Total) {
+                          const tp = teamPoints.find(t => t.id === team2.id); if (tp) tp.score += 1;
+                      } else {
+                          const tp1 = teamPoints.find(t => t.id === team1.id); if (tp1) tp1.score += 0.5;
+                          const tp2 = teamPoints.find(t => t.id === team2.id); if (tp2) tp2.score += 0.5;
+                      }
+                  }
+              }
           }
-          
-          return { ...team, score };
       });
       
-      return teamScores.sort((a, b) => {
+      return [...teamPoints].sort((a, b) => {
           if (b.score !== a.score) return b.score - a.score;
           const aNum = parseInt(a.name.replace(/[^0-9]/g, '')) || 0;
           const bNum = parseInt(b.name.replace(/[^0-9]/g, '')) || 0;
@@ -931,7 +957,7 @@ export default function Leaderboard() {
                    </div>
                  ))}
                  
-                 <Dialog open={!!selectedMiniGamePlayerId} onOpenChange={(open) => !open && setSelectedMiniGamePlayerId(null)}>
+                 <Dialog open={!!selectedMiniGamePlayerId} onOpenChange={(open) => { if (!open) { setSelectedMiniGamePlayerId(null); setMiniGameDetailView('summary'); } }}>
                     <DialogContent className="sm:max-w-md">
                         <DialogHeader>
                             <DialogTitle className="flex items-center gap-2">
@@ -947,40 +973,83 @@ export default function Leaderboard() {
                                 })()}
                             </DialogTitle>
                             <DialogDescription>
-                                Mini Game Performance Summary
+                                {miniGameDetailView === 'summary' ? 'Mini Game Performance Summary' : miniGameDetailView === 'ld' ? 'Best Long Drive' : 'Best Closest to Pin'}
                             </DialogDescription>
                         </DialogHeader>
-                        <div className="grid grid-cols-3 gap-4 py-4">
-                            {(() => {
-                                if (!selectedMiniGamePlayerId) return null;
-                                const stats = getPlayerMiniGameStats(selectedMiniGamePlayerId);
+                        {(() => {
+                            if (!selectedMiniGamePlayerId) return null;
+                            const stats = getPlayerMiniGameStats(selectedMiniGamePlayerId);
+
+                            if (miniGameDetailView === 'ld' && stats.bestDrive) {
                                 return (
-                                    <>
-                                        <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
-                                            <div className="bg-primary/10 p-2 rounded-full mb-2">
-                                                <Target size={20} className="text-primary" />
+                                    <div className="py-4">
+                                        <button onClick={() => setMiniGameDetailView('summary')} className="flex items-center gap-1 text-sm text-muted-foreground mb-4 hover:text-foreground" data-testid="button-back-summary">
+                                            <ChevronDown size={14} className="rotate-90" /> Back
+                                        </button>
+                                        <div className="flex flex-col items-center p-6 bg-primary/5 rounded-xl border border-primary/20">
+                                            <div className="bg-primary/10 p-3 rounded-full mb-3">
+                                                <Target size={28} className="text-primary" />
                                             </div>
-                                            <span className="text-2xl font-bold">{stats.ldWins}</span>
-                                            <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Longest Drives</span>
+                                            <span className="text-4xl font-bold text-primary">{stats.bestDrive.distance} yds</span>
+                                            <span className="text-sm text-muted-foreground mt-2">{stats.bestDrive.courseName}</span>
+                                            <span className="text-sm font-semibold mt-1">Hole {stats.bestDrive.holeNumber}</span>
                                         </div>
-                                        <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
-                                            <div className="bg-green-500/10 p-2 rounded-full mb-2">
-                                                <Flag size={20} className="text-green-600" />
-                                            </div>
-                                            <span className="text-2xl font-bold">{stats.cpWins}</span>
-                                            <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Closest to Pins</span>
-                                        </div>
-                                        <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
-                                            <div className="bg-red-500/10 p-2 rounded-full mb-2">
-                                                <SearchX size={20} className="text-red-600" />
-                                            </div>
-                                            <span className="text-2xl font-bold">{stats.lbCount}</span>
-                                            <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Lost Balls</span>
-                                        </div>
-                                    </>
+                                    </div>
                                 );
-                            })()}
-                        </div>
+                            }
+
+                            if (miniGameDetailView === 'ctp' && stats.bestCtp) {
+                                return (
+                                    <div className="py-4">
+                                        <button onClick={() => setMiniGameDetailView('summary')} className="flex items-center gap-1 text-sm text-muted-foreground mb-4 hover:text-foreground" data-testid="button-back-summary-ctp">
+                                            <ChevronDown size={14} className="rotate-90" /> Back
+                                        </button>
+                                        <div className="flex flex-col items-center p-6 bg-green-500/5 rounded-xl border border-green-500/20">
+                                            <div className="bg-green-500/10 p-3 rounded-full mb-3">
+                                                <Flag size={28} className="text-green-600" />
+                                            </div>
+                                            <span className="text-4xl font-bold text-green-600">{stats.bestCtp.distance} ft</span>
+                                            <span className="text-sm text-muted-foreground mt-2">{stats.bestCtp.courseName}</span>
+                                            <span className="text-sm font-semibold mt-1">Hole {stats.bestCtp.holeNumber}</span>
+                                        </div>
+                                    </div>
+                                );
+                            }
+
+                            return (
+                                <div className="grid grid-cols-3 gap-4 py-4">
+                                    <div
+                                        className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border cursor-pointer hover:bg-secondary/40 transition-colors"
+                                        onClick={() => stats.bestDrive && setMiniGameDetailView('ld')}
+                                        data-testid="button-ld-detail"
+                                    >
+                                        <div className="bg-primary/10 p-2 rounded-full mb-2">
+                                            <Target size={20} className="text-primary" />
+                                        </div>
+                                        <span className="text-2xl font-bold">{stats.ldWins}</span>
+                                        <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Longest Drives</span>
+                                    </div>
+                                    <div
+                                        className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border cursor-pointer hover:bg-secondary/40 transition-colors"
+                                        onClick={() => stats.bestCtp && setMiniGameDetailView('ctp')}
+                                        data-testid="button-ctp-detail"
+                                    >
+                                        <div className="bg-green-500/10 p-2 rounded-full mb-2">
+                                            <Flag size={20} className="text-green-600" />
+                                        </div>
+                                        <span className="text-2xl font-bold">{stats.cpWins}</span>
+                                        <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Closest to Pins</span>
+                                    </div>
+                                    <div className="flex flex-col items-center justify-center p-3 bg-secondary/20 rounded-lg border border-border">
+                                        <div className="bg-red-500/10 p-2 rounded-full mb-2">
+                                            <SearchX size={20} className="text-red-600" />
+                                        </div>
+                                        <span className="text-2xl font-bold">{stats.lbCount}</span>
+                                        <span className="text-[10px] text-muted-foreground uppercase font-bold text-center mt-1">Lost Balls</span>
+                                    </div>
+                                </div>
+                            );
+                        })()}
                     </DialogContent>
                  </Dialog>
                  </>
