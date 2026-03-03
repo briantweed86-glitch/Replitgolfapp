@@ -969,7 +969,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
           if (!allocations[sa.roundId][sa.playerId]) allocations[sa.roundId][sa.playerId] = {};
           allocations[sa.roundId][sa.playerId][sa.holeNumber] = sa.strokes;
         });
-        setStrokeAllocations(allocations);
+        setStrokeAllocations(prev => {
+          const newVal = JSON.stringify(allocations);
+          return JSON.stringify(prev) === newVal ? prev : allocations;
+        });
       }
     } catch (error) {
       // silenced transient fetch error
@@ -984,10 +987,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
         data.forEach((item: any) => {
           switch (item.key) {
             case 'miniGameSettings':
-              if (item.value) setMiniGameSettings(item.value);
+              if (item.value) setMiniGameSettings((prev: any) => {
+                const newVal = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newVal ? prev : item.value;
+              });
               break;
             case 'scoreNotificationsEnabled':
-              if (item.value) setScoreNotificationsEnabledState(item.value);
+              if (item.value) setScoreNotificationsEnabledState((prev: any) => {
+                const newVal = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newVal ? prev : item.value;
+              });
               break;
             case 'tournamentSetup':
               if (item.value) {
@@ -1021,10 +1030,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
               });
               break;
             case 'roundHoleModes':
-              if (item.value) setRoundHoleModes(item.value);
+              if (item.value) setRoundHoleModes((prev: any) => {
+                const newVal = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newVal ? prev : item.value;
+              });
               break;
             case 'maxScoreEnabled':
-              if (item.value) setMaxScoreEnabledState(item.value);
+              if (item.value) setMaxScoreEnabledState((prev: any) => {
+                const newVal = JSON.stringify(item.value);
+                return JSON.stringify(prev) === newVal ? prev : item.value;
+              });
               break;
             case 'playerRoundStatus':
               if (item.value) setPlayerRoundStatus(prev => {
@@ -2768,9 +2783,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   const updateRoundGameType = (roundId: string, gameType: string) => {
-    setRounds(prev => prev.map(r => 
-      r.id === roundId ? { ...r, gameType } : r
-    ));
+    setRounds(prev => {
+      const existing = prev.find(r => r.id === roundId);
+      if (!existing || existing.gameType === gameType) return prev;
+      return prev.map(r => r.id === roundId ? { ...r, gameType } : r);
+    });
   };
 
   const updateTeamName = (teamId: string, name: string) => {
