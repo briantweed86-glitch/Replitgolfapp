@@ -3,7 +3,7 @@ import Layout from '@/components/layout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle, Settings } from 'lucide-react';
+import { Trophy, Calendar, Flag, ChevronRight, Sun, Wind, MapPin, Crown, Users, Award, MessageCircle, Send, X, Pencil, CloudRain, Cloud, CloudSnow, CloudLightning, CloudFog, Loader2, Image as ImageIcon, Video, Upload, Download, Plus, Play, Sunrise, Sunset, Target, MoveRight, AlertOctagon, TrendingUp, ChevronDown, User, History, CheckCircle, Settings, Database } from 'lucide-react';
 import { MOCK_COURSE, MOCK_COURSES, MOCK_SCORES, MOCK_TEAMS, MOCK_ROUNDS, MediaItem } from '@/lib/mockData';
 import { useUser } from '@/lib/userContext';
 import heroImage from '@assets/stock_images/golf_course_myrtle_b_2aeba3c7.jpg';
@@ -153,7 +153,24 @@ export default function Dashboard() {
     });
   };
 
-  const [tournamentResultOpen, setTournamentResultOpen] = useState(false); // New State
+  const [tournamentResultOpen, setTournamentResultOpen] = useState(false);
+  const [restoringSnapshot, setRestoringSnapshot] = useState(false);
+
+  const handleRestoreSimulation = async () => {
+    if (restoringSnapshot) return;
+    setRestoringSnapshot(true);
+    try {
+      const res = await fetch('/api/snapshots/barefoot-resort-sim-v1/restore', { method: 'POST' });
+      const data = await res.json();
+      if (data.success) {
+        window.location.reload();
+      }
+    } catch (e) {
+      console.error('Restore failed:', e);
+    } finally {
+      setRestoringSnapshot(false);
+    }
+  };
 
   // Active Game Logic
   let displayedRound = rounds.find(r => roundStatus[r.id] === 'active');
@@ -1132,6 +1149,19 @@ export default function Dashboard() {
                                <div className="text-primary-foreground/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-primary-foreground/10">
                                     {tournamentSetup.eventName || 'Championship'}
                                </div>
+                               {import.meta.env.DEV && (
+                                   <Button
+                                       size="icon"
+                                       variant="ghost"
+                                       className="h-8 w-8 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10"
+                                       onClick={handleRestoreSimulation}
+                                       disabled={restoringSnapshot}
+                                       title="Restore Simulation"
+                                       data-testid="button-restore-simulation"
+                                   >
+                                       {restoringSnapshot ? <Loader2 size={18} className="animate-spin" /> : <Database size={18} />}
+                                   </Button>
+                               )}
                                <Link href="/play/tournament-rounds">
                                    <Button size="icon" variant="ghost" className="h-8 w-8 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10">
                                        <Settings size={18} />
