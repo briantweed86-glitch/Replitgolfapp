@@ -1042,6 +1042,146 @@ Do not include any text outside the JSON object.`;
     }
   });
 
+  const SNAPSHOT_TABLES = [
+    'app_state', 'player_profiles', 'rounds', 'round_invitations', 'teams',
+    'match_pairings', 'scores', 'bets', 'betting_participants', 'bet_settlements',
+    'game_stats', 'player_holes', 'stroke_allocations', 'score_notifications',
+    'bet_notifications', 'chat_messages', 'deposits', 'player_funds',
+    'payment_history', 'tab_transactions'
+  ];
+
+  app.post("/api/snapshots", async (req, res) => {
+    try {
+      const { name } = req.body;
+      if (!name) return res.status(400).json({ error: "Name is required" });
+      const client = await pool.connect();
+      try {
+        await client.query(`CREATE TABLE IF NOT EXISTS simulation_snapshots (
+          id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid()::text,
+          name VARCHAR NOT NULL UNIQUE,
+          data JSONB NOT NULL,
+          created_at TIMESTAMP DEFAULT NOW()
+        )`);
+        const snapshot: Record<string, any[]> = {};
+        for (const table of SNAPSHOT_TABLES) {
+          try {
+            const result = await client.query(`SELECT * FROM ${table}`);
+            snapshot[table] = result.rows;
+          } catch { snapshot[table] = []; }
+        }
+        await client.query(
+          `INSERT INTO simulation_snapshots (name, data) VALUES ($1, $2) ON CONFLICT (name) DO UPDATE SET data = $2, created_at = NOW()`,
+          [name, JSON.stringify(snapshot)]
+        );
+        res.json({ success: true, name });
+      } finally { client.release(); }
+    } catch (error) {
+      console.error("Error saving snapshot:", error);
+      res.status(500).json({ error: "Failed to save snapshot" });
+    }
+  });
+
+  app.get("/api/snapshots", async (req, res) => {
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query(`CREATE TABLE IF NOT EXISTS simulation_snapshots (
+          id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid()::text,
+          name VARCHAR NOT NULL UNIQUE,
+          data JSONB NOT NULL,
+          created_at TIMESTAMP DEFAULT NOW()
+        )`);
+        const result = await client.query(`SELECT id, name, created_at FROM simulation_snapshots ORDER BY created_at DESC`);
+        res.json(result.rows);
+      } finally { client.release(); }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to list snapshots" });
+    }
+  });
+
+  app.post("/api/snapshots/:name/restore", async (req, res) => {
+    try {
+      const { name } = req.params;
+      const client = await pool.connect();
+      try {
+        const result = await client.query(`SELECT data FROM simulation_snapshots WHERE name = $1`, [name]);
+        if (result.rows.length === 0) return res.status(404).json({ error: "Snapshot not found" });
+        const snapshot = result.rows[0].data;
+
+        const deleteOrder = [
+          'chat_messages', 'scores', 'game_stats', 'player_holes', 'stroke_allocations',
+          'betting_participants', 'bet_settlements', 'bets', 'match_pairings', 'teams',
+          'round_invitations', 'rounds', 'player_profiles', 'app_state',
+          'score_notifications', 'bet_notifications', 'deposits', 'player_funds',
+          'payment_history', 'tab_transactions'
+        ];
+        for (const table of deleteOrder) {
+          try { await client.query(`DELETE FROM ${table}`); } catch {}
+        }
+
+        const colTypesResult = await client.query(`
+          SELECT table_name, column_name, data_type FROM information_schema.columns
+          WHERE table_schema = 'public' AND data_type IN ('jsonb', 'ARRAY')
+        `);
+        const jsonbCols = new Set<string>();
+        const arrayCols = new Set<string>();
+        for (const r of colTypesResult.rows) {
+          const key = `${r.table_name}.${r.column_name}`;
+          if (r.data_type === 'jsonb') jsonbCols.add(key);
+          else if (r.data_type === 'ARRAY') arrayCols.add(key);
+        }
+
+        for (const table of SNAPSHOT_TABLES) {
+          const rows = snapshot[table];
+          if (!rows || rows.length === 0) continue;
+          const cols = Object.keys(rows[0]);
+          for (const row of rows) {
+            const vals = cols.map((col, i) => {
+              const key = `${table}.${col}`;
+              if (jsonbCols.has(key)) return `$${i + 1}::jsonb`;
+              return `$${i + 1}`;
+            });
+            const colNames = cols.map(c => `"${c}"`);
+            try {
+              await client.query(
+                `INSERT INTO ${table} (${colNames.join(',')}) VALUES (${vals.join(',')})`,
+                cols.map(c => {
+                  const v = row[c];
+                  if (v === null) return null;
+                  const key = `${table}.${c}`;
+                  if (jsonbCols.has(key)) return JSON.stringify(v);
+                  if (arrayCols.has(key) && Array.isArray(v)) {
+                    return `{${v.map((item: any) => `"${String(item).replace(/"/g, '\\"')}"`).join(',')}}`;
+                  }
+                  if (typeof v === 'object' && !Array.isArray(v)) return JSON.stringify(v);
+                  return v;
+                })
+              );
+            } catch (e: any) {
+              if (!e.message?.includes('duplicate key')) console.error(`Error inserting into ${table}:`, e.message);
+            }
+          }
+        }
+        res.json({ success: true, name });
+      } finally { client.release(); }
+    } catch (error) {
+      console.error("Error restoring snapshot:", error);
+      res.status(500).json({ error: "Failed to restore snapshot" });
+    }
+  });
+
+  app.delete("/api/snapshots/:name", async (req, res) => {
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query(`DELETE FROM simulation_snapshots WHERE name = $1`, [req.params.name]);
+        res.json({ success: true });
+      } finally { client.release(); }
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete snapshot" });
+    }
+  });
+
   const httpServer = createServer(app);
 
   return httpServer;
