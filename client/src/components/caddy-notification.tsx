@@ -214,91 +214,77 @@ function CaddyNotificationCard({ suggestion, onAccept, onDismiss }: CaddyNotific
   const handleTouchMove = (e: React.TouchEvent) => {
     if (!isDragging) return;
     const diff = e.touches[0].clientY - startYRef.current;
-    if (diff < 0) {
+    if (diff > 0) {
       setSwipeY(diff);
     }
   };
 
   const handleTouchEnd = () => {
     setIsDragging(false);
-    if (swipeY < -60) {
+    if (swipeY > 60) {
       dismiss();
     } else {
       setSwipeY(0);
     }
   };
 
-  const betTypeLabel = suggestion.betType === 'hole_score' ? 'Hole Score' :
-    suggestion.betType === 'closest_pin' ? 'Closest to Pin' :
-    suggestion.betType === 'drive' ? 'Longest Drive' :
+  const betTypeLabel = suggestion.betType === 'hole_score' ? 'Score' :
+    suggestion.betType === 'closest_pin' ? 'CTP' :
+    suggestion.betType === 'drive' ? 'Drive' :
     suggestion.betType === 'birdie' ? 'Birdie' :
     suggestion.betType === 'par' ? 'Par' :
     suggestion.betType === 'green' ? 'GIR' : '';
 
   return (
     <div
-      className="fixed top-0 left-0 right-0 z-[9999] flex justify-center px-4 pt-3 pointer-events-none"
-      style={{ paddingTop: 'max(12px, env(safe-area-inset-top))' }}
+      className="fixed bottom-[72px] right-3 z-[9999] pointer-events-none"
+      style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
     >
       <div
         ref={cardRef}
-        className={`pointer-events-auto w-full max-w-md transition-all ${isDragging ? '' : 'transition-transform duration-300'} ${isExiting ? 'opacity-0 -translate-y-full' : isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-full'}`}
+        className={`pointer-events-auto w-[260px] transition-all ${isDragging ? '' : 'duration-300'} ${isExiting ? 'opacity-0 translate-y-full' : isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-full'}`}
         style={{ transform: isDragging ? `translateY(${swipeY}px)` : undefined }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
         data-testid="caddy-notification"
       >
-        <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-          <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-4 py-2 flex items-center gap-2">
-            <div className="bg-white/20 rounded-full p-1">
-              <Bot size={14} className="text-white" />
-            </div>
-            <span className="text-white font-bold text-xs uppercase tracking-wider">Caddy Suggestion</span>
-            <div className="ml-auto">
-              <div className="w-8 h-1 bg-white/30 rounded-full mx-auto" />
-            </div>
+        <div className="bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+          <div className="bg-gradient-to-r from-emerald-600 to-emerald-700 px-3 py-1.5 flex items-center gap-1.5">
+            <Bot size={12} className="text-white" />
+            <span className="text-white font-semibold text-[10px] uppercase tracking-wider">Caddy</span>
+            {suggestion.type === 'bet' && (
+              <div className="ml-auto flex items-center gap-1">
+                <span className="text-white/80 text-[10px] font-medium">
+                  H{suggestion.holeNumber} · {betTypeLabel} · ${suggestion.amount}
+                </span>
+              </div>
+            )}
           </div>
 
-          <div className="p-4">
-            <p className="text-sm text-slate-700 leading-snug" data-testid="caddy-reasoning">
+          <div className="px-3 py-2">
+            <p className="text-xs text-slate-600 leading-snug line-clamp-2" data-testid="caddy-reasoning">
               {suggestion.reasoning}
             </p>
 
-            {suggestion.type === 'bet' && (
-              <div className="mt-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded-lg">
-                    {betTypeLabel}
-                  </span>
-                  <span className="bg-slate-100 text-slate-700 text-xs font-bold px-2 py-1 rounded-lg">
-                    Hole {suggestion.holeNumber}
-                  </span>
-                  <span className="bg-emerald-50 text-emerald-700 text-xs font-bold px-2 py-1 rounded-lg">
-                    ${suggestion.amount}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-3 flex gap-2">
+            <div className="mt-2 flex gap-1.5">
               {suggestion.type === 'bet' && onAccept && (
                 <button
                   onClick={onAccept}
-                  className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors active:scale-95"
+                  className="flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors active:scale-95"
                   data-testid="caddy-accept-bet"
                 >
-                  <Check size={16} />
-                  <span className="text-sm">Send Bet</span>
+                  <Check size={13} />
+                  <span className="text-xs">Send</span>
                 </button>
               )}
               <button
                 onClick={dismiss}
-                className={`${suggestion.type === 'bet' ? 'flex-1' : 'w-full'} bg-red-50 hover:bg-red-100 text-red-600 font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors active:scale-95`}
+                className={`${suggestion.type === 'bet' ? 'flex-1' : 'w-full'} bg-red-50 hover:bg-red-100 text-red-500 font-bold py-1.5 rounded-lg flex items-center justify-center gap-1 transition-colors active:scale-95`}
                 data-testid="caddy-dismiss"
               >
-                <X size={16} />
-                <span className="text-sm">{suggestion.type === 'funds' ? 'Dismiss' : 'Reject'}</span>
+                <X size={13} />
+                <span className="text-xs">{suggestion.type === 'funds' ? 'OK' : 'Reject'}</span>
               </button>
             </div>
           </div>
