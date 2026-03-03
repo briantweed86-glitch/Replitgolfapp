@@ -1589,7 +1589,7 @@ export default function Leaderboard() {
                                             tickLine={false}
                                             tick={(props: any) => {
                                                 const { x, y, payload } = props;
-                                                const showLabels = [1, 3, 6, 9, 13, 15, 18];
+                                                const showLabels = [1, 3, 6, 9, 12, 15, 18];
                                                 if (!showLabels.includes(payload.value)) return <g />;
                                                 return (
                                                     <g transform={`translate(${x},${y + 5})`}>
