@@ -1589,7 +1589,7 @@ export default function Leaderboard() {
                                             tickLine={false}
                                             tick={(props: any) => {
                                                 const { x, y, payload } = props;
-                                                const numberHoles = [1, 5, 9, 14, 18];
+                                                const numberHoles = [1, 5, 9, 10, 14, 18];
                                                 if (numberHoles.includes(payload.value)) {
                                                     if (payload.value === 1) {
                                                         return (
