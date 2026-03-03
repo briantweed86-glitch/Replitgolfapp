@@ -160,17 +160,27 @@ export default function Dashboard() {
     return activeRound?.id || null;
   });
 
-  const handleRestoreSimulation = async () => {
+  const isSimulationLoaded = rounds.length > 0 && tournamentSetup.status === 'active';
+
+  const handleToggleSimulation = async () => {
     if (restoringSnapshot) return;
     setRestoringSnapshot(true);
     try {
-      const res = await fetch('/api/snapshots/barefoot-resort-sim-v1/restore', { method: 'POST' });
-      const data = await res.json();
-      if (data.success) {
-        window.location.reload();
+      if (isSimulationLoaded) {
+        const res = await fetch('/api/reset-all-data', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          window.location.reload();
+        }
+      } else {
+        const res = await fetch('/api/snapshots/barefoot-resort-sim-v1/restore', { method: 'POST' });
+        const data = await res.json();
+        if (data.success) {
+          window.location.reload();
+        }
       }
     } catch (e) {
-      console.error('Restore failed:', e);
+      console.error('Toggle simulation failed:', e);
     } finally {
       setRestoringSnapshot(false);
     }
@@ -1139,6 +1149,20 @@ export default function Dashboard() {
               </Card>
             </div>
 
+            {/* Dev: Load Simulation when no tournament */}
+            {import.meta.env.DEV && tournamentSetup.status !== 'active' && (
+                <Button
+                    variant="outline"
+                    className="w-full border-dashed border-2 h-12 gap-2 text-muted-foreground"
+                    onClick={handleToggleSimulation}
+                    disabled={restoringSnapshot}
+                    data-testid="button-load-simulation"
+                >
+                    {restoringSnapshot ? <Loader2 size={16} className="animate-spin" /> : <Database size={16} />}
+                    Load Test Simulation
+                </Button>
+            )}
+
             {/* Active Tournament Box */}
             {tournamentSetup.status === 'active' && (
                <div className="space-y-2 mb-6">
@@ -1158,10 +1182,10 @@ export default function Dashboard() {
                                        size="icon"
                                        variant="ghost"
                                        className="h-8 w-8 text-primary-foreground/80 hover:text-primary-foreground hover:bg-primary-foreground/10"
-                                       onClick={handleRestoreSimulation}
+                                       onClick={handleToggleSimulation}
                                        disabled={restoringSnapshot}
-                                       title="Restore Simulation"
-                                       data-testid="button-restore-simulation"
+                                       title={isSimulationLoaded ? "Clear Simulation" : "Load Simulation"}
+                                       data-testid="button-toggle-simulation"
                                    >
                                        {restoringSnapshot ? <Loader2 size={18} className="animate-spin" /> : <Database size={18} />}
                                    </Button>
