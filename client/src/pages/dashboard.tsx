@@ -193,8 +193,8 @@ export default function Dashboard() {
   };
 
   // Shared helper for team score calculation
-  const getTeamRoundScore = (team: typeof teams[0], round: typeof rounds[0]) => {
-    if (!round) return 0;
+  const getTeamRoundScore = (team: typeof teams[0] | undefined, round: typeof rounds[0]) => {
+    if (!round || !team) return 0;
     const course = MOCK_COURSES.find(c => c.id === round.courseId);
     if (!course) return 0;
     
@@ -297,11 +297,12 @@ export default function Dashboard() {
                 }
             }
 
-            // Award points (Projected)
-            if (team.id === 't1') {
+            // Award points (Projected) - check if current team's players are in team1 or team2 of match
+            const isTeam1 = match.team1PlayerIds.some((id: string) => team.playerIds.includes(id));
+            if (isTeam1) {
                 if (t1Score < t2Score) points += 1;
                 else if (t1Score === t2Score) points += 0.5;
-            } else if (team.id === 't2') {
+            } else {
                 if (t2Score < t1Score) points += 1;
                 else if (t2Score === t1Score) points += 0.5;
             }
@@ -617,19 +618,24 @@ export default function Dashboard() {
             if (hasScores) break;
         }
         
-        if (hasScores) {
-            const t1Score = getTeamRoundScore(teams.find(t => t.id === 't1')!, round);
-            const t2Score = getTeamRoundScore(teams.find(t => t.id === 't2')!, round);
+        if (hasScores && teams.length >= 2) {
+            const team1 = teams[0];
+            const team2 = teams[1];
+            const t1Score = getTeamRoundScore(team1, round);
+            const t2Score = getTeamRoundScore(team2, round);
             
             // Lower score wins 1 point
             if (t1Score < t2Score && t1Score > 0) {
-                teamPoints.find(t => t.id === 't1')!.points += 1;
+                const tp = teamPoints.find(t => t.id === team1.id);
+                if (tp) tp.points += 1;
             } else if (t2Score < t1Score && t2Score > 0) {
-                teamPoints.find(t => t.id === 't2')!.points += 1;
+                const tp = teamPoints.find(t => t.id === team2.id);
+                if (tp) tp.points += 1;
             } else if (t1Score === t2Score && t1Score > 0) {
-                // Tie
-                teamPoints.find(t => t.id === 't1')!.points += 0.5;
-                teamPoints.find(t => t.id === 't2')!.points += 0.5;
+                const tp1 = teamPoints.find(t => t.id === team1.id);
+                if (tp1) tp1.points += 0.5;
+                const tp2 = teamPoints.find(t => t.id === team2.id);
+                if (tp2) tp2.points += 0.5;
             }
         }
       }
@@ -924,8 +930,8 @@ export default function Dashboard() {
         } else {
              // Stroke play (Captains Choice)
              // T1 Score
-             const t1Team = teams.find(t => t.id === 't1');
-             const t2Team = teams.find(t => t.id === 't2');
+             const t1Team = teams[0];
+             const t2Team = teams[1];
              
              // Skip if teams are not properly set up
              if (!t1Team || !t2Team || !t1Team.playerIds?.length || !t2Team.playerIds?.length) {
