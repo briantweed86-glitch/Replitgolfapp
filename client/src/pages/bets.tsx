@@ -57,6 +57,7 @@ export default function Bets() {
     respondToBet,
     funds,
     requestDeposit,
+    clearFunds,
     scores,
     greenInRegulation,
     roundStatus,
@@ -692,6 +693,18 @@ export default function Bets() {
                </DialogContent>
              </Dialog>
              
+             <Button
+               variant="outline"
+               className="font-bold border-red-200 text-red-500 hover:bg-red-50 hover:text-red-600 hover:border-red-300"
+               onClick={() => {
+                 if (currentUser) clearFunds(currentUser.id);
+               }}
+               disabled={!currentUser || (funds[currentUser?.id || ''] || 0) === 0}
+               data-testid="button-clear-funds"
+             >
+               <Wallet className="mr-2 h-4 w-4" /> Clear
+             </Button>
+
              <Dialog open={isAddFundsOpen} onOpenChange={(open) => {
                setIsAddFundsOpen(open);
                if (!open) setSelectedDepositAmount(null);

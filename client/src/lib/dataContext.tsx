@@ -90,6 +90,7 @@ interface DataContextType {
   requestDeposit: (playerId: string, amount: number) => void;
   confirmDeposit: (depositId: string) => void;
   addFunds: (playerId: string, amount: number) => void; // Keeping for compatibility but deprecated
+  clearFunds: (playerId: string) => void;
   createRound: (round: Omit<Round, 'id'>, createdBy: string, playerIds?: string[]) => Promise<Round | null>;
   updateRoundGameType: (roundId: string, gameType: string) => void;
   updateTeamName: (teamId: string, name: string) => void;
@@ -1851,6 +1852,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     requestDeposit(playerId, amount);
   };
 
+  const clearFunds = (playerId: string) => {
+    setFunds(prev => ({
+      ...prev,
+      [playerId]: 0
+    }));
+  };
+
   const restartRound = (roundId: string) => {
     // Clear scores for this round
     setScores(prev => {
@@ -3040,6 +3048,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       requestDeposit,
       confirmDeposit,
       addFunds,
+      clearFunds,
       createRound,
       scores,
       driveDistances,
