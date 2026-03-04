@@ -693,18 +693,6 @@ export default function Bets() {
                </DialogContent>
              </Dialog>
              
-             <Button
-               variant="outline"
-               className="font-bold border-red-200 text-red-500 hover:bg-red-50 hover:text-red-600 hover:border-red-300"
-               onClick={() => {
-                 if (currentUser) clearFunds(currentUser.id);
-               }}
-               disabled={!currentUser || (funds[currentUser?.id || ''] || 0) === 0}
-               data-testid="button-clear-funds"
-             >
-               <Wallet className="mr-2 h-4 w-4" /> Clear
-             </Button>
-
              <Dialog open={isAddFundsOpen} onOpenChange={(open) => {
                setIsAddFundsOpen(open);
                if (!open) setSelectedDepositAmount(null);
@@ -716,26 +704,72 @@ export default function Bets() {
                </DialogTrigger>
                <DialogContent className="max-w-sm">
                  <DialogHeader>
-                   <DialogTitle>{selectedDepositAmount ? 'Confirm Deposit' : 'Add Funds'}</DialogTitle>
+                   <DialogTitle>{selectedDepositAmount === -1 ? 'Clear Balance' : selectedDepositAmount ? 'Confirm Deposit' : 'Add Funds'}</DialogTitle>
                    <DialogDescription>
-                     {selectedDepositAmount 
-                       ? 'Please confirm the amount you wish to add.' 
-                       : 'Select an amount to deposit into your wallet.'}
+                     {selectedDepositAmount === -1
+                       ? 'Are you sure you want to clear your balance to $0?'
+                       : selectedDepositAmount 
+                         ? 'Please confirm the amount you wish to add.' 
+                         : 'Select an amount to deposit into your wallet.'}
                    </DialogDescription>
                  </DialogHeader>
                  
                  {!selectedDepositAmount ? (
-                   <div className="grid grid-cols-2 gap-3 py-4">
-                      {[5, 10, 20, 50, 100].map(amount => (
-                        <Button
-                          key={amount}
-                          variant="outline"
-                          className="font-bold text-lg h-16 border-emerald-100 bg-emerald-50/50 hover:bg-emerald-100 hover:text-emerald-700 hover:border-emerald-200"
-                          onClick={() => setSelectedDepositAmount(amount)}
-                        >
-                          ${amount}
-                        </Button>
-                      ))}
+                   <div className="space-y-3 py-4">
+                     <div className="grid grid-cols-2 gap-3">
+                        {[5, 10, 20, 50, 100].map(amount => (
+                          <Button
+                            key={amount}
+                            variant="outline"
+                            className="font-bold text-lg h-16 border-emerald-100 bg-emerald-50/50 hover:bg-emerald-100 hover:text-emerald-700 hover:border-emerald-200"
+                            onClick={() => setSelectedDepositAmount(amount)}
+                          >
+                            ${amount}
+                          </Button>
+                        ))}
+                     </div>
+                     {(funds[currentUser?.id || ''] || 0) > 0 && (
+                       <Button
+                         variant="outline"
+                         className="w-full font-bold border-red-200 text-red-400 hover:bg-red-50 hover:text-red-600 hover:border-red-300"
+                         onClick={() => setSelectedDepositAmount(-1)}
+                         data-testid="button-clear-funds"
+                       >
+                         Clear Balance
+                       </Button>
+                     )}
+                   </div>
+                 ) : selectedDepositAmount === -1 ? (
+                   <div className="py-4 space-y-6">
+                     <div className="flex flex-col items-center justify-center p-6 bg-red-50 rounded-xl border border-red-100">
+                       <span className="text-sm text-red-400 font-medium mb-1">Current Balance</span>
+                       <span className="text-4xl font-black text-red-500">${(funds[currentUser?.id || ''] || 0).toFixed(2)}</span>
+                       <span className="text-xs text-red-400 mt-2">Will be reset to $0.00</span>
+                     </div>
+                     
+                     <div className="flex gap-3">
+                       <Button 
+                         variant="outline" 
+                         className="flex-1" 
+                         onClick={() => setSelectedDepositAmount(null)}
+                       >
+                         Cancel
+                       </Button>
+                       <Button 
+                         className="flex-1 bg-red-500 hover:bg-red-600 text-white font-bold"
+                         onClick={() => {
+                           if (currentUser) {
+                             clearFunds(currentUser.id);
+                             toast.success('Balance cleared to $0');
+                             setIsAddFundsOpen(false);
+                             setSelectedDepositAmount(null);
+                           }
+                         }}
+                         data-testid="button-confirm-clear-funds"
+                       >
+                         Clear Balance
+                       </Button>
+                     </div>
                    </div>
                  ) : (
                    <div className="py-4 space-y-6">
