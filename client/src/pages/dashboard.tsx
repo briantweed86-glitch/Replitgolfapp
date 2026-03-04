@@ -1173,10 +1173,7 @@ export default function Dashboard() {
                                 <Trophy size={20} className="text-yellow-300 fill-yellow-300" />
                                 <h2 className="font-bold text-lg">Active Tournament</h2>
                            </div>
-                           <div className="flex items-center gap-2">
-                               <div className="text-primary-foreground/90 px-3 py-1 rounded-full backdrop-blur-sm font-extrabold text-[16px] bg-primary-foreground/10">
-                                    {tournamentSetup.eventName || 'Championship'}
-                               </div>
+                           <div className="flex items-center gap-1">
                                {import.meta.env.DEV && (
                                    <Button
                                        size="icon"
@@ -1196,6 +1193,9 @@ export default function Dashboard() {
                                    </Button>
                                </Link>
                            </div>
+                       </div>
+                       <div className="text-primary-foreground/80 text-sm font-semibold mt-1">
+                           {tournamentSetup.eventName || 'Championship'}
                        </div>
                    </div>
 
