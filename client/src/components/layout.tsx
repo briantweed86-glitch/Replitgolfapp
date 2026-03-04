@@ -1,15 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { Home, Trophy, ClipboardList, Users, User, Calendar, Image, Target, Flag, Banknote } from 'lucide-react';
 import { useData } from '@/lib/dataContext';
 import { useUser } from '@/lib/userContext';
 import { GroupChatBubble } from '@/components/group-chat';
 import { CaddyNotificationManager } from '@/components/caddy-notification';
+import PlayerAvatar from '@/components/player-avatar';
+import { Dialog, DialogContent, DialogTrigger } from '@/components/ui/dialog';
+import { ProfileView } from '@/components/profile-view';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { invitations, roundStatus, bettingState, rounds } = useData();
   const { currentUser } = useUser();
+  const [profileOpen, setProfileOpen] = useState(false);
 
   if (!currentUser) return null;
 
@@ -58,6 +63,30 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           backgroundRepeat: 'repeat'
         }}
       />
+
+      {/* Green Header Bar */}
+      <div className="bg-primary px-4 py-3 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-30 text-primary-foreground">
+        <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
+          <DialogTrigger asChild>
+            <div className="flex items-center gap-3 cursor-pointer group" data-testid="button-open-profile">
+              <Avatar className="h-9 w-9 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
+                <AvatarImage src={currentUser?.image} alt={currentUser?.name || ''} className="object-cover" />
+                <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-sm">
+                  {(currentUser?.name || '').substring(0, 2).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <div className="text-left">
+                <div className="font-bold text-sm text-primary-foreground leading-tight">{currentUser?.name || ''}</div>
+              </div>
+            </div>
+          </DialogTrigger>
+          <DialogContent className="max-w-3xl h-[90vh] p-0">
+            <ProfileView />
+          </DialogContent>
+        </Dialog>
+
+        <h1 className="text-lg font-black text-primary-foreground">A Golf App</h1>
+      </div>
 
       {/* Main Content */}
       <main className="relative z-10 pb-28 min-h-screen">

@@ -17,10 +17,8 @@ import media2 from '@assets/stock_images/golf_swing_action_sh_774061f9.jpg';
 import media3 from '@assets/stock_images/golf_course_scenic_v_41be208d.jpg';
 import media4 from '@assets/stock_images/golf_swing_action_sh_f543c729.jpg';
 import media5 from '@assets/stock_images/golf_course_scenic_v_5f0b5df5.jpg';
-import { ProfileView } from '@/components/profile-view';
 import { ScoreSymbol } from '@/components/score-symbol';
 import { TouchScroll } from '@/components/touch-scroll';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import PlayerAvatar from '@/components/player-avatar';
 
 import {
@@ -127,7 +125,6 @@ export default function Dashboard() {
   ]);
   const [selectedMedia, setSelectedMedia] = useState<MediaItem | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [profileOpen, setProfileOpen] = useState(false);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -1047,36 +1044,6 @@ export default function Dashboard() {
   return (
       <Layout>
           <div className="min-h-screen bg-slate-50 pb-20">
-            
-            {/* New Header */}
-            <div className="bg-primary p-4 shadow-sm border-b border-primary/10 flex justify-between items-center sticky top-0 z-10 text-primary-foreground">
-                <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
-                    <DialogTrigger asChild>
-                        <div className="flex items-center gap-3 cursor-pointer group" data-testid="button-open-profile">
-                            <div className="relative">
-                                <Avatar className="h-16 w-16 border-2 border-primary-foreground/20 transition-transform group-hover:scale-105">
-                                    <AvatarImage src={currentUser?.image} alt={currentUser?.name || ''} className="object-cover" />
-                                    <AvatarFallback className="bg-primary-foreground/10 text-primary-foreground font-bold text-xl">
-                                        {(currentUser?.name || '').substring(0, 2).toUpperCase()}
-                                    </AvatarFallback>
-                                </Avatar>
-                            </div>
-
-                            <div className="text-left">
-                                <div className="font-bold text-sm text-primary-foreground leading-tight mb-1">{currentUser?.name || ''}</div>
-                                <span className="text-[10px] font-bold text-primary-foreground/90 uppercase tracking-wide group-hover:underline group-hover:text-white">
-                                    Profile
-                                </span>
-                            </div>
-                        </div>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-3xl h-[90vh] p-0">
-                         <ProfileView />
-                    </DialogContent>
-                </Dialog>
-
-                <h1 className="text-2xl font-black text-primary-foreground">A Golf App</h1>
-            </div>
 
             <div className="p-4 space-y-6">
             
