@@ -388,14 +388,19 @@ export function PairingSetup({ roundId, onSave: onSaveProp, useDialogClose = fal
             </SelectContent>
           </Select>
           {displayVal && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              className="h-5 w-5 shrink-0 text-muted-foreground hover:text-destructive"
-              onClick={() => handleSelect(matchIndex, side, playerIndex, undefined)}
+            <button
+              type="button"
+              className="h-8 w-8 shrink-0 flex items-center justify-center rounded-full text-muted-foreground hover:text-destructive hover:bg-destructive/10 active:bg-destructive/20 transition-colors"
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handleSelect(matchIndex, side, playerIndex, undefined);
+              }}
+              onPointerDown={(e) => e.stopPropagation()}
+              data-testid={`button-remove-player-${matchIndex}-${side}-${playerIndex}`}
             >
-              <X size={10} />
-            </Button>
+              <X size={14} />
+            </button>
           )}
         </div>
       </div>
