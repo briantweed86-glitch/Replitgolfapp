@@ -35,14 +35,14 @@ export function GroupChatBubble() {
   const { currentUser } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const [lastRead, setLastRead] = useState<number>(0);
-  const lastReadLoaded = useRef(false);
+  const [lastReadReady, setLastReadReady] = useState(false);
 
   useEffect(() => {
     if (currentUser) {
-      lastReadLoaded.current = false;
+      setLastReadReady(false);
       fetchLastReadFromDb(currentUser.id).then(ts => {
         setLastRead(ts);
-        lastReadLoaded.current = true;
+        setLastReadReady(true);
       });
     }
   }, [currentUser]);
@@ -56,7 +56,8 @@ export function GroupChatBubble() {
 
   const handleOpen = useCallback(() => {
     setIsOpen(true);
-  }, []);
+    markAsRead();
+  }, [markAsRead]);
 
   const handleClose = useCallback(() => {
     setIsOpen(false);
@@ -68,7 +69,7 @@ export function GroupChatBubble() {
   const userVisible = groupChatVisible[currentUser.id] !== false;
   if (!userVisible) return null;
 
-  const unreadCount = isOpen
+  const unreadCount = isOpen || !lastReadReady
     ? 0
     : groupChatMessages.filter(
         (msg) => msg.playerId !== currentUser.id && new Date(msg.createdAt).getTime() > lastRead
