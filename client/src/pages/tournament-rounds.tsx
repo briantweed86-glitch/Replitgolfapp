@@ -118,7 +118,8 @@ export default function TournamentRounds() {
     roundHoleModes,
     setRoundHoleMode,
     maxScoreEnabled,
-    setMaxScoreEnabled
+    setMaxScoreEnabled,
+    resetActiveGame
   } = useData();
   const { currentUser } = useUser();
   
@@ -406,21 +407,8 @@ export default function TournamentRounds() {
             await deleteRound(round.id);
         }
         
-        setTournamentSetup({
-            rounds: "",
-            roundConfigs: {},
-            roundCourses: {},
-            miniGameConfigs: {},
-            activeMiniGames: {},
-            selectedParticipants: {},
-            expandedMiniGames: {},
-            roundMiniGamesExpanded: {},
-            status: 'setup',
-            roundDates: {},
-            roundTimes: {},
-            selectedHoles: {},
-            miniGameModes: {}
-        });
+        // Full reset of all tournament data (teams, pairings, bets, scores, etc.)
+        resetActiveGame();
         setLocation('/');
     }
   };

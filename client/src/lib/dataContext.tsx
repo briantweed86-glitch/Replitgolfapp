@@ -2039,11 +2039,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Clear player holes tracking
     setPlayerHoles({});
     
-    // Clear teams entirely so team standings don't show
+    // Clear teams entirely so team standings don't show - also delete from DB
     setTeams([]);
+    fetch('/api/teams', { method: 'GET' }).then(res => res.json()).then((dbTeams: any[]) => {
+      dbTeams.forEach((t: any) => {
+        fetch(`/api/teams/${t.id}`, { method: 'DELETE' }).catch(err => console.error('Error deleting team:', err));
+      });
+    }).catch(err => console.error('Error fetching teams for deletion:', err));
     
-    // Clear pairings
+    // Clear pairings - also delete from DB
     setPairingsState({});
+    fetch('/api/match-pairings', { method: 'GET' }).then(res => res.json()).then((dbPairings: any[]) => {
+      const roundIds = [...new Set(dbPairings.map((p: any) => p.roundId))];
+      roundIds.forEach(rid => {
+        fetch(`/api/match-pairings/${rid}`, { method: 'DELETE' }).catch(err => console.error('Error deleting pairings:', err));
+      });
+    }).catch(err => console.error('Error fetching pairings for deletion:', err));
     
     // Clear mini game settings
     setMiniGameSettings({});
@@ -2082,6 +2093,20 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     // Clear invitations
     setInvitations({});
+
+    // Clear betting participants from DB
+    fetch('/api/betting-participants', { method: 'GET' }).then(res => res.json()).then((participants: any[]) => {
+      participants.forEach((p: any) => {
+        fetch(`/api/betting-participants/${p.roundId}/${p.playerId}`, { method: 'DELETE' }).catch(err => console.error('Error deleting participant:', err));
+      });
+    }).catch(err => console.error('Error fetching participants for deletion:', err));
+
+    // Clear bets from DB  
+    fetch('/api/bets', { method: 'GET' }).then(res => res.json()).then((bets: any[]) => {
+      bets.forEach((b: any) => {
+        fetch(`/api/bets/${b.id}`, { method: 'DELETE' }).catch(err => console.error('Error deleting bet:', err));
+      });
+    }).catch(err => console.error('Error fetching bets for deletion:', err));
     
     // Reset player round statuses
     setPlayerRoundStatus({});
