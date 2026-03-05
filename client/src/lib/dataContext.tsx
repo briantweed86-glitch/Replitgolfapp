@@ -1528,9 +1528,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
           
           for (let i = 1; i <= numRounds; i++) {
             const roundId = `r${i}`;
-            const courseId = tournamentSetup.roundCourses?.[i] || 'norman';
-            const gameType = (tournamentSetup.roundConfigs?.[i] || 'Stroke Play') as Round['gameType'];
-            const roundDate = tournamentSetup.roundDates?.[i];
+            const idx = i - 1;
+            const courseId = tournamentSetup.roundCourses?.[idx] || 'norman';
+            const gameType = (tournamentSetup.roundConfigs?.[idx] || 'Stroke Play') as Round['gameType'];
+            const roundDate = tournamentSetup.roundDates?.[idx];
             const dateStr = roundDate ? (roundDate instanceof Date ? roundDate.toISOString().split('T')[0] : String(roundDate)) : new Date().toISOString().split('T')[0];
             
             const existingIdx = updated.findIndex(r => r.id === roundId);
