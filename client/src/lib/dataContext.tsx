@@ -1516,7 +1516,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Ensure tournament rounds exist in the rounds array when tournament is active
-  // Only create placeholder rounds if no real rounds have been loaded from the database yet
+  // Also update existing rounds if course/gameType/date changed in tournament setup
   useEffect(() => {
     if (tournamentSetup.status === 'active' && tournamentSetup.rounds && roundsLoaded) {
       const numRounds = parseInt(tournamentSetup.rounds);
@@ -1525,29 +1525,41 @@ export function DataProvider({ children }: { children: ReactNode }) {
           const realRounds = prev.filter(r => !r.id.match(/^r\d+$/));
           if (realRounds.length >= numRounds) return prev;
           
-          const existingIds = new Set(prev.map(r => r.id));
-          const tournamentRounds: Round[] = [];
+          let changed = false;
+          const updated = [...prev];
           
           for (let i = 1; i <= numRounds; i++) {
             const roundId = `r${i}`;
-            if (!existingIds.has(roundId)) {
-              const courseId = tournamentSetup.roundCourses?.[i] || 'norman';
-              const gameType = tournamentSetup.roundConfigs?.[i] || 'Stroke Play';
-              const roundDate = tournamentSetup.roundDates?.[i];
-              tournamentRounds.push({
+            const courseId = tournamentSetup.roundCourses?.[i] || 'norman';
+            const gameType = (tournamentSetup.roundConfigs?.[i] || 'Stroke Play') as Round['gameType'];
+            const roundDate = tournamentSetup.roundDates?.[i];
+            const dateStr = roundDate ? (roundDate instanceof Date ? roundDate.toISOString().split('T')[0] : String(roundDate)) : new Date().toISOString().split('T')[0];
+            
+            const existingIdx = updated.findIndex(r => r.id === roundId);
+            if (existingIdx >= 0) {
+              const existing = updated[existingIdx];
+              if (existing.courseId !== courseId || existing.gameType !== gameType || existing.date !== dateStr) {
+                updated[existingIdx] = { ...existing, courseId, gameType, date: dateStr };
+                changed = true;
+                fetch(`/api/rounds/${roundId}`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ courseId, gameType, date: dateStr })
+                }).catch(err => console.error('Error updating round course:', err));
+              }
+            } else {
+              updated.push({
                 id: roundId,
                 name: `Round ${i}`,
                 courseId,
-                date: roundDate ? (roundDate instanceof Date ? roundDate.toISOString().split('T')[0] : String(roundDate)) : new Date().toISOString().split('T')[0],
-                gameType: gameType as Round['gameType'],
+                date: dateStr,
+                gameType,
               });
+              changed = true;
             }
           }
           
-          if (tournamentRounds.length > 0) {
-            return [...prev, ...tournamentRounds];
-          }
-          return prev;
+          return changed ? updated : prev;
         });
       }
     }
