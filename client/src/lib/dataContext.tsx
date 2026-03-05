@@ -200,6 +200,8 @@ interface DataContextType {
 
   caddyEnabled: boolean;
   setCaddyEnabled: (enabled: boolean) => void;
+  caddyEnabledMap: Record<string, boolean>;
+  setCaddyEnabledForUser: (playerId: string, enabled: boolean) => void;
 }
 
 export interface TournamentSetup {
@@ -1007,6 +1009,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
             case 'caddyEnabled':
               if (typeof item.value === 'boolean') setCaddyEnabledState(item.value);
               break;
+            case 'caddyEnabledMap':
+              if (item.value && typeof item.value === 'object') {
+                setCaddyEnabledMapState((prev: any) => {
+                  const newVal = JSON.stringify(item.value);
+                  return JSON.stringify(prev) === newVal ? prev : item.value;
+                });
+              }
+              break;
             case 'tournamentSetup':
               if (item.value) {
                 const setup = item.value;
@@ -1443,7 +1453,21 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [scoreNotificationsEnabled, setScoreNotificationsEnabledState] = useState<Record<string, boolean>>({});
   scoreNotificationsEnabledRef.current = scoreNotificationsEnabled;
 
+  const [caddyEnabledMap, setCaddyEnabledMapState] = useState<Record<string, boolean>>({});
   const [caddyEnabled, setCaddyEnabledState] = useState(false);
+
+  const setCaddyEnabledForUser = useCallback((playerId: string, enabled: boolean) => {
+    setCaddyEnabledMapState(prev => {
+      const next = { ...prev, [playerId]: enabled };
+      fetch('/api/app-state/caddyEnabledMap', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ value: next })
+      }).catch(() => {});
+      return next;
+    });
+  }, []);
+
   const setCaddyEnabled = (enabled: boolean) => {
     setCaddyEnabledState(enabled);
     fetch('/api/app-state/caddyEnabled', {
@@ -2096,6 +2120,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setRoundHoleModes({});
     setMaxScoreEnabledState({});
     setCaddyEnabledState(false);
+    setCaddyEnabledMapState({});
     
     // Persist all app_state resets to DB
     const appStateResets: Record<string, any> = {
@@ -2105,6 +2130,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       roundHoleModes: {},
       maxScoreEnabled: {},
       caddyEnabled: false,
+      caddyEnabledMap: {},
     };
     Object.entries(appStateResets).forEach(([key, value]) => {
       fetch(`/api/app-state/${key}`, {
@@ -3145,7 +3171,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
       maxScoreEnabled,
       setMaxScoreEnabled,
       caddyEnabled,
-      setCaddyEnabled
+      setCaddyEnabled,
+      caddyEnabledMap,
+      setCaddyEnabledForUser
     }}>
       {children}
     </DataContext.Provider>

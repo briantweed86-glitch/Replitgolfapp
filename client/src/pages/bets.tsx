@@ -70,10 +70,11 @@ export default function Bets() {
     getStrokesForHole,
     strokeAllocations,
     playerProfiles,
-    caddyEnabled,
-    setCaddyEnabled
+    caddyEnabledMap,
+    setCaddyEnabledForUser
   } = useData();
 
+  const caddyEnabled = caddyEnabledMap[currentUser?.id] || false;
   const isTournamentMode = tournamentSetup.status === 'active';
   const isRoundActive = activeRoundId && roundStatus[activeRoundId] === 'active';
   const isGameActive = isTournamentMode || isRoundActive;
@@ -821,7 +822,7 @@ export default function Bets() {
                 if (!caddyEnabled) {
                   setShowCaddyOnboarding(true);
                 } else {
-                  setCaddyEnabled(false);
+                  setCaddyEnabledForUser(currentUser.id, false);
                   toast.info('Caddy disabled');
                 }
               }}
@@ -879,7 +880,7 @@ export default function Bets() {
               <Button
                 className="w-full mt-5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl"
                 onClick={() => {
-                  setCaddyEnabled(true);
+                  setCaddyEnabledForUser(currentUser.id, true);
                   setShowCaddyOnboarding(false);
                   toast.success('Caddy enabled! Suggestions will appear as notifications.');
                 }}

@@ -18,8 +18,10 @@ export function CaddyNotificationManager() {
     bettingState,
     playerHoles,
     placeBet,
-    caddyEnabled,
+    caddyEnabledMap,
   } = useData();
+
+  const caddyEnabled = caddyEnabledMap[currentUser?.id] || false;
 
   const [queue, setQueue] = useState<CaddySuggestion[]>([]);
   const [activeSuggestion, setActiveSuggestion] = useState<CaddySuggestion | null>(null);
