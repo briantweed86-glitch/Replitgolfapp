@@ -1354,26 +1354,8 @@ export default function Bets() {
                 <span className="text-slate-400 text-sm">Generating QR...</span>
               </div>
             )}
-            <button
-              onClick={() => {
-                const cleanUsername = currentVenmoUsername?.replace(/^@/, '');
-                const deepLink = `venmo://paycharge?recipients=${cleanUsername}`;
-                const webFallback = `https://venmo.com/pay?recipients=${cleanUsername}`;
-                const start = Date.now();
-                window.location.href = deepLink;
-                setTimeout(() => {
-                  if (Date.now() - start < 2000) {
-                    window.open(webFallback, '_blank');
-                  }
-                }, 1500);
-              }}
-              className="mt-4 w-full py-3 bg-[#008CFF] text-white font-bold rounded-xl hover:bg-[#0070CC] transition-colors"
-              data-testid="button-open-venmo-app"
-            >
-              Open in Venmo App
-            </button>
-            <p className="text-xs text-slate-400 mt-3">
-              Scan QR or tap the button above to pay
+            <p className="text-xs text-slate-400 mt-4">
+              Scan with another phone to open Venmo and pay
             </p>
           </div>
         </div>
