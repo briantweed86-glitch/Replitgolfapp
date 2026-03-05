@@ -24,7 +24,7 @@ export interface IStorage {
   getAllRounds(): Promise<DbRound[]>;
   getRound(id: string): Promise<DbRound | undefined>;
   getRoundsForPlayer(playerId: string): Promise<DbRound[]>;
-  createRound(round: InsertRound): Promise<DbRound>;
+  createRound(round: InsertRound, explicitId?: string): Promise<DbRound>;
   updateRound(id: string, data: Partial<InsertRound>): Promise<DbRound | undefined>;
   deleteRound(id: string): Promise<boolean>;
   // Score methods
@@ -215,14 +215,18 @@ export class DatabaseStorage implements IStorage {
       );
   }
 
-  async createRound(round: InsertRound): Promise<DbRound> {
+  async createRound(round: InsertRound, explicitId?: string): Promise<DbRound> {
+    const values: any = {
+      ...round,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    if (explicitId) {
+      values.id = explicitId;
+    }
     const [result] = await db
       .insert(rounds)
-      .values({
-        ...round,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      })
+      .values(values)
       .returning();
     return result;
   }

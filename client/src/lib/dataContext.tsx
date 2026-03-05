@@ -1705,8 +1705,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setPlayerRoundStatus(prev => {
         if (prev[roundId]) return prev;
         const initialStatus: Record<string, 'active' | 'completed' | 'archived'> = {};
-        // Default all known players to active for this round (Legacy/Fallback)
-        // In new flow, we rely on invitations, but keeping this for compatibility
         MOCK_PLAYERS.forEach(player => {
             initialStatus[player.id] = 'active';
         });
@@ -1715,11 +1713,33 @@ export function DataProvider({ children }: { children: ReactNode }) {
     
     // Persist status change to database
     try {
-      await fetch(`/api/rounds/${roundId}`, {
+      // First try to update the existing round
+      const updateRes = await fetch(`/api/rounds/${roundId}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'active' })
       });
+      
+      // If round doesn't exist in DB (tournament placeholder), create it first
+      if (updateRes.status === 404) {
+        const round = rounds.find(r => r.id === roundId);
+        if (round) {
+          const playerIds = teams.flatMap(t => t.playerIds);
+          await fetch('/api/rounds', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              id: round.id,
+              name: round.name,
+              courseId: round.courseId,
+              date: round.date,
+              gameType: round.gameType,
+              status: 'active',
+              playerIds: playerIds.length > 0 ? playerIds : undefined
+            })
+          });
+        }
+      }
     } catch (error) {
       console.error('Error persisting round start:', error);
     }

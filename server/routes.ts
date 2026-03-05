@@ -251,13 +251,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Create a new round
   app.post("/api/rounds", async (req, res) => {
     try {
-      const parsed = insertRoundSchema.safeParse(req.body);
+      const { id: explicitId, ...rest } = req.body;
+      const parsed = insertRoundSchema.safeParse(rest);
       if (!parsed.success) {
         console.error("Round validation failed:", parsed.error);
         res.status(400).json({ error: "Invalid round data", details: parsed.error });
         return;
       }
-      const round = await storage.createRound(parsed.data);
+      const round = await storage.createRound(parsed.data, explicitId);
       console.log("Round created:", round.id);
       res.json(round);
     } catch (error: any) {
