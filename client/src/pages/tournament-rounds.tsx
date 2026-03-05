@@ -590,18 +590,18 @@ export default function TournamentRounds() {
                         <p className="text-sm text-muted-foreground mb-4">Tap to edit team names</p>
                         <div className="space-y-3">
                             {teams.map((team) => (
-                                <div key={team.id} className="flex items-center gap-3 p-3 bg-secondary/30 rounded-lg border border-border/50">
-                                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                                <div key={team.id} className="p-3 bg-secondary/30 rounded-lg border border-border/50">
+                                    <div className="flex items-center gap-2 w-full">
                                         <Input
                                             value={team.name}
                                             onChange={(e) => updateTeamName(team.id, e.target.value)}
                                             placeholder={`Team ${team.id}`}
-                                            className="font-bold text-base h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent"
+                                            className="font-bold text-base h-10 px-2 border border-border/50 rounded-md shadow-none focus-visible:ring-1 focus-visible:ring-primary/50 bg-background w-full"
                                             data-testid={`input-team-name-${team.id}`}
                                         />
                                         <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                                     </div>
-                                    <span className="text-xs text-muted-foreground whitespace-nowrap">{team.playerIds.length} players</span>
+                                    <span className="text-xs text-muted-foreground mt-1.5 block">{team.playerIds.length} players</span>
                                 </div>
                             ))}
                         </div>
