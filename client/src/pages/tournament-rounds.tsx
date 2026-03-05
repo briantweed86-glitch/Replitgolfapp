@@ -27,6 +27,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { format } from "date-fns";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { toast } from 'sonner';
 
 import { MiniGameHoleSelector } from '@/components/mini-game-hole-selector';
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -414,6 +415,7 @@ export default function TournamentRounds() {
   };
 
   const handleSaveChanges = () => {
+      toast.success('Tournament settings saved');
       setLocation('/');
   };
 
@@ -529,7 +531,12 @@ export default function TournamentRounds() {
     <Layout>
       <div className="p-6 pb-32">
         <div className="flex items-center gap-4 mb-6">
-            <Button variant="ghost" size="icon" onClick={() => setLocation(isTournamentActive ? '/' : '/play/tournament-setup?step=3')}>
+            <Button variant="ghost" size="icon" onClick={() => {
+                if (isTournamentActive && hasChanges()) {
+                    toast.success('Tournament settings saved');
+                }
+                setLocation(isTournamentActive ? '/' : '/play/tournament-setup?step=3');
+            }}>
                 <ArrowLeft size={24} />
             </Button>
             <h1 className="text-2xl font-bold">{isTournamentActive ? 'Tournament Settings' : 'Tournament Setup'}</h1>
