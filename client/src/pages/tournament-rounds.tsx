@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import Layout from '@/components/layout';
 import { Button } from '@/components/ui/button';
 import { useLocation } from 'wouter';
-import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, Trophy, MoveRight, Target, ChevronDown, ChevronUp, AlertCircle, Calendar, X, FileText, Users, CheckCircle, Check, Save, CalendarDays, Plus, Trash2, Pencil } from 'lucide-react';
 import { Switch } from "@/components/ui/switch";
 import {
   Select,
@@ -120,7 +120,8 @@ export default function TournamentRounds() {
     setRoundHoleMode,
     maxScoreEnabled,
     setMaxScoreEnabled,
-    resetActiveGame
+    resetActiveGame,
+    updateTeamName
   } = useData();
   const { currentUser } = useUser();
   
@@ -582,6 +583,30 @@ export default function TournamentRounds() {
                         </div>
                     )}
                 </div>
+
+                {isTournamentActive && teams.length > 0 && (
+                    <div className="p-6 bg-card rounded-xl border shadow-sm">
+                        <h2 className="text-lg font-bold mb-1">Team Names</h2>
+                        <p className="text-sm text-muted-foreground mb-4">Tap to edit team names</p>
+                        <div className="space-y-3">
+                            {teams.map((team) => (
+                                <div key={team.id} className="flex items-center gap-3 p-3 bg-secondary/30 rounded-lg border border-border/50">
+                                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                                        <Input
+                                            value={team.name}
+                                            onChange={(e) => updateTeamName(team.id, e.target.value)}
+                                            placeholder={`Team ${team.id}`}
+                                            className="font-bold text-base h-auto p-0 border-none shadow-none focus-visible:ring-0 bg-transparent"
+                                            data-testid={`input-team-name-${team.id}`}
+                                        />
+                                        <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
+                                    </div>
+                                    <span className="text-xs text-muted-foreground whitespace-nowrap">{team.playerIds.length} players</span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Expanded Round Configs */}
                 {rounds && (
