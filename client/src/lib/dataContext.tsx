@@ -594,9 +594,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
           return round;
         });
         setRounds(prev => {
+          // Merge DB rounds with existing tournament placeholders that aren't in DB yet
+          const dbIds = new Set(loadedRounds.map(r => r.id));
+          const placeholders = prev.filter(r => r.id.match(/^r\d+$/) && !dbIds.has(r.id));
+          const merged = [...loadedRounds, ...placeholders];
           const prevJson = JSON.stringify(prev);
-          const newJson = JSON.stringify(loadedRounds);
-          return prevJson === newJson ? prev : loadedRounds;
+          const newJson = JSON.stringify(merged);
+          return prevJson === newJson ? prev : merged;
         });
         setRoundsLoaded(true);
         
