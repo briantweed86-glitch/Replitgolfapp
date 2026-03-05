@@ -1307,7 +1307,7 @@ export default function Dashboard() {
                                                        (() => {
                                                            const prevRound = idx > 0 ? rounds[idx - 1] : null;
                                                            const prevRoundStatus = prevRound ? (roundStatus[prevRound.id] || prevRound.status) : null;
-                                                           const isNextUp = idx === 0 || prevRoundStatus === 'completed';
+                                                           const isNextUp = idx === 0 || prevRoundStatus === 'completed' || prevRoundStatus === 'active';
                                                            if (isNextUp && isTournamentCreator) {
                                                                return (
                                                                    <Button
