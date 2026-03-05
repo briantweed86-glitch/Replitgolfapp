@@ -730,8 +730,8 @@ export default function TournamentRounds() {
                         {Array.from({ length: parseInt(rounds) }).map((_, idx) => {
                             const roundId = `r${idx + 1}`;
                             const status = roundStatus[roundId];
-                            // Lock settings if round is active or completed
-                            const isLocked = status === 'active' || status === 'completed';
+                            const isLocked = status === 'completed';
+                            const isActive = status === 'active';
 
                             return (
                             <div key={idx} className="flex flex-col gap-4 p-4 bg-secondary/20 rounded-lg border border-border/50">
@@ -740,15 +740,15 @@ export default function TournamentRounds() {
                                         <div className="flex items-center gap-3">
                                             <div className={cn(
                                                 "h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm",
-                                                isLocked ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary"
+                                                isLocked ? "bg-muted text-muted-foreground" : isActive ? "bg-green-500/20 text-green-700" : "bg-primary/10 text-primary"
                                             )}>
                                                 {idx + 1}
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="font-bold">Round {idx + 1}</span>
-                                                {isLocked && (
-                                                    <span className="text-[10px] uppercase font-bold text-muted-foreground">
-                                                        {status === 'active' ? 'In Progress' : 'Completed'}
+                                                {(isActive || isLocked) && (
+                                                    <span className={cn("text-[10px] uppercase font-bold", isActive ? "text-green-600" : "text-muted-foreground")}>
+                                                        {isActive ? 'In Progress' : 'Completed'}
                                                     </span>
                                                 )}
                                             </div>

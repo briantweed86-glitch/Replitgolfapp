@@ -1516,15 +1516,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Ensure tournament rounds exist in the rounds array when tournament is active
-  // Also update existing rounds if course/gameType/date changed in tournament setup
+  // Also update existing rounds (including DB-loaded ones) if course/gameType/date changed in tournament setup
+  const tournamentRoundSyncRef = React.useRef<Record<string, string>>({});
   useEffect(() => {
     if (tournamentSetup.status === 'active' && tournamentSetup.rounds && roundsLoaded) {
       const numRounds = parseInt(tournamentSetup.rounds);
       if (!isNaN(numRounds) && numRounds > 0) {
         setRounds(prev => {
-          const realRounds = prev.filter(r => !r.id.match(/^r\d+$/));
-          if (realRounds.length >= numRounds) return prev;
-          
           let changed = false;
           const updated = [...prev];
           
@@ -1541,11 +1539,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
               if (existing.courseId !== courseId || existing.gameType !== gameType || existing.date !== dateStr) {
                 updated[existingIdx] = { ...existing, courseId, gameType, date: dateStr };
                 changed = true;
-                fetch(`/api/rounds/${roundId}`, {
-                  method: 'PUT',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ courseId, gameType, date: dateStr })
-                }).catch(err => console.error('Error updating round course:', err));
+                const syncKey = `${roundId}:${courseId}:${gameType}:${dateStr}`;
+                if (tournamentRoundSyncRef.current[roundId] !== syncKey) {
+                  tournamentRoundSyncRef.current[roundId] = syncKey;
+                  fetch(`/api/rounds/${roundId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ courseId, gameType, date: dateStr })
+                  }).catch(err => console.error('Error updating round course:', err));
+                }
               }
             } else {
               updated.push({
@@ -1563,7 +1565,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
         });
       }
     }
-  }, [tournamentSetup.status, tournamentSetup.rounds, tournamentSetup.roundCourses, tournamentSetup.roundConfigs, tournamentSetup.roundDates, roundsLoaded]);
+  }, [tournamentSetup.status, tournamentSetup.rounds, tournamentSetup.roundCourses, tournamentSetup.roundConfigs, tournamentSetup.roundDates, roundsLoaded, rounds]);
 
   const [playerRoundStatus, setPlayerRoundStatus] = useState<Record<string, Record<string, 'active' | 'completed' | 'archived'>>>({});
   const [roundHistory, setRoundHistory] = useState<Record<string, Array<{
