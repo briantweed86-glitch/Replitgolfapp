@@ -1507,7 +1507,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setMaxScoreEnabledState(prev => {
       const next = { ...prev, [roundId]: mode };
       fetch('/api/app-state/maxScoreEnabled', {
-        method: 'POST',
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ value: next })
       });
