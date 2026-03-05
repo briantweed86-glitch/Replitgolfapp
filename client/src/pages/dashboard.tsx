@@ -1316,6 +1316,7 @@ export default function Dashboard() {
                                                                        onClick={(e) => {
                                                                            e.stopPropagation();
                                                                            startRound(rId);
+                                                                           setActiveRoundId(rId);
                                                                            setLocation('/scorecard');
                                                                        }}
                                                                    >

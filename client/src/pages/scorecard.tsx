@@ -113,6 +113,13 @@ export default function Scorecard() {
     }
   }, [activeRoundId, isTournamentActive, tournamentSetup, activeCourseId, rounds, updateRoundGameType]);
 
+  useEffect(() => {
+    const systemActiveRoundId = Object.keys(roundStatus).find(id => roundStatus[id] === 'active');
+    if (systemActiveRoundId && activeRoundId !== systemActiveRoundId && roundStatus[activeRoundId] !== 'active' && roundStatus[activeRoundId] !== 'completed') {
+      setActiveRoundId(systemActiveRoundId);
+    }
+  }, [roundStatus, activeRoundId, setActiveRoundId]);
+
   // Round Status Check
   const isRoundStarted = roundStatus[activeRoundId] === 'active' || roundStatus[activeRoundId] === 'completed';
 
