@@ -547,21 +547,52 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Fetch rounds from server
+  const roundCourseFixRef = React.useRef<Record<string, boolean>>({});
   const fetchRounds = useCallback(async () => {
     try {
       const response = await fetch('/api/rounds');
       if (response.ok) {
         const data = await response.json();
         // Convert DB format to frontend Round format
-        const loadedRounds: Round[] = data.map((r: any) => ({
-          id: r.id,
-          name: r.name,
-          courseId: r.courseId,
-          date: r.date,
-          gameType: r.gameType,
-          createdBy: r.createdBy,
-          playerIds: r.playerIds || [],
-        }));
+        const loadedRounds: Round[] = data.map((r: any) => {
+          const round: Round = {
+            id: r.id,
+            name: r.name,
+            courseId: r.courseId,
+            date: r.date,
+            gameType: r.gameType,
+            createdBy: r.createdBy,
+            playerIds: r.playerIds || [],
+          };
+          // For tournament rounds (r1, r2, etc.), override with tournament setup values
+          const match = r.id.match(/^r(\d+)$/);
+          if (match && tournamentSetupRef.current.status === 'active') {
+            const roundIdx = parseInt(match[1]) - 1;
+            const setupCourse = tournamentSetupRef.current.roundCourses?.[roundIdx];
+            const setupGameType = tournamentSetupRef.current.roundConfigs?.[roundIdx];
+            if (setupCourse && setupCourse !== r.courseId) {
+              round.courseId = setupCourse;
+              if (!roundCourseFixRef.current[r.id]) {
+                roundCourseFixRef.current[r.id] = true;
+                fetch(`/api/rounds/${r.id}`, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ courseId: setupCourse })
+                }).then(() => { roundCourseFixRef.current[r.id] = false; })
+                  .catch(() => { roundCourseFixRef.current[r.id] = false; });
+              }
+            }
+            if (setupGameType && setupGameType !== r.gameType) {
+              round.gameType = setupGameType as Round['gameType'];
+              fetch(`/api/rounds/${r.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ gameType: setupGameType })
+              }).catch(() => {});
+            }
+          }
+          return round;
+        });
         setRounds(prev => {
           const prevJson = JSON.stringify(prev);
           const newJson = JSON.stringify(loadedRounds);
@@ -1433,6 +1464,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     roundDates: {},
     roundTimes: {}
   });
+  const tournamentSetupRef = React.useRef(tournamentSetup);
+  React.useEffect(() => { tournamentSetupRef.current = tournamentSetup; }, [tournamentSetup]);
   
   // Stroke Allocations State: roundId -> playerId -> holeNumber -> strokes given (0-2)
   const [strokeAllocations, setStrokeAllocations] = useState<Record<string, Record<string, Record<number, number>>>>({});
