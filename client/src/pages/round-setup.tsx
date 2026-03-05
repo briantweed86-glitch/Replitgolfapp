@@ -154,7 +154,7 @@ export default function RoundSetup() {
   
   // Give Strokes state
   const [isGiveStrokesEnabled, setIsGiveStrokesEnabled] = useState(false);
-  const [isMaxScoreEnabled, setIsMaxScoreEnabled] = useState(false);
+  const [maxScoreMode, setMaxScoreMode] = useState<string | false>(false);
   const [isGiveStrokesModalOpen, setIsGiveStrokesModalOpen] = useState(false);
   const [isPlayersListExpanded, setIsPlayersListExpanded] = useState(false);
   const [showCancelConfirm, setShowCancelConfirm] = useState(false);
@@ -434,8 +434,8 @@ export default function RoundSetup() {
     setRoundHoleMode(newRound.id, setupHoleMode);
 
     // Transfer max score setting to new round ID
-    if (isMaxScoreEnabled) {
-        setMaxScoreEnabled(newRound.id, true);
+    if (maxScoreMode) {
+        setMaxScoreEnabled(newRound.id, maxScoreMode);
     }
 
     // Transfer mini game settings from setup round ID to new round ID
@@ -786,18 +786,27 @@ export default function RoundSetup() {
                                         data-testid="switch-give-strokes"
                                     />
                                 </div>
-                                <div className="flex items-center justify-between px-1">
-                                    <div className="flex flex-col">
-                                        <span className="text-sm font-medium text-foreground">Max Score</span>
-                                        <span className="text-xs text-muted-foreground">Max double par per hole</span>
+                                <div className="px-1">
+                                    <span className="text-sm font-medium text-foreground">Max Score</span>
+                                    <div className="flex gap-1 mt-2">
+                                        {[
+                                            { value: 'bogey', label: 'Bogey' },
+                                            { value: 'double', label: 'Double' },
+                                            { value: 'triple', label: 'Triple' },
+                                            { value: 'double_par', label: 'Dbl Par' },
+                                        ].map((opt) => (
+                                            <Button
+                                                key={opt.value}
+                                                size="sm"
+                                                variant={maxScoreMode === opt.value ? 'default' : 'outline'}
+                                                className={`flex-1 text-xs h-8 ${maxScoreMode === opt.value ? 'bg-primary text-primary-foreground' : ''}`}
+                                                onClick={() => setMaxScoreMode(maxScoreMode === opt.value ? false : opt.value)}
+                                                data-testid={`button-max-score-${opt.value}`}
+                                            >
+                                                {opt.label}
+                                            </Button>
+                                        ))}
                                     </div>
-                                    <Switch 
-                                        checked={isMaxScoreEnabled}
-                                        onCheckedChange={(checked) => {
-                                            setIsMaxScoreEnabled(checked);
-                                        }}
-                                        data-testid="switch-max-score"
-                                    />
                                 </div>
                             </div>
                         )}

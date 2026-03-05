@@ -338,6 +338,18 @@ export default function Scorecard() {
     if (currentHoleIndex > 0) setCurrentHoleIndex(prev => prev - 1);
   };
 
+  const getMaxScoreForHole = (par: number): number => {
+    const mode = maxScoreEnabled[currentRound?.id];
+    if (!mode) return par * 3;
+    switch (mode) {
+      case 'bogey': return par + 1;
+      case 'double': return par + 2;
+      case 'triple': return par + 3;
+      case 'double_par': return par * 2;
+      default: return par * 3;
+    }
+  };
+
   const updateScore = (playerId: string, delta: number) => {
     // Determine if it's Captains Choice
     if (currentRound.gameType === 'Captains Choice') {
@@ -361,8 +373,7 @@ export default function Scorecard() {
        // currentScore defaults to Par above, so delta works perfectly.
     }
     
-    // Limit max score to double par
-    newScore = Math.min(newScore, currentHole.par * 2);
+    newScore = Math.min(newScore, getMaxScoreForHole(currentHole.par));
     
     newScore = Math.max(1, newScore);
     updateGlobalScore(key, newScore);
@@ -381,8 +392,7 @@ export default function Scorecard() {
        // logic for undefined start
     }
     
-    // Limit max score to double par
-    newScore = Math.min(newScore, currentHole.par * 2);
+    newScore = Math.min(newScore, getMaxScoreForHole(currentHole.par));
     
     newScore = Math.max(1, newScore);
 
@@ -865,7 +875,7 @@ export default function Scorecard() {
                           {maxScoreEnabled[currentRound.id] && (
                             <div className="absolute" style={{ left: 'calc(50% + 82px)' }}>
                               <Button 
-                                onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, currentHole.par * 2)}
+                                onClick={() => updateGlobalScore(`${currentRound.id}-${currentUser.id}-${currentHole.number}`, getMaxScoreForHole(currentHole.par))}
                                 className="h-10 rounded-full bg-red-600 hover:bg-red-700 text-white font-bold shadow-md px-4"
                                 disabled={!isRoundStarted}
                                 data-testid="button-max-score"

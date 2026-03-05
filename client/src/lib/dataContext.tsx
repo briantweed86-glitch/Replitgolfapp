@@ -122,8 +122,8 @@ interface DataContextType {
   roundStatus: Record<string, 'pending' | 'active' | 'completed'>;
   roundHoleModes: Record<string, '18' | 'front9' | 'back9'>;
   setRoundHoleMode: (roundId: string, mode: '18' | 'front9' | 'back9') => void;
-  maxScoreEnabled: Record<string, boolean>;
-  setMaxScoreEnabled: (roundId: string, enabled: boolean) => void;
+  maxScoreEnabled: Record<string, string | false>;
+  setMaxScoreEnabled: (roundId: string, mode: string | false) => void;
   playerRoundStatus: Record<string, Record<string, 'active' | 'completed' | 'archived'>>;
   roundHistory: Record<string, Array<{
     roundId: string;
@@ -1474,12 +1474,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Max Score Enabled (per round)
-  const [maxScoreEnabled, setMaxScoreEnabledState] = useState<Record<string, boolean>>({});
+  // Max Score Enabled (per round) - stores mode string or false
+  const [maxScoreEnabled, setMaxScoreEnabledState] = useState<Record<string, string | false>>({});
 
-  const setMaxScoreEnabled = useCallback((roundId: string, enabled: boolean) => {
+  const setMaxScoreEnabled = useCallback((roundId: string, mode: string | false) => {
     setMaxScoreEnabledState(prev => {
-      const next = { ...prev, [roundId]: enabled };
+      const next = { ...prev, [roundId]: mode };
       fetch('/api/app-state/maxScoreEnabled', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

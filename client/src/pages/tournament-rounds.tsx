@@ -857,19 +857,28 @@ export default function TournamentRounds() {
                                                         data-testid={`switch-give-strokes-round-${idx}`}
                                                     />
                                                 </div>
-                                                <div className="flex items-center justify-between px-1">
-                                                    <div className="flex flex-col">
-                                                        <span className="text-sm font-medium text-foreground">Max Score</span>
-                                                        <span className="text-xs text-muted-foreground">Max double par per hole</span>
+                                                <div className="px-1">
+                                                    <span className="text-sm font-medium text-foreground">Max Score</span>
+                                                    <div className="flex gap-1 mt-2">
+                                                        {[
+                                                            { value: 'bogey', label: 'Bogey' },
+                                                            { value: 'double', label: 'Double' },
+                                                            { value: 'triple', label: 'Triple' },
+                                                            { value: 'double_par', label: 'Dbl Par' },
+                                                        ].map((opt) => (
+                                                            <Button
+                                                                key={opt.value}
+                                                                size="sm"
+                                                                variant={maxScoreEnabled[`r${idx + 1}`] === opt.value ? 'default' : 'outline'}
+                                                                className={`flex-1 text-xs h-8 ${maxScoreEnabled[`r${idx + 1}`] === opt.value ? 'bg-primary text-primary-foreground' : ''}`}
+                                                                onClick={() => setMaxScoreEnabled(`r${idx + 1}`, maxScoreEnabled[`r${idx + 1}`] === opt.value ? false : opt.value)}
+                                                                disabled={isLocked}
+                                                                data-testid={`button-max-score-${opt.value}-round-${idx}`}
+                                                            >
+                                                                {opt.label}
+                                                            </Button>
+                                                        ))}
                                                     </div>
-                                                    <Switch 
-                                                        checked={maxScoreEnabled[`r${idx + 1}`] || false}
-                                                        onCheckedChange={(checked) => {
-                                                            setMaxScoreEnabled(`r${idx + 1}`, checked);
-                                                        }}
-                                                        disabled={isLocked}
-                                                        data-testid={`switch-max-score-round-${idx}`}
-                                                    />
                                                 </div>
                                             </div>
                                         )}
