@@ -1684,8 +1684,8 @@ export default function TournamentSetup() {
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-no">No, Continue Setup</AlertDialogCancel>
             <AlertDialogAction 
-              onClick={() => {
-                resetActiveGame();
+              onClick={async () => {
+                await resetActiveGame();
                 setLocation('/');
               }}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

@@ -408,7 +408,7 @@ export default function TournamentRounds() {
         }
         
         // Full reset of all tournament data (teams, pairings, bets, scores, etc.)
-        resetActiveGame();
+        await resetActiveGame();
         setLocation('/');
     }
   };

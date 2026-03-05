@@ -193,7 +193,7 @@ interface DataContextType {
   setStrokeAllocations: React.Dispatch<React.SetStateAction<Record<string, Record<string, Record<number, number>>>>>;
   getAdjustedScore: (roundId: string, playerId: string, holeNumber: number, actualScore: number) => number;
   getStrokesForHole: (roundId: string, playerId: string, holeNumber: number) => number;
-  resetActiveGame: () => void;
+  resetActiveGame: () => Promise<void>;
   leaveRound: (roundId: string, playerId: string) => Promise<void>;
   getCourseById: (courseId: string) => Course | undefined;
   allCourses: Course[];
@@ -868,6 +868,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             const newJson = JSON.stringify(dbTeams);
             return JSON.stringify(prev) === newJson ? prev : dbTeams;
           });
+        } else if (Array.isArray(data) && data.length === 0) {
+          setTeams(prev => prev.length === 0 ? prev : []);
         }
       }
     } catch (error) {
@@ -2018,7 +2020,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
 
   // Reset all active game data (called when tournament/round is canceled)
-  const resetActiveGame = () => {
+  const resetActiveGame = async () => {
     // Reset all round statuses to pending
     setRoundStatus({
       'r1': 'pending',
@@ -2039,22 +2041,13 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Clear player holes tracking
     setPlayerHoles({});
     
-    // Clear teams entirely so team standings don't show - also delete from DB
+    // Clear teams entirely so team standings don't show - delete all from DB
     setTeams([]);
-    fetch('/api/teams', { method: 'GET' }).then(res => res.json()).then((dbTeams: any[]) => {
-      dbTeams.forEach((t: any) => {
-        fetch(`/api/teams/${t.id}`, { method: 'DELETE' }).catch(err => console.error('Error deleting team:', err));
-      });
-    }).catch(err => console.error('Error fetching teams for deletion:', err));
+    await fetch('/api/teams', { method: 'DELETE' }).catch(err => console.error('Error deleting all teams:', err));
     
-    // Clear pairings - also delete from DB
+    // Clear pairings - delete all from DB
     setPairingsState({});
-    fetch('/api/match-pairings', { method: 'GET' }).then(res => res.json()).then((dbPairings: any[]) => {
-      const roundIds = [...new Set(dbPairings.map((p: any) => p.roundId))];
-      roundIds.forEach(rid => {
-        fetch(`/api/match-pairings/${rid}`, { method: 'DELETE' }).catch(err => console.error('Error deleting pairings:', err));
-      });
-    }).catch(err => console.error('Error fetching pairings for deletion:', err));
+    await fetch('/api/match-pairings', { method: 'DELETE' }).catch(err => console.error('Error deleting all pairings:', err));
     
     // Clear mini game settings
     setMiniGameSettings({});
@@ -2094,19 +2087,6 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Clear invitations
     setInvitations({});
 
-    // Clear betting participants from DB
-    fetch('/api/betting-participants', { method: 'GET' }).then(res => res.json()).then((participants: any[]) => {
-      participants.forEach((p: any) => {
-        fetch(`/api/betting-participants/${p.roundId}/${p.playerId}`, { method: 'DELETE' }).catch(err => console.error('Error deleting participant:', err));
-      });
-    }).catch(err => console.error('Error fetching participants for deletion:', err));
-
-    // Clear bets from DB  
-    fetch('/api/bets', { method: 'GET' }).then(res => res.json()).then((bets: any[]) => {
-      bets.forEach((b: any) => {
-        fetch(`/api/bets/${b.id}`, { method: 'DELETE' }).catch(err => console.error('Error deleting bet:', err));
-      });
-    }).catch(err => console.error('Error fetching bets for deletion:', err));
     
     // Reset player round statuses
     setPlayerRoundStatus({});

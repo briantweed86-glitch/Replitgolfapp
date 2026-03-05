@@ -542,6 +542,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete("/api/teams", async (req, res) => {
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query('DELETE FROM teams');
+        res.json({ success: true });
+      } finally {
+        client.release();
+      }
+    } catch (error: any) {
+      console.error("Error deleting all teams:", error);
+      res.status(500).json({ error: "Failed to delete all teams" });
+    }
+  });
+
   app.delete("/api/teams/:id", async (req, res) => {
     try {
       const success = await storage.deleteTeam(req.params.id);
@@ -576,6 +591,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error: any) {
       console.error("Error saving pairing:", error?.message || error);
       res.status(500).json({ error: "Failed to save pairing" });
+    }
+  });
+
+  app.delete("/api/match-pairings", async (req, res) => {
+    try {
+      const client = await pool.connect();
+      try {
+        await client.query('DELETE FROM match_pairings');
+        res.json({ success: true });
+      } finally {
+        client.release();
+      }
+    } catch (error: any) {
+      console.error("Error deleting all pairings:", error);
+      res.status(500).json({ error: "Failed to delete all pairings" });
     }
   });
 
